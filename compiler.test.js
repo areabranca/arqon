@@ -99,3 +99,73 @@ for(const [a,b,code] of [
 test('deep parentheses fail gracefully',()=>{
  assert.equal(compile(source.replace('360 cm','('.repeat(80)+'360 cm')).diagnostics[0].code,'E002')
 })
+
+const geometry = body => compile('building Test { floor Site { height 3 m '+body+' } }')
+const ring = points => 'boundary ['+points.map(([x,y])=>'('+x+' m,'+y+' m)').join(',')+']'
+const lShape=[[0,0],[6,0],[6,2],[2,2],[2,6],[0,6]]
+const poly='room L { '+ring(lShape)+' } '
+const pad='terrace Base { at (-2 m,-2 m) size (8 m,8 m) } '
+test('concave area, centroid and perimeter are independent of winding',()=>{
+ for(const points of [lShape,[...lShape].reverse(),[...lShape,lShape[0]]]){
+  const r=geometry('room A { '+ring(points)+' }').model.floors[0].rooms[0]
+  assert.equal(r.area,20)
+  assert.equal(r.perimeter,24)
+  assert.deepEqual(r.centroid,[2.2,2.2])
+ }
+})
+test('concavity accepts a room in the notch and shares two edges',()=>{
+ const f=geometry(poly+'room B { at (2 m,2 m) size (4 m,4 m) }').model.floors[0]
+ assert.equal(f.walls.filter(w=>w.sides.length===2).length,2)
+})
+test('diagonal shared wall has one host and a true diagonal length',()=>{
+ const a=ring([[0,0],[3,0],[0,4]])
+ const b=ring([[0,4],[3,0],[3,4]])
+ const result=geometry('room A { '+a+' } room B { '+b+' } wall Diag { side A edge2 } door Exit { host Diag offset 1 m width 1 m height 2 m }')
+ const wall=result.model.floors[0].walls.find(w=>w.id==='Diag')
+ assert.equal(wall.end-wall.start,5)
+ assert.deepEqual(wall.sides,['A.edge2','B.edge1'])
+})
+for(const [points,code] of [
+ [[[0,0],[1,1]],'P001'],
+ [[[0,0],[1,0],[2,0],[0,2]],'P002'],
+ [[[0,0],[3,3],[0,3],[3,0]],'P003'],
+ [[[0,0],[4,0],[4,4],[2,0],[0,4]],'P003']
+])test('invalid boundary '+JSON.stringify(points),()=>{
+ assert.equal(geometry('room A { '+ring(points)+' }').diagnostics[0].code,code)
+})
+for(const other of ['at (1 m,1 m) size (3 m,3 m)','at (0 m,0 m) size (1 m,1 m)',ring(lShape),'at (-1 m,1 m) size (8 m,1 m)']){
+ test('positive intersection '+other,()=>assert.equal(geometry(poly+'room B { '+other+' }').diagnostics[0].code,'A008'))
+}
+const crossing=pad+'wall A { from (0 m,0 m) to (4 m,4 m) height 2 m thickness 20 cm } wall B { from (4 m,0 m) to (0 m,4 m) }'
+test('X junctions retain local positions on both walls',()=>{
+ const walls=geometry(crossing).model.floors[0].walls
+ assert.equal(walls[0].thickness,.2)
+ assert.equal(walls[0].height,2)
+ for(const w of walls)assert.ok(Math.abs(w.joints[0].offset-Math.sqrt(8))<1e-10)
+})
+test('T junction on a boundary',()=>{
+ const f=geometry(poly+'wall Return { from (1 m,0 m) to (1 m,1 m) }').model.floors[0]
+ assert.equal(f.walls.find(w=>w.id==='Return').joints[0].offset,0)
+})
+for(const [body,code] of [
+ [pad+'wall Zero { from (1 m,0 m) to (1 m,0 m) }','W009'],
+ [poly+'wall Copy { from (1 m,0 m) to (2 m,0 m) }','W010'],
+ [crossing+' door Entry { host A offset 2 m width 1 m height 2 m }','W011'],
+ [crossing+' window Tall { host A offset 1 m width 1 m height 2 m sill 1 m }','W005'],
+ [poly.replace(' }',' min_area 21 m2 }'),'A009']
+])test('geometry rejects '+code,()=>assert.equal(geometry(body).diagnostics[0].code,code))
+test('Quinta acceptance model',()=>{
+ const floors=compile(readFileSync('examples/quinta.arq','utf8')).model.floors
+ assert.deepEqual(floors.map(f=>f.elevation),[-3.05,0,3.05])
+ const spaces=floors.flatMap(f=>f.rooms)
+ assert.equal(spaces.filter(r=>r.name.startsWith('Bedroom')).length,4)
+ assert.equal(spaces.find(r=>r.kind==='pool').area,24)
+ assert.equal(spaces.find(r=>r.name==='LivingKitchen').area,81)
+ assert.equal(spaces.filter(r=>r.kind==='room').reduce((n,r)=>n+r.area,0),394)
+})
+test('a standalone wall needs no placeholder room',()=>{
+ const f=geometry('wall Screen { from (3 m,4 m) to (0 m,0 m) }').model.floors[0]
+ assert.equal(f.walls.length,1)
+ assert.deepEqual(f.walls[0].from,[3,4])
+ assert.equal(f.rooms.length,0)
+})

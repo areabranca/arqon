@@ -32,6 +32,8 @@ impl Parser {
         for rooms in [lower, upper] {
             if !rooms.iter().any(|r| {
                 r.name == room
+                    && !r.poly
+                    && r.kind == "room"
                     && x >= r.x + clear
                     && y >= r.y + clear
                     && x + w <= r.x + r.w - clear

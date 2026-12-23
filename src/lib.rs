@@ -1,5 +1,6 @@
 //! Arqon alpha. Geometry uses integer millimetres until JSON export.
 mod expressions;
+mod geometry;
 mod stairs;
 mod walls;
 use expressions::Quantity;
@@ -11,6 +12,9 @@ struct Parser {
     values: BTreeMap<String, Quantity>,
 }
 struct Room {
+    kind: String,
+    poly: bool,
+    points: Vec<geometry::Point>,
     name: String,
     x: i64,
     y: i64,
@@ -23,7 +27,7 @@ impl Parser {
         for (n, line) in source.lines().enumerate() {
             let mut s = String::new();
             for c in line.split("//").next().unwrap().chars() {
-                if "{}(),=+-*/".contains(c) {
+                if "{}[](),=+-*/".contains(c) {
                     s.push(' ');
                     s.push(c);
                     s.push(' ')
@@ -150,53 +154,75 @@ impl Parser {
                 return Err(self.error("W007", "Thickness must be positive"));
             }
             let mut rooms: Vec<Room> = vec![];
-            while self.peek() == "room" {
-                self.take("room")?;
+            while matches!(self.peek(), "room" | "terrace" | "pool") {
+                let kind = self.name()?;
                 let name = self.name()?;
                 if rooms.iter().any(|r| r.name == name) {
                     return Err(self.error("A007", "Duplicate room name"));
                 }
                 self.take("{")?;
-                self.take("at")?;
-                let anchor = if matches!(self.peek(), "east" | "north" | "west" | "south") {
-                    let direction = self.name()?;
-                    let reference = self.name()?;
-                    let r = rooms
-                        .iter()
-                        .find(|r| r.name == reference)
-                        .ok_or_else(|| self.error("A011", "Expected a previously declared room"))?;
-                    Some((direction, r))
+                let poly = self.peek() == "boundary";
+                let (x, y, w, d, points) = if poly {
+                    let pts = self.polygon()?;
+                    let x = pts.iter().map(|a| a.0).min().unwrap();
+                    let y = pts.iter().map(|a| a.1).min().unwrap();
+                    let w = pts.iter().map(|a| a.0).max().unwrap() - x;
+                    let d = pts.iter().map(|a| a.1).max().unwrap() - y;
+                    (x, y, w, d, pts)
                 } else {
-                    None
+                    self.take("at")?;
+                    let anchor = if matches!(self.peek(), "east" | "north" | "west" | "south") {
+                        let direction = self.name()?;
+                        let reference = self.name()?;
+                        let r = rooms.iter().find(|r| r.name == reference).ok_or_else(|| {
+                            self.error("A011", "Expected a previously declared room")
+                        })?;
+                        Some((direction, r))
+                    } else {
+                        None
+                    };
+                    let point = if anchor.is_none() {
+                        self.pair()?
+                    } else {
+                        (0, 0)
+                    };
+                    self.take("size")?;
+                    let (w, d) = self.pair()?;
+                    let (x, y) = match anchor {
+                        Some((dir, r)) => match dir.as_str() {
+                            "east" => (r.x + r.w, r.y),
+                            "west" => (r.x - w, r.y),
+                            "north" => (r.x, r.y + r.d),
+                            _ => (r.x, r.y - d),
+                        },
+                        None => point,
+                    };
+                    if w <= 0 || d <= 0 {
+                        return Err(self.error("A006", "Room dimensions must be positive"));
+                    }
+                    (
+                        x,
+                        y,
+                        w,
+                        d,
+                        vec![(x, y), (x + w, y), (x + w, y + d), (x, y + d)],
+                    )
                 };
-                let point = if anchor.is_none() {
-                    self.pair()?
-                } else {
-                    (0, 0)
-                };
-                self.take("size")?;
-                let (w, d) = self.pair()?;
-                let (x, y) = match anchor {
-                    Some((dir, r)) => match dir.as_str() {
-                        "east" => (r.x + r.w, r.y),
-                        "west" => (r.x - w, r.y),
-                        "north" => (r.x, r.y + r.d),
-                        _ => (r.x, r.y - d),
-                    },
-                    None => point,
-                };
-                if w <= 0 || d <= 0 {
-                    return Err(self.error("A006", "Room dimensions must be positive"));
-                }
+                let area = geometry::twice(&points).abs() as f64 / 2e6;
                 for r in &rooms {
-                    if x < r.x + r.w && r.x < x + w && y < r.y + r.d && r.y < y + d {
+                    if x < r.x + r.w
+                        && r.x < x + w
+                        && y < r.y + r.d
+                        && r.y < y + d
+                        && geometry::overlap(&r.points, &points)
+                    {
                         return Err(self.error("A008", &format!("{name} overlaps {}", r.name)));
                     }
                 }
                 if self.peek() == "min_area" {
                     self.take("min_area")?;
                     let a = self.number()?;
-                    if a < 0. || (w * d) as f64 / 1e6 < a {
+                    if a < 0. || area < a {
                         return Err(self.error(
                             "A009",
                             &format!(
@@ -215,10 +241,19 @@ impl Parser {
                     self.values
                         .insert(format!("{name}.{field}"), Quantity(v as f64, 1));
                 }
-                rooms.push(Room { name, x, y, w, d });
+                rooms.push(Room {
+                    kind,
+                    poly,
+                    points,
+                    name,
+                    x,
+                    y,
+                    w,
+                    d,
+                });
             }
-            if rooms.is_empty() {
-                return Err(self.error("A010", "Expected at least one room"));
+            if rooms.is_empty() && self.peek() != "wall" {
+                return Err(self.error("A010", "Expected a space or independent wall"));
             }
             let walls = self.walls(&rooms, h, t)?;
             let stair = self.stair(
@@ -233,13 +268,13 @@ impl Parser {
                 .iter()
                 .map(|r| {
                     format!(
-                        r#"{{"name":"{}","x":{},"y":{},"width":{},"depth":{},"area":{}}}"#,
+                        r#"{{"name":"{}","x":{},"y":{},"width":{},"depth":{},"area":{},"kind":"{}",{}}}"#,
                         r.name,
                         m(r.x),
                         m(r.y),
                         m(r.w),
                         m(r.d),
-                        (r.w * r.d) as f64 / 1e6
+                        geometry::twice(&r.points).abs() as f64/2e6,r.kind,geometry::metrics(&r.points)
                     )
                 })
                 .collect::<Vec<_>>()
@@ -256,7 +291,7 @@ impl Parser {
         self.take("")?;
         let data = floors.join(",");
         Ok(format!(
-            r#"{{"success":true,"diagnostics":[],"model":{{"version":3,"building":"{building}","floors":[{data}]}}}}"#
+            r#"{{"success":true,"diagnostics":[],"model":{{"version":4,"building":"{building}","floors":[{data}]}}}}"#
         ))
     }
 }

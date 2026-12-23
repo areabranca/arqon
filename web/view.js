@@ -1,7 +1,7 @@
 import * as T from 'three'
 import {OrbitControls} from '/node_modules/three/examples/jsm/controls/OrbitControls.js'
 import {compile} from '/index.js'
-const sample = await (await fetch('/examples/house.arq')).text()
+const sample = await (await fetch('/examples/quinta.arq')).text()
 const $=s=>document.querySelector(s)
 const input=$('textarea'), canvas=$('canvas'), status=$('output')
 const renderer=new T.WebGLRenderer({canvas,antialias:true,alpha:true})
@@ -38,7 +38,7 @@ function fit(){
  const half=span*(plan ? .49 : .63)/Math.min(1,aspect)
  Object.assign(camera,{top:half,bottom:-half,left:-half*aspect,right:half*aspect,zoom:1,near:span/1000,far:span*10})
  camera.updateProjectionMatrix()
- camera.position.set(...(plan?[0,1,.000001]:[6,8,10])).normalize().multiplyScalar(span*2).add(center)
+ camera.position.set(...(plan?[0,1,.000001]:[-6,10,12])).normalize().multiplyScalar(span*2).add(center)
  controls.target.copy(center)
  controls.enableRotate=!plan
  controls.update()
@@ -52,8 +52,8 @@ function select(item){
  for(const obj of group.children) obj.material.emissive.setHex(item && obj.userData.item===item?0x22584c:0)
  const fmt=n=>+n.toFixed(3)
  $('#info').textContent=!item?'':item.steps?item.id+' · '+item.steps+' steps · '+item.rise+' m rise':item.name?
-   item.name+' · '+item.width+' × '+item.depth+' m · '+item.area+' m²':
-   item.sides?item.id+' · '+item.sides.join(' ↔ ')+' · '+fmt(item.end-item.start)+' m × '+fmt(item.thickness*1000)+' mm':
+   item.name+' · '+item.area+' m² · '+fmt(item.perimeter)+' m perimeter':
+   item.sides?item.id+' · '+(item.sides.join(' ↔ ')||'Independent')+' · '+fmt(item.end-item.start)+' m × '+fmt(item.thickness*1000)+' mm':
    item.kind+' '+item.id+' · '+item.width+' × '+item.height+' m · sill '+item.sill+' m'
  render()
 }
@@ -63,17 +63,32 @@ function box(w,h,d,x,y,z,color,item,glass=false){
  obj.position.set(x,y,z)
  obj.userData.item=item
  group.add(obj)
+ return obj
 }
 function drawWall(w,floor){
  const limit=plan?Math.min(1.2,floor.height*.7):$('#cut').checked?floor.height*.4:floor.height
+ const [x,y]=w.from
+ const angle=Math.atan2(w.to[1]-y,w.to[0]-x)
+ const dx=Math.cos(angle),dy=Math.sin(angle)
  const ink=plan?0x253941:0xf6f1e7
  const frame=0x344c51
  function part(a,b,base,top,color,item=w,depth=w.thickness,glass=false){
   const high=Math.min(top,limit)
   if(base>=high || (plan && top<limit))return
   const p=(a+b)/2, y=(base+high)/2
-  if(w.alongX)box(b-a,high-base,depth,p,y,-w.axis,color,item,glass)
-  else box(depth,high-base,b-a,w.axis,y,-p,color,item,glass)
+  const u=p-w.start
+  const mesh=box(b-a,high-base,depth,w.from[0]+u*dx,y,-w.from[1]-u*dy,color,item,glass)
+  if(mesh)mesh.rotation.y=angle
+ }
+ // Round end caps close arbitrary-angle joins without projecting square corners.
+ if(!plan || w.height>=limit){
+  const high=Math.min(limit,w.height)
+  for(const [a,b] of [w.from,w.to]){
+   const cap=new T.Mesh(new T.CylinderGeometry(w.thickness/2,w.thickness/2,high,24),new T.MeshStandardMaterial({color:ink}))
+   cap.position.set(a,high/2,-b)
+   cap.userData.item=w
+   group.add(cap)
+  }
  }
  for(const s of w.solids)part(s.start,s.end,s.bottom,s.top,ink)
  for(const o of w.openings){
@@ -93,8 +108,17 @@ function drawWall(w,floor){
 function slab(room,floor,color){
  const s=floor.stair
  const {x,y,width:w,depth:d}=room
+ if(!s || room.name!==s.room){
+  const shape=new T.Shape(room.boundary.map(([a,b])=>new T.Vector2(a,b)))
+  const mesh=new T.Mesh(new T.ExtrudeGeometry(shape,{depth:floor.slab,bevelEnabled:false}),new T.MeshStandardMaterial({color,roughness:room.kind==='pool' ? .18 : .87}))
+  mesh.rotation.x=-Math.PI/2
+  mesh.position.y=-floor.slab-(room.kind==='pool' ? .06:0)
+  mesh.userData.item=room
+  group.add(mesh)
+  return
+ }
  const patch=(a,b,c,e)=>box(c-a,floor.slab,e-b,(a+c)/2,-floor.slab/2,-(b+e)/2,color,room)
- if(!s || room.name!==s.room)return patch(x,y,x+w,y+d)
+
  patch(x,y,s.x,y+d)
  patch(s.x+s.width,y,x+w,y+d)
  patch(s.x,y,s.x+s.width,s.y)
@@ -106,32 +130,55 @@ function flight(s,offset=0){
   box(s.width,rise,run,s.x+s.width/2,offset+(i+.5)*rise,-s.y-(i+.5)*run,i%2?0xb67c53:0xd19a6c,s)
  }
 }
+// Place a label inside a concave shape even if its area centroid falls outside.
+function labelPoint(room){
+ const [cx,cy]=room.centroid
+ const p=room.boundary
+ let best=0,point=[cx,cy]
+ for(const y of [cy,...p.map((a,i)=>(a[1]+p[(i+1)%p.length][1])/2)]){
+  const cuts=[]
+  p.forEach(([ax,ay],i)=>{
+   const [bx,by]=p[(i+1)%p.length]
+   if((ay>y)!==(by>y))cuts.push(ax+(y-ay)*(bx-ax)/(by-ay))
+  })
+  cuts.sort((a,b)=>a-b)
+  for(let i=1;i<cuts.length;i+=2){
+   const a=cuts[i-1],b=cuts[i]
+   if(y===cy && cx>a && cx<b)return [cx,cy]
+   if(b-a>best){best=b-a;point=[(a+b)/2,y]}
+  }
+ }
+ return point
+}
 function draw(){
  for(const obj of group.children){obj.geometry.dispose();obj.material.dispose()}
  group.clear()
  labels.replaceChildren()
  $('footer').replaceChildren()
  const all=!plan && $('#level').value==='*'
+ $('#site').hidden=!all||!model.floors.some(f=>f.elevation<0)||!model.floors.some(f=>f.elevation>=0)
  const focus=Math.max(0,model.floors.findIndex(f=>f.name===$('#level').value))
+ $('#site').disabled=$('#explode').ariaPressed==='true'
  $('#explode').disabled=$('#ghost').disabled=!all||model.floors.length===1
  const spread=all && $('#explode').ariaPressed==='true'
  const ghost=all && $('#ghost').ariaPressed==='true'
  let area=0,count=0
  model.floors.forEach((floor,index)=>{
   if(!all && index!==focus)return
+  if(!$('#site').hidden && $('#site').ariaPressed==='true' && floor.elevation<0 && !spread)return
   const base=floor.elevation+(spread?index*4:0)
   const first=group.children.length
   for(const w of floor.walls)drawWall(w,floor)
   floor.rooms.forEach((room,i)=>{
-   const {x,y,width:w,depth:d}=room, color=colors[i%colors.length]
-   area+=room.area
-   count++
+   const {x,y,width:w,depth:d}=room, color=room.kind==='pool'?'#52bed3':room.kind==='terrace'?'#e1d6be':colors[i%colors.length]
+   if(room.kind==='room'){area+=room.area;count++}
    slab(room,floor,color)
    if(plan){
     const label=document.createElement('div')
     label.className='tag'
     label.point=new T.Vector3(x+w/2,base,-y-(floor.stair?.room===room || model.floors[index+1]?.stair?.room===room ? d*.12 : d/2))
-    label.span=w
+    if(room.boundary.length!==4 || room.kind==='terrace'){const [px,py]=labelPoint(room);label.point.set(px,base,-py)}
+   label.span=w
     label.textContent=room.name+' · '+room.area+' m²'
     labels.append(label)
    }
@@ -162,9 +209,14 @@ function draw(){
    $('footer').append(btn)
   }
  })
- $('b').textContent=model.building+' / '+(all?model.floors.length+' floors':model.floors[focus].name)
+ $('b').textContent=model.building+' / '+(all?model.floors.length+' levels':model.floors[focus].name)
  if(valid)status.textContent='✓ '+count+' rooms · '+Number(area.toFixed(6))+' m² combined'
  select(null)
+}
+$('#site').onclick=()=>{
+ $('#site').ariaPressed=String($('#site').ariaPressed!=='true')
+ $('#explode').ariaPressed='false'
+ draw();fit()
 }
 $('#level').onchange=()=>{draw();fit()}
 for(const id of ['#explode','#ghost']){
@@ -208,7 +260,7 @@ $('#plan').onclick=()=>{
  plan=!plan
  const level=$('#level')
  level.options[0].disabled=plan
- if(plan && level.value==='*')level.selectedIndex=1
+ if(plan && level.value==='*')level.selectedIndex=Math.max(1,1+model.floors.findIndex(f=>f.elevation===0))
  $('#plan').textContent=plan?'3D view':'Floor plan'
  $('#cut').disabled=plan
  draw()

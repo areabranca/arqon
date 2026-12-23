@@ -1,12 +1,14 @@
-# Arqon · 0.3.0-alpha.1
+# Arqon · 0.4.0-alpha.1
 
 Describe a building in text and inspect the compiled rooms in 3D. A dependency-free Rust compiler runs natively and as WebAssembly. The Three.js playground is a separate consumer of its JSON result.
 
 ## Try it
 
-With Node 22 or newer, run `npm ci` and `npm start`. Visit http://127.0.0.1:4173. The compiled WASM is included. Drag to orbit, scroll to zoom and select a room. Change the span variable in examples/house.arq from 12 m to 14 m. The combined room area changes from 240 to 280 m². Select a floor for a room list, or use Explode and Transparent with All floors. Reset restores the example. Use Save .arq and Open to keep edits locally. Toggle Floor plan for a north-up section or Cutaway to lower the display height. Click a wall, floor or frame to inspect it. Run `node standalone.js` to generate an offline Arqon.html.
+With Node 22 or newer, run `npm ci` and `npm start`. Visit http://127.0.0.1:4173. The compiled WASM is included. Drag to orbit, scroll to zoom and select a room. The default [Quinta](examples/quinta.arq) example opens above ground. Toggle Above ground to include the basement. Explode reveals all three levels. Click the angled window to inspect it. Select a floor for a room list, or use Explode and Transparent with All floors. Reset restores the example. Use Save .arq and Open to keep edits locally. Toggle Floor plan for a north-up section or Cutaway to lower the display height. Click a wall, floor or frame to inspect it. Run `node standalone.js` to generate an offline Arqon.html.
 
 ## Language
+
+See [RFC 0002](rfcs/0002-geometry.md) for polygon syntax, wall intersections, IR 4 fields and limitations.
 
 ```arq
 building Studio {
@@ -21,11 +23,11 @@ building Studio {
 }
 ```
 
-One building, one or more floors, positive height and one or more axis-aligned rooms in the order shown. The minimum area constraint is optional. Identifiers start with an ASCII letter followed by letters, digits or underscores. Use // for line comments. Lengths accept m, cm and mm in whole millimetres up to 100 km magnitude. Area uses m2 or m². Coordinates start at the southwest corner, X east and Y north. Touching edges are allowed. Areas are rectangle areas without wall deductions.
+One building, one or more floors, positive height and spaces or independent walls in the order shown. The minimum area constraint is optional. Identifiers start with an ASCII letter followed by letters, digits or underscores. Use // for line comments. Lengths accept m, cm and mm in whole millimetres up to 100 km magnitude. Area uses m2 or m². Coordinates start at the southwest corner, X east and Y north. Touching edges are allowed. Areas follow the room boundary without wall or stair deductions.
 
-## Walls and openings in v0.2
+## Walls and openings
 
-After floor height, set an optional uniform thickness (default 150 mm). Declare all rooms first, then name wall segments, then add doors or windows. For example, inside a floor:
+After floor height, set an optional default thickness (default 150 mm). Declare all rooms first, then name wall segments, then add doors or windows. For example, inside a floor:
 
 ```arq
 height 2.8 m
@@ -41,8 +43,8 @@ window Bay { host Front offset 1 m width 3 m height 1.6 m sill 80 cm }
 - Relative placement uses east, west, north or south of a previously declared room. The other axis aligns at the lower coordinate.
 - Walls follow room centreline boundaries. A shared segment has one ID and two sides. When a side is split, use e.g. `wall Study { side Living north at 2 m }` to pick a point on the side. The start is included and the end excluded.
 - Side positions start at the west or south end of the room side. Opening offsets measure from the west or south end of the selected segment to the first jamb. Leave half a wall thickness at both ends. Each segment must exceed the thickness. Overlapping horizontal spans are rejected even if heights differ.
-- Each floor contains walls with sides, openings and solid rectangles in elevation. Each rectangle uses absolute X for alongX or Y otherwise, plus bottom and top elevations. Use explicit wall names for persistent references. Derived IDs may change when room names or topology change.
-- The floor plan cuts at the lower of 1.2 m and 70% of the storey height. Cutaway clips at 40%. Frames and glazing are indicative. door leaves and swings, arbitrary angles, IFC exchange, engineering and code checks are outside this alpha. Very close detached walls can intersect.
+- Each floor contains walls with sides, openings and solid rectangles in elevation. For a solid rectangle, subtract wall.start from each endpoint to obtain distances along the wall from its first point. Use explicit wall names for persistent references. Derived IDs may change when room names or topology change.
+- The floor plan cuts at the lower of 1.2 m and 70% of the storey height. Cutaway clips at 40%. Frames and glazing are indicative. Door leaves and swings, IFC exchange, engineering and code checks are outside this alpha. Very close detached walls can intersect.
 
 ## SDK
 

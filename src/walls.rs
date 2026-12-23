@@ -2,6 +2,11 @@ use super::{Parser, Result, Room};
 use std::collections::{BTreeMap, BTreeSet};
 
 struct Wall {
+    a: Point,
+    b: Point,
+    h: i64,
+    t: i64,
+    joints: Vec<(f64, String, i64)>,
     horizontal: bool,
     axis: i64,
     start: i64,
@@ -23,65 +28,92 @@ fn m(n: i64) -> f64 {
     n as f64 / 1000.
 }
 
-// Collect collinear edges, split at every endpoint and attach both owners
-// to the same segment. All coordinates stay in millimetres.
-fn derive(rooms: &[Room]) -> Vec<Wall> {
-    let mut lines: BTreeMap<_, Vec<_>> = BTreeMap::new();
-    for r in rooms {
-        for (horizontal, axis, start, len, side) in [
-            (true, r.y, r.x, r.w, "south"),
-            (true, r.y + r.d, r.x, r.w, "north"),
-            (false, r.x, r.y, r.d, "west"),
-            (false, r.x + r.w, r.y, r.d, "east"),
-        ] {
-            lines.entry((horizontal, axis)).or_default().push((
-                start,
-                start + len,
-                format!("{}.{}", r.name, side),
-            ));
+use crate::geometry::{cross, dist, edges, on, Point};
+fn segment(a: Point, b: Point, h: i64, t: i64) -> Wall {
+    let horizontal = a.1 == b.1;
+    let (start, axis) = if horizontal && a < b {
+        (a.0, a.1)
+    } else if a.0 == b.0 && a < b {
+        (a.1, a.0)
+    } else {
+        (0, 0)
+    };
+    Wall {
+        a,
+        b,
+        h,
+        t,
+        joints: vec![],
+        horizontal,
+        axis,
+        start,
+        end: start + dist(a, b).round() as i64,
+        sides: vec![],
+        id: String::new(),
+        named: false,
+        openings: vec![],
+    }
+}
+fn derive(rooms: &[Room], h: i64, t: i64) -> Vec<Wall> {
+    let mut spans = BTreeMap::new();
+    let vertices = rooms
+        .iter()
+        .filter(|r| r.kind == "room")
+        .flat_map(|r| r.points.iter().copied())
+        .collect::<BTreeSet<_>>();
+    for room in rooms.iter().filter(|r| r.kind == "room") {
+        for (i, (a, b)) in edges(&room.points).enumerate() {
+            let side = if room.poly {
+                format!("edge{}", i + 1)
+            } else {
+                ["south", "east", "north", "west"][i].to_owned()
+            };
+            let points = vertices
+                .iter()
+                .copied()
+                .filter(|p| on(a, b, *p))
+                .collect::<Vec<_>>();
+            for pair in points.windows(2) {
+                let w = spans
+                    .entry((pair[0], pair[1]))
+                    .or_insert_with(|| segment(pair[0], pair[1], h, t));
+                w.sides.push(format!("{}.{}", room.name, side));
+            }
         }
     }
-    let mut walls = vec![];
     let mut counts = BTreeMap::new();
-    for ((horizontal, axis), edges) in lines {
-        let points = edges
-            .iter()
-            .flat_map(|(a, b, _)| [*a, *b])
-            .collect::<BTreeSet<_>>()
-            .into_iter()
-            .collect::<Vec<_>>();
-        for p in points.windows(2) {
-            let (start, end) = (p[0], p[1]);
-            let mut sides = edges
-                .iter()
-                .filter(|(a, b, _)| *a <= start && *b >= end)
-                .map(|(_, _, s)| s.clone())
-                .collect::<Vec<_>>();
-            if sides.is_empty() {
-                continue;
-            }
-            sides.sort();
-            let key = sides.join("+");
+    spans
+        .into_values()
+        .map(|mut w| {
+            w.sides.sort();
+            let key = w.sides.join("+");
             let n = counts.entry(key.clone()).or_insert(0);
             *n += 1;
-            walls.push(Wall {
-                horizontal,
-                axis,
-                start,
-                end,
-                sides,
-                id: format!("{key}:{n}"),
-                named: false,
-                openings: vec![],
-            });
-        }
-    }
-    walls
+            w.id = format!("{key}:{n}");
+            w
+        })
+        .collect()
 }
 
+// Centre-line intersections are recorded in each host's own coordinate system.
+// Keep the host intact so an opening keeps its offset across a new junction.
+fn link(u: &mut Wall, v: &mut Wall) -> bool {
+    let (a, b, c, d) = (u.a, u.b, v.a, v.b);
+    let den = cross(a, b, d) - cross(a, b, c);
+    if den == 0 {
+        return cross(a, b, c) != 0 || a.min(b).max(c.min(d)) >= a.max(b).min(c.max(d));
+    }
+    let x = cross(c, d, a) as f64 / den as f64;
+    let y = -(cross(a, b, c) as f64) / den as f64;
+    if (0.0..=1.).contains(&x) && (0.0..=1.).contains(&y) {
+        u.joints.push((dist(a, b) * x.abs(), v.id.clone(), v.t));
+        v.joints.push((dist(c, d) * y.abs(), u.id.clone(), u.t));
+    }
+    true
+}
 impl Parser {
     pub(super) fn walls(&mut self, rooms: &[Room], h: i64, t: i64) -> Result<String> {
-        let mut walls = derive(rooms);
+        let mut walls = derive(rooms, h, t);
         let mut ids = rooms
             .iter()
             .map(|r| r.name.clone())
@@ -93,6 +125,32 @@ impl Parser {
                 return Err(self.error("W001", "Duplicate entity name"));
             }
             self.take("{")?;
+            if self.peek() == "from" {
+                self.take("from")?;
+                let a = self.pair()?;
+                self.take("to")?;
+                let b = self.pair()?;
+                let mut wall = segment(a, b, h, t);
+                if self.peek() == "height" {
+                    self.take("height")?;
+                    wall.h = self.length()?
+                }
+                if self.peek() == "thickness" {
+                    self.take("thickness")?;
+                    wall.t = self.length()?
+                }
+                if a == b || wall.h <= 0 || wall.h > h || wall.t <= 0 {
+                    return Err(self.error(
+                        "W009",
+                        "Invalid independent wall dimensions or height exceeds floor",
+                    ));
+                }
+                wall.named = true;
+                wall.id = id;
+                walls.push(wall);
+                self.take("}")?;
+                continue;
+            }
             self.take("side")?;
             let room = self.name()?;
             let side = self.name()?;
@@ -106,6 +164,17 @@ impl Parser {
                 let offset = self.length()?;
                 if let Some(r) = rooms.iter().find(|r| r.name == room) {
                     matches.retain(|w| {
+                        if r.poly {
+                            let Some(n) = side
+                                .strip_prefix("edge")
+                                .and_then(|v| v.parse::<usize>().ok())
+                            else {
+                                return false;
+                            };
+                            let (a, b) = edges(&r.points).nth(n - 1).unwrap();
+                            let p = a.min(b);
+                            return dist(p, w.a) <= offset as f64 && (offset as f64) < dist(p, w.b);
+                        }
                         let v = offset + if w.horizontal { r.x } else { r.y };
                         w.start <= v && v < w.end
                     });
@@ -123,7 +192,22 @@ impl Parser {
             }
             w.id = id;
             w.named = true;
+            if self.peek() == "thickness" {
+                self.take("thickness")?;
+                w.t = self.length()?;
+                if w.t <= 0 {
+                    return Err(self.error("W007", "Thickness must be positive"));
+                }
+            }
             self.take("}")?;
+        }
+        for i in 0..walls.len() {
+            let (before, tail) = walls.split_at_mut(i);
+            for v in before {
+                if !link(&mut tail[0], v) {
+                    return Err(self.error("W010", "Independent wall overlaps an existing wall"));
+                }
+            }
         }
         while matches!(self.peek(), "door" | "window") {
             let kind = self.name()?;
@@ -150,12 +234,13 @@ impl Parser {
             } else {
                 0
             };
+            let t = w.t;
             if width <= 0
                 || height <= 0
                 || sill < 0
-                || sill + height > h
+                || sill + height > w.h
                 || 2 * offset < t
-                || 2 * (w.end - w.start - offset - width) < t
+                || dist(w.a, w.b) < (offset + width) as f64 + t as f64 / 2.
             {
                 return Err(self.error(
                     "W005",
@@ -163,6 +248,14 @@ impl Parser {
                         "{id} must fit inside {host} with half a wall thickness clear at each end"
                     ),
                 ));
+            }
+            if w.joints.iter().any(|(x, _, th)| {
+                *x > 0.
+                    && *x < dist(w.a, w.b)
+                    && *x + (*th as f64) / 2. > offset as f64
+                    && *x - (*th as f64) / 2. < ((offset + width) as f64)
+            }) {
+                return Err(self.error("W011", "Opening crosses a wall junction"));
             }
             if w.openings
                 .iter()
@@ -180,24 +273,26 @@ impl Parser {
             });
             self.take("}")?;
         }
-        // Horizontal runs own corner squares. At a shared endpoint only
-        // one horizontal segment may cover the square.
-        let starts = walls
-            .iter()
-            .filter(|w| w.horizontal)
-            .map(|w| (w.axis, w.start))
-            .collect::<BTreeSet<_>>();
         let mut data = vec![];
         for mut w in walls {
+            let t = w.t;
+            let h = w.h;
             let a = m(w.start);
-            let b = m(w.end);
-            let half = m(t) / 2.;
-            let lo = if w.horizontal { a - half } else { a + half };
-            let hi = if w.horizontal && !starts.contains(&(w.axis, w.end)) {
-                b + half
-            } else {
-                b - half
-            };
+            let b = a + dist(w.a, w.b) / 1000.;
+            let lo = a;
+            let hi = b;
+            let sides = w
+                .sides
+                .iter()
+                .map(|s| format!(r#""{s}""#))
+                .collect::<Vec<_>>()
+                .join(",");
+            let joints = w
+                .joints
+                .iter()
+                .map(|(x, id, _)| format!(r#"{{"wall":"{id}","offset":{}}}"#, x / 1000.))
+                .collect::<Vec<_>>()
+                .join(",");
             w.openings.sort_by_key(|o| o.offset);
             if w.end - w.start <= t {
                 return Err(self.error("W008","Wall segment too short for this thickness. Check room alignment or reduce thickness"));
@@ -238,7 +333,7 @@ impl Parser {
                 })
                 .collect::<Vec<_>>()
                 .join(",");
-            data.push(format!(r#"{{"id":"{}","sides":["{}"],"alongX":{},"axis":{},"start":{a},"end":{b},"solidStart":{lo},"solidEnd":{hi},"thickness":{},"solids":[{pieces}],"openings":[{openings}]}}"#,w.id,w.sides.join("\",\""),w.horizontal,m(w.axis),m(t)));
+            data.push(format!(r#"{{"id":"{}","sides":[{sides}],"from":[{},{}],"to":[{},{}],"height":{},"joints":[{joints}],"alongX":{},"axis":{},"start":{a},"end":{b},"solidStart":{lo},"solidEnd":{hi},"thickness":{},"solids":[{pieces}],"openings":[{openings}]}}"#,w.id,m(w.a.0),m(w.a.1),m(w.b.0),m(w.b.1),m(h),w.horizontal,m(w.axis),m(t)));
         }
         Ok(data.join(","))
     }
