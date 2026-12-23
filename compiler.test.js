@@ -11,8 +11,8 @@ test('touching rooms and unit conversion',()=>{
 })
 for (const [from,to,code] of [
   ['Kitchen','Living','A007'],['25 m2','31 m²','A009'],
-  ['6 m, 0','5 m, 0','A008'],['2.8 m','0 m','A006'],
-  ['360 cm','2 m2','A004'],['3.6 m','0.1 mm','A005'],
+  ['at east Living','at (5 m, 0 m)','A008'],['2.8 m','0 m','A006'],
+  ['360 cm','2 m2','A004'],['360 cm','0.1 mm','A005'],
   ['2.8','NaN','A003'],['Courtyard','"x"','A002']
 ]) test(code,()=>assert.equal(compile(source.replace(from,to)).diagnostics[0].code,code))
 test('incomplete edits recover',()=>{
@@ -21,14 +21,45 @@ test('incomplete edits recover',()=>{
   assert.equal(compile(source+'extra').success,false)
 })
 
-import {wallRuns} from './web/walls.js'
-test('shared edge is drawn once with no gap at either end',()=>{
- const rooms=[0,3].map(x=>({x,y:0,width:3,depth:4}))
- const runs=wallRuns(rooms)
- assert.equal(runs.length,5)
- assert.equal(runs.filter(r=>!r.alongX && r.axis===3000).length,1)
+const model=compile(source).model
+test('shared edge has one wall and two owners',()=>{
+ const link=model.walls.filter(w=>w.sides.includes('Kitchen.west'))
+ assert.equal(link.length,1)
+ assert.deepEqual(link[0].sides,['Kitchen.west','Living.east'])
+ assert.equal(link[0].id,'Link')
 })
-test('partial adjacency splits the vertical run at both T junctions',()=>{
- const runs=wallRuns([{x:0,y:0,width:3,depth:6},{x:3,y:1,width:3,depth:4}])
- assert.deepEqual(runs.filter(r=>!r.alongX && r.axis===3000).map(r=>[r.start,r.end]),[[0,1000],[1000,5000],[5000,6000]])
+test('partial adjacency splits at both T junctions',()=>{
+ const text='building A { floor B { height 3 m room C { at (0 m,0 m) size (3 m,6 m) } room D { at (3 m,1 m) size (3 m,4 m) } wall Shared { side C east at 2 m } } }'
+ const runs=compile(text).model.walls.filter(w=>w.sides.includes('C.east'))
+ assert.deepEqual(runs.map(r=>[r.start,r.end]),[[0,1],[1,5],[5,6]])
+ assert.equal(runs[1].id,'Shared')
+})
+test('door and window voids subtracted from elevations',()=>{
+ for(const w of model.walls){
+  const area=w.solids.reduce((n,s)=>n+(s.end-s.start)*(s.top-s.bottom),0)
+  const voids=w.openings.reduce((n,o)=>n+o.width*o.height,0)
+  assert.ok(Math.abs(area+voids-(w.solidEnd-w.solidStart)*model.height)<1e-8)
+ }
+})
+test('relative rooms follow edits',()=>{
+ const moved=compile(source.replace('6 m, 5 m','7 m, 5 m')).model
+ assert.equal(moved.rooms[1].x,7)
+ assert.equal(moved.walls.find(w=>w.id==='Link').axis,7)
+})
+for(const [a,b,code] of [
+ ['east Living','east Missing','A011'],['door D2','door Entry','W001'],
+ ['side Office south','side Living north','W002'],
+ ['side Office south','side Living east','W003'],
+ ['host Front','host Unknown','W004'],['1.7 m','3.2 m','W005'],
+ ['Front offset 2 m','Front offset 1 m','W006'],
+ ['150 mm','0 mm','W007'],['2.4 m, 3 m','2.3 m, 3 m','W008']
+]) test(code,()=>assert.equal(compile(source.replace(a,b)).diagnostics[0].code,code))
+test('v0.1 absolute placement and default thickness still compile',()=>{
+ const r=compile('building A { floor B { height 3 m room C { at (0 m,0 m) size (2 m,3 m) } } }')
+ assert.equal(r.model.walls.length,4)
+ assert.ok(r.model.walls.every(w=>w.thickness===0.15))
+})
+test('wall IDs survive translation without topology changes',()=>{
+ const moved=compile(source.replace('(0 m, 0 m)','(-5 m, -2 m)')).model
+ assert.deepEqual(moved.walls.map(w=>w.id),model.walls.map(w=>w.id))
 })

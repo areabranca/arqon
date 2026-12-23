@@ -1,4 +1,5 @@
 //! Arqon alpha. Geometry uses integer millimetres until JSON export.
+mod walls;
 type Result<T> = std::result::Result<T, String>;
 struct Parser {
     tokens: Vec<(usize, String)>,
@@ -100,6 +101,15 @@ impl Parser {
         if h <= 0 {
             return Err(self.error("A006", "Height must be positive"));
         }
+        let t = if self.peek() == "thickness" {
+            self.take("thickness")?;
+            self.length()?
+        } else {
+            150
+        };
+        if t <= 0 {
+            return Err(self.error("W007", "Thickness must be positive"));
+        }
         let mut rooms: Vec<Room> = vec![];
         while self.peek() == "room" {
             self.take("room")?;
@@ -109,9 +119,33 @@ impl Parser {
             }
             self.take("{")?;
             self.take("at")?;
-            let (x, y) = self.pair()?;
+            let anchor = if matches!(self.peek(), "east" | "north" | "west" | "south") {
+                let direction = self.name()?;
+                let reference = self.name()?;
+                let r = rooms
+                    .iter()
+                    .find(|r| r.name == reference)
+                    .ok_or_else(|| self.error("A011", "Expected a previously declared room"))?;
+                Some((direction, r))
+            } else {
+                None
+            };
+            let point = if anchor.is_none() {
+                self.pair()?
+            } else {
+                (0, 0)
+            };
             self.take("size")?;
             let (w, d) = self.pair()?;
+            let (x, y) = match anchor {
+                Some((dir, r)) => match dir.as_str() {
+                    "east" => (r.x + r.w, r.y),
+                    "west" => (r.x - w, r.y),
+                    "north" => (r.x, r.y + r.d),
+                    _ => (r.x, r.y - d),
+                },
+                None => point,
+            };
             if w <= 0 || d <= 0 {
                 return Err(self.error("A006", "Room dimensions must be positive"));
             }
@@ -141,6 +175,7 @@ impl Parser {
         if rooms.is_empty() {
             return Err(self.error("A010", "Expected at least one room"));
         }
+        let walls = self.walls(&rooms, h, t)?;
         self.take("}")?;
         self.take("}")?;
         self.take("")?;
@@ -161,7 +196,7 @@ impl Parser {
             .collect::<Vec<_>>()
             .join(",");
         Ok(format!(
-            r#"{{"success":true,"diagnostics":[],"model":{{"version":1,"building":"{building}","floor":"{floor}","height":{},"rooms":[{data}]}}}}"#,
+            r#"{{"success":true,"diagnostics":[],"model":{{"version":2,"building":"{building}","floor":"{floor}","height":{},"rooms":[{data}],"walls":[{walls}]}}}}"#,
             m(h)
         ))
     }

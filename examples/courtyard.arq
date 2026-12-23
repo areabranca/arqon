@@ -1,6 +1,7 @@
 building Courtyard {
   floor Ground {
     height 2.8 m
+    thickness 150 mm
 
     room Living {
       at (0 m, 0 m)
@@ -8,16 +9,57 @@ building Courtyard {
       min_area 25 m2
     }
     room Kitchen {
-      at (6 m, 0 m)
+      at east Living
       size (4 m, 5 m)
     }
     room Office {
-      at (0 m, 5 m)
+      at north Living
       size (360 cm, 3 m)
     }
     room Bath {
-      at (3.6 m, 5 m)
+      at east Office
       size (2.4 m, 3 m)
+    }
+
+    wall Front { side Living south }
+    wall Link { side Kitchen west }
+    wall Study { side Office south }
+    wall Ensuite { side Bath south }
+    wall Garden { side Kitchen east }
+    wall Patio { side Kitchen south }
+    wall View { side Office north }
+
+    door Entry {
+      host Front offset 0.6 m
+      width 1 m height 2.2 m
+    }
+    door D2 {
+      host Link offset 2 m
+      width 1.6 m height 2.2 m
+    }
+    door D3 {
+      host Study offset 2.3 m
+      width 900 mm height 2.1 m
+    }
+    door D4 {
+      host Ensuite offset 0.4 m
+      width 850 mm height 2.1 m
+    }
+    window South {
+      host Front offset 2 m
+      width 3.4 m height 1.7 m sill 0.6 m
+    }
+    window East {
+      host Garden offset 1 m
+      width 3 m height 1.5 m sill 0.9 m
+    }
+    window W3 {
+      host Patio offset 0.5 m
+      width 3 m height 1.5 m sill 0.9 m
+    }
+    window W4 {
+      host View offset 0.5 m
+      width 2.5 m height 1.5 m sill 0.9 m
     }
   }
 }
