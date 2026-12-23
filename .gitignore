@@ -3,3 +3,4 @@ target/
 Arqon.html
 dist/
 arqon-core-*.tgz
+fixtures/vite/dist

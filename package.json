@@ -1,8 +1,16 @@
 {
   "name": "@arqon/core",
-  "version": "0.4.4-alpha.1",
+  "version": "0.4.5-alpha.1",
+  "description": "Compile Arqon building descriptions and query the resulting model.",
   "type": "module",
   "license": "Apache-2.0",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/areabranca/arqon.git"
+  },
+  "engines": {
+    "node": ">=22.12.0"
+  },
   "exports": {
     ".": {
       "types": "./dist/sdk/index.d.ts",
@@ -11,11 +19,23 @@
     },
     "./units": {
       "types": "./dist/sdk/units.d.ts",
-      "import": "./dist/sdk/units.js"
+      "import": "./dist/sdk/units.js",
+      "default": "./dist/sdk/units.js"
     },
     "./validate": {
       "types": "./dist/sdk/validate.d.ts",
-      "import": "./dist/sdk/validate.js"
+      "import": "./dist/sdk/validate.js",
+      "default": "./dist/sdk/validate.js"
+    },
+    "./project": {
+      "types": "./dist/sdk/query.d.ts",
+      "import": "./dist/sdk/query.js",
+      "default": "./dist/sdk/query.js"
+    },
+    "./vite": {
+      "types": "./dist/sdk/vite.d.ts",
+      "import": "./dist/sdk/vite.js",
+      "default": "./dist/sdk/vite.js"
     },
     "./model.schema.json": "./schema/model.schema.json",
     "./result.schema.json": "./schema/result.schema.json"
@@ -32,17 +52,27 @@
   "scripts": {
     "audit:deps": "npm audit --include=dev --audit-level=high",
     "setup": "npm run audit:deps && npm ci --ignore-scripts",
-    "prepare": "npm run audit:deps",
-    "dependencies": "npm run audit:deps",
-    "typecheck": "tsc --noEmit",
-    "build:ts": "npm run audit:deps && tsc && node dist/tools/assets.js",
-    "build": "npm run audit:deps && npm run generate && tsc && node dist/tools/build-wasm.js && node dist/tools/assets.js",
-    "test": "npm run build:ts && node --test dist/tests/compiler.test.js dist/tests/project.test.js",
+    "typecheck": "npm run build:ts && tsc --noEmit -p fixtures/vite/tsconfig.json",
+    "build:ts": "tsc && node dist/tools/assets.js",
+    "build": "npm run generate && tsc && node dist/tools/build-wasm.js && node dist/tools/assets.js",
+    "test": "npm run build:ts && node dist/tools/check-arq.js --check && node --test dist/tests/compiler.test.js dist/tests/project.test.js dist/tests/vite.test.js",
     "start": "npm run build:ts && node dist/tools/server.js",
     "standalone": "npm run build:ts && node dist/tools/standalone.js",
     "prepack": "npm run build:ts",
     "generate": "tsc codegen/generate.ts --outDir dist/tools --module NodeNext --target ES2022 --strict && node dist/tools/generate.js",
-    "check:generated": "npm run generate -- --check"
+    "check:generated": "npm run generate -- --check",
+    "generate:arq": "npm run build:ts && node dist/tools/check-arq.js",
+    "check:arq": "npm run build:ts && node dist/tools/check-arq.js --check",
+    "dev:vite": "npm run build:ts && vite --config fixtures/vite/vite.config.ts",
+    "build:vite": "npm run build:ts && vite build --config fixtures/vite/vite.config.ts"
+  },
+  "peerDependencies": {
+    "vite": "^8.4.5"
+  },
+  "peerDependenciesMeta": {
+    "vite": {
+      "optional": true
+    }
   },
   "devDependencies": {
     "@types/node": "22.15.30",
@@ -51,7 +81,8 @@
     "json-schema-to-typescript": "15.0.4",
     "prettier": "3.5.3",
     "three": "0.174.0",
-    "typescript": "5.9.3"
+    "typescript": "5.9.3",
+    "vite": "8.4.5"
   },
   "main": "./dist/sdk/index.js",
   "types": "./dist/sdk/index.d.ts"

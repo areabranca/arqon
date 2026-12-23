@@ -2,32 +2,30 @@
 
 The [roadmap](ROADMAP.md) covers the longer term. This plan tracks one working milestone and its successor. At each handoff, record what passed, move incomplete work forward explicitly and update both files.
 
-## v0.4.4 · Project SDK and units
-
-**Implemented locally for alpha.1.** A developer or an AI tool can answer “Which rooms share this wall, and how much floor area does this building contain?” from one compilation. The existing IR 4 and .arq syntax stay compatible.
-
-| Acceptance check | Evidence |
-| --- | --- |
-| Resolve floor-qualified elements, including generated wall IDs | [Project tests](tests/project.test.ts) exercise Basement.Garage.west:1 and missing IDs |
-| Trace adjacency and openings | Ground.Link connects Living and Kitchen and hosts D2 in [Courtyard](examples/courtyard.arq) |
-| Count only indoor room boundaries | Courtyard totals 68 m². [Quinta](examples/materials.arq) totals 394 m² including the basement and 154 m² on Ground |
-| Keep invalid models out of measurements | Diagnostics survive validation and queries fail with ProjectError |
-| Normalize lengths and enforce dimensions | 5 m × 4000 mm yields 20 m². Area × area fails in [TypeScript](tests/public.types.ts) and at runtime |
-| Verify public imports | [Package check](tools/check-package.ts) installs a tarball in a temporary project and runs a strict consumer |
-
-Direct relationships come from the compiled model. Tracking which expression moved a room requires source references from the compiler and is deferred.
-
 ## v0.4.5 · Typed .arq imports
 
-**Proposed next milestone.** A developer imports Courtyard in a Vite application, gets completion for Ground.Living and sees the 3D model update after editing the source.
+**Implemented locally for alpha.1.** A developer imports Courtyard in a Vite application, gets completion for Ground.Living and sees the 3D model update after editing the source. The existing IR 4, .arq syntax and core-only SDK stay compatible.
 
-1. Specify the module shape in an RFC. Keep the plugin optional. Use explicit floor and element names for stable typed IDs. Keep generated wall segments available through runtime lookup.
-2. Build a minimal Vite fixture. Load .arq text with the existing compiler and report the file, diagnostic code and line on error. Test dev and production builds.
-3. Generate per-file declarations from the same successful compilation. Add a CLI check for stale declarations. Verify that renaming Living invalidates the old lookup under tsc.
-4. In development, invalidate the module on edits. Keep the last valid preview visibly marked as stale during errors. Recover on correction without losing the camera. Fail production builds on invalid input.
-5. Test a clean install in CI. Edit the fixture, break it deliberately, fix it, then rename and delete the source. Check for stale declarations and duplicate viewers.
+| Acceptance check                      | Evidence                                                                                                          |
+| ------------------------------------- | ----------------------------------------------------------------------------------------------------------------- |
+| Optional plugin compiles .arq modules | [RFC 0005](rfcs/0005-vite.md) keeps Vite optional. [Fixture](fixtures/vite) imports Courtyard                     |
+| Typed IDs follow explicit names       | `Ground.Living` completes in [lookup.ts](fixtures/vite/lookup.ts). Renaming Living fails the old lookup under tsc |
+| Browser queries without the compiler  | Generated modules import `@arqon/core/project` and embed the compiled model                                       |
+| Invalid edits stay visible and stale  | Dev transforms keep the last valid model. Production builds fail with file, code and line                         |
+| Live preview survives edits           | The fixture accepts HMR updates, preserves the camera and disposes the previous viewer                            |
 
-**Exit gate.** The fixture passes all five steps with no changes required for existing core-only consumers. Resolve the tradeoff between checked-in declarations and a pre-typecheck generation step in the RFC.
+Declarations for the fixture are checked in. `npm run generate:arq` writes them from the same compilation as the module. `npm run check:arq` detects drift. Typecheck does not start Vite.
+
+## v0.4.6 · Architectural detailing
+
+**Proposed next milestone.** Door swings, window frames and a simple roof appear consistently in plan, 3D and takeoff.
+
+1. Specify the detailing contract in an RFC, including which quantities change.
+2. Extend the compiler and IR only after the RFC records migration for IR 4 consumers.
+3. Show swings, frames and the roof in the playground and the Vite fixture.
+4. Add regression examples and keep existing Courtyard and Quinta results stable unless the RFC says otherwise.
+
+**Exit gate.** A reviewer can inspect the same opening in plan, 3D and takeoff, and the previous SDK imports still typecheck.
 
 ## Release checklist
 

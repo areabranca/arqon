@@ -1,4 +1,4 @@
-# Arqon · 0.4.4-alpha.1
+# Arqon · 0.4.5-alpha.1
 
 Describe a building in text and inspect the compiled rooms in 3D. The Rust compiler runs natively and as WebAssembly. The Three.js playground is a separate consumer of its JSON result.
 
@@ -6,7 +6,7 @@ Describe a building in text and inspect the compiled rooms in 3D. The Rust compi
 
 ## Try it
 
-With Node 22 or newer, run `npm run setup` and `npm start`. Visit http://127.0.0.1:4173. The compiled WASM is included. Drag to orbit, scroll to zoom and select a room. The default [Quinta](examples/materials.arq) example opens above ground. Toggle Above ground to include the basement. Explode reveals all three levels. Click the angled window to inspect it. Select a floor for a room list, or use Explode and Transparent with All floors. Reset restores the example. Use Save .arq and Open to keep edits locally. Toggle Floor plan for a north-up section or Cutaway to lower the display height. Click a wall, floor or frame to inspect it. Run `npm run standalone` to generate an offline Arqon.html.
+With Node 22.12 or newer, run `npm run setup` and `npm start`. Visit http://127.0.0.1:4173. The compiled WASM is included. Drag to orbit, scroll to zoom and select a room. The default [Quinta](examples/materials.arq) example opens above ground. Toggle Above ground to include the basement. Explode reveals all three levels. Click the angled window to inspect it. Select a floor for a room list, or use Explode and Transparent with All floors. Reset restores the example. Use Save .arq and Open to keep edits locally. Toggle Floor plan for a north-up section or Cutaway to lower the display height. Click a wall, floor or frame to inspect it. Run `npm run standalone` to generate an offline Arqon.html.
 
 ## Materials and quantities
 
@@ -57,9 +57,9 @@ window Bay { host Front offset 1 m width 3 m height 1.6 m sill 80 cm }
 ## SDK
 
 ```js
-import {compile} from '@arqon/core'
-import {readFileSync} from 'node:fs'
-const result = compile(readFileSync('examples/courtyard.arq','utf8'))
+import { compile } from '@arqon/core'
+import { readFileSync } from 'node:fs'
+const result = compile(readFileSync('examples/courtyard.arq', 'utf8'))
 console.log(result.success ? result.model.floors[0]?.rooms : result.diagnostics)
 ```
 
@@ -109,25 +109,45 @@ export function inspect(value: unknown) {
 
 These optional guards check JSON structure. To check syntax, dimensions, references and geometry, call compile on the original .arq text. For other languages use the [model schema](schema/model.schema.json) or [compiler result schema](schema/result.schema.json). See [RFC 0004](rfcs/0004-contracts.md).
 
+## Typed .arq imports
+
+The optional Vite plugin compiles `.arq` files during the build. The browser can query the baked model without loading WebAssembly. Core-only consumers do not need Vite.
+
+```ts
+import { arqon } from '@arqon/core/vite'
+
+export default { plugins: [arqon()] }
+```
+
+```ts
+import courtyard from './courtyard.arq'
+
+console.log(courtyard.getRoom('Ground.Living')?.area)
+console.log(courtyard.project.measure('floorArea').value)
+```
+
+Per-file declarations sit beside each fixture `.arq` source. Run `npm run generate:arq` after a source change, or `npm run check:arq` to detect drift. See [RFC 0005](rfcs/0005-vite.md). The fixture lives in [fixtures/vite](fixtures/vite). Run `npm run dev:vite` and edit `fixtures/vite/courtyard.arq`. An invalid edit keeps the last valid preview marked stale. Production builds fail on invalid input.
+
 ## npm security policy
 
 Run `npm run setup` for a clean install. It audits the lockfile, including development dependencies, before running `npm ci --ignore-scripts`. CI uses the same command. Keep the lockfile under version control and review changes before installing.
 
-- `npm run audit:deps` reports all severities. Critical findings or a failed audit stop setup and both build commands. High and lower findings remain visible.
-- Standard repository installs use npm lifecycle checks. These can fail after files have been written and can be skipped with `--ignore-scripts`. Use setup for a pre-install check.
-- Builds require access to an npm registry with audit support. If an audit fails, check registry connectivity or update the affected dependency and review the lockfile diff before retrying.
+- `npm run audit:deps` reports all severities. High or critical findings, or a failed audit, stop setup.
+- Use setup rather than a bare `npm ci` or `npm install`. Those commands write `node_modules` before any repository script can run, and dependency install scripts still execute unless `--ignore-scripts` is set.
+- After a successful setup, builds and tests run offline. If an audit fails, check registry connectivity or update the affected dependency and review the lockfile diff before retrying.
 
 ## Develop
 
-Install Node 22+ and run `npm run setup`. The checked-in WASM binary supports TypeScript-only development without installing Rust.
+Install Node 22.12+ and run `npm run setup`. The checked-in WASM binary supports TypeScript-only development without installing Rust.
 
-- `npm run typecheck` checks the SDK, viewer, tools, runtime tests and positive and negative type examples.
-- `npm test` builds TypeScript and runs the compiler regression suite.
+- `npm run typecheck` checks the SDK, viewer, tools, runtime tests, fixture imports and positive and negative type examples.
+- `npm test` builds TypeScript and runs the compiler, project and Vite regression suite.
 - `npm start` builds and serves the playground locally.
+- `npm run dev:vite` serves the typed Courtyard fixture.
 - `npm run standalone` creates a self-contained Arqon.html.
-- `npm pack` builds the ESM package with generated declarations and WASM. Run `node dist/tools/check-package.js arqon-core-0.4.4-alpha.1.tgz` to validate it from a temporary consumer project.
+- `npm pack` builds the ESM package with generated declarations and WASM. Run `node dist/tools/check-package.js arqon-core-0.4.5-alpha.1.tgz` to validate it from a temporary consumer project.
 
-For changes to the public model, edit src/model.rs. Run `npm run generate` to update sdk/model.ts and schema/*.json, and `npm run check:generated` to detect drift. Commit those files alongside the regenerated WASM.
+For changes to the public model, edit src/model.rs. Run `npm run generate` to update sdk/model.ts and schema/\*.json, and `npm run check:generated` to detect drift. Commit those files alongside the regenerated WASM.
 
 For Rust changes use Rust 1.85.0 with rustup and rebuild before testing:
 

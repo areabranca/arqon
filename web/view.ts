@@ -50,7 +50,16 @@ function $<K extends keyof UI>(selector: K): UI[K] {
   if (!el) throw new Error('Missing playground element ' + selector)
   return el
 }
-export function mount(compile: (source: string) => Result, sample: string) {
+export interface ViewerHandle {
+  show(result: Result, source?: string): void
+  camera(): { x: number; y: number; z: number }
+  dispose(): void
+}
+export function mount(
+  compile: (source: string) => Result,
+  sample: string,
+  options: { preserveView?: boolean } = {},
+): ViewerHandle {
   const input = $('textarea'),
     canvas = $('canvas'),
     status = $('output')
@@ -114,10 +123,11 @@ export function mount(compile: (source: string) => Result, sample: string) {
     controls.update()
     render()
   }
-  new ResizeObserver(() => {
+  const resize = new ResizeObserver(() => {
     renderer.setSize(canvas.clientWidth, canvas.clientHeight, false)
     fit()
-  }).observe(canvas)
+  })
+  resize.observe(canvas)
   const textures = new Map<string, T.CanvasTexture>()
   function paint(mesh: Mesh, id: string | null) {
     if (!mesh || !id) return
@@ -612,21 +622,17 @@ export function mount(compile: (source: string) => Result, sample: string) {
     }
   }
   let valid = false
-  function update() {
-    valid = false
-    $('#takeoff').disabled = true
-    let result
-    try {
-      result = compile(input.value)
-    } catch (e) {
-      status.textContent = String(e)
-      return
-    }
+  let fitted = false
+  function show(result: Result, source?: string) {
+    if (source !== undefined) input.value = source
     status.style.color = result.success ? '#9aeac7' : '#ffc69e'
+    canvas.dataset.stale = result.success ? 'false' : 'true'
     if (!result.success) {
       const d = result.diagnostics[0]!
       status.textContent =
         d.code + ' · Line ' + d.line + ' · ' + d.message + ' · Showing last valid model'
+      valid = false
+      $('#takeoff').disabled = true
       return
     }
     model = result.model
@@ -647,7 +653,23 @@ export function mount(compile: (source: string) => Result, sample: string) {
         : '*'
     level.options[0]!.disabled = plan
     draw()
-    fit()
+    if (!options.preserveView || !fitted) {
+      fit()
+      fitted = true
+    } else render()
+  }
+  function update() {
+    valid = false
+    $('#takeoff').disabled = true
+    let result
+    try {
+      result = compile(input.value)
+    } catch (e) {
+      status.textContent = String(e)
+      canvas.dataset.stale = 'true'
+      return
+    }
+    show(result)
   }
   let start: [number, number] | undefined
   canvas.onpointerdown = (e) => {
@@ -710,4 +732,14 @@ export function mount(compile: (source: string) => Result, sample: string) {
     update()
   }
   $('#reset').click()
+  return {
+    show,
+    camera: () => ({ x: camera.position.x, y: camera.position.y, z: camera.position.z }),
+    dispose() {
+      resize.disconnect()
+      controls.dispose()
+      renderer.dispose()
+      labels.remove()
+    },
+  }
 }
