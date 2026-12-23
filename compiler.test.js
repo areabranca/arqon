@@ -4,7 +4,7 @@ import { readFileSync } from 'node:fs'
 import { compile } from './index.js'
 const source = readFileSync('examples/courtyard.arq','utf8')
 test('touching rooms and unit conversion',()=>{
-  const {model} = compile(source)
+  const model = compile(source).model.floors[0]
   assert.equal(model.rooms[2].width,3.6)
   assert.equal(model.rooms.reduce((n,r)=>n+r.area,0),68)
   assert.deepEqual(compile(source.replace('360 cm','3600 mm')),compile(source))
@@ -21,7 +21,7 @@ test('incomplete edits recover',()=>{
   assert.equal(compile(source+'extra').success,false)
 })
 
-const model=compile(source).model
+const model=compile(source).model.floors[0]
 test('shared edge has one wall and two owners',()=>{
  const link=model.walls.filter(w=>w.sides.includes('Kitchen.west'))
  assert.equal(link.length,1)
@@ -30,7 +30,7 @@ test('shared edge has one wall and two owners',()=>{
 })
 test('partial adjacency splits at both T junctions',()=>{
  const text='building A { floor B { height 3 m room C { at (0 m,0 m) size (3 m,6 m) } room D { at (3 m,1 m) size (3 m,4 m) } wall Shared { side C east at 2 m } } }'
- const runs=compile(text).model.walls.filter(w=>w.sides.includes('C.east'))
+ const runs=compile(text).model.floors[0].walls.filter(w=>w.sides.includes('C.east'))
  assert.deepEqual(runs.map(r=>[r.start,r.end]),[[0,1],[1,5],[5,6]])
  assert.equal(runs[1].id,'Shared')
 })
@@ -42,7 +42,7 @@ test('door and window voids subtracted from elevations',()=>{
  }
 })
 test('relative rooms follow edits',()=>{
- const moved=compile(source.replace('6 m, 5 m','7 m, 5 m')).model
+ const moved=compile(source.replace('6 m, 5 m','7 m, 5 m')).model.floors[0]
  assert.equal(moved.rooms[1].x,7)
  assert.equal(moved.walls.find(w=>w.id==='Link').axis,7)
 })
@@ -56,10 +56,46 @@ for(const [a,b,code] of [
 ]) test(code,()=>assert.equal(compile(source.replace(a,b)).diagnostics[0].code,code))
 test('v0.1 absolute placement and default thickness still compile',()=>{
  const r=compile('building A { floor B { height 3 m room C { at (0 m,0 m) size (2 m,3 m) } } }')
- assert.equal(r.model.walls.length,4)
- assert.ok(r.model.walls.every(w=>w.thickness===0.15))
+ assert.equal(r.model.floors[0].walls.length,4)
+ assert.ok(r.model.floors[0].walls.every(w=>w.thickness===0.15))
 })
 test('wall IDs survive translation without topology changes',()=>{
- const moved=compile(source.replace('(0 m, 0 m)','(-5 m, -2 m)')).model
+ const moved=compile(source.replace('(0 m, 0 m)','(-5 m, -2 m)')).model.floors[0]
  assert.deepEqual(moved.walls.map(w=>w.id),model.walls.map(w=>w.id))
+})
+
+const house=readFileSync('examples/house.arq','utf8')
+const levels=compile(house).model.floors
+test('two-storey house with a straight stair and a garage',()=>{
+ assert.deepEqual(levels.map(f=>f.elevation),[0,3.05])
+ assert.equal(levels[1].stair.rise,3.05)
+ assert.equal(levels[1].stair.steps,18)
+ assert.equal(levels[1].rooms.filter(r=>r.name.startsWith('Bedroom')).length,4)
+ assert.ok(levels[0].rooms.some(r=>r.name==='Garage'))
+})
+test('building parameter changes both floors, glazing and stair',()=>{
+ const next=compile(house.replace('12 m\n  let hall','14 m\n  let hall')).model.floors
+ for(const f of next)assert.equal(f.rooms.reduce((n,r)=>n+r.area,0),140)
+ assert.equal(next[1].stair.x,7)
+ assert.equal(next[0].walls.find(w=>w.id==='South').openings[0].width,4.3)
+})
+test('relative storey follows ceiling and slab changes',()=>{
+ const f=compile(house.replace('250 mm','300 mm').replace('2.8 m','3 m')).model.floors
+ assert.equal(f[1].elevation,3.3)
+ assert.equal(f[1].stair.rise,3.3)
+})
+test('units, precedence, signed terms and scalar ratios',()=>{
+ const f=compile(source.replace('360 cm','-400 mm + 1 m * (8 m / 2 m)')).model.floors[0]
+ assert.equal(f.rooms[2].width,3.6)
+})
+for(const [a,b,code] of [
+ ['let hall','let span','E001'],['wing = (span','wing = (unknown','E003'],
+ ['hall = 2.6 m','hall = 2.6 m + 2','E004'],['/ 2','/ 0','E005'],
+ ['floor First','floor Ground','F001'],['above Ground','above First','F002'],
+ ['250 mm','0 m','F003'],['above Ground','elevation 2.9 m','F004'],
+ ['steps 18','steps 3.5','S001'],['wing + 1.3 m','wing + 2 m','S002'],
+ ['at (wing +','at (Living.width +','E003']
+]) test(code+' rejects '+b,()=>assert.equal(compile(house.replace(a,b)).diagnostics[0].code,code))
+test('deep parentheses fail gracefully',()=>{
+ assert.equal(compile(source.replace('360 cm','('.repeat(80)+'360 cm')).diagnostics[0].code,'E002')
 })

@@ -1,7 +1,7 @@
 import * as T from 'three'
 import {OrbitControls} from '/node_modules/three/examples/jsm/controls/OrbitControls.js'
 import {compile} from '/index.js'
-const sample = await (await fetch('/examples/courtyard.arq')).text()
+const sample = await (await fetch('/examples/house.arq')).text()
 const $=s=>document.querySelector(s)
 const input=$('textarea'), canvas=$('canvas'), status=$('output')
 const renderer=new T.WebGLRenderer({canvas,antialias:true,alpha:true})
@@ -35,10 +35,10 @@ function fit(){
  const center=bounds.getCenter(new T.Vector3())
  const span=bounds.getSize(new T.Vector3()).length()
  const aspect=canvas.clientWidth/canvas.clientHeight
- const half=span*(plan ? .48 : .62)/Math.min(1,aspect)
+ const half=span*(plan ? .49 : .63)/Math.min(1,aspect)
  Object.assign(camera,{top:half,bottom:-half,left:-half*aspect,right:half*aspect,zoom:1,near:span/1000,far:span*10})
  camera.updateProjectionMatrix()
- camera.position.set(...(plan?[0,1,.000001]:[6,11,9])).normalize().multiplyScalar(span*2).add(center)
+ camera.position.set(...(plan?[0,1,.000001]:[6,8,10])).normalize().multiplyScalar(span*2).add(center)
  controls.target.copy(center)
  controls.enableRotate=!plan
  controls.update()
@@ -51,7 +51,7 @@ new ResizeObserver(()=>{
 function select(item){
  for(const obj of group.children) obj.material.emissive.setHex(item && obj.userData.item===item?0x22584c:0)
  const fmt=n=>+n.toFixed(3)
- $('#info').textContent=!item?'':item.name?
+ $('#info').textContent=!item?'':item.steps?item.id+' · '+item.steps+' steps · '+item.rise+' m rise':item.name?
    item.name+' · '+item.width+' × '+item.depth+' m · '+item.area+' m²':
    item.sides?item.id+' · '+item.sides.join(' ↔ ')+' · '+fmt(item.end-item.start)+' m × '+fmt(item.thickness*1000)+' mm':
    item.kind+' '+item.id+' · '+item.width+' × '+item.height+' m · sill '+item.sill+' m'
@@ -64,8 +64,8 @@ function box(w,h,d,x,y,z,color,item,glass=false){
  obj.userData.item=item
  group.add(obj)
 }
-function drawWall(w){
- const limit=plan?Math.min(1.2,model.height*.7):$('#cut').checked?model.height*.4:model.height
+function drawWall(w,floor){
+ const limit=plan?Math.min(1.2,floor.height*.7):$('#cut').checked?floor.height*.4:floor.height
  const ink=plan?0x253941:0xf6f1e7
  const frame=0x344c51
  function part(a,b,base,top,color,item=w,depth=w.thickness,glass=false){
@@ -90,32 +90,91 @@ function drawWall(w){
   }
  }
 }
+function slab(room,floor,color){
+ const s=floor.stair
+ const {x,y,width:w,depth:d}=room
+ const patch=(a,b,c,e)=>box(c-a,floor.slab,e-b,(a+c)/2,-floor.slab/2,-(b+e)/2,color,room)
+ if(!s || room.name!==s.room)return patch(x,y,x+w,y+d)
+ patch(x,y,s.x,y+d)
+ patch(s.x+s.width,y,x+w,y+d)
+ patch(s.x,y,s.x+s.width,s.y)
+ patch(s.x,s.y+s.depth,s.x+s.width,y+d)
+}
+function flight(s,offset=0){
+ const run=s.depth/s.steps, rise=s.rise/s.steps
+ for(let i=0;i<s.steps;i++){
+  box(s.width,rise,run,s.x+s.width/2,offset+(i+.5)*rise,-s.y-(i+.5)*run,i%2?0xb67c53:0xd19a6c,s)
+ }
+}
 function draw(){
  for(const obj of group.children){obj.geometry.dispose();obj.material.dispose()}
  group.clear()
  labels.replaceChildren()
  $('footer').replaceChildren()
- for(const w of model.walls)drawWall(w)
- model.rooms.forEach((room,i)=>{
-  const {x,y,width:w,depth:d}=room, color=colors[i%colors.length]
-  box(w,.12,d,x+w/2,-.06,-y-d/2,color,room)
-  if(plan){
-   const label=document.createElement('div')
-   label.className='tag'
-   label.point=new T.Vector3(x+w/2,0,-y-d/2)
-   label.span=Math.min(w,d)
-   label.textContent=room.name+' · '+room.area+' m²'
-   labels.append(label)
+ const all=!plan && $('#level').value==='*'
+ const focus=Math.max(0,model.floors.findIndex(f=>f.name===$('#level').value))
+ $('#explode').disabled=$('#ghost').disabled=!all||model.floors.length===1
+ const spread=all && $('#explode').ariaPressed==='true'
+ const ghost=all && $('#ghost').ariaPressed==='true'
+ let area=0,count=0
+ model.floors.forEach((floor,index)=>{
+  if(!all && index!==focus)return
+  const base=floor.elevation+(spread?index*4:0)
+  const first=group.children.length
+  for(const w of floor.walls)drawWall(w,floor)
+  floor.rooms.forEach((room,i)=>{
+   const {x,y,width:w,depth:d}=room, color=colors[i%colors.length]
+   area+=room.area
+   count++
+   slab(room,floor,color)
+   if(plan){
+    const label=document.createElement('div')
+    label.className='tag'
+    label.point=new T.Vector3(x+w/2,base,-y-(floor.stair?.room===room || model.floors[index+1]?.stair?.room===room ? d*.12 : d/2))
+    label.span=w
+    label.textContent=room.name+' · '+room.area+' m²'
+    labels.append(label)
+   }
+   if(all && model.floors.length>1)return
+   const btn=document.createElement('button')
+   btn.textContent=room.name+' · '+room.area+' m²'
+   btn.style.setProperty('--c',color)
+   btn.onclick=()=>select(room)
+   $('footer').append(btn)
+  })
+  const stair=model.floors[index+1]?.stair
+  if(stair)flight(stair)
+  if(plan && floor.stair)flight(floor.stair,-floor.stair.rise)
+  for(const obj of group.children.slice(first)){
+   obj.position.y+=base
+   obj.userData.level=floor.name
+   if(ghost && index>0){
+    obj.material.transparent=true
+    obj.material.opacity=.19
+    obj.material.depthWrite=false
+   }
   }
-  const btn=document.createElement('button')
-  btn.textContent=room.name+' · '+room.area+' m²'
-  btn.style.setProperty('--c',color)
-  btn.onclick=()=>select(room)
-  $('footer').append(btn)
+  if(all && model.floors.length>1){
+   const btn=document.createElement('button')
+   btn.style.setProperty('--c',colors[index%colors.length])
+   btn.textContent=floor.name+' · '+floor.elevation+' m'
+   btn.onclick=()=>{$('#level').value=floor.name;draw();fit()}
+   $('footer').append(btn)
+  }
  })
+ $('b').textContent=model.building+' / '+(all?model.floors.length+' floors':model.floors[focus].name)
+ if(valid)status.textContent='✓ '+count+' rooms · '+Number(area.toFixed(6))+' m² combined'
  select(null)
 }
+$('#level').onchange=()=>{draw();fit()}
+for(const id of ['#explode','#ghost']){
+ const el=$(id)
+ el.ariaPressed='false'
+ el.onclick=()=>{el.ariaPressed=String(el.ariaPressed!=='true');draw();if(id==='#explode')fit()}
+}
+let valid=false
 function update(){
+ valid=false
  let result
  try{result=compile(input.value)}catch(e){status.textContent=e.message;return}
  status.style.color=result.success?'#9aeac7':'#ffc69e'
@@ -125,9 +184,12 @@ function update(){
   return
  }
  model=result.model
- const total=model.rooms.reduce((n,r)=>n+r.area,0)
- status.textContent='✓ '+model.rooms.length+' rooms · '+model.walls.length+' walls · '+model.walls.flatMap(w=>w.openings).length+' openings · '+Number(total.toFixed(6))+' m²'
- $('b').textContent=model.building+' / '+model.floor
+ valid=true
+ const level=$('#level')
+ const was=level.value
+ level.replaceChildren(new Option('All floors','*'),...model.floors.map(f=>new Option(f.name,f.name)))
+ level.value=model.floors.some(f=>f.name===was)?was:plan?model.floors[0].name:'*'
+ level.options[0].disabled=plan
  draw()
  fit()
 }
@@ -144,6 +206,9 @@ $('#fit').onclick=fit
 $('#cut').onchange=draw
 $('#plan').onclick=()=>{
  plan=!plan
+ const level=$('#level')
+ level.options[0].disabled=plan
+ if(plan && level.value==='*')level.selectedIndex=1
  $('#plan').textContent=plan?'3D view':'Floor plan'
  $('#cut').disabled=plan
  draw()

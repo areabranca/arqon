@@ -1,0 +1,104 @@
+building Casa {
+  // Try changing 12 m to 14 m
+  let span = 12 m
+  let hall = 2.6 m
+  let wing = (span - hall) / 2
+  let storey = 2.8 m
+  let deck = 250 mm
+  let glazing = wing - 1.4 m
+
+  floor Ground {
+    elevation 0 m
+    height storey
+    slab deck
+    thickness 180 mm
+
+    room Living {
+      at (0 m, 0 m)
+      size (wing, 5 m)
+    }
+    room Kitchen {
+      at north Living
+      size (Living.width, Living.depth)
+    }
+    room Hall {
+      at east Living
+      size (hall, Living.depth * 2)
+    }
+    room Garage {
+      at east Hall
+      size (wing, 6 m)
+    }
+    room Utility {
+      at north Garage
+      size (Garage.width, Hall.depth - Garage.depth)
+    }
+
+    wall Front { side Hall south }
+    wall Entry { side Living east }
+    wall Link { side Living north }
+    wall Pantry { side Kitchen east }
+    wall Car { side Garage south }
+    wall Lobby { side Garage west }
+    wall Laundry { side Utility west }
+    wall South { side Living south }
+    wall Garden { side Kitchen north }
+    wall Side { side Utility east }
+
+    door Main { host Front offset 0.6 m width 1.4 m height 2.3 m }
+    door D1 { host Entry offset 1 m width 1.1 m height 2.2 m }
+    door D2 { host Link offset 0.5 m width wing - 1 m height 2.4 m }
+    door D3 { host Pantry offset 3 m width 1 m height 2.2 m }
+    door Vehicle { host Car offset 0.4 m width wing - 0.8 m height 2.4 m }
+    door D4 { host Lobby offset 0.8 m width 1 m height 2.2 m }
+    door D5 { host Laundry offset 2 m width 1 m height 2.2 m }
+    window W1 { host South offset 0.7 m width glazing height 2 m sill 0.4 m }
+    window W2 { host Garden offset 0.7 m width glazing height 1.4 m sill 1 m }
+    window W3 { host Side offset 1 m width 2 m height 1 m sill 1.3 m }
+  }
+
+  floor First {
+    above Ground
+    height storey
+    slab deck
+    thickness 180 mm
+
+    room Bedroom1 { at (0 m,0 m) size (wing,5 m) }
+    room Bedroom2 { at north Bedroom1 size (wing,3 m) }
+    room Bathroom { at north Bedroom2 size (wing,2 m) }
+    room Hall { at east Bedroom1 size (hall,10 m) }
+    room Bedroom3 { at east Hall size (wing,5 m) }
+    room Bedroom4 { at north Bedroom3 size (wing,5 m) }
+
+    wall A { side Bedroom1 east }
+    wall B { side Bedroom2 east }
+    wall C { side Bedroom3 west }
+    wall D { side Bedroom4 west }
+    wall FrontA { side Bedroom1 south }
+    wall FrontB { side Bedroom3 south }
+    wall BackA { side Bathroom north }
+    wall BathDoor { side Bathroom east }
+    wall BackB { side Bedroom4 north }
+    wall East { side Bedroom3 east }
+    wall Landing { side Hall south }
+
+    door D1 { host A offset 1 m width 1 m height 2.2 m }
+    door BathEntry { host BathDoor offset 0.5 m width 900 mm height 2.2 m }
+    door D2 { host B offset 1 m width 1 m height 2.2 m }
+    door D3 { host C offset 1 m width 1 m height 2.2 m }
+    door D4 { host D offset 3 m width 1 m height 2.2 m }
+    window W1 { host FrontA offset 0.7 m width glazing height 1.6 m sill 0.8 m }
+    window W2 { host FrontB offset 0.7 m width glazing height 1.6 m sill 0.8 m }
+    window W3 { host BackA offset 0.7 m width glazing height 1.6 m sill 0.8 m }
+    window W4 { host BackB offset 0.7 m width glazing height 1.6 m sill 0.8 m }
+    window W5 { host East offset 1 m width 3 m height 1.6 m sill 0.8 m }
+    window W6 { host Landing offset 0.6 m width 1.4 m height 2 m sill 0.4 m }
+
+    stair Main {
+      room Hall
+      at (wing + 1.3 m, 2.5 m)
+      size (1.1 m, 5 m)
+      steps 18
+    }
+  }
+}

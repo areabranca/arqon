@@ -1,9 +1,14 @@
 //! Arqon alpha. Geometry uses integer millimetres until JSON export.
+mod expressions;
+mod stairs;
 mod walls;
+use expressions::Quantity;
+use std::collections::BTreeMap;
 type Result<T> = std::result::Result<T, String>;
 struct Parser {
     tokens: Vec<(usize, String)>,
     pos: usize,
+    values: BTreeMap<String, Quantity>,
 }
 struct Room {
     name: String,
@@ -18,7 +23,7 @@ impl Parser {
         for (n, line) in source.lines().enumerate() {
             let mut s = String::new();
             for c in line.split("//").next().unwrap().chars() {
-                if "{}(),".contains(c) {
+                if "{}(),=+-*/".contains(c) {
                     s.push(' ');
                     s.push(c);
                     s.push(' ')
@@ -29,7 +34,11 @@ impl Parser {
             tokens.extend(s.split_whitespace().map(|t| (n + 1, t.to_owned())));
         }
         tokens.push((source.lines().count().max(1), String::new()));
-        Self { tokens, pos: 0 }
+        Self {
+            tokens,
+            pos: 0,
+            values: BTreeMap::new(),
+        }
     }
     fn peek(&self) -> &str {
         &self.tokens[self.pos].1
@@ -67,20 +76,6 @@ impl Parser {
         self.pos += 1;
         Ok(n)
     }
-    fn length(&mut self) -> Result<i64> {
-        let n = self.number()?;
-        let mm = n * match self.peek() {
-            "m" => 1000.,
-            "cm" => 10.,
-            "mm" => 1.,
-            _ => return Err(self.error("A004", "Expected m, cm or mm")),
-        };
-        if mm.abs() > 1e8 || (mm.round() - mm).abs() > 1e-7 {
-            return Err(self.error("A005", "Use whole millimetres within 100 km"));
-        }
-        self.pos += 1;
-        Ok(mm.round() as i64)
-    }
     fn pair(&mut self) -> Result<(i64, i64)> {
         self.take("(")?;
         let x = self.length()?;
@@ -90,114 +85,178 @@ impl Parser {
         Ok((x, y))
     }
     fn parse(&mut self) -> Result<String> {
+        self.bindings()?;
         self.take("building")?;
         let building = self.name()?;
         self.take("{")?;
-        self.take("floor")?;
-        let floor = self.name()?;
-        self.take("{")?;
-        self.take("height")?;
-        let h = self.length()?;
-        if h <= 0 {
-            return Err(self.error("A006", "Height must be positive"));
-        }
-        let t = if self.peek() == "thickness" {
-            self.take("thickness")?;
-            self.length()?
-        } else {
-            150
-        };
-        if t <= 0 {
-            return Err(self.error("W007", "Thickness must be positive"));
-        }
-        let mut rooms: Vec<Room> = vec![];
-        while self.peek() == "room" {
-            self.take("room")?;
-            let name = self.name()?;
-            if rooms.iter().any(|r| r.name == name) {
-                return Err(self.error("A007", "Duplicate room name"));
+        self.bindings()?;
+        let globals = self.values.clone();
+        let mut floors = Vec::new();
+        let mut names = std::collections::BTreeSet::new();
+        let mut previous = String::new();
+        let mut ceiling = 0;
+        let mut lower = vec![];
+        let mut lower_z = 0;
+        let mut lower_t = 0;
+        while self.peek() == "floor" {
+            self.values = globals.clone();
+            self.take("floor")?;
+            let floor = self.name()?;
+            if !names.insert(floor.clone()) {
+                return Err(self.error("F001", "Duplicate floor name"));
             }
             self.take("{")?;
-            self.take("at")?;
-            let anchor = if matches!(self.peek(), "east" | "north" | "west" | "south") {
-                let direction = self.name()?;
-                let reference = self.name()?;
-                let r = rooms
-                    .iter()
-                    .find(|r| r.name == reference)
-                    .ok_or_else(|| self.error("A011", "Expected a previously declared room"))?;
-                Some((direction, r))
+            let explicit = if self.peek() == "elevation" {
+                self.take("elevation")?;
+                Some(self.length()?)
+            } else if self.peek() == "above" {
+                self.take("above")?;
+                if self.name()? != previous {
+                    return Err(self.error("F002", "Expected the preceding floor name"));
+                }
+                None
+            } else if floors.is_empty() {
+                Some(0)
             } else {
                 None
             };
-            let point = if anchor.is_none() {
-                self.pair()?
+            self.take("height")?;
+            let h = self.length()?;
+            if h <= 0 {
+                return Err(self.error("A006", "Height must be positive"));
+            }
+            let slab = if self.peek() == "slab" {
+                self.take("slab")?;
+                self.length()?
             } else {
-                (0, 0)
+                120
             };
-            self.take("size")?;
-            let (w, d) = self.pair()?;
-            let (x, y) = match anchor {
-                Some((dir, r)) => match dir.as_str() {
-                    "east" => (r.x + r.w, r.y),
-                    "west" => (r.x - w, r.y),
-                    "north" => (r.x, r.y + r.d),
-                    _ => (r.x, r.y - d),
-                },
-                None => point,
+            if slab <= 0 {
+                return Err(self.error("F003", "Slab thickness must be positive"));
+            }
+            let elevation = explicit.unwrap_or(ceiling + slab);
+            if !floors.is_empty() && elevation - slab < ceiling {
+                return Err(self.error("F004", "Slab overlaps the preceding storey"));
+            }
+            ceiling = elevation + h;
+            previous = floor.clone();
+            let t = if self.peek() == "thickness" {
+                self.take("thickness")?;
+                self.length()?
+            } else {
+                150
             };
-            if w <= 0 || d <= 0 {
-                return Err(self.error("A006", "Room dimensions must be positive"));
+            if t <= 0 {
+                return Err(self.error("W007", "Thickness must be positive"));
             }
-            for r in &rooms {
-                if x < r.x + r.w && r.x < x + w && y < r.y + r.d && r.y < y + d {
-                    return Err(self.error("A008", &format!("{name} overlaps {}", r.name)));
+            let mut rooms: Vec<Room> = vec![];
+            while self.peek() == "room" {
+                self.take("room")?;
+                let name = self.name()?;
+                if rooms.iter().any(|r| r.name == name) {
+                    return Err(self.error("A007", "Duplicate room name"));
                 }
-            }
-            if self.peek() == "min_area" {
-                self.take("min_area")?;
-                let a = self.number()?;
-                if a < 0. || (w * d) as f64 / 1e6 < a {
-                    return Err(self.error(
-                        "A009",
-                        &format!("{name} requires a nonnegative minimum no larger than its area"),
-                    ));
-                }
-                if self.peek() == "m²" {
-                    self.take("m²")?
+                self.take("{")?;
+                self.take("at")?;
+                let anchor = if matches!(self.peek(), "east" | "north" | "west" | "south") {
+                    let direction = self.name()?;
+                    let reference = self.name()?;
+                    let r = rooms
+                        .iter()
+                        .find(|r| r.name == reference)
+                        .ok_or_else(|| self.error("A011", "Expected a previously declared room"))?;
+                    Some((direction, r))
                 } else {
-                    self.take("m2")?
+                    None
+                };
+                let point = if anchor.is_none() {
+                    self.pair()?
+                } else {
+                    (0, 0)
+                };
+                self.take("size")?;
+                let (w, d) = self.pair()?;
+                let (x, y) = match anchor {
+                    Some((dir, r)) => match dir.as_str() {
+                        "east" => (r.x + r.w, r.y),
+                        "west" => (r.x - w, r.y),
+                        "north" => (r.x, r.y + r.d),
+                        _ => (r.x, r.y - d),
+                    },
+                    None => point,
+                };
+                if w <= 0 || d <= 0 {
+                    return Err(self.error("A006", "Room dimensions must be positive"));
                 }
+                for r in &rooms {
+                    if x < r.x + r.w && r.x < x + w && y < r.y + r.d && r.y < y + d {
+                        return Err(self.error("A008", &format!("{name} overlaps {}", r.name)));
+                    }
+                }
+                if self.peek() == "min_area" {
+                    self.take("min_area")?;
+                    let a = self.number()?;
+                    if a < 0. || (w * d) as f64 / 1e6 < a {
+                        return Err(self.error(
+                            "A009",
+                            &format!(
+                                "{name} requires a nonnegative minimum no larger than its area"
+                            ),
+                        ));
+                    }
+                    if self.peek() == "m²" {
+                        self.take("m²")?
+                    } else {
+                        self.take("m2")?
+                    }
+                }
+                self.take("}")?;
+                for (field, v) in [("width", w), ("depth", d), ("x", x), ("y", y)] {
+                    self.values
+                        .insert(format!("{name}.{field}"), Quantity(v as f64, 1));
+                }
+                rooms.push(Room { name, x, y, w, d });
             }
+            if rooms.is_empty() {
+                return Err(self.error("A010", "Expected at least one room"));
+            }
+            let walls = self.walls(&rooms, h, t)?;
+            let stair = self.stair(
+                &lower,
+                &rooms,
+                elevation - lower_z,
+                (t.max(lower_t) + 1) / 2,
+            )?;
             self.take("}")?;
-            rooms.push(Room { name, x, y, w, d });
+            let m = |v: i64| v as f64 / 1000.;
+            let data = rooms
+                .iter()
+                .map(|r| {
+                    format!(
+                        r#"{{"name":"{}","x":{},"y":{},"width":{},"depth":{},"area":{}}}"#,
+                        r.name,
+                        m(r.x),
+                        m(r.y),
+                        m(r.w),
+                        m(r.d),
+                        (r.w * r.d) as f64 / 1e6
+                    )
+                })
+                .collect::<Vec<_>>()
+                .join(",");
+            floors.push(format!(r#"{{"name":"{floor}","elevation":{},"stair":{stair},"slab":{},"height":{},"rooms":[{data}],"walls":[{walls}]}}"#,m(elevation),m(slab),m(h)));
+            lower = rooms;
+            lower_z = elevation;
+            lower_t = t;
         }
-        if rooms.is_empty() {
-            return Err(self.error("A010", "Expected at least one room"));
+        if floors.is_empty() {
+            return Err(self.error("F005", "Expected a floor"));
         }
-        let walls = self.walls(&rooms, h, t)?;
-        self.take("}")?;
         self.take("}")?;
         self.take("")?;
-        let m = |v: i64| v as f64 / 1000.;
-        let data = rooms
-            .iter()
-            .map(|r| {
-                format!(
-                    r#"{{"name":"{}","x":{},"y":{},"width":{},"depth":{},"area":{}}}"#,
-                    r.name,
-                    m(r.x),
-                    m(r.y),
-                    m(r.w),
-                    m(r.d),
-                    (r.w * r.d) as f64 / 1e6
-                )
-            })
-            .collect::<Vec<_>>()
-            .join(",");
+        let data = floors.join(",");
         Ok(format!(
-            r#"{{"success":true,"diagnostics":[],"model":{{"version":2,"building":"{building}","floor":"{floor}","height":{},"rooms":[{data}],"walls":[{walls}]}}}}"#,
-            m(h)
+            r#"{{"success":true,"diagnostics":[],"model":{{"version":3,"building":"{building}","floors":[{data}]}}}}"#
         ))
     }
 }

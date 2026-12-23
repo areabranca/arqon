@@ -1,5 +1,7 @@
 export interface Room { name:string; x:number; y:number; width:number; depth:number; area:number }
-export interface Model { version:2; walls:Wall[]; building:string; floor:string; height:number; rooms:Room[] }
+export interface Model { version:3; building:string; floors:Floor[] }
+export interface Floor { name:string; height:number; elevation:number; slab:number; stair:Stair|null; walls:Wall[]; rooms:Room[] }
+export interface Stair { id:string; room:string; x:number; y:number; width:number; depth:number; rise:number; steps:number }
 export type Result = {success:true; model:Model; diagnostics:[]} |
   {success:false; diagnostics:{line:number; code:string; message:string}[]}
 export function compile(source:string):Result
