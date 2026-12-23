@@ -385,3 +385,53 @@ test('repeated compilation preserves the previous result', () => {
   assert.ok(compile(finishes).success)
   assert.equal(JSON.stringify(first), before)
 })
+
+// Exercise the actual generated ESM validators without a runtime Ajv dependency.
+const guardURL = new URL('../sdk/validate.js', import.meta.url)
+const guards: { isModel: (data: unknown) => boolean; isResult: (data: unknown) => boolean } =
+  await import(guardURL.href)
+for (const example of ['courtyard', 'house', 'quinta', 'materials']) {
+  test('generated contracts accept ' + example + ' and its diagnostics', () => {
+    const text = readFileSync('examples/' + example + '.arq', 'utf8')
+    const good = valid(compile(text))
+    assert.ok(guards.isModel(good.model))
+    assert.ok(guards.isResult(good))
+    const bad = compile(text.slice(0, text.lastIndexOf('}')))
+    assert.equal(bad.success, false)
+    assert.ok(guards.isResult(bad))
+    assert.equal(guards.isResult({ ...bad, model: good.model }), false)
+  })
+}
+test('schema distinguishes the current model from invalid or extra fields', () => {
+  const { model } = valid(compile(finishes))
+  assert.equal(guards.isModel({ ...model, version: 3 }), false)
+  assert.equal(guards.isModel({ ...model, extra: true }), false)
+  assert.equal(guards.isModel({ ...model, floors: null }), false)
+  assert.equal(
+    guards.isModel({
+      ...model,
+      materials: model.materials.map((m) => ({ ...m, texture: 'invalid' })),
+    }),
+    false,
+  )
+})
+test('nullable fields are required and tuples have fixed arity', () => {
+  const { model } = valid(compile(source))
+  const floor = model.floors[0]!
+  assert.equal(guards.isModel({ ...model, floors: [{ ...floor, stair: undefined }] }), false)
+  assert.equal(
+    guards.isModel({
+      ...model,
+      floors: [{ ...floor, walls: [{ ...floor.walls[0], from: [1, 2, 3] }] }],
+    }),
+    false,
+  )
+})
+test('a success envelope cannot include an error diagnostic', () => {
+  const result = valid(compile(source))
+  assert.equal(
+    guards.isResult({ ...result, diagnostics: [{ line: 1, code: 'A001', message: 'test' }] }),
+    false,
+  )
+  assert.equal(guards.isResult({ ...result, success: false }), false)
+})

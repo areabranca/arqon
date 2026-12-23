@@ -1,6 +1,6 @@
 {
   "name": "@arqon/core",
-  "version": "0.4.2-alpha.1",
+  "version": "0.4.3-alpha.1",
   "type": "module",
   "license": "Apache-2.0",
   "exports": {
@@ -8,25 +8,37 @@
       "types": "./dist/sdk/index.d.ts",
       "import": "./dist/sdk/index.js",
       "default": "./dist/sdk/index.js"
-    }
+    },
+    "./validate": {
+      "types": "./dist/sdk/validate.d.ts",
+      "import": "./dist/sdk/validate.js"
+    },
+    "./model.schema.json": "./schema/model.schema.json",
+    "./result.schema.json": "./schema/result.schema.json"
   },
   "files": [
     "dist/sdk",
     "examples",
-    "rfcs"
+    "rfcs",
+    "schema",
+    "THIRD-PARTY-NOTICES.txt"
   ],
   "scripts": {
     "typecheck": "tsc --noEmit",
     "build:ts": "tsc && node dist/tools/assets.js",
-    "build": "tsc && node dist/tools/build-wasm.js && node dist/tools/assets.js",
+    "build": "npm run generate && tsc && node dist/tools/build-wasm.js && node dist/tools/assets.js",
     "test": "npm run build:ts && node --test dist/tests/compiler.test.js",
     "start": "npm run build:ts && node dist/tools/server.js",
     "standalone": "npm run build:ts && node dist/tools/standalone.js",
-    "prepack": "npm run build:ts"
+    "prepack": "npm run build:ts",
+    "generate": "tsc codegen/generate.ts --outDir dist/tools --module NodeNext --target ES2022 --strict && node dist/tools/generate.js",
+    "check:generated": "npm run generate -- --check"
   },
   "devDependencies": {
     "@types/node": "22.15.30",
     "@types/three": "0.174.0",
+    "ajv": "8.17.1",
+    "json-schema-to-typescript": "15.0.4",
     "prettier": "3.5.3",
     "three": "0.174.0",
     "typescript": "5.9.3"

@@ -1,0 +1,195 @@
+//! Public wire model shared by the native compiler and WebAssembly.
+//! Distances are in metres. Unknown measurements serialize as explicit nulls.
+use serde::Serialize;
+
+macro_rules! record {
+ ($name:ident { $($field:ident : $ty:ty),* $(,)? }) => {
+ #[derive(Debug,Serialize)]
+ #[cfg_attr(not(target_arch="wasm32"), derive(schemars::JsonSchema))]
+ #[serde(rename_all="camelCase", deny_unknown_fields)]
+ pub struct $name {$(pub $field:$ty),*}
+ };
+}
+macro_rules! choices {
+ ($name:ident {$($variant:ident => $text:literal),+})=>{
+ #[derive(Debug,Serialize)]
+ #[cfg_attr(not(target_arch="wasm32"), derive(schemars::JsonSchema))]
+ pub enum $name {$(#[serde(rename=$text)] $variant),+}
+ impl $name{
+ pub(crate) fn from_token(s:&str)->Option<Self>{
+ match s{$($text=>Some(Self::$variant),)+_=>None}
+ }
+ }
+ };
+}
+choices!(SpaceKind{Room=>"room",Terrace=>"terrace",Pool=>"pool"});
+choices!(OpeningKind{Window=>"window",Door=>"door"});
+choices!(Texture{Plain=>"plain",Wood=>"wood",Stone=>"stone",Tile=>"tile"});
+choices!(Usage{Wall=>"wall",Finish=>"finish",Ceiling=>"ceiling"});
+
+#[derive(Debug, Serialize)]
+#[cfg_attr(not(target_arch = "wasm32"), derive(schemars::JsonSchema))]
+#[serde(rename_all = "lowercase")]
+pub enum Unit {
+    M2,
+    M3,
+}
+
+record!(Room {
+    name: String,
+    kind: SpaceKind,
+    x: f64,
+    y: f64,
+    width: f64,
+    depth: f64,
+    area: f64,
+    finish: Option<String>,
+    ceiling: Option<String>,
+    boundary: Vec<[f64; 2]>,
+    perimeter: f64,
+    centroid: [f64; 2]
+});
+record!(Stair {
+    id: String,
+    room: String,
+    x: f64,
+    y: f64,
+    width: f64,
+    depth: f64,
+    rise: f64,
+    steps: u32
+});
+record!(Opening {
+    id: String,
+    kind: OpeningKind,
+    offset: f64,
+    width: f64,
+    height: f64,
+    sill: f64
+});
+record!(Joint {
+    wall: String,
+    offset: f64
+});
+record!(Solid {
+    start: f64,
+    end: f64,
+    bottom: f64,
+    top: f64
+});
+record!(Wall {
+    id: String,
+    assembly: Option<String>,
+    net_area: f64,
+    sides: Vec<String>,
+    from: [f64; 2],
+    to: [f64; 2],
+    height: f64,
+    joints: Vec<Joint>,
+    along_x: bool,
+    axis: f64,
+    start: f64,
+    end: f64,
+    solid_start: f64,
+    solid_end: f64,
+    thickness: f64,
+    solids: Vec<Solid>,
+    openings: Vec<Opening>
+});
+record!(Floor {
+    name: String,
+    elevation: f64,
+    stair: Option<Stair>,
+    slab: f64,
+    height: f64,
+    rooms: Vec<Room>,
+    walls: Vec<Wall>
+});
+record!(Material {
+    id: String,
+    color: String,
+    texture: Texture,
+    roughness: f64,
+    metalness: f64,
+    density: Option<f64>,
+    price: Option<f64>,
+    unit: Unit
+});
+record!(Layer {
+    material: String,
+    thickness: f64
+});
+record!(Assembly {
+    id: String,
+    layers: Vec<Layer>
+});
+record!(Takeoff {
+    floor: String,
+    source: String,
+    kind: Usage,
+    material: String,
+    area: f64,
+    volume: Option<f64>,
+    mass: Option<f64>,
+    cost: Option<f64>
+});
+record!(Model {
+    version: Version,
+    building: String,
+    materials: Vec<Material>,
+    assemblies: Vec<Assembly>,
+    quantities: Vec<Takeoff>,
+    floors: Vec<Floor>
+});
+record!(Diagnostic {
+    line: usize,
+    code: String,
+    message: String
+});
+
+// Encode fixed discriminants once, for both Serde and JSON Schema.
+macro_rules! literal {
+    ($name:ident,$value:expr) => {
+        #[derive(Debug)]
+        pub struct $name;
+        impl Serialize for $name {
+            fn serialize<S: serde::Serializer>(&self, s: S) -> Result<S::Ok, S::Error> {
+                $value.serialize(s)
+            }
+        }
+        #[cfg(not(target_arch = "wasm32"))]
+        impl schemars::JsonSchema for $name {
+            fn is_referenceable() -> bool {
+                false
+            }
+            fn schema_name() -> String {
+                stringify!($name).into()
+            }
+            fn json_schema(_: &mut schemars::gen::SchemaGenerator) -> schemars::schema::Schema {
+                schemars::schema::SchemaObject {
+                    enum_values: Some(vec![serde_json::json!($value)]),
+                    ..Default::default()
+                }
+                .into()
+            }
+        }
+    };
+}
+literal!(Version, 4u8);
+literal!(Success, true);
+literal!(Failure, false);
+
+#[derive(Debug, Serialize)]
+#[cfg_attr(not(target_arch = "wasm32"), derive(schemars::JsonSchema))]
+#[serde(untagged, deny_unknown_fields)]
+pub enum Compilation {
+    Valid {
+        success: Success,
+        diagnostics: [Diagnostic; 0],
+        model: Model,
+    },
+    Invalid {
+        success: Failure,
+        diagnostics: Vec<Diagnostic>,
+    },
+}

@@ -9,9 +9,9 @@ impl Parser {
         upper: &[Room],
         rise: i64,
         clear: i64,
-    ) -> Result<String> {
+    ) -> Result<Option<crate::model::Stair>> {
         if self.peek() != "stair" {
-            return Ok("null".into());
+            return Ok(None);
         }
         self.take("stair")?;
         let id = self.name()?;
@@ -49,13 +49,15 @@ impl Parser {
         self.take("}")?;
         self.catalog.void(previous, &room, (w * d) as f64 / 1e6);
         let m = |n: i64| n as f64 / 1000.;
-        Ok(format!(
-            r#"{{"id":"{id}","room":"{room}","x":{},"y":{},"width":{},"depth":{},"rise":{},"steps":{steps}}}"#,
-            m(x),
-            m(y),
-            m(w),
-            m(d),
-            m(rise)
-        ))
+        Ok(Some(crate::model::Stair {
+            id,
+            room,
+            x: m(x),
+            y: m(y),
+            width: m(w),
+            depth: m(d),
+            rise: m(rise),
+            steps: steps as u32,
+        }))
     }
 }

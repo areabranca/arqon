@@ -1,0 +1,626 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "anyOf": [
+    {
+      "additionalProperties": false,
+      "properties": {
+        "diagnostics": {
+          "maxItems": 0,
+          "type": "array"
+        },
+        "model": {
+          "$ref": "#/definitions/Model"
+        },
+        "success": {
+          "enum": [
+            true
+          ]
+        }
+      },
+      "required": [
+        "diagnostics",
+        "model",
+        "success"
+      ],
+      "type": "object"
+    },
+    {
+      "additionalProperties": false,
+      "properties": {
+        "diagnostics": {
+          "items": {
+            "$ref": "#/definitions/Diagnostic"
+          },
+          "type": "array"
+        },
+        "success": {
+          "enum": [
+            false
+          ]
+        }
+      },
+      "required": [
+        "diagnostics",
+        "success"
+      ],
+      "type": "object"
+    }
+  ],
+  "definitions": {
+    "Assembly": {
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "layers": {
+          "items": {
+            "$ref": "#/definitions/Layer"
+          },
+          "type": "array"
+        }
+      },
+      "required": [
+        "id",
+        "layers"
+      ],
+      "type": "object"
+    },
+    "Diagnostic": {
+      "additionalProperties": false,
+      "properties": {
+        "code": {
+          "type": "string"
+        },
+        "line": {
+          "minimum": 0,
+          "type": "integer"
+        },
+        "message": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "code",
+        "line",
+        "message"
+      ],
+      "type": "object"
+    },
+    "Floor": {
+      "additionalProperties": false,
+      "properties": {
+        "elevation": {
+          "type": "number"
+        },
+        "height": {
+          "type": "number"
+        },
+        "name": {
+          "type": "string"
+        },
+        "rooms": {
+          "items": {
+            "$ref": "#/definitions/Room"
+          },
+          "type": "array"
+        },
+        "slab": {
+          "type": "number"
+        },
+        "stair": {
+          "anyOf": [
+            {
+              "$ref": "#/definitions/Stair"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "walls": {
+          "items": {
+            "$ref": "#/definitions/Wall"
+          },
+          "type": "array"
+        }
+      },
+      "required": [
+        "elevation",
+        "height",
+        "name",
+        "rooms",
+        "slab",
+        "stair",
+        "walls"
+      ],
+      "type": "object"
+    },
+    "Joint": {
+      "additionalProperties": false,
+      "properties": {
+        "offset": {
+          "type": "number"
+        },
+        "wall": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "offset",
+        "wall"
+      ],
+      "type": "object"
+    },
+    "Layer": {
+      "additionalProperties": false,
+      "properties": {
+        "material": {
+          "type": "string"
+        },
+        "thickness": {
+          "type": "number"
+        }
+      },
+      "required": [
+        "material",
+        "thickness"
+      ],
+      "type": "object"
+    },
+    "Material": {
+      "additionalProperties": false,
+      "properties": {
+        "color": {
+          "type": "string"
+        },
+        "density": {
+          "type": [
+            "number",
+            "null"
+          ]
+        },
+        "id": {
+          "type": "string"
+        },
+        "metalness": {
+          "type": "number"
+        },
+        "price": {
+          "type": [
+            "number",
+            "null"
+          ]
+        },
+        "roughness": {
+          "type": "number"
+        },
+        "texture": {
+          "$ref": "#/definitions/Texture"
+        },
+        "unit": {
+          "$ref": "#/definitions/Unit"
+        }
+      },
+      "required": [
+        "color",
+        "density",
+        "id",
+        "metalness",
+        "price",
+        "roughness",
+        "texture",
+        "unit"
+      ],
+      "type": "object"
+    },
+    "Model": {
+      "additionalProperties": false,
+      "properties": {
+        "assemblies": {
+          "items": {
+            "$ref": "#/definitions/Assembly"
+          },
+          "type": "array"
+        },
+        "building": {
+          "type": "string"
+        },
+        "floors": {
+          "items": {
+            "$ref": "#/definitions/Floor"
+          },
+          "type": "array"
+        },
+        "materials": {
+          "items": {
+            "$ref": "#/definitions/Material"
+          },
+          "type": "array"
+        },
+        "quantities": {
+          "items": {
+            "$ref": "#/definitions/Takeoff"
+          },
+          "type": "array"
+        },
+        "version": {
+          "enum": [
+            4
+          ]
+        }
+      },
+      "required": [
+        "assemblies",
+        "building",
+        "floors",
+        "materials",
+        "quantities",
+        "version"
+      ],
+      "type": "object"
+    },
+    "Opening": {
+      "additionalProperties": false,
+      "properties": {
+        "height": {
+          "type": "number"
+        },
+        "id": {
+          "type": "string"
+        },
+        "kind": {
+          "$ref": "#/definitions/OpeningKind"
+        },
+        "offset": {
+          "type": "number"
+        },
+        "sill": {
+          "type": "number"
+        },
+        "width": {
+          "type": "number"
+        }
+      },
+      "required": [
+        "height",
+        "id",
+        "kind",
+        "offset",
+        "sill",
+        "width"
+      ],
+      "type": "object"
+    },
+    "OpeningKind": {
+      "enum": [
+        "window",
+        "door"
+      ],
+      "type": "string"
+    },
+    "Room": {
+      "additionalProperties": false,
+      "properties": {
+        "area": {
+          "type": "number"
+        },
+        "boundary": {
+          "items": {
+            "items": {
+              "type": "number"
+            },
+            "maxItems": 2,
+            "minItems": 2,
+            "type": "array"
+          },
+          "type": "array"
+        },
+        "ceiling": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "centroid": {
+          "items": {
+            "type": "number"
+          },
+          "maxItems": 2,
+          "minItems": 2,
+          "type": "array"
+        },
+        "depth": {
+          "type": "number"
+        },
+        "finish": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "kind": {
+          "$ref": "#/definitions/SpaceKind"
+        },
+        "name": {
+          "type": "string"
+        },
+        "perimeter": {
+          "type": "number"
+        },
+        "width": {
+          "type": "number"
+        },
+        "x": {
+          "type": "number"
+        },
+        "y": {
+          "type": "number"
+        }
+      },
+      "required": [
+        "area",
+        "boundary",
+        "ceiling",
+        "centroid",
+        "depth",
+        "finish",
+        "kind",
+        "name",
+        "perimeter",
+        "width",
+        "x",
+        "y"
+      ],
+      "type": "object"
+    },
+    "Solid": {
+      "additionalProperties": false,
+      "properties": {
+        "bottom": {
+          "type": "number"
+        },
+        "end": {
+          "type": "number"
+        },
+        "start": {
+          "type": "number"
+        },
+        "top": {
+          "type": "number"
+        }
+      },
+      "required": [
+        "bottom",
+        "end",
+        "start",
+        "top"
+      ],
+      "type": "object"
+    },
+    "SpaceKind": {
+      "enum": [
+        "room",
+        "terrace",
+        "pool"
+      ],
+      "type": "string"
+    },
+    "Stair": {
+      "additionalProperties": false,
+      "properties": {
+        "depth": {
+          "type": "number"
+        },
+        "id": {
+          "type": "string"
+        },
+        "rise": {
+          "type": "number"
+        },
+        "room": {
+          "type": "string"
+        },
+        "steps": {
+          "minimum": 0,
+          "type": "integer"
+        },
+        "width": {
+          "type": "number"
+        },
+        "x": {
+          "type": "number"
+        },
+        "y": {
+          "type": "number"
+        }
+      },
+      "required": [
+        "depth",
+        "id",
+        "rise",
+        "room",
+        "steps",
+        "width",
+        "x",
+        "y"
+      ],
+      "type": "object"
+    },
+    "Takeoff": {
+      "additionalProperties": false,
+      "properties": {
+        "area": {
+          "type": "number"
+        },
+        "cost": {
+          "type": [
+            "number",
+            "null"
+          ]
+        },
+        "floor": {
+          "type": "string"
+        },
+        "kind": {
+          "$ref": "#/definitions/Usage"
+        },
+        "mass": {
+          "type": [
+            "number",
+            "null"
+          ]
+        },
+        "material": {
+          "type": "string"
+        },
+        "source": {
+          "type": "string"
+        },
+        "volume": {
+          "type": [
+            "number",
+            "null"
+          ]
+        }
+      },
+      "required": [
+        "area",
+        "cost",
+        "floor",
+        "kind",
+        "mass",
+        "material",
+        "source",
+        "volume"
+      ],
+      "type": "object"
+    },
+    "Texture": {
+      "enum": [
+        "plain",
+        "wood",
+        "stone",
+        "tile"
+      ],
+      "type": "string"
+    },
+    "Unit": {
+      "enum": [
+        "m2",
+        "m3"
+      ],
+      "type": "string"
+    },
+    "Usage": {
+      "enum": [
+        "wall",
+        "finish",
+        "ceiling"
+      ],
+      "type": "string"
+    },
+    "Wall": {
+      "additionalProperties": false,
+      "properties": {
+        "alongX": {
+          "type": "boolean"
+        },
+        "assembly": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "axis": {
+          "type": "number"
+        },
+        "end": {
+          "type": "number"
+        },
+        "from": {
+          "items": {
+            "type": "number"
+          },
+          "maxItems": 2,
+          "minItems": 2,
+          "type": "array"
+        },
+        "height": {
+          "type": "number"
+        },
+        "id": {
+          "type": "string"
+        },
+        "joints": {
+          "items": {
+            "$ref": "#/definitions/Joint"
+          },
+          "type": "array"
+        },
+        "netArea": {
+          "type": "number"
+        },
+        "openings": {
+          "items": {
+            "$ref": "#/definitions/Opening"
+          },
+          "type": "array"
+        },
+        "sides": {
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "solidEnd": {
+          "type": "number"
+        },
+        "solidStart": {
+          "type": "number"
+        },
+        "solids": {
+          "items": {
+            "$ref": "#/definitions/Solid"
+          },
+          "type": "array"
+        },
+        "start": {
+          "type": "number"
+        },
+        "thickness": {
+          "type": "number"
+        },
+        "to": {
+          "items": {
+            "type": "number"
+          },
+          "maxItems": 2,
+          "minItems": 2,
+          "type": "array"
+        }
+      },
+      "required": [
+        "alongX",
+        "assembly",
+        "axis",
+        "end",
+        "from",
+        "height",
+        "id",
+        "joints",
+        "netArea",
+        "openings",
+        "sides",
+        "solidEnd",
+        "solidStart",
+        "solids",
+        "start",
+        "thickness",
+        "to"
+      ],
+      "type": "object"
+    }
+  },
+  "title": "Result"
+}

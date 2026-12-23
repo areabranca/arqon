@@ -66,7 +66,7 @@ pub fn overlap(p: &[Point], q: &[Point]) -> bool {
     }
     false
 }
-pub fn metrics(p: &[Point]) -> String {
+pub fn metrics(p: &[Point]) -> (Vec<[f64; 2]>, f64, [f64; 2]) {
     let mut sx = 0i128;
     let mut sy = 0i128;
     let mut perimeter = 0.;
@@ -79,14 +79,12 @@ pub fn metrics(p: &[Point]) -> String {
     let den = 3000. * twice(p) as f64;
     let coords = p
         .iter()
-        .map(|&(x, y)| format!("[{},{}]", x as f64 / 1000., y as f64 / 1000.))
-        .collect::<Vec<_>>()
-        .join(",");
-    format!(
-        r#""boundary":[{coords}],"perimeter":{},"centroid":[{},{}]"#,
+        .map(|&(x, y)| [x as f64 / 1000., y as f64 / 1000.])
+        .collect();
+    (
+        coords,
         perimeter / 1000.,
-        sx as f64 / den,
-        sy as f64 / den
+        [sx as f64 / den, sy as f64 / den],
     )
 }
 impl Parser {

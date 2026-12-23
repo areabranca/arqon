@@ -1,95 +1,144 @@
-export interface Room {
-  finish: string | null
-  ceiling: string | null
-  kind: 'room' | 'terrace' | 'pool'
-  boundary: [number, number][]
-  perimeter: number
-  centroid: [number, number]
-  name: string
-  x: number
-  y: number
-  width: number
-  depth: number
-  area: number
-}
+// Generated from src/model.rs by npm run generate. Do not edit by hand.
+
+export type Result =
+  | {
+      /**
+       * @maxItems 0
+       */
+      diagnostics: []
+      model: Model
+      success: true
+    }
+  | {
+      diagnostics: Diagnostic[]
+      success: false
+    }
+export type SpaceKind = 'room' | 'terrace' | 'pool'
+export type OpeningKind = 'window' | 'door'
+export type Texture = 'plain' | 'wood' | 'stone' | 'tile'
+export type Unit = 'm2' | 'm3'
+export type Usage = 'wall' | 'finish' | 'ceiling'
+
 export interface Model {
-  materials: Material[]
   assemblies: Assembly[]
-  quantities: Takeoff[]
-  version: 4
   building: string
   floors: Floor[]
-}
-export interface Floor {
-  name: string
-  height: number
-  elevation: number
-  slab: number
-  stair: Stair | null
-  walls: Wall[]
-  rooms: Room[]
-}
-export interface Stair {
-  id: string
-  room: string
-  x: number
-  y: number
-  width: number
-  depth: number
-  rise: number
-  steps: number
-}
-export type Result =
-  | { success: true; model: Model; diagnostics: [] }
-  | { success: false; diagnostics: { line: number; code: string; message: string }[] }
-export interface Opening {
-  id: string
-  kind: 'door' | 'window'
-  offset: number
-  width: number
-  height: number
-  sill: number
-}
-export interface Wall {
-  assembly: string | null
-  netArea: number
-  from: [number, number]
-  to: [number, number]
-  height: number
-  joints: { wall: string; offset: number }[]
-  id: string
-  sides: string[]
-  alongX: boolean
-  axis: number
-  start: number
-  end: number
-  solidStart: number
-  solidEnd: number
-  thickness: number
-  openings: Opening[]
-  solids: { start: number; end: number; bottom: number; top: number }[]
-}
-export interface Material {
-  id: string
-  color: string
-  texture: 'plain' | 'wood' | 'stone' | 'tile'
-  roughness: number
-  metalness: number
-  density: number | null
-  price: number | null
-  unit: 'm2' | 'm3'
+  materials: Material[]
+  quantities: Takeoff[]
+  version: 4
 }
 export interface Assembly {
   id: string
-  layers: { material: string; thickness: number }[]
+  layers: Layer[]
+}
+export interface Layer {
+  material: string
+  thickness: number
+}
+export interface Floor {
+  elevation: number
+  height: number
+  name: string
+  rooms: Room[]
+  slab: number
+  stair: Stair | null
+  walls: Wall[]
+}
+export interface Room {
+  area: number
+  boundary: [number, number][]
+  ceiling: string | null
+  /**
+   * @minItems 2
+   * @maxItems 2
+   */
+  centroid: [number, number]
+  depth: number
+  finish: string | null
+  kind: SpaceKind
+  name: string
+  perimeter: number
+  width: number
+  x: number
+  y: number
+}
+export interface Stair {
+  depth: number
+  id: string
+  rise: number
+  room: string
+  steps: number
+  width: number
+  x: number
+  y: number
+}
+export interface Wall {
+  alongX: boolean
+  assembly: string | null
+  axis: number
+  end: number
+  /**
+   * @minItems 2
+   * @maxItems 2
+   */
+  from: [number, number]
+  height: number
+  id: string
+  joints: Joint[]
+  netArea: number
+  openings: Opening[]
+  sides: string[]
+  solidEnd: number
+  solidStart: number
+  solids: Solid[]
+  start: number
+  thickness: number
+  /**
+   * @minItems 2
+   * @maxItems 2
+   */
+  to: [number, number]
+}
+export interface Joint {
+  offset: number
+  wall: string
+}
+export interface Opening {
+  height: number
+  id: string
+  kind: OpeningKind
+  offset: number
+  sill: number
+  width: number
+}
+export interface Solid {
+  bottom: number
+  end: number
+  start: number
+  top: number
+}
+export interface Material {
+  color: string
+  density: number | null
+  id: string
+  metalness: number
+  price: number | null
+  roughness: number
+  texture: Texture
+  unit: Unit
 }
 export interface Takeoff {
-  floor: string
-  source: string
-  kind: 'wall' | 'finish' | 'ceiling'
-  material: string
   area: number
-  volume: number | null
-  mass: number | null
   cost: number | null
+  floor: string
+  kind: Usage
+  mass: number | null
+  material: string
+  source: string
+  volume: number | null
+}
+export interface Diagnostic {
+  code: string
+  line: number
+  message: string
 }

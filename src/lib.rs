@@ -2,12 +2,13 @@
 mod expressions;
 mod geometry;
 mod materials;
+pub mod model;
 mod stairs;
 mod walls;
 use expressions::Quantity;
 use materials::reference;
 use std::collections::BTreeMap;
-type Result<T> = std::result::Result<T, String>;
+type Result<T> = std::result::Result<T, model::Diagnostic>;
 struct Parser {
     catalog: materials::Catalog,
     tokens: Vec<(usize, String)>,
@@ -53,11 +54,12 @@ impl Parser {
     fn peek(&self) -> &str {
         &self.tokens[self.pos].1
     }
-    fn error(&self, code: &str, message: &str) -> String {
-        let line = self.tokens[self.pos].0;
-        format!(
-            r#"{{"success":false,"diagnostics":[{{"code":"{code}","line":{line},"message":"{message}"}}]}}"#
-        )
+    fn error(&self, code: &str, message: &str) -> model::Diagnostic {
+        model::Diagnostic {
+            line: self.tokens[self.pos].0,
+            code: code.into(),
+            message: message.into(),
+        }
     }
     fn take(&mut self, t: &str) -> Result<()> {
         if self.peek() != t {
@@ -94,7 +96,7 @@ impl Parser {
         self.take(")")?;
         Ok((x, y))
     }
-    fn parse(&mut self) -> Result<String> {
+    fn parse(&mut self) -> Result<model::Model> {
         self.bindings()?;
         self.catalog()?;
         self.take("building")?;
@@ -284,22 +286,35 @@ impl Parser {
             )?;
             self.take("}")?;
             let m = |v: i64| v as f64 / 1000.;
-            let data = rooms
+            let spaces = rooms
                 .iter()
                 .map(|r| {
-                    format!(
-                        r#"{{"name":"{}","x":{},"y":{},"width":{},"depth":{},"area":{},"kind":"{}","finish":{},"ceiling":{},{}}}"#,
-                        r.name,
-                        m(r.x),
-                        m(r.y),
-                        m(r.w),
-                        m(r.d),
-                        geometry::twice(&r.points).abs() as f64/2e6,r.kind,reference(&r.finish),reference(&r.ceiling),geometry::metrics(&r.points)
-                    )
+                    let (boundary, perimeter, centroid) = geometry::metrics(&r.points);
+                    model::Room {
+                        name: r.name.clone(),
+                        x: m(r.x),
+                        y: m(r.y),
+                        width: m(r.w),
+                        depth: m(r.d),
+                        area: geometry::twice(&r.points).abs() as f64 / 2e6,
+                        kind: model::SpaceKind::from_token(&r.kind).expect("parsed space kind"),
+                        finish: reference(&r.finish),
+                        ceiling: reference(&r.ceiling),
+                        boundary,
+                        perimeter,
+                        centroid,
+                    }
                 })
-                .collect::<Vec<_>>()
-                .join(",");
-            floors.push(format!(r#"{{"name":"{floor}","elevation":{},"stair":{stair},"slab":{},"height":{},"rooms":[{data}],"walls":[{walls}]}}"#,m(elevation),m(slab),m(h)));
+                .collect();
+            floors.push(model::Floor {
+                name: floor.clone(),
+                elevation: m(elevation),
+                stair,
+                slab: m(slab),
+                height: m(h),
+                rooms: spaces,
+                walls,
+            });
             previous = floor.clone();
             lower = rooms;
             lower_z = elevation;
@@ -310,17 +325,38 @@ impl Parser {
         }
         self.take("}")?;
         self.take("")?;
-        let data = floors.join(",");
-        let catalog = self.catalog.json();
-        Ok(format!(
-            r#"{{"success":true,"diagnostics":[],"model":{{"version":4,"building":"{building}",{catalog},"floors":[{data}]}}}}"#
-        ))
+        let (materials, assemblies, quantities) = self.catalog.model();
+        Ok(model::Model {
+            version: model::Version,
+            building,
+            materials,
+            assemblies,
+            quantities,
+            floors,
+        })
     }
 }
-pub fn compile(source: &str) -> Result<String> {
+/// Compile without a JSON round trip for native callers.
+pub fn compile_model(source: &str) -> std::result::Result<model::Model, model::Diagnostic> {
     Parser::new(source).parse()
 }
-
+/// Preserve the existing CLI and WASM result envelopes.
+pub fn compile(source: &str) -> std::result::Result<String, String> {
+    use model::Compilation;
+    let serialize =
+        |value: Compilation| serde_json::to_string(&value).expect("serializable compiler output");
+    match compile_model(source) {
+        Ok(model) => Ok(serialize(Compilation::Valid {
+            success: model::Success,
+            diagnostics: [],
+            model,
+        })),
+        Err(error) => Err(serialize(Compilation::Invalid {
+            success: model::Failure,
+            diagnostics: vec![error],
+        })),
+    }
+}
 #[cfg(target_arch = "wasm32")]
 mod wasm {
     use std::cell::RefCell;

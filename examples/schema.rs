@@ -1,0 +1,41 @@
+//! Emit draft-07 contracts for the serialized form of the compiler output.
+use arqon::model::{Compilation, Model};
+use schemars::JsonSchema;
+use serde_json::{json, Value};
+
+fn normalize(v: &mut Value) {
+    match v {
+        Value::Array(values) => values.iter_mut().for_each(normalize),
+        Value::Object(map) => {
+            // Serde serializes every Option as either a value or explicit null.
+            // Schemars defaults to accepting absent keys on input.
+            if let Some(fields) = map.get("properties").and_then(Value::as_object) {
+                let keys = fields.keys().cloned().collect::<Vec<_>>();
+                map.insert("required".into(), json!(keys));
+            }
+            // JSON Schema validators do not need Rust-specific number formats.
+            if matches!(
+                map.get("format").and_then(Value::as_str),
+                Some("double" | "uint" | "uint32" | "uint64")
+            ) {
+                map.remove("format");
+            }
+            map.values_mut().for_each(normalize);
+        }
+        _ => {}
+    }
+}
+
+fn contract<T: JsonSchema>(title: &str) -> Value {
+    let mut value = serde_json::to_value(schemars::schema_for!(T)).unwrap();
+    normalize(&mut value);
+    value["title"] = json!(title);
+    value
+}
+
+fn main() {
+    println!(
+        "{}",
+        json!({"model":contract::<Model>("Model"),"result":contract::<Compilation>("Result")})
+    );
+}

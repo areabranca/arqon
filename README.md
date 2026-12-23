@@ -1,6 +1,6 @@
-# Arqon · 0.4.2-alpha.1
+# Arqon · 0.4.3-alpha.1
 
-Describe a building in text and inspect the compiled rooms in 3D. A dependency-free Rust compiler runs natively and as WebAssembly. The Three.js playground is a separate consumer of its JSON result.
+Describe a building in text and inspect the compiled rooms in 3D. The Rust compiler runs natively and as WebAssembly. The Three.js playground is a separate consumer of its JSON result.
 
 ## Try it
 
@@ -61,7 +61,21 @@ const result = compile(readFileSync('examples/courtyard.arq','utf8'))
 console.log(result.success ? result.model.floors[0]?.rooms : result.diagnostics)
 ```
 
-ES modules with top-level await. Serve arqon.wasm beside index.js. The JS wrapper accepts up to 64 KiB. The public contract lives in sdk/model.ts. TypeScript emits declarations alongside the SDK in dist/sdk. The compiler reports the first error at the current token. Output lengths are metres and areas square metres.
+ES modules with top-level await. Serve arqon.wasm beside index.js. The JS wrapper accepts up to 64 KiB. The public contract lives in src/model.rs. TypeScript emits declarations alongside the SDK in dist/sdk. The compiler reports the first error at the current token. Output lengths are metres and areas square metres.
+
+## Validate imported JSON
+
+```ts
+import { isModel, isResult } from '@arqon/core/validate'
+
+export function inspect(value: unknown) {
+  if (isModel(value)) return value.floors
+  if (isResult(value)) return value.success ? value.model.floors : value.diagnostics
+  throw new TypeError('Expected an Arqon IR 4 model or compiler result')
+}
+```
+
+These optional guards check JSON structure. To check syntax, dimensions, references and geometry, call compile on the original .arq text. For other languages use the [model schema](schema/model.schema.json) or [compiler result schema](schema/result.schema.json). See [RFC 0004](rfcs/0004-contracts.md).
 
 ## Develop
 
@@ -71,7 +85,9 @@ Install Node 22+ and run `npm ci`. The checked-in WASM binary supports TypeScrip
 - `npm test` builds TypeScript and runs the compiler regression suite.
 - `npm start` builds and serves the playground locally.
 - `npm run standalone` creates a self-contained Arqon.html.
-- `npm pack` builds the ESM package with generated declarations and WASM. Run `node dist/tools/check-package.js arqon-core-0.4.2-alpha.1.tgz` to validate it from a temporary consumer project.
+- `npm pack` builds the ESM package with generated declarations and WASM. Run `node dist/tools/check-package.js arqon-core-0.4.3-alpha.1.tgz` to validate it from a temporary consumer project.
+
+For changes to the public model, edit src/model.rs. Run `npm run generate` to update sdk/model.ts and schema/*.json, and `npm run check:generated` to detect drift. Commit those files alongside the regenerated WASM.
 
 For Rust changes use Rust 1.85.0 with rustup and rebuild before testing:
 
@@ -89,7 +105,7 @@ The native CLI exits 1 on language errors. Rebuild WASM before committing compil
 
 `sdk/index.ts` exports the same synchronous compile function after module initialization. The browser and Node share `sdk/runtime.ts`. The Three.js viewer receives a compiler function through mount and is excluded from the SDK package. Consumers should import from @arqon/core. For a direct browser deployment serve the entire dist/sdk directory, including runtime.js and arqon.wasm.
 
-TypeScript checks application code and the result union. Rust validates .arq text at runtime. The model interfaces are maintained in TypeScript until Rust schema generation is available. The WASM adapter trusts the bundled compiler's JSON. Do not treat a TypeScript assertion as validation of arbitrary external JSON.
+TypeScript checks application code and the result union. Rust validates .arq text at runtime. The generated TypeScript interfaces and JSON schemas describe IR 4. The WASM adapter trusts the bundled compiler's JSON. Do not treat a TypeScript assertion as validation of arbitrary external JSON.
 
 ## Licence
 

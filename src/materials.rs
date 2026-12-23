@@ -1,4 +1,5 @@
 use super::{Parser, Result};
+use crate::model;
 use std::collections::{BTreeMap, BTreeSet};
 
 struct Material {
@@ -26,15 +27,8 @@ struct Row {
     area: f64,
     depth: Option<i64>,
 }
-pub(super) fn reference(s: &str) -> String {
-    if s.is_empty() {
-        "null".into()
-    } else {
-        format!(r#""{s}""#)
-    }
-}
-fn number(n: Option<f64>) -> String {
-    n.map(|v| v.to_string()).unwrap_or("null".into())
+pub(super) fn reference(s: &str) -> Option<String> {
+    (!s.is_empty()).then(|| s.to_owned())
 }
 impl Parser {
     pub(super) fn catalog(&mut self) -> Result<()> {
@@ -221,33 +215,72 @@ impl Catalog {
             }
         }
     }
-    pub fn json(&self) -> String {
-        let mats=self.materials.iter().map(|(id,m)|format!(r#"{{"id":"{id}","color":"{}","texture":"{}","roughness":{},"metalness":{},"density":{},"price":{},"unit":"{}"}}"#,m.color,m.texture,m.roughness,m.metalness,number(m.density),number(m.rate),if m.volume_rate{"m3"}else{"m2"})).collect::<Vec<_>>().join(",");
+    pub fn model(
+        &self,
+    ) -> (
+        Vec<model::Material>,
+        Vec<model::Assembly>,
+        Vec<model::Takeoff>,
+    ) {
+        let materials = self
+            .materials
+            .iter()
+            .map(|(id, m)| model::Material {
+                id: id.clone(),
+                color: m.color.clone(),
+                texture: model::Texture::from_token(&m.texture).expect("parsed texture"),
+                roughness: m.roughness,
+                metalness: m.metalness,
+                density: m.density,
+                price: m.rate,
+                unit: if m.volume_rate {
+                    model::Unit::M3
+                } else {
+                    model::Unit::M2
+                },
+            })
+            .collect();
         let assemblies = self
             .assemblies
             .iter()
-            .map(|(id, list)| {
-                let layers = list
+            .map(|(id, list)| model::Assembly {
+                id: id.clone(),
+                layers: list
                     .iter()
-                    .map(|(name, d)| {
-                        format!(
-                            r#"{{"material":"{name}","thickness":{}}}"#,
-                            *d as f64 / 1000.
-                        )
+                    .map(|(name, d)| model::Layer {
+                        material: name.clone(),
+                        thickness: *d as f64 / 1000.,
                     })
-                    .collect::<Vec<_>>()
-                    .join(",");
-                format!(r#"{{"id":"{id}","layers":[{layers}]}}"#)
+                    .collect(),
             })
-            .collect::<Vec<_>>()
-            .join(",");
-        let rows=self.rows.iter().map(|r|{
- let m=&self.materials[&r.material];
- let volume=r.depth.map(|d|r.area*d as f64/1000.);
- let mass=volume.zip(m.density).map(|(v,d)|v*d);
- let cost=m.rate.map(|price|price*if m.volume_rate{volume.unwrap()}else{r.area});
- format!(r#"{{"floor":"{}","source":"{}","kind":"{}","material":"{}","area":{},"volume":{},"mass":{},"cost":{}}}"#,r.floor,r.source,r.kind,r.material,r.area,number(volume),number(mass),number(cost))
- }).collect::<Vec<_>>().join(",");
-        format!(r#""materials":[{mats}],"assemblies":[{assemblies}],"quantities":[{rows}]"#)
+            .collect();
+        let quantities = self
+            .rows
+            .iter()
+            .map(|r| {
+                let m = &self.materials[&r.material];
+                let volume = r.depth.map(|d| r.area * d as f64 / 1000.);
+                let mass = volume.zip(m.density).map(|(v, d)| v * d);
+                let cost = m.rate.map(|price| {
+                    price
+                        * if m.volume_rate {
+                            volume.expect("volume pricing requires thickness")
+                        } else {
+                            r.area
+                        }
+                });
+                model::Takeoff {
+                    floor: r.floor.clone(),
+                    source: r.source.clone(),
+                    kind: model::Usage::from_token(r.kind).expect("known usage"),
+                    material: r.material.clone(),
+                    area: r.area,
+                    volume,
+                    mass,
+                    cost,
+                }
+            })
+            .collect();
+        (materials, assemblies, quantities)
     }
 }

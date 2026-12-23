@@ -31,6 +31,7 @@ writeFileSync(
     '<!--Copyright 2026 Arqon contributors\n' +
     read('LICENSE') +
     '--><!--' +
+    read('THIRD-PARTY-NOTICES.txt') +
     read(lib + 'LICENSE') +
     '--><script type="importmap">' +
     JSON.stringify({ imports }) +

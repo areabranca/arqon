@@ -1,4 +1,5 @@
 use super::{Parser, Result, Room};
+use crate::model;
 use std::collections::{BTreeMap, BTreeSet};
 
 struct Wall {
@@ -114,7 +115,7 @@ fn link(u: &mut Wall, v: &mut Wall) -> bool {
     true
 }
 impl Parser {
-    pub(super) fn walls(&mut self, rooms: &[Room], h: i64, t: i64) -> Result<String> {
+    pub(super) fn walls(&mut self, rooms: &[Room], h: i64, t: i64) -> Result<Vec<model::Wall>> {
         let mut walls = derive(rooms, h, t);
         for wall in &mut walls {
             wall.assembly = self.catalog.defaults[usize::from(wall.sides.len() == 2)].clone();
@@ -296,18 +297,14 @@ impl Parser {
             let b = a + dist(w.a, w.b) / 1000.;
             let lo = a;
             let hi = b;
-            let sides = w
-                .sides
-                .iter()
-                .map(|s| format!(r#""{s}""#))
-                .collect::<Vec<_>>()
-                .join(",");
             let joints = w
                 .joints
-                .iter()
-                .map(|(x, id, _)| format!(r#"{{"wall":"{id}","offset":{}}}"#, x / 1000.))
-                .collect::<Vec<_>>()
-                .join(",");
+                .into_iter()
+                .map(|(x, wall, _)| model::Joint {
+                    wall,
+                    offset: x / 1000.,
+                })
+                .collect();
             w.openings.sort_by_key(|o| o.offset);
             if w.end - w.start <= t {
                 return Err(self.error("W008","Wall segment too short for this thickness. Check room alignment or reduce thickness"));
@@ -316,9 +313,12 @@ impl Parser {
             let mut pieces = vec![];
             let mut block = |x: f64, end: f64, z: f64, top: f64| {
                 if end - x > 1e-9 && top > z {
-                    pieces.push(format!(
-                        r#"{{"start":{x},"end":{end},"bottom":{z},"top":{top}}}"#
-                    ));
+                    pieces.push(model::Solid {
+                        start: x,
+                        end,
+                        bottom: z,
+                        top,
+                    });
                 }
             };
             let mut cursor = lo;
@@ -338,25 +338,38 @@ impl Parser {
                     .sum::<f64>();
             self.catalog.wall(&w.id, &w.assembly, net);
             let assembly = super::reference(&w.assembly);
-            let pieces = pieces.join(",");
             let openings = w
                 .openings
-                .iter()
-                .map(|o| {
-                    format!(
-                        r#"{{"id":"{}","kind":"{}","offset":{},"width":{},"height":{},"sill":{}}}"#,
-                        o.id,
-                        o.kind,
-                        m(o.offset),
-                        m(o.width),
-                        m(o.height),
-                        m(o.sill)
-                    )
+                .into_iter()
+                .map(|o| model::Opening {
+                    id: o.id,
+                    kind: model::OpeningKind::from_token(&o.kind).expect("parsed opening kind"),
+                    offset: m(o.offset),
+                    width: m(o.width),
+                    height: m(o.height),
+                    sill: m(o.sill),
                 })
-                .collect::<Vec<_>>()
-                .join(",");
-            data.push(format!(r#"{{"id":"{}","assembly":{assembly},"netArea":{net},"sides":[{sides}],"from":[{},{}],"to":[{},{}],"height":{},"joints":[{joints}],"alongX":{},"axis":{},"start":{a},"end":{b},"solidStart":{lo},"solidEnd":{hi},"thickness":{},"solids":[{pieces}],"openings":[{openings}]}}"#,w.id,m(w.a.0),m(w.a.1),m(w.b.0),m(w.b.1),m(h),w.horizontal,m(w.axis),m(t)));
+                .collect();
+            data.push(model::Wall {
+                id: w.id,
+                assembly,
+                net_area: net,
+                sides: w.sides,
+                from: [m(w.a.0), m(w.a.1)],
+                to: [m(w.b.0), m(w.b.1)],
+                height: m(h),
+                joints,
+                along_x: w.horizontal,
+                axis: m(w.axis),
+                start: a,
+                end: b,
+                solid_start: lo,
+                solid_end: hi,
+                thickness: m(t),
+                solids: pieces,
+                openings,
+            });
         }
-        Ok(data.join(","))
+        Ok(data)
     }
 }
