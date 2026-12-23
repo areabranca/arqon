@@ -1,17 +1,22 @@
 //! Arqon alpha. Geometry uses integer millimetres until JSON export.
 mod expressions;
 mod geometry;
+mod materials;
 mod stairs;
 mod walls;
 use expressions::Quantity;
+use materials::reference;
 use std::collections::BTreeMap;
 type Result<T> = std::result::Result<T, String>;
 struct Parser {
+    catalog: materials::Catalog,
     tokens: Vec<(usize, String)>,
     pos: usize,
     values: BTreeMap<String, Quantity>,
 }
 struct Room {
+    finish: String,
+    ceiling: String,
     kind: String,
     poly: bool,
     points: Vec<geometry::Point>,
@@ -39,6 +44,7 @@ impl Parser {
         }
         tokens.push((source.lines().count().max(1), String::new()));
         Self {
+            catalog: Default::default(),
             tokens,
             pos: 0,
             values: BTreeMap::new(),
@@ -90,10 +96,12 @@ impl Parser {
     }
     fn parse(&mut self) -> Result<String> {
         self.bindings()?;
+        self.catalog()?;
         self.take("building")?;
         let building = self.name()?;
         self.take("{")?;
         self.bindings()?;
+        self.catalog()?;
         let globals = self.values.clone();
         let mut floors = Vec::new();
         let mut names = std::collections::BTreeSet::new();
@@ -143,7 +151,7 @@ impl Parser {
                 return Err(self.error("F004", "Slab overlaps the preceding storey"));
             }
             ceiling = elevation + h;
-            previous = floor.clone();
+            self.catalog.floor = floor.clone();
             let t = if self.peek() == "thickness" {
                 self.take("thickness")?;
                 self.length()?
@@ -153,6 +161,7 @@ impl Parser {
             if t <= 0 {
                 return Err(self.error("W007", "Thickness must be positive"));
             }
+            self.catalog.defaults = [self.assembly("exterior")?, self.assembly("interior")?];
             let mut rooms: Vec<Room> = vec![];
             while matches!(self.peek(), "room" | "terrace" | "pool") {
                 let kind = self.name()?;
@@ -236,12 +245,22 @@ impl Parser {
                         self.take("m2")?
                     }
                 }
+                let finish = self.finish("finish")?;
+                let ceiling = if kind == "room" {
+                    self.finish("ceiling")?
+                } else {
+                    String::new()
+                };
+                self.catalog.surface(&name, "finish", &finish, area);
+                self.catalog.surface(&name, "ceiling", &ceiling, area);
                 self.take("}")?;
                 for (field, v) in [("width", w), ("depth", d), ("x", x), ("y", y)] {
                     self.values
                         .insert(format!("{name}.{field}"), Quantity(v as f64, 1));
                 }
                 rooms.push(Room {
+                    finish,
+                    ceiling,
                     kind,
                     poly,
                     points,
@@ -257,6 +276,7 @@ impl Parser {
             }
             let walls = self.walls(&rooms, h, t)?;
             let stair = self.stair(
+                &previous,
                 &lower,
                 &rooms,
                 elevation - lower_z,
@@ -268,18 +288,19 @@ impl Parser {
                 .iter()
                 .map(|r| {
                     format!(
-                        r#"{{"name":"{}","x":{},"y":{},"width":{},"depth":{},"area":{},"kind":"{}",{}}}"#,
+                        r#"{{"name":"{}","x":{},"y":{},"width":{},"depth":{},"area":{},"kind":"{}","finish":{},"ceiling":{},{}}}"#,
                         r.name,
                         m(r.x),
                         m(r.y),
                         m(r.w),
                         m(r.d),
-                        geometry::twice(&r.points).abs() as f64/2e6,r.kind,geometry::metrics(&r.points)
+                        geometry::twice(&r.points).abs() as f64/2e6,r.kind,reference(&r.finish),reference(&r.ceiling),geometry::metrics(&r.points)
                     )
                 })
                 .collect::<Vec<_>>()
                 .join(",");
             floors.push(format!(r#"{{"name":"{floor}","elevation":{},"stair":{stair},"slab":{},"height":{},"rooms":[{data}],"walls":[{walls}]}}"#,m(elevation),m(slab),m(h)));
+            previous = floor.clone();
             lower = rooms;
             lower_z = elevation;
             lower_t = t;
@@ -290,8 +311,9 @@ impl Parser {
         self.take("}")?;
         self.take("")?;
         let data = floors.join(",");
+        let catalog = self.catalog.json();
         Ok(format!(
-            r#"{{"success":true,"diagnostics":[],"model":{{"version":4,"building":"{building}","floors":[{data}]}}}}"#
+            r#"{{"success":true,"diagnostics":[],"model":{{"version":4,"building":"{building}",{catalog},"floors":[{data}]}}}}"#
         ))
     }
 }

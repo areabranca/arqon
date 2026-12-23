@@ -1,7 +1,7 @@
 import * as T from 'three'
 import {OrbitControls} from '/node_modules/three/examples/jsm/controls/OrbitControls.js'
 import {compile} from '/index.js'
-const sample = await (await fetch('/examples/quinta.arq')).text()
+const sample = await (await fetch('/examples/materials.arq')).text()
 const $=s=>document.querySelector(s)
 const input=$('textarea'), canvas=$('canvas'), status=$('output')
 const renderer=new T.WebGLRenderer({canvas,antialias:true,alpha:true})
@@ -48,6 +48,120 @@ new ResizeObserver(()=>{
  renderer.setSize(canvas.clientWidth,canvas.clientHeight,false)
  fit()
 }).observe(canvas)
+const textures=new Map()
+function paint(mesh,id){
+ if(!mesh||!id)return
+ const spec=materials.get(id)
+ const mat=mesh.material
+ mat.color.set(spec.color)
+ mat.roughness=spec.roughness
+ mat.metalness=spec.metalness
+ if(spec.texture==='plain')return
+ if(!textures.has(spec.texture)){
+  const tile=document.createElement('canvas')
+  tile.width=tile.height=256
+  const ctx=tile.getContext('2d')
+  let seed=73
+  const random=()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296)
+  ctx.fillStyle='#fafafa'
+  ctx.fillRect(0,0,256,256)
+  if(spec.texture==='wood'){
+   for(let y=0;y<256;y+=32){
+    ctx.fillStyle='rgba(50,27,6,'+(.03+random()*.18)+')'
+    ctx.fillRect(0,y,256,32)
+    ctx.fillStyle='#958879'
+    ctx.fillRect(0,y,256,1)
+    ctx.fillRect(Math.floor(random()*256),y,1,32)
+    for(let i=0;i<38;i++){
+     ctx.fillStyle='rgba(78,56,30,0.07)'
+     ctx.fillRect(random()*256,y+random()*31,random()*124,.8)
+    }
+   }
+  }else{
+   for(let i=0;i<24000;i++){
+    ctx.fillStyle='rgba(60,55,48,'+random()*.24+')'
+    ctx.fillRect(random()*256,random()*256,1.8,1.8)
+   }
+   if(spec.texture==='tile'){
+    ctx.fillStyle='#aaa69e'
+    for(let i=0;i<256;i+=128){
+     ctx.fillRect(i,0,2,256)
+     ctx.fillRect(0,i,256,2)
+    }
+   }
+  }
+  const map=new T.CanvasTexture(tile)
+  map.wrapS=map.wrapT=T.RepeatWrapping
+  map.colorSpace=T.SRGBColorSpace
+  map.repeat.set(.6,.6)
+  textures.set(spec.texture,map)
+ }
+ mat.map=textures.get(spec.texture)
+ mat.bumpMap=mat.map
+ mat.bumpScale=.002
+}
+const euro=new Intl.NumberFormat('en-IE',{style:'currency',currency:'EUR'})
+const fmt=n=>n===null?'—':Number(n.toFixed(3)).toLocaleString('en-IE')
+let materials,assemblies
+const report=$('#report')
+function rowsForScope(){
+ const scope=$('#scope').value
+ return model.quantities.filter(r=>scope==='*'||scope===r.floor)
+}
+function reportData(){
+ const rows=rowsForScope()
+ const groups=new Map()
+ let subtotal=0,unpriced=0
+ for(const row of rows){
+  const key=row.material+'/'+row.kind
+  if(!groups.has(key))groups.set(key,{...row,area:0,volume:0,mass:0,cost:0})
+  const g=groups.get(key)
+  for(const field of ['area','volume','mass','cost'])g[field]=row[field]===null?null:g[field]+row[field]
+  if(row.cost===null)unpriced++
+  else subtotal+=row.cost
+ }
+ const body=$('#items')
+ body.replaceChildren()
+ for(const g of groups.values()){
+  const m=materials.get(g.material)
+  const tr=document.createElement('tr')
+  const values=[g.material,g.kind,fmt(g.area),fmt(g.volume),fmt(g.mass),m.price===null?'—':euro.format(m.price)+'/'+(m.unit==='m2'?'m²':'m³'),g.cost===null?'Unpriced':euro.format(g.cost)]
+  for(const value of values){
+   const td=document.createElement('td')
+   td.textContent=value
+   tr.append(td)
+  }
+  tr.firstChild.style.borderLeft='6px solid '+m.color
+  body.append(tr)
+ }
+ $('#sum').textContent=rows.length?euro.format(subtotal):'No assignments'
+ const floors=model.floors.filter(f=>$('#scope').value==='*'||f.name===$('#scope').value)
+ const bare=floors.flatMap(f=>f.walls).filter(w=>!w.assembly).length
+ const finishes=floors.flatMap(f=>f.rooms).filter(r=>r.kind==='room').reduce((n,r)=>n+Number(!r.finish)+Number(!r.ceiling),0)
+ $('#coverage').textContent=rows.length+' entries · '+unpriced+' unpriced · '+bare+' unassigned walls · '+finishes+' unassigned room finishes'
+ $('#csv').disabled=!rows.length
+}
+$('#scope').onchange=reportData
+$('#takeoff').onclick=()=>{
+ $('#scope').replaceChildren(new Option('Whole building','*'),...model.floors.map(f=>new Option(f.name,f.name)))
+ $('#scope').value=$('#level').value
+ reportData()
+ report.showModal()
+}
+$('#csv').onclick=()=>{
+ const lines=['Floor,Source,Kind,Material,Area_m2,Volume_m3,Mass_kg,Rate_EUR,Unit,Cost_EUR']
+ for(const r of rowsForScope()){
+  const m=materials.get(r.material)
+  lines.push([r.floor,r.source,r.kind,r.material,r.area,r.volume,r.mass,m.price,m.unit,r.cost]
+   .map(x=>typeof x==='number'?Number(x.toFixed(8)):x).join(','))
+ }
+ const a=document.createElement('a')
+ a.href=URL.createObjectURL(new Blob([lines.join('\r\n')],{type:'text/csv'}))
+ a.download=model.building+'-materials.csv'
+ a.click()
+ setTimeout(()=>URL.revokeObjectURL(a.href),1000)
+}
+
 function select(item){
  for(const obj of group.children) obj.material.emissive.setHex(item && obj.userData.item===item?0x22584c:0)
  const fmt=n=>+n.toFixed(3)
@@ -55,6 +169,21 @@ function select(item){
    item.name+' · '+item.area+' m² · '+fmt(item.perimeter)+' m perimeter':
    item.sides?item.id+' · '+(item.sides.join(' ↔ ')||'Independent')+' · '+fmt(item.end-item.start)+' m × '+fmt(item.thickness*1000)+' mm':
    item.kind+' '+item.id+' · '+item.width+' × '+item.height+' m · sill '+item.sill+' m'
+ if(item?.assembly){
+  $('#info').textContent+=' · '+item.assembly+' · '+fmt(item.netArea)+' m² net'
+  const bar=document.createElement('div')
+  bar.className='layers'
+  const legend=[]
+  for(const layer of assemblies.get(item.assembly).layers){
+   const band=document.createElement('div')
+   band.style.flex=String(layer.thickness)
+   band.style.background=materials.get(layer.material).color
+   bar.append(band)
+   legend.push(layer.material+' '+fmt(layer.thickness*1000)+' mm')
+  }
+  $('#info').append(bar,legend.join(' / '))
+ }
+ if(item?.name)$('#info').textContent+=' · Floor '+(item.finish||'—')+' · Ceiling '+(item.ceiling||'—')
  render()
 }
 function box(w,h,d,x,y,z,color,item,glass=false){
@@ -79,6 +208,7 @@ function drawWall(w,floor){
   const u=p-w.start
   const mesh=box(b-a,high-base,depth,w.from[0]+u*dx,y,-w.from[1]-u*dy,color,item,glass)
   if(mesh)mesh.rotation.y=angle
+  return mesh
  }
  // Round end caps close arbitrary-angle joins without projecting square corners.
  if(!plan || w.height>=limit){
@@ -90,7 +220,19 @@ function drawWall(w,floor){
    group.add(cap)
   }
  }
- for(const s of w.solids)part(s.start,s.end,s.bottom,s.top,ink)
+ const layers=assemblies.get(w.assembly)?.layers
+ for(const s of w.solids){
+  if(!layers){part(s.start,s.end,s.bottom,s.top,ink);continue}
+  let offset=-w.thickness/2
+  for(const layer of layers){
+   const mesh=part(s.start,s.end,s.bottom,s.top,ink,w,layer.thickness)
+   if(mesh){
+    mesh.translateZ(offset+layer.thickness/2)
+    paint(mesh,layer.material)
+   }
+   offset+=layer.thickness
+  }
+ }
  for(const o of w.openings){
   const a=w.start+o.offset,b=a+o.width,lo=o.sill,hi=lo+o.height
   const f=Math.min(.055,o.width/5,o.height/5)
@@ -105,8 +247,8 @@ function drawWall(w,floor){
   }
  }
 }
-function slab(room,floor,color){
- const s=floor.stair
+function slab(room,floor,color,ceilingView,above){
+ const s=ceilingView?above?.stair:floor.stair
  const {x,y,width:w,depth:d}=room
  if(!s || room.name!==s.room){
   const shape=new T.Shape(room.boundary.map(([a,b])=>new T.Vector2(a,b)))
@@ -172,7 +314,13 @@ function draw(){
   floor.rooms.forEach((room,i)=>{
    const {x,y,width:w,depth:d}=room, color=room.kind==='pool'?'#52bed3':room.kind==='terrace'?'#e1d6be':colors[i%colors.length]
    if(room.kind==='room'){area+=room.area;count++}
-   slab(room,floor,color)
+   const begin=group.children.length
+   slab(room,floor,color,$("#ceiling").checked,model.floors[index+1])
+   const finish=$('#ceiling').checked?room.ceiling:room.finish
+   for(const mesh of group.children.slice(begin)){
+    if(finish)paint(mesh,finish)
+    else if($('#ceiling').checked)mesh.material.color.set('#ccd1d0')
+   }
    if(plan){
     const label=document.createElement('div')
     label.className='tag'
@@ -185,13 +333,13 @@ function draw(){
    if(all && model.floors.length>1)return
    const btn=document.createElement('button')
    btn.textContent=room.name+' · '+room.area+' m²'
-   btn.style.setProperty('--c',color)
+   btn.style.setProperty('--c',materials.get(finish)?.color||color)
    btn.onclick=()=>select(room)
    $('footer').append(btn)
   })
   const stair=model.floors[index+1]?.stair
-  if(stair)flight(stair)
-  if(plan && floor.stair)flight(floor.stair,-floor.stair.rise)
+  if(stair && !$("#ceiling").checked)flight(stair)
+  if(plan && !$("#ceiling").checked && floor.stair)flight(floor.stair,-floor.stair.rise)
   for(const obj of group.children.slice(first)){
    obj.position.y+=base
    obj.userData.level=floor.name
@@ -227,6 +375,7 @@ for(const id of ['#explode','#ghost']){
 let valid=false
 function update(){
  valid=false
+ $('#takeoff').disabled=true
  let result
  try{result=compile(input.value)}catch(e){status.textContent=e.message;return}
  status.style.color=result.success?'#9aeac7':'#ffc69e'
@@ -236,6 +385,9 @@ function update(){
   return
  }
  model=result.model
+ materials=new Map(model.materials.map(m=>[m.id,m]))
+ assemblies=new Map(model.assemblies.map(a=>[a.id,a]))
+ $('#takeoff').disabled=false
  valid=true
  const level=$('#level')
  const was=level.value
@@ -256,6 +408,7 @@ canvas.onclick=e=>{
 }
 $('#fit').onclick=fit
 $('#cut').onchange=draw
+$('#ceiling').onchange=draw
 $('#plan').onclick=()=>{
  plan=!plan
  const level=$('#level')

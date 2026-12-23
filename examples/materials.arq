@@ -1,0 +1,168 @@
+building Quinta {
+  let deck = 250 mm
+  let storey = 2.8 m
+
+  // Illustrative prices only. Edit them to test the report.
+  material Oak {
+    color "#C79662" texture wood
+    roughness 0.53 price 48 EUR/m2
+  }
+  material Limestone {
+    color "#D1BE9F" texture tile
+    roughness 0.68 price 32 EUR/m2
+  }
+  material Screed {
+    color "#A6AAA9" texture stone
+    price 16 EUR/m2
+  }
+  material Lime {
+    color "#F5EFE1" texture stone
+    density 1300 kg/m3 price 8 EUR/m2
+  }
+  material Brick {
+    color "#B96C49" density 820 kg/m3
+    price 185 EUR/m3
+  }
+  material Cork {
+    color "#C69B5B" density 110 kg/m3
+    price 210 EUR/m3
+  }
+  material Concrete {
+    color "#A8A69F" texture stone
+    density 2350 kg/m3 price 145 EUR/m3
+  }
+  assembly Envelope {
+    layers {
+      Lime 15 mm
+      Cork 80 mm
+      Brick 180 mm
+      Lime 15 mm
+    }
+  }
+  assembly Partition {
+    layers { Lime 15 mm Brick 110 mm Lime 15 mm }
+  }
+  assembly Cast {
+    layers { Concrete 200 mm }
+  }
+
+  floor Basement {
+    elevation -3.05 m
+    height storey
+    slab deck
+    exterior Cast
+    interior Partition
+    room Garage { at (0 m,0 m) size (4.7 m,10 m) finish Screed ceiling Lime }
+    room Hall { at east Garage size (2.6 m,10 m) finish Oak ceiling Lime }
+    room Workshop { at east Hall size (4.7 m,10 m) finish Screed ceiling Lime }
+    wall Ramp { side Garage south }
+    wall Link { side Garage east }
+    wall Rear { side Workshop west }
+    door Gate { host Ramp offset 0.35 m width 4 m height 2.4 m }
+    door Access { host Link offset 0.5 m width 1 m height 2.2 m }
+    door Access2 { host Rear offset 0.5 m width 1 m height 2.2 m }
+  }
+
+  floor Ground {
+    above Basement
+    height storey
+    slab deck
+    exterior Envelope
+    interior Partition
+
+    // Open kitchen and living space
+    room LivingKitchen {
+      boundary [
+        (0 m, 0 m), (4.7 m, 0 m),
+        (4.7 m, 10 m), (-6 m, 10 m),
+        (-6 m, 6 m), (-4 m, 4 m),
+        (0 m, 4 m)
+      ]
+      min_area 70 m2 finish Oak ceiling Lime }
+    room Hall { at (4.7 m,0 m) size (2.6 m,10 m) finish Oak ceiling Lime }
+    room Office { at east Hall size (4.7 m,5 m) finish Oak ceiling Lime }
+    room Utility { at north Office size (4.7 m,5 m) finish Limestone ceiling Lime }
+
+    terrace Patio {
+      boundary [
+        (-7 m, -3 m), (12 m, -3 m),
+        (12 m, 0 m), (0 m, 0 m),
+        (0 m, 4 m), (-4 m, 4 m),
+        (-6 m, 6 m), (-7 m, 6 m),
+        (-7 m, 3 m), (-1 m, 3 m),
+        (-1 m, -1 m), (-7 m, -1 m)
+      ] finish Limestone }
+    pool Swim { at (-7 m,-1 m) size (6 m,4 m) }
+
+    wall Bay { side LivingKitchen edge5 assembly Envelope }
+    wall Garden { side LivingKitchen edge6 }
+    wall South { side LivingKitchen edge1 }
+    wall Passage { side LivingKitchen edge2 }
+    wall Main { side Hall south }
+    wall Work { side Office west }
+    wall Back { side Utility west }
+    wall Desk { side Office south }
+    wall Screen {
+      from (-7 m,-3 m) to (-7 m,6 m)
+      height 1.4 m assembly Cast
+    }
+    wall Return {
+      from (-7 m,-3 m) to (-4 m,-3 m)
+      height 1.4 m assembly Cast
+    }
+    window Corner { host Bay offset 0.3 m width 2.2 m height 2.2 m sill 0.2 m }
+    door Slider { host Garden offset 0.3 m width 3.4 m height 2.4 m }
+    window Front { host South offset 0.45 m width 3.8 m height 2 m sill 0.4 m }
+    door Open { host Passage offset 0.6 m width 1.5 m height 2.3 m }
+    door Entry { host Main offset 0.6 m width 1.4 m height 2.3 m }
+    door Study { host Work offset 1 m width 1 m height 2.2 m }
+    door Wash { host Back offset 3 m width 1 m height 2.2 m }
+    window OfficeView { host Desk offset 0.6 m width 3.5 m height 1.8 m sill 0.6 m }
+    stair Lower { room Hall at (4.95 m,2.5 m) size (1.05 m,5 m) steps 18 }
+  }
+  floor First {
+    above Ground
+    height storey
+    slab deck
+    exterior Envelope
+    interior Partition
+
+    room Bedroom1 { at (0 m,0 m) size (4.7 m,5 m) finish Oak ceiling Lime }
+    room Bedroom2 { at north Bedroom1 size (4.7 m,3 m) finish Oak ceiling Lime }
+    room Bathroom { at north Bedroom2 size (4.7 m,2 m) finish Limestone ceiling Lime }
+    room Hall { at east Bedroom1 size (2.6 m,10 m) finish Oak ceiling Lime }
+    room Bedroom3 { at east Hall size (4.7 m,5 m) finish Oak ceiling Lime }
+    room Bedroom4 { at north Bedroom3 size (4.7 m,5 m) finish Oak ceiling Lime }
+
+    wall A { side Bedroom1 east }
+    wall B { side Bedroom2 east }
+    wall C { side Bedroom3 west }
+    wall D { side Bedroom4 west }
+    wall FrontA { side Bedroom1 south }
+    wall FrontB { side Bedroom3 south }
+    wall BackA { side Bathroom north }
+    wall BathDoor { side Bathroom east }
+    wall BackB { side Bedroom4 north }
+    wall East { side Bedroom3 east }
+    wall Landing { side Hall south }
+
+    door D1 { host A offset 1 m width 1 m height 2.2 m }
+    door BathEntry { host BathDoor offset 0.5 m width 900 mm height 2.2 m }
+    door D2 { host B offset 1 m width 1 m height 2.2 m }
+    door D3 { host C offset 1 m width 1 m height 2.2 m }
+    door D4 { host D offset 3 m width 1 m height 2.2 m }
+    window W1 { host FrontA offset 0.7 m width 3.3 m height 1.6 m sill 0.8 m }
+    window W2 { host FrontB offset 0.7 m width 3.3 m height 1.6 m sill 0.8 m }
+    window W3 { host BackA offset 0.7 m width 3.3 m height 1.6 m sill 0.8 m }
+    window W4 { host BackB offset 0.7 m width 3.3 m height 1.6 m sill 0.8 m }
+    window W5 { host East offset 1 m width 3 m height 1.6 m sill 0.8 m }
+    window W6 { host Landing offset 0.6 m width 1.4 m height 2 m sill 0.4 m }
+
+    stair Main {
+      room Hall
+      at (4.7 m + 1.3 m, 2.5 m)
+      size (1.1 m, 5 m)
+      steps 18
+    }
+  }
+}

@@ -1,6 +1,6 @@
 import {createServer} from 'node:http'
 import {readFile} from 'node:fs/promises'
-const files = ['index.js','arqon.wasm','examples/courtyard.arq','examples/house.arq','examples/quinta.arq','web/index.html','web/view.js',
+const files = ['index.js','arqon.wasm','examples/courtyard.arq','examples/house.arq','examples/quinta.arq','examples/materials.arq','web/index.html','web/view.js',
  'node_modules/three/build/three.module.js','node_modules/three/build/three.core.js',
  'node_modules/three/examples/jsm/controls/OrbitControls.js']
 createServer(async(req,res)=>{

@@ -2,6 +2,7 @@ use super::{Parser, Result, Room};
 use std::collections::{BTreeMap, BTreeSet};
 
 struct Wall {
+    assembly: String,
     a: Point,
     b: Point,
     h: i64,
@@ -39,6 +40,7 @@ fn segment(a: Point, b: Point, h: i64, t: i64) -> Wall {
         (0, 0)
     };
     Wall {
+        assembly: String::new(),
         a,
         b,
         h,
@@ -114,6 +116,12 @@ fn link(u: &mut Wall, v: &mut Wall) -> bool {
 impl Parser {
     pub(super) fn walls(&mut self, rooms: &[Room], h: i64, t: i64) -> Result<String> {
         let mut walls = derive(rooms, h, t);
+        for wall in &mut walls {
+            wall.assembly = self.catalog.defaults[usize::from(wall.sides.len() == 2)].clone();
+            if !wall.assembly.is_empty() {
+                wall.t = self.catalog.thickness(&wall.assembly)
+            }
+        }
         let mut ids = rooms
             .iter()
             .map(|r| r.name.clone())
@@ -135,7 +143,10 @@ impl Parser {
                     self.take("height")?;
                     wall.h = self.length()?
                 }
-                if self.peek() == "thickness" {
+                if self.peek() == "assembly" {
+                    wall.assembly = self.assembly("assembly")?;
+                    wall.t = self.catalog.thickness(&wall.assembly);
+                } else if self.peek() == "thickness" {
                     self.take("thickness")?;
                     wall.t = self.length()?
                 }
@@ -192,7 +203,11 @@ impl Parser {
             }
             w.id = id;
             w.named = true;
-            if self.peek() == "thickness" {
+            if self.peek() == "assembly" {
+                w.assembly = self.assembly("assembly")?;
+                w.t = self.catalog.thickness(&w.assembly)
+            } else if self.peek() == "thickness" {
+                w.assembly.clear();
                 self.take("thickness")?;
                 w.t = self.length()?;
                 if w.t <= 0 {
@@ -316,6 +331,13 @@ impl Parser {
                 cursor = end;
             }
             block(cursor, hi, 0., m(h));
+            let net = (b - a) * m(h)
+                - w.openings
+                    .iter()
+                    .map(|o| m(o.width) * m(o.height))
+                    .sum::<f64>();
+            self.catalog.wall(&w.id, &w.assembly, net);
+            let assembly = super::reference(&w.assembly);
             let pieces = pieces.join(",");
             let openings = w
                 .openings
@@ -333,7 +355,7 @@ impl Parser {
                 })
                 .collect::<Vec<_>>()
                 .join(",");
-            data.push(format!(r#"{{"id":"{}","sides":[{sides}],"from":[{},{}],"to":[{},{}],"height":{},"joints":[{joints}],"alongX":{},"axis":{},"start":{a},"end":{b},"solidStart":{lo},"solidEnd":{hi},"thickness":{},"solids":[{pieces}],"openings":[{openings}]}}"#,w.id,m(w.a.0),m(w.a.1),m(w.b.0),m(w.b.1),m(h),w.horizontal,m(w.axis),m(t)));
+            data.push(format!(r#"{{"id":"{}","assembly":{assembly},"netArea":{net},"sides":[{sides}],"from":[{},{}],"to":[{},{}],"height":{},"joints":[{joints}],"alongX":{},"axis":{},"start":{a},"end":{b},"solidStart":{lo},"solidEnd":{hi},"thickness":{},"solids":[{pieces}],"openings":[{openings}]}}"#,w.id,m(w.a.0),m(w.a.1),m(w.b.0),m(w.b.1),m(h),w.horizontal,m(w.axis),m(t)));
         }
         Ok(data.join(","))
     }

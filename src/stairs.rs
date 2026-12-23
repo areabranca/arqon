@@ -4,6 +4,7 @@ impl Parser {
     // An optional straight run, declared on the arrival floor.
     pub(super) fn stair(
         &mut self,
+        previous: &str,
         lower: &[Room],
         upper: &[Room],
         rise: i64,
@@ -46,6 +47,7 @@ impl Parser {
             }
         }
         self.take("}")?;
+        self.catalog.void(previous, &room, (w * d) as f64 / 1e6);
         let m = |n: i64| n as f64 / 1000.;
         Ok(format!(
             r#"{{"id":"{id}","room":"{room}","x":{},"y":{},"width":{},"depth":{},"rise":{},"steps":{steps}}}"#,

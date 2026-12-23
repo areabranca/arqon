@@ -10,6 +10,6 @@ const imports={
  controls:data(read(lib+'examples/jsm/controls/OrbitControls.js')),
  compiler:data(core)
 }
-const view=read('web/view.js').replace(/'\/node_modules.*js'/,"'controls'").replace("'/index.js'","'compiler'").replace(/const sample = .*/,()=> 'const sample = '+JSON.stringify(read('examples/quinta.arq')))
+const view=read('web/view.js').replace(/'\/node_modules.*js'/,"'controls'").replace("'/index.js'","'compiler'").replace(/const sample = .*/,()=> 'const sample = '+JSON.stringify(read('examples/materials.arq')))
 const html=read('web/index.html').split('<script type="importmap">')[0]
 writeFileSync('Arqon.html',html+'<!--Copyright 2026 Arqon contributors\n'+read('LICENSE')+'--><!--'+read(lib+'LICENSE')+'--><script type="importmap">'+JSON.stringify({imports})+'</script><script type="module">'+view+'</script></html>')

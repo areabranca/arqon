@@ -169,3 +169,64 @@ test('a standalone wall needs no placeholder room',()=>{
  assert.deepEqual(f.walls[0].from,[3,4])
  assert.equal(f.rooms.length,0)
 })
+
+const takeoff = `building Test {
+ material Core { density 1000 kg/m3 price 200 EUR/m3 }
+ material Paint { price 5 EUR/m² }
+ assembly Sandwich { layers { Paint 10 mm Core 18 cm Paint 10 mm } }
+ floor Ground { height 3 m
+ wall W { from (0 m,0 m) to (4 m,0 m) assembly Sandwich }
+ door D { host W offset 1 m width 1 m height 2 m }
+ }
+}`
+test('12 m² minus 2 m² door, 1.8 m³ core, 1800 kg and EUR 460',()=>{
+ const {model}=compile(takeoff)
+ const wall=model.floors[0].walls[0]
+ assert.equal(wall.thickness,.2)
+ assert.equal(wall.netArea,10)
+ assert.equal(model.quantities.length,3)
+ assert.equal(model.quantities[1].volume,1.8)
+ assert.equal(model.quantities[1].mass,1800)
+ assert.equal(model.quantities.reduce((n,r)=>n+r.cost,0),460)
+})
+test('unpriced layers stay unknown',()=>{
+ const {model}=compile(takeoff.replace('price 5 EUR/m²',''))
+ assert.equal(model.quantities[0].cost,null)
+ assert.equal(model.quantities[0].mass,null)
+})
+test('zero prices remain explicit',()=>assert.equal(compile(takeoff.replace('price 5','price 0')).model.quantities[0].cost,0))
+for(const [a,b,c] of [
+ ['material Paint','material Core','M001'],['price 5','roughness 1 roughness 0 price 5','M002'],
+ ['price 5','color #123 price 5','M003'],['price 5','texture missing price 5','M004'],
+ ['price 5','metalness 2 price 5','M005'],['1000 kg','0 kg','M006'],
+ ['EUR/m3','EUR/ft3','M007'],['price 5','weight 1 price 5','M008'],
+ ['Core 18 cm','Core 0 cm','M010'],['Core 18 cm','Unknown 10 mm','M011'],
+ ['assembly Sandwich }','assembly Missing }','M013']
+])test(c+' invalid library',()=>assert.equal(compile(takeoff.replace(a,b)).diagnostics[0].code,c))
+const finishes=readFileSync('examples/materials.arq','utf8')
+test('stair deductions are applied to the correct faces',()=>{
+ const rows=compile(finishes).model.quantities.filter(r=>r.source==='Hall')
+ assert.deepEqual(rows.map(r=>r.area),[26,20.75,20.75,20.5,20.5,26])
+})
+test('surface finish refuses a volume price',()=>assert.equal(compile(finishes.replace('48 EUR/m2','48 EUR/m3')).diagnostics[0].code,'M012'))
+test('shared partition counts once, openings deducted, both plaster skins retained',()=>{
+ const model=compile(finishes).model
+ const shared=model.floors[1].walls.find(w=>w.id==='Work')
+ assert.equal(shared.assembly,'Partition')
+ assert.equal(shared.netArea,11.8)
+ assert.equal(model.quantities.filter(r=>r.source==='Work').length,3)
+})
+test('a reusable library may precede the building',()=>{
+ const library=readFileSync('examples/studio-library.arq','utf8')
+ const r=compile(library+'\nbuilding B { floor A { height 3 m wall Panel { from (0 m,0 m) to (3 m,0 m) assembly Envelope } } }')
+ assert.equal(r.model.floors[0].walls[0].thickness,.29)
+ assert.equal(r.model.quantities.length,4)
+})
+test('unassigned geometry has no invented prices',()=>{
+ assert.deepEqual(compile(source).model.quantities,[])
+})
+test('example repricing updates only priced oak floor rows',()=>{
+ const total=text=>compile(text).model.quantities.reduce((n,r)=>n+r.cost,0)
+ assert.equal(total(finishes).toFixed(2),'45374.16')
+ assert.equal((total(finishes.replace('48 EUR/m2','50 EUR/m2'))-total(finishes)).toFixed(2),'512.70')
+})

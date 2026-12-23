@@ -15,10 +15,27 @@ canvas{display:block;width:100%;height:100%}section nav,footer{position:absolute
 footer{bottom:18px;flex-wrap:wrap;gap:6px}b{font-size:16px}footer button{border-left:6px solid var(--c)}
 @media(max-width:720px){main{grid-template-columns:1fr;grid-template-rows:44% 56%}section{grid-row:1}footer button{font-size:11px;padding:4px}header{height:52px}}
 #info{position:absolute;top:56px;left:20px;max-width:90%;pointer-events:none;background:#ffffffde;padding:9px 13px;border-radius:6px;line-height:1.55}#info:empty{display:none}section{background:radial-gradient(#fff,#e4ebe9)}section nav{gap:8px}b{margin-right:auto;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}header{gap:9px}footer{max-height:17%;overflow:auto}@media(max-width:720px){header span,section b{display:none}section nav{height:42px}#info{top:42px;font-size:11px}footer{bottom:4px}main{height:calc(100dvh - 52px)}}
-.tag{position:absolute;transform:translate(-50%,-50%);pointer-events:none;font-size:12px;font-weight:600;white-space:nowrap;max-width:120px;overflow:hidden;text-overflow:ellipsis}.levels{display:flex;position:absolute;top:56px;left:20px;gap:7px;z-index:2}select{font:inherit;border:1px solid #c9d2ce;border-radius:7px;padding:6px;color:inherit;background:white}button[aria-pressed=true]{background:#175c51;color:white}button:disabled{opacity:.5;cursor:default}#info{top:98px}footer{flex-wrap:nowrap;overflow-x:auto}footer button{white-space:nowrap}section nav,footer{max-width:100%}#level{max-width:150px}@media(max-width:720px){.levels{top:42px;left:8px}#info{top:78px}#level{max-width:115px}button{padding:6px 8px}} .levels{max-width:96%;overflow-x:auto;white-space:nowrap}#site[hidden]{display:none}</style>
-<header><strong>◩ Arqon</strong> <span>Spatial playground</span> <small>α 0.4</small><button style="margin-left:auto" id="save">Save .arq</button><button id="open">Open</button><input id="file" type="file" hidden accept=".arq"></header>
+.tag{position:absolute;transform:translate(-50%,-50%);pointer-events:none;font-size:12px;font-weight:600;white-space:nowrap;max-width:120px;overflow:hidden;text-overflow:ellipsis}.levels{display:flex;position:absolute;top:56px;left:20px;gap:7px;z-index:2}select{font:inherit;border:1px solid #c9d2ce;border-radius:7px;padding:6px;color:inherit;background:white}button[aria-pressed=true]{background:#175c51;color:white}button:disabled{opacity:.5;cursor:default}#info{top:98px}footer{flex-wrap:nowrap;overflow-x:auto}footer button{white-space:nowrap}section nav,footer{max-width:100%}#level{max-width:150px}@media(max-width:720px){.levels{top:42px;left:8px}#info{top:78px}#level{max-width:115px}button{padding:6px 8px}} .levels{max-width:96%;overflow-x:auto;white-space:nowrap}#site[hidden]{display:none}.layers{display:flex;height:18px;border:1px solid #81918c;margin:7px 0}
+#takeoff,#csv{background:#15584e;color:white}
+dialog{color:inherit;width:min(940px,94vw);max-height:90dvh;padding:24px;border:0;border-radius:14px}
+dialog::backdrop{background:#0d252bc2}dialog h2{margin:0 auto 0 0;font-size:20px}
+.tools{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+table{width:100%;border-collapse:collapse;white-space:nowrap;font-variant-numeric:tabular-nums}
+th,td{text-align:right;border-bottom:1px solid #e0e6e1;padding:10px}
+th:nth-child(-n+2),td:nth-child(-n+2){text-align:left}
+th{font-size:12px;color:#57706a;background:#edf3f0}
+dialog p{line-height:1.55;color:#45605e}
+#sum{font-size:24px;color:#15584e;margin-left:10px}
+@media(max-width:500px){header small{display:none}header{padding:0 6px;gap:4px}header strong{font-size:17px}section nav{padding:0 6px;gap:3px;font-size:12px}}
+</style>
+<header><strong>◩ Arqon</strong> <span>Spatial playground</span> <small>α 0.4.1</small><button style="margin-left:auto" id="takeoff" disabled>Materials</button><button id="save">Save .arq</button><button id="open">Open</button><input id="file" type="file" hidden accept=".arq"></header>
 <main><aside><nav><small>SOURCE · .ARQ</small><button id="reset">Reset example</button></nav>
 <textarea aria-label="Building source" spellcheck="false"></textarea><output>Loading compiler…</output></aside>
-<section><nav><b></b><button id="plan">Floor plan</button><label><input id="cut" type="checkbox"> Cutaway</label><button id="fit">Fit</button></nav><div class="levels"><select aria-label="Floor" id="level"></select><button id="site" aria-pressed="true">Above ground</button><button id="explode">Explode</button><button id="ghost">Transparent</button></div><canvas></canvas><div id="info"></div><footer></footer></section></main>
+<section><nav><b></b><button id="plan">Floor plan</button><label><input id="cut" type="checkbox"> Cutaway</label><label><input id="ceiling" type="checkbox"> Ceilings</label><button id="fit">Fit</button></nav><div class="levels"><select aria-label="Floor" id="level"></select><button id="site" aria-pressed="true">Above ground</button><button id="explode">Explode</button><button id="ghost">Transparent</button></div><canvas></canvas><div id="info"></div><footer></footer></section></main>
+<dialog id="report">
+<div class="tools"><h2>Material quantities</h2><select id="scope" aria-label="Report scope"></select><button id="csv">Export CSV</button><form method="dialog"><button>Close</button></form></div>
+<p>Priced materials <strong id="sum"></strong></p><p id="coverage"></p>
+<div style="overflow:auto"><table><thead><tr><th>Material</th><th>Use</th><th>m²</th><th>m³</th><th>kg</th><th>Rate</th><th>Subtotal</th></tr></thead><tbody id="items"></tbody></table></div>
+<p>Scope includes hidden levels when Whole building is selected. Wall layers exclude openings. Floors and ceilings use centreline areas less stair voids. Dashes indicate unavailable values. Only assigned materials with rates contribute to the subtotal. Example rates are illustrative. Labour, waste, VAT and unassigned elements are excluded.</p></dialog>
 <script type="importmap">{"imports":{"three":"/node_modules/three/build/three.module.js"}}</script>
 <script type="module" src="/web/view.js"></script></html>

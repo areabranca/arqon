@@ -1,0 +1,253 @@
+use super::{Parser, Result};
+use std::collections::{BTreeMap, BTreeSet};
+
+struct Material {
+    color: String,
+    texture: String,
+    roughness: f64,
+    metalness: f64,
+    density: Option<f64>,
+    rate: Option<f64>,
+    volume_rate: bool,
+}
+#[derive(Default)]
+pub(super) struct Catalog {
+    materials: BTreeMap<String, Material>,
+    pub assemblies: BTreeMap<String, Vec<(String, i64)>>,
+    pub defaults: [String; 2],
+    pub floor: String,
+    rows: Vec<Row>,
+}
+struct Row {
+    floor: String,
+    source: String,
+    kind: &'static str,
+    material: String,
+    area: f64,
+    depth: Option<i64>,
+}
+pub(super) fn reference(s: &str) -> String {
+    if s.is_empty() {
+        "null".into()
+    } else {
+        format!(r#""{s}""#)
+    }
+}
+fn number(n: Option<f64>) -> String {
+    n.map(|v| v.to_string()).unwrap_or("null".into())
+}
+impl Parser {
+    pub(super) fn catalog(&mut self) -> Result<()> {
+        while self.peek() == "material" {
+            self.take("material")?;
+            let name = self.name()?;
+            if self.catalog.materials.contains_key(&name) {
+                return Err(self.error("M001", "Duplicate material"));
+            }
+            self.take("{")?;
+            let mut m = Material {
+                color: "#eeeeee".into(),
+                texture: "plain".into(),
+                roughness: 0.75,
+                metalness: 0.,
+                density: None,
+                rate: None,
+                volume_rate: false,
+            };
+            let mut seen = BTreeSet::new();
+            while self.peek() != "}" {
+                let key = self.name()?;
+                if !seen.insert(key.clone()) {
+                    return Err(self.error("M002", "Duplicate property"));
+                }
+                match key.as_str() {
+                    "color" => {
+                        let token = self.peek();
+                        let s = token
+                            .strip_prefix('"')
+                            .and_then(|v| v.strip_suffix('"'))
+                            .unwrap_or(token);
+                        if s.len() != 7
+                            || !s.starts_with('#')
+                            || !s[1..].bytes().all(|c| c.is_ascii_hexdigit())
+                        {
+                            return Err(self.error("M003", "Expected #RRGGBB colour"));
+                        }
+                        m.color = s.into();
+                        self.pos += 1;
+                    }
+                    "texture" => {
+                        m.texture = self.name()?;
+                        if !matches!(m.texture.as_str(), "plain" | "wood" | "stone" | "tile") {
+                            return Err(self.error("M004", "Expected plain, wood, stone or tile"));
+                        }
+                    }
+                    "roughness" | "metalness" => {
+                        let v = self.number()?;
+                        if !(0.0..=1.).contains(&v) {
+                            return Err(self.error("M005", "Expected a value between zero and one"));
+                        }
+                        if key == "roughness" {
+                            m.roughness = v
+                        } else {
+                            m.metalness = v
+                        }
+                    }
+                    "density" => {
+                        let v = self.number()?;
+                        if v <= 0. {
+                            return Err(self.error("M006", "Density must be positive"));
+                        }
+                        self.take("kg")?;
+                        self.take("/")?;
+                        if self.peek() == "m³" {
+                            self.take("m³")?
+                        } else {
+                            self.take("m3")?
+                        }
+                        m.density = Some(v)
+                    }
+                    "price" => {
+                        m.rate = Some(self.number()?);
+                        self.take("EUR")?;
+                        self.take("/")?;
+                        m.volume_rate = match self.peek() {
+                            "m2" | "m²" => false,
+                            "m3" | "m³" => true,
+                            _ => return Err(self.error("M007", "Expected EUR/m2 or EUR/m3")),
+                        };
+                        self.pos += 1;
+                    }
+                    _ => return Err(self.error("M008", "Unknown material property")),
+                }
+            }
+            self.take("}")?;
+            self.catalog.materials.insert(name, m);
+        }
+        while self.peek() == "assembly" {
+            self.take("assembly")?;
+            let name = self.name()?;
+            if self.catalog.assemblies.contains_key(&name) {
+                return Err(self.error("M009", "Duplicate assembly"));
+            }
+            self.take("{")?;
+            self.take("layers")?;
+            self.take("{")?;
+            let mut layers = vec![];
+            while self.peek() != "}" {
+                let material = self.material_name()?;
+                let depth = self.length()?;
+                if depth <= 0 || layers.len() >= 32 {
+                    return Err(self.error("M010", "Use 1 to 32 layers with positive thickness"));
+                }
+                layers.push((material, depth))
+            }
+            if layers.is_empty() {
+                return Err(self.error("M010", "Assembly requires layers"));
+            }
+            self.take("}")?;
+            self.take("}")?;
+            self.catalog.assemblies.insert(name, layers);
+        }
+        Ok(())
+    }
+    fn material_name(&mut self) -> Result<String> {
+        let id = self.name()?;
+        if !self.catalog.materials.contains_key(&id) {
+            return Err(self.error("M011", &format!("Unknown material {id}")));
+        }
+        Ok(id)
+    }
+    pub(super) fn finish(&mut self, key: &str) -> Result<String> {
+        if self.peek() != key {
+            return Ok(String::new());
+        }
+        self.take(key)?;
+        let id = self.material_name()?;
+        if self.catalog.materials[&id].volume_rate {
+            return Err(self.error("M012", "Surface finishes require an area price"));
+        }
+        Ok(id)
+    }
+    pub(super) fn assembly(&mut self, key: &str) -> Result<String> {
+        if self.peek() != key {
+            return Ok(String::new());
+        }
+        self.take(key)?;
+        let id = self.name()?;
+        if !self.catalog.assemblies.contains_key(&id) {
+            return Err(self.error("M013", &format!("Unknown assembly {id}")));
+        }
+        Ok(id)
+    }
+}
+impl Catalog {
+    pub fn thickness(&self, id: &str) -> i64 {
+        self.assemblies[id].iter().map(|(_, d)| d).sum()
+    }
+    pub fn wall(&mut self, id: &str, assembly: &str, area: f64) {
+        if let Some(layers) = self.assemblies.get(assembly) {
+            for (material, d) in layers {
+                self.rows.push(Row {
+                    floor: self.floor.clone(),
+                    source: id.into(),
+                    kind: "wall",
+                    material: material.clone(),
+                    area,
+                    depth: Some(*d),
+                })
+            }
+        }
+    }
+    pub fn surface(&mut self, id: &str, kind: &'static str, material: &str, area: f64) {
+        if !material.is_empty() {
+            self.rows.push(Row {
+                floor: self.floor.clone(),
+                source: id.into(),
+                kind,
+                material: material.into(),
+                area,
+                depth: None,
+            })
+        }
+    }
+    pub fn void(&mut self, lower: &str, room: &str, area: f64) {
+        for r in &mut self.rows {
+            if r.source == room
+                && ((r.kind == "finish" && r.floor == self.floor)
+                    || (r.kind == "ceiling" && r.floor == lower))
+            {
+                r.area -= area
+            }
+        }
+    }
+    pub fn json(&self) -> String {
+        let mats=self.materials.iter().map(|(id,m)|format!(r#"{{"id":"{id}","color":"{}","texture":"{}","roughness":{},"metalness":{},"density":{},"price":{},"unit":"{}"}}"#,m.color,m.texture,m.roughness,m.metalness,number(m.density),number(m.rate),if m.volume_rate{"m3"}else{"m2"})).collect::<Vec<_>>().join(",");
+        let assemblies = self
+            .assemblies
+            .iter()
+            .map(|(id, list)| {
+                let layers = list
+                    .iter()
+                    .map(|(name, d)| {
+                        format!(
+                            r#"{{"material":"{name}","thickness":{}}}"#,
+                            *d as f64 / 1000.
+                        )
+                    })
+                    .collect::<Vec<_>>()
+                    .join(",");
+                format!(r#"{{"id":"{id}","layers":[{layers}]}}"#)
+            })
+            .collect::<Vec<_>>()
+            .join(",");
+        let rows=self.rows.iter().map(|r|{
+ let m=&self.materials[&r.material];
+ let volume=r.depth.map(|d|r.area*d as f64/1000.);
+ let mass=volume.zip(m.density).map(|(v,d)|v*d);
+ let cost=m.rate.map(|price|price*if m.volume_rate{volume.unwrap()}else{r.area});
+ format!(r#"{{"floor":"{}","source":"{}","kind":"{}","material":"{}","area":{},"volume":{},"mass":{},"cost":{}}}"#,r.floor,r.source,r.kind,r.material,r.area,number(volume),number(mass),number(cost))
+ }).collect::<Vec<_>>().join(",");
+        format!(r#""materials":[{mats}],"assemblies":[{assemblies}],"quantities":[{rows}]"#)
+    }
+}

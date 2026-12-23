@@ -1,0 +1,43 @@
+  // Illustrative prices only. Edit them to test the report.
+  material Oak {
+    color "#C79662" texture wood
+    roughness 0.53 price 48 EUR/m2
+  }
+  material Limestone {
+    color "#D1BE9F" texture tile
+    roughness 0.68 price 32 EUR/m2
+  }
+  material Screed {
+    color "#A6AAA9" texture stone
+    price 16 EUR/m2
+  }
+  material Lime {
+    color "#F5EFE1" texture stone
+    density 1300 kg/m3 price 8 EUR/m2
+  }
+  material Brick {
+    color "#B96C49" density 820 kg/m3
+    price 185 EUR/m3
+  }
+  material Cork {
+    color "#C69B5B" density 110 kg/m3
+    price 210 EUR/m3
+  }
+  material Concrete {
+    color "#A8A69F" texture stone
+    density 2350 kg/m3 price 145 EUR/m3
+  }
+  assembly Envelope {
+    layers {
+      Lime 15 mm
+      Cork 80 mm
+      Brick 180 mm
+      Lime 15 mm
+    }
+  }
+  assembly Partition {
+    layers { Lime 15 mm Brick 110 mm Lime 15 mm }
+  }
+  assembly Cast {
+    layers { Concrete 200 mm }
+  }

@@ -1,10 +1,16 @@
-# Arqon · 0.4.0-alpha.1
+# Arqon · 0.4.1-alpha.1
 
 Describe a building in text and inspect the compiled rooms in 3D. A dependency-free Rust compiler runs natively and as WebAssembly. The Three.js playground is a separate consumer of its JSON result.
 
 ## Try it
 
-With Node 22 or newer, run `npm ci` and `npm start`. Visit http://127.0.0.1:4173. The compiled WASM is included. Drag to orbit, scroll to zoom and select a room. The default [Quinta](examples/quinta.arq) example opens above ground. Toggle Above ground to include the basement. Explode reveals all three levels. Click the angled window to inspect it. Select a floor for a room list, or use Explode and Transparent with All floors. Reset restores the example. Use Save .arq and Open to keep edits locally. Toggle Floor plan for a north-up section or Cutaway to lower the display height. Click a wall, floor or frame to inspect it. Run `node standalone.js` to generate an offline Arqon.html.
+With Node 22 or newer, run `npm ci` and `npm start`. Visit http://127.0.0.1:4173. The compiled WASM is included. Drag to orbit, scroll to zoom and select a room. The default [Quinta](examples/materials.arq) example opens above ground. Toggle Above ground to include the basement. Explode reveals all three levels. Click the angled window to inspect it. Select a floor for a room list, or use Explode and Transparent with All floors. Reset restores the example. Use Save .arq and Open to keep edits locally. Toggle Floor plan for a north-up section or Cutaway to lower the display height. Click a wall, floor or frame to inspect it. Run `node standalone.js` to generate an offline Arqon.html.
+
+## Materials and quantities
+
+Click **Materials** for the selected level or whole building, including hidden floors. Export CSV for individual wall and surface records. Change the Oak price from 48 to 50 EUR/m2 and compare the totals. Select a wall for its layer sequence. **Ceilings** projects ceiling finishes onto the plan and omits the stair treads.
+
+The [materials RFC](rfcs/0003-materials.md) covers the grammar, units and exclusions. Example rates are fictional. The [studio library](examples/studio-library.arq) can be prepended to other projects. The sample project already includes those definitions.
 
 ## Language
 
