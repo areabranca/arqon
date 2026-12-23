@@ -1,0 +1,10 @@
+[package]
+name = "arqon"
+version = "0.1.0-alpha.4"
+edition = "2021"
+license = "Apache-2.0"
+[lib]
+crate-type = ["cdylib", "rlib"]
+[profile.release]
+opt-level = "s"
+strip = true

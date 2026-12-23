@@ -1,0 +1,23 @@
+building Courtyard {
+  floor Ground {
+    height 2.8 m
+
+    room Living {
+      at (0 m, 0 m)
+      size (6 m, 5 m)
+      min_area 25 m2
+    }
+    room Kitchen {
+      at (6 m, 0 m)
+      size (4 m, 5 m)
+    }
+    room Office {
+      at (0 m, 5 m)
+      size (360 cm, 3 m)
+    }
+    room Bath {
+      at (3.6 m, 5 m)
+      size (2.4 m, 3 m)
+    }
+  }
+}

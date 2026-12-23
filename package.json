@@ -1,0 +1,14 @@
+{
+  "name":"@arqon/core",
+  "version":"0.1.0-alpha.4",
+  "type":"module",
+  "license":"Apache-2.0",
+  "exports":"./index.js",
+  "files":["index.js","index.d.ts","arqon.wasm","examples"],
+  "scripts":{
+    "build":"cargo build --release --lib --target wasm32-unknown-unknown && node -e \"require('fs').copyFileSync('target/wasm32-unknown-unknown/release/arqon.wasm','arqon.wasm')\"",
+    "test":"node --test",
+    "start":"node server.js"
+  },
+  "devDependencies":{"three":"0.174.0"}
+}
