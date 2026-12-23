@@ -30,9 +30,13 @@
     "THIRD-PARTY-NOTICES.txt"
   ],
   "scripts": {
+    "audit:deps": "npm audit --include=dev --audit-level=high",
+    "setup": "npm run audit:deps && npm ci --ignore-scripts",
+    "prepare": "npm run audit:deps",
+    "dependencies": "npm run audit:deps",
     "typecheck": "tsc --noEmit",
-    "build:ts": "tsc && node dist/tools/assets.js",
-    "build": "npm run generate && tsc && node dist/tools/build-wasm.js && node dist/tools/assets.js",
+    "build:ts": "npm run audit:deps && tsc && node dist/tools/assets.js",
+    "build": "npm run audit:deps && npm run generate && tsc && node dist/tools/build-wasm.js && node dist/tools/assets.js",
     "test": "npm run build:ts && node --test dist/tests/compiler.test.js dist/tests/project.test.js",
     "start": "npm run build:ts && node dist/tools/server.js",
     "standalone": "npm run build:ts && node dist/tools/standalone.js",
@@ -43,7 +47,7 @@
   "devDependencies": {
     "@types/node": "22.15.30",
     "@types/three": "0.174.0",
-    "ajv": "8.17.1",
+    "ajv": "8.20.0",
     "json-schema-to-typescript": "15.0.4",
     "prettier": "3.5.3",
     "three": "0.174.0",

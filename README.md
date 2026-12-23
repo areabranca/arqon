@@ -6,7 +6,7 @@ Describe a building in text and inspect the compiled rooms in 3D. The Rust compi
 
 ## Try it
 
-With Node 22 or newer, run `npm ci` and `npm start`. Visit http://127.0.0.1:4173. The compiled WASM is included. Drag to orbit, scroll to zoom and select a room. The default [Quinta](examples/materials.arq) example opens above ground. Toggle Above ground to include the basement. Explode reveals all three levels. Click the angled window to inspect it. Select a floor for a room list, or use Explode and Transparent with All floors. Reset restores the example. Use Save .arq and Open to keep edits locally. Toggle Floor plan for a north-up section or Cutaway to lower the display height. Click a wall, floor or frame to inspect it. Run `npm run standalone` to generate an offline Arqon.html.
+With Node 22 or newer, run `npm run setup` and `npm start`. Visit http://127.0.0.1:4173. The compiled WASM is included. Drag to orbit, scroll to zoom and select a room. The default [Quinta](examples/materials.arq) example opens above ground. Toggle Above ground to include the basement. Explode reveals all three levels. Click the angled window to inspect it. Select a floor for a room list, or use Explode and Transparent with All floors. Reset restores the example. Use Save .arq and Open to keep edits locally. Toggle Floor plan for a north-up section or Cutaway to lower the display height. Click a wall, floor or frame to inspect it. Run `npm run standalone` to generate an offline Arqon.html.
 
 ## Materials and quantities
 
@@ -109,9 +109,17 @@ export function inspect(value: unknown) {
 
 These optional guards check JSON structure. To check syntax, dimensions, references and geometry, call compile on the original .arq text. For other languages use the [model schema](schema/model.schema.json) or [compiler result schema](schema/result.schema.json). See [RFC 0004](rfcs/0004-contracts.md).
 
+## npm security policy
+
+Run `npm run setup` for a clean install. It audits the lockfile, including development dependencies, before running `npm ci --ignore-scripts`. CI uses the same command. Keep the lockfile under version control and review changes before installing.
+
+- `npm run audit:deps` reports all severities. Critical findings or a failed audit stop setup and both build commands. High and lower findings remain visible.
+- Standard repository installs use npm lifecycle checks. These can fail after files have been written and can be skipped with `--ignore-scripts`. Use setup for a pre-install check.
+- Builds require access to an npm registry with audit support. If an audit fails, check registry connectivity or update the affected dependency and review the lockfile diff before retrying.
+
 ## Develop
 
-Install Node 22+ and run `npm ci`. The checked-in WASM binary supports TypeScript-only development without installing Rust.
+Install Node 22+ and run `npm run setup`. The checked-in WASM binary supports TypeScript-only development without installing Rust.
 
 - `npm run typecheck` checks the SDK, viewer, tools, runtime tests and positive and negative type examples.
 - `npm test` builds TypeScript and runs the compiler regression suite.
