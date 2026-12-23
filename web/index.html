@@ -28,7 +28,7 @@ dialog p{line-height:1.55;color:#45605e}
 #sum{font-size:24px;color:#15584e;margin-left:10px}
 @media(max-width:500px){header small{display:none}header{padding:0 6px;gap:4px}header strong{font-size:17px}section nav{padding:0 6px;gap:3px;font-size:12px}}
 </style>
-<header><strong>◩ Arqon</strong> <span>Spatial playground</span> <small>α 0.4.1</small><button style="margin-left:auto" id="takeoff" disabled>Materials</button><button id="save">Save .arq</button><button id="open">Open</button><input id="file" type="file" hidden accept=".arq"></header>
+<header><strong>◩ Arqon</strong> <span>Spatial playground</span> <small>α 0.4.2</small><button style="margin-left:auto" id="takeoff" disabled>Materials</button><button id="save">Save .arq</button><button id="open">Open</button><input id="file" type="file" hidden accept=".arq"></header>
 <main><aside><nav><small>SOURCE · .ARQ</small><button id="reset">Reset example</button></nav>
 <textarea aria-label="Building source" spellcheck="false"></textarea><output>Loading compiler…</output></aside>
 <section><nav><b></b><button id="plan">Floor plan</button><label><input id="cut" type="checkbox"> Cutaway</label><label><input id="ceiling" type="checkbox"> Ceilings</label><button id="fit">Fit</button></nav><div class="levels"><select aria-label="Floor" id="level"></select><button id="site" aria-pressed="true">Above ground</button><button id="explode">Explode</button><button id="ghost">Transparent</button></div><canvas></canvas><div id="info"></div><footer></footer></section></main>
@@ -37,5 +37,5 @@ dialog p{line-height:1.55;color:#45605e}
 <p>Priced materials <strong id="sum"></strong></p><p id="coverage"></p>
 <div style="overflow:auto"><table><thead><tr><th>Material</th><th>Use</th><th>m²</th><th>m³</th><th>kg</th><th>Rate</th><th>Subtotal</th></tr></thead><tbody id="items"></tbody></table></div>
 <p>Scope includes hidden levels when Whole building is selected. Wall layers exclude openings. Floors and ceilings use centreline areas less stair voids. Dashes indicate unavailable values. Only assigned materials with rates contribute to the subtotal. Example rates are illustrative. Labour, waste, VAT and unassigned elements are excluded.</p></dialog>
-<script type="importmap">{"imports":{"three":"/node_modules/three/build/three.module.js"}}</script>
-<script type="module" src="/web/view.js"></script></html>
+<script type="importmap">{"imports":{"three/addons/":"/node_modules/three/examples/jsm/","three":"/node_modules/three/build/three.module.js"}}</script>
+<script type="module" src="/dist/web/main.js"></script></html>

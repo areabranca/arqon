@@ -1,0 +1,33 @@
+import { createServer } from 'node:http'
+import { readFile } from 'node:fs/promises'
+const files = [
+  'dist/sdk/index.js',
+  'dist/sdk/runtime.js',
+  'dist/sdk/arqon.wasm',
+  'examples/courtyard.arq',
+  'examples/house.arq',
+  'examples/quinta.arq',
+  'examples/materials.arq',
+  'web/index.html',
+  'dist/web/main.js',
+  'dist/web/view.js',
+  'node_modules/three/build/three.module.js',
+  'node_modules/three/build/three.core.js',
+  'node_modules/three/examples/jsm/controls/OrbitControls.js',
+]
+createServer(async (req, res) => {
+  const path = !req.url || req.url === '/' ? 'web/index.html' : req.url.slice(1)
+  try {
+    if (!files.includes(path)) throw Error()
+    const bytes = await readFile(new URL('../../' + path, import.meta.url))
+    res.setHeader(
+      'Content-Type',
+      { js: 'text/javascript', html: 'text/html', wasm: 'application/wasm' }[
+        path.split('.').pop() ?? ''
+      ] || 'text/plain',
+    )
+    res.end(bytes)
+  } catch {
+    res.writeHead(404).end()
+  }
+}).listen(4173, '127.0.0.1', () => console.log('http://127.0.0.1:4173'))

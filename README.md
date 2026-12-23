@@ -1,10 +1,10 @@
-# Arqon · 0.4.1-alpha.1
+# Arqon · 0.4.2-alpha.1
 
 Describe a building in text and inspect the compiled rooms in 3D. A dependency-free Rust compiler runs natively and as WebAssembly. The Three.js playground is a separate consumer of its JSON result.
 
 ## Try it
 
-With Node 22 or newer, run `npm ci` and `npm start`. Visit http://127.0.0.1:4173. The compiled WASM is included. Drag to orbit, scroll to zoom and select a room. The default [Quinta](examples/materials.arq) example opens above ground. Toggle Above ground to include the basement. Explode reveals all three levels. Click the angled window to inspect it. Select a floor for a room list, or use Explode and Transparent with All floors. Reset restores the example. Use Save .arq and Open to keep edits locally. Toggle Floor plan for a north-up section or Cutaway to lower the display height. Click a wall, floor or frame to inspect it. Run `node standalone.js` to generate an offline Arqon.html.
+With Node 22 or newer, run `npm ci` and `npm start`. Visit http://127.0.0.1:4173. The compiled WASM is included. Drag to orbit, scroll to zoom and select a room. The default [Quinta](examples/materials.arq) example opens above ground. Toggle Above ground to include the basement. Explode reveals all three levels. Click the angled window to inspect it. Select a floor for a room list, or use Explode and Transparent with All floors. Reset restores the example. Use Save .arq and Open to keep edits locally. Toggle Floor plan for a north-up section or Cutaway to lower the display height. Click a wall, floor or frame to inspect it. Run `npm run standalone` to generate an offline Arqon.html.
 
 ## Materials and quantities
 
@@ -58,14 +58,22 @@ window Bay { host Front offset 1 m width 3 m height 1.6 m sill 80 cm }
 import {compile} from '@arqon/core'
 import {readFileSync} from 'node:fs'
 const result = compile(readFileSync('examples/courtyard.arq','utf8'))
-console.log(result.success ? result.model.floors[0].rooms : result.diagnostics)
+console.log(result.success ? result.model.floors[0]?.rooms : result.diagnostics)
 ```
 
-ES modules with top-level await. Serve arqon.wasm beside index.js. The JS wrapper accepts up to 64 KiB. See index.d.ts for the result schema. The compiler reports the first error at the current token. Output lengths are metres and areas square metres.
+ES modules with top-level await. Serve arqon.wasm beside index.js. The JS wrapper accepts up to 64 KiB. The public contract lives in sdk/model.ts. TypeScript emits declarations alongside the SDK in dist/sdk. The compiler reports the first error at the current token. Output lengths are metres and areas square metres.
 
 ## Develop
 
-Use Rust 1.85.0 with rustup. Run:
+Install Node 22+ and run `npm ci`. The checked-in WASM binary supports TypeScript-only development without installing Rust.
+
+- `npm run typecheck` checks the SDK, viewer, tools, runtime tests and positive and negative type examples.
+- `npm test` builds TypeScript and runs the compiler regression suite.
+- `npm start` builds and serves the playground locally.
+- `npm run standalone` creates a self-contained Arqon.html.
+- `npm pack` builds the ESM package with generated declarations and WASM. Run `node dist/tools/check-package.js arqon-core-0.4.2-alpha.1.tgz` to validate it from a temporary consumer project.
+
+For Rust changes use Rust 1.85.0 with rustup and rebuild before testing:
 
 ```sh
 rustup target add wasm32-unknown-unknown
@@ -76,6 +84,12 @@ npm pack
 ```
 
 The native CLI exits 1 on language errors. Rebuild WASM before committing compiler changes. Include a small example and regression test with proposed syntax changes. The language changes and migration steps are documented in [RFC 0001](rfcs/0001-storeys.md).
+
+## TypeScript boundary
+
+`sdk/index.ts` exports the same synchronous compile function after module initialization. The browser and Node share `sdk/runtime.ts`. The Three.js viewer receives a compiler function through mount and is excluded from the SDK package. Consumers should import from @arqon/core. For a direct browser deployment serve the entire dist/sdk directory, including runtime.js and arqon.wasm.
+
+TypeScript checks application code and the result union. Rust validates .arq text at runtime. The model interfaces are maintained in TypeScript until Rust schema generation is available. The WASM adapter trusts the bundled compiler's JSON. Do not treat a TypeScript assertion as validation of arbitrary external JSON.
 
 ## Licence
 

@@ -1,0 +1,40 @@
+import { readFileSync, writeFileSync } from 'node:fs'
+const read = (path: string) => readFileSync(path, 'utf8')
+const moduleURL = (source: string) =>
+  'data:text/javascript;base64,' + Buffer.from(source).toString('base64')
+const lib = 'node_modules/three/'
+const wasm = readFileSync('arqon.wasm').toString('base64')
+const imports = {
+  'three-core': moduleURL(read(lib + 'build/three.core.min.js')),
+  three: moduleURL(
+    read(lib + 'build/three.module.min.js').replaceAll('./three.core.min.js', 'three-core'),
+  ),
+  'three/addons/controls/OrbitControls.js': moduleURL(
+    read(lib + 'examples/jsm/controls/OrbitControls.js'),
+  ),
+  '#viewer': moduleURL(read('dist/web/view.js')),
+  '#runtime': moduleURL(read('dist/sdk/runtime.js')),
+}
+const html = read('web/index.html').split('<script type="importmap">')[0]
+const sample = JSON.stringify(read('examples/materials.arq')).replaceAll('<', '\\u003c')
+const entry = read('dist/web/offline.js')
+const assets =
+  '<script type="application/octet-stream" id="wasm">' +
+  wasm +
+  '</script><script type="application/json" id="sample">' +
+  sample +
+  '</script>'
+writeFileSync(
+  'Arqon.html',
+  html +
+    assets +
+    '<!--Copyright 2026 Arqon contributors\n' +
+    read('LICENSE') +
+    '--><!--' +
+    read(lib + 'LICENSE') +
+    '--><script type="importmap">' +
+    JSON.stringify({ imports }) +
+    '</script><script type="module">' +
+    entry +
+    '</script></html>',
+)
