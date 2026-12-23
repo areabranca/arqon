@@ -1,4 +1,10 @@
 import {
+  Arqon,
+  meters,
+  millimeters,
+  multiply,
+  type Area,
+  type Volume,
   compile,
   type Floor,
   type Room,
@@ -32,4 +38,20 @@ export function checkContract(source: string, room: Room, wall: Wall, entry: Tak
   // @ts-expect-error Compiler accepts Arqon source text
   compile({ source })
   return result.diagnostics.map((d) => d.code)
+}
+
+export function projectContract(source: string) {
+  const p = Arqon.project(source)
+  const walls: Wall[] = p.query('wall')
+  const area: Area = multiply(meters(5), millimeters(4000))
+  const volume: Volume = multiply(p.measure('floorArea'), meters(3))
+  // @ts-expect-error A room has no wall solids
+  p.query('room')[0]?.solids
+  // @ts-expect-error Unsupported element
+  p.query('roof')
+  // @ts-expect-error Dimensions must match
+  const bad: Area = volume
+  // @ts-expect-error No fourth powers
+  multiply(area, area)
+  return { walls, area, volume, bad }
 }

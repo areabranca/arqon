@@ -22,6 +22,9 @@ try {
   )
   const smoke = `
  import {isModel,isResult} from '@arqon/core/validate'
+ import {centimeters} from '@arqon/core/units'
+ const p=Arqon.project('building Example { floor Test { height 3 m room Lab { at (0 m,0 m) size (2 m,3 m) } } }')
+ if(multiply(p.measure('floorArea'),centimeters(50)).value!==3 || p.getRoom('Test.Lab')?.area!==6)throw Error('Unexpected packaged project')
  const sample=compile('building Example { floor Test { height 3 m room Lab { at (0 m,0 m) size (2 m,3 m) } } }')
  if(!sample.success || sample.model.floors[0]?.rooms[0]?.area!==6)throw Error('Unexpected packaged result')
  const external:unknown = JSON.parse(JSON.stringify(sample))

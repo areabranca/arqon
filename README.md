@@ -1,6 +1,8 @@
-# Arqon · 0.4.3-alpha.1
+# Arqon · 0.4.4-alpha.1
 
 Describe a building in text and inspect the compiled rooms in 3D. The Rust compiler runs natively and as WebAssembly. The Three.js playground is a separate consumer of its JSON result.
+
+[Implementation plan](PLAN.md) · [Roadmap](ROADMAP.md)
 
 ## Try it
 
@@ -63,6 +65,36 @@ console.log(result.success ? result.model.floors[0]?.rooms : result.diagnostics)
 
 ES modules with top-level await. Serve arqon.wasm beside index.js. The JS wrapper accepts up to 64 KiB. The public contract lives in src/model.rs. TypeScript emits declarations alongside the SDK in dist/sdk. The compiler reports the first error at the current token. Output lengths are metres and areas square metres.
 
+## Query a project
+
+```ts
+import { readFileSync } from 'node:fs'
+import { Arqon, meters, millimeters, multiply } from '@arqon/core'
+
+const project = Arqon.project(readFileSync('examples/courtyard.arq', 'utf8'))
+const result = project.validate()
+if (result.success) {
+  console.log(project.getRoom('Ground.Living')?.area) // 30
+  console.log(project.getWall('Ground.Link')?.openings[0]?.id) // D2
+  console.log(project.query('room', 'Ground').length) // 4
+  console.log(project.measure('floorArea').value) // 68
+  console.log(project.dependencies('Ground.Link')) // Living, Kitchen and D2
+} else {
+  console.error(result.diagnostics)
+}
+
+const area = multiply(meters(5), millimeters(4000)) // 20 m²
+console.log(multiply(area, meters(0.2))) // { unit: 'm3', value: 4 }
+```
+
+Each project compiles once. Returned records are copies. Create a new project after source changes. Invalid language input produces diagnostics through `validate()` and throws `ProjectError` on inspection. The compiler's input type and size limits still apply.
+
+- Use `Floor.localName` for lookups. Missing IDs return undefined. `getRoom` includes terraces and pools. Generated wall IDs may contain dots and can change after geometry edits.
+- Query `floor`, `room`, `terrace`, `pool`, `wall`, `door`, `window` or `stair`. Query and measure accept an optional floor name. Unknown floors throw RangeError.
+- `floorArea` sums room polygon areas, including basements by default. It excludes terraces and pools and makes no wall or stair deductions. Regulatory area definitions may differ.
+- `dependencies` accepts a room or wall ID and throws RangeError for unknown IDs. It returns direct compiled relationships such as boundary walls, adjacent rooms, openings and materials. Source expression dependencies are unavailable.
+- Import the factories and `multiply` from `@arqon/core/units` to skip loading WASM. Lengths normalize to metres. Products support length × length and area × length in either order. These helpers use finite JavaScript numbers. The compiler separately enforces .arq precision.
+
 ## Validate imported JSON
 
 ```ts
@@ -85,7 +117,7 @@ Install Node 22+ and run `npm ci`. The checked-in WASM binary supports TypeScrip
 - `npm test` builds TypeScript and runs the compiler regression suite.
 - `npm start` builds and serves the playground locally.
 - `npm run standalone` creates a self-contained Arqon.html.
-- `npm pack` builds the ESM package with generated declarations and WASM. Run `node dist/tools/check-package.js arqon-core-0.4.3-alpha.1.tgz` to validate it from a temporary consumer project.
+- `npm pack` builds the ESM package with generated declarations and WASM. Run `node dist/tools/check-package.js arqon-core-0.4.4-alpha.1.tgz` to validate it from a temporary consumer project.
 
 For changes to the public model, edit src/model.rs. Run `npm run generate` to update sdk/model.ts and schema/*.json, and `npm run check:generated` to detect drift. Commit those files alongside the regenerated WASM.
 

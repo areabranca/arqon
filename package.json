@@ -1,6 +1,6 @@
 {
   "name": "@arqon/core",
-  "version": "0.4.3-alpha.1",
+  "version": "0.4.4-alpha.1",
   "type": "module",
   "license": "Apache-2.0",
   "exports": {
@@ -8,6 +8,10 @@
       "types": "./dist/sdk/index.d.ts",
       "import": "./dist/sdk/index.js",
       "default": "./dist/sdk/index.js"
+    },
+    "./units": {
+      "types": "./dist/sdk/units.d.ts",
+      "import": "./dist/sdk/units.js"
     },
     "./validate": {
       "types": "./dist/sdk/validate.d.ts",
@@ -20,6 +24,8 @@
     "dist/sdk",
     "examples",
     "rfcs",
+    "PLAN.md",
+    "ROADMAP.md",
     "schema",
     "THIRD-PARTY-NOTICES.txt"
   ],
@@ -27,7 +33,7 @@
     "typecheck": "tsc --noEmit",
     "build:ts": "tsc && node dist/tools/assets.js",
     "build": "npm run generate && tsc && node dist/tools/build-wasm.js && node dist/tools/assets.js",
-    "test": "npm run build:ts && node --test dist/tests/compiler.test.js",
+    "test": "npm run build:ts && node --test dist/tests/compiler.test.js dist/tests/project.test.js",
     "start": "npm run build:ts && node dist/tools/server.js",
     "standalone": "npm run build:ts && node dist/tools/standalone.js",
     "prepack": "npm run build:ts",
