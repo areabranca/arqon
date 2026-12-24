@@ -99,7 +99,20 @@ record!(Wall {
     solids: Vec<Solid>,
     openings: Vec<Opening>
 });
+choices!(MemberKind{Beam=>"beam",Column=>"column",Deck=>"deck",Duct=>"duct",Pipe=>"pipe"});
+record!(Member {
+    kind: MemberKind,
+    id: String,
+    along_x: bool,
+    x: f64,
+    y: f64,
+    width: f64,
+    depth: f64,
+    height: f64,
+    elevation: f64
+});
 record!(Floor {
+    #[serde(skip_serializing_if="Option::is_none")] members: Option<Vec<Member>>,
     #[serde(skip_serializing_if="Option::is_none")] roof_thickness: Option<f64>,
     name: String,
     elevation: f64,

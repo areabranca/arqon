@@ -96,6 +96,15 @@
         "height": {
           "type": "number"
         },
+        "members": {
+          "items": {
+            "$ref": "#/definitions/Member"
+          },
+          "type": [
+            "array",
+            "null"
+          ]
+        },
         "name": {
           "type": "string"
         },
@@ -219,6 +228,60 @@
         "unit"
       ],
       "type": "object"
+    },
+    "Member": {
+      "additionalProperties": false,
+      "properties": {
+        "alongX": {
+          "type": "boolean"
+        },
+        "depth": {
+          "type": "number"
+        },
+        "elevation": {
+          "type": "number"
+        },
+        "height": {
+          "type": "number"
+        },
+        "id": {
+          "type": "string"
+        },
+        "kind": {
+          "$ref": "#/definitions/MemberKind"
+        },
+        "width": {
+          "type": "number"
+        },
+        "x": {
+          "type": "number"
+        },
+        "y": {
+          "type": "number"
+        }
+      },
+      "required": [
+        "alongX",
+        "depth",
+        "elevation",
+        "height",
+        "id",
+        "kind",
+        "width",
+        "x",
+        "y"
+      ],
+      "type": "object"
+    },
+    "MemberKind": {
+      "enum": [
+        "beam",
+        "column",
+        "deck",
+        "duct",
+        "pipe"
+      ],
+      "type": "string"
     },
     "Model": {
       "additionalProperties": false,

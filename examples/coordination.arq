@@ -1,0 +1,20 @@
+building Workshop {
+  floor Ground {
+    height 4 m
+    thickness 180 mm
+
+    room Workshop { at (0 m, 0 m) size (10 m, 7 m) }
+    wall EntryWall { side Workshop south }
+    door Entry { host EntryWall offset 1 m width 1.5 m height 2.4 m }
+
+    // Structure · the deck covers the west end.
+    column C1 { at (4.8 m, 0.4 m) size (400 mm, 400 mm) height 3.2 m elevation 0 m }
+    column C2 { at (4.8 m, 6.2 m) size (400 mm, 400 mm) height 3.2 m elevation 0 m }
+    beam B1 { at (4.8 m, 0.4 m) size (400 mm, 6.2 m) height 600 mm elevation 3.2 m }
+    deck Platform { at (0.2 m, 0.2 m) size (2 m, 1.6 m) height 180 mm elevation 2.8 m }
+
+    // Services · Check Supply against B1. Return is clear.
+    duct Supply { at (0.5 m, 3 m) size (9 m, 600 mm) height 400 mm elevation 3100 mm }
+    pipe Return { at (0.5 m, 4.8 m) along x length 9 m diameter 140 mm elevation 2.7 m }
+  }
+}

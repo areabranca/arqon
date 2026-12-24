@@ -884,3 +884,55 @@ dialog button {
     display: none;
   }
 }
+.studio button.clashBadge:not(.monaco-editor *) {
+  position: absolute;
+  right: 14px;
+  top: 62px;
+  background: #e1f4ec;
+  color: #066750;
+  border: 1px solid #98d7c6;
+  font-weight: 650;
+}
+.studio button.clashBadge.conflict:not(.monaco-editor *) {
+  color: #ae2725;
+  background: #fff0ed;
+  border-color: #efb0aa;
+}
+.layers {
+  display: grid;
+  gap: 6px;
+}
+.layers label {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  cursor: pointer;
+  text-transform: capitalize;
+}
+.layers input {
+  accent-color: var(--green);
+}
+.layers i {
+  width: 12px;
+  height: 12px;
+  background: #d8b588;
+  border-radius: 3px;
+}
+.layers .structure {
+  background: #56658a;
+}
+.layers .services {
+  background: #038fa1;
+}
+.clashCard {
+  border: 1px solid #edc6bc;
+  background: #fff9f6;
+  padding: 11px;
+  border-radius: 9px;
+}
+.clashCard strong {
+  color: #923834;
+}
+.clashCard p {
+  margin: 5px 0 10px;
+}

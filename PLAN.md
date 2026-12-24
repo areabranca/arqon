@@ -2,6 +2,14 @@
 
 The [roadmap](ROADMAP.md) covers the longer term. This plan tracks one working milestone and its successor. At each handoff, record what passed, move incomplete work forward explicitly and update both files.
 
+## v0.8 · Discipline coordination
+
+**Implemented in alpha.1.** See the [coordination guide](rfcs/0011-coordination.md) and [tests](tests/coordination.test.ts).
+
+- Inspect structural and service layers, identify the clash, compare a vertical alternative and approve or undo it.
+- Reopen the IFC pair independently and verify that the original issue selects both elements. Confirm that the resolved pair clears.
+- Leave connected routes, fittings and engineering checks for further work.
+
 ## v0.7 · BIM exchange
 
 **Implemented in alpha.1.** See the [IFC contract](rfcs/0010-ifc.md) and [export tests](tests/ifc.test.ts).
@@ -38,9 +46,9 @@ The [roadmap](ROADMAP.md) covers the longer term. This plan tracks one working m
 - The library inserts an undoable placement. Save and reopen the .arq source to transfer a project. Browser storage restores the active draft.
 - Check keyboard navigation, the local HTML build and the responsive layout alongside the automated checks.
 
-## v0.8 · Discipline coordination
+## v0.9 · Licensing support
 
-**Proposed next milestone.** Overlay a structural beam and service duct with architecture, flag an intersection with stable references, and assign a BCF issue to the responsible discipline. Confirm that a revised routing resolves the clash.
+**Proposed next milestone.** Select a Portuguese jurisdiction and one testable requirement. Record dates, applicability, exceptions and source evidence. Report unknown inputs explicitly and preserve a professional review step.
 
 ## Release checklist
 

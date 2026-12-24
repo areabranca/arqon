@@ -2,6 +2,10 @@
 
 Run `npm run setup` then `npm run studio` at the repository root. Open the Vite URL printed in your terminal. Node 22.12+ and a browser with WebGL 2 are required. The core npm package remains usable without React, Monaco or a browser.
 
+## Coordinate disciplines
+
+Select **Coordination.arq**. The AI tab has architecture, structure and service layers. Click the clash badge to reopen the panel. Try **Preview route** and compare the vertical shift. Inspect headroom and connections separately. See [the coordination guide](../rfcs/0011-coordination.md) for IFC export and BCF assignment.
+
 ## Export IFC4
 
 Click **IFC** to download every storey, including hidden levels. IFC export pauses on invalid source or when showing proposed geometry. Approve or discard the proposal before exporting. Use **Save .arq** to retain the editable source. See [IFC exchange](../rfcs/0010-ifc.md).

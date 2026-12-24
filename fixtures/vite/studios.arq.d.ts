@@ -6,6 +6,7 @@ export type RoomId = "Ground.West" | "Ground.East"
 export type WallId = "Ground.West.west:1" | "Ground.West_south" | "Ground.West_north" | "Ground.West.east:1" | "Ground.East.west:1" | "Ground.East_south" | "Ground.East_north" | "Ground.East.east:1"
 export type DoorId = "Ground.West_Entry" | "Ground.East_Entry"
 export type WindowId = "Ground.West_View" | "Ground.East_View"
+export type MemberId = never
 export type StairId = never
 
 export interface Ids {
@@ -14,6 +15,7 @@ export interface Ids {
   walls: readonly WallId[]
   doors: readonly DoorId[]
   windows: readonly WindowId[]
+  members: readonly MemberId[]
   stairs: readonly StairId[]
 }
 
@@ -28,4 +30,4 @@ declare const module: {
   getWall(id: WallId | (string & {})): Wall | undefined
 }
 export default module
-export type { FloorId, RoomId, WallId, DoorId, WindowId, StairId, Ids }
+export type { FloorId, RoomId, WallId, DoorId, WindowId, StairId, MemberId, Ids }

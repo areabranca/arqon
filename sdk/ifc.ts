@@ -292,6 +292,40 @@ export async function exportIFC(model: Model, options: IfcOptions = {}): Promise
         })
       }
     }
+    for (const m of floor.members ?? []) {
+      const key = f + '.' + m.id
+      const types = {
+        beam: ['BEAM', '.BEAM.'],
+        column: ['COLUMN', '.COLUMN.'],
+        deck: ['SLAB', '.FLOOR.'],
+        duct: ['DUCTSEGMENT', '.RIGIDSEGMENT.'],
+        pipe: ['PIPESEGMENT', '.RIGIDSEGMENT.'],
+      } as const
+      const [type, usage] = types[m.kind]
+      let geometry: string
+      if (m.kind === 'pipe') {
+        const radius = m.height / 2
+        const profile = add('CIRCLEPROFILEDEF', '.AREA.,$,$,' + real(radius))
+        const origin = point(m.alongX ? 0 : radius, m.alongX ? radius : 0, radius)
+        const normal = m.alongX ? east : direction(0, 1, 0)
+        const rotation = add('AXIS2PLACEMENT3D', [origin, normal, up].join(','))
+        geometry = shape(
+          add(
+            'EXTRUDEDAREASOLID',
+            [profile, rotation, up, real(m.alongX ? m.width : m.depth)].join(','),
+          ),
+        )
+      } else geometry = shape(solid(rectangle(0, 0, m.width, m.depth), m.height))
+      const element = product(type, key, place(base, m.x, m.y, m.elevation), geometry, usage)
+      properties(key, element, {
+        Kind: m.kind,
+        Discipline: m.kind === 'duct' ? 'HVAC' : m.kind === 'pipe' ? 'Plumbing' : 'Structure',
+        Elevation: m.elevation,
+        Height: m.height,
+        Width: m.width,
+        Depth: m.depth,
+      })
+    }
     const s = floor.stair
     if (s) {
       const rise = s.rise / s.steps,

@@ -1,3 +1,5 @@
+import { findClashes, suggestElevation } from './coordination.js'
+export * from './coordination.js'
 import { exportIFC } from './ifc.js'
 export { exportIFC, type IfcOptions } from './ifc.js'
 import { Project } from './project.js'
@@ -23,6 +25,8 @@ export const Arqon = Object.freeze({
   revision,
   reviewChanges,
   exportIFC,
+  findClashes,
+  suggestElevation,
 })
 export * from './details.js'
 import { roomTarget, proposeEdit, type RoomValues } from './room-edit.js'

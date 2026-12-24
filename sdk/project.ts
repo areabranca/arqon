@@ -7,6 +7,7 @@ import type {
   Wall,
   Opening,
   Stair,
+  Member,
   SpaceKind,
   OpeningKind,
 } from './model.js'
@@ -20,6 +21,11 @@ interface Elements {
   wall: Wall
   door: Opening
   window: Opening
+  beam: Member
+  column: Member
+  deck: Member
+  duct: Member
+  pipe: Member
   stair: Stair
 }
 export type ElementKind = keyof Elements
@@ -39,6 +45,12 @@ export class ProjectError extends Error {
 
 function collect(floors: Floor[], kind: ElementKind): Elements[ElementKind][] {
   switch (kind) {
+    case 'beam':
+    case 'column':
+    case 'deck':
+    case 'duct':
+    case 'pipe':
+      return floors.flatMap((f) => (f.members ?? []).filter((m) => m.kind === kind))
     case 'floor':
       return floors
     case 'wall':

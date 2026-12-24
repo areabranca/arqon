@@ -56,7 +56,34 @@ def check(path):
     return model, settings
 
 
-def topic(model, settings, target, output):
+def coordination_point(host, service, settings):
+    """Check Arqon's axis-aligned members in world coordinates after IFC import."""
+    import numpy as np
+
+    def bounds(product):
+        mesh = ifcopenshell.geom.create_shape(settings, product)
+        vertices = shape.get_vertices(mesh.geometry)
+        return vertices.min(axis=0), vertices.max(axis=0)
+
+    require(host.is_a() in ('IfcBeam', 'IfcColumn', 'IfcSlab') and
+            element.get_psets(host).get('Arqon_Identity', {}).get('Discipline') == 'Structure',
+            'First target must be structural')
+    require(service.is_a() in ('IfcDuctSegment', 'IfcPipeSegment'), 'Expected a straight service')
+    a, b = bounds(host)
+    c, d = bounds(service)
+    low, high = np.maximum(a, c), np.minimum(b, d)
+    require(np.all(high - low > 1e-7), 'No intersection between the selected elements')
+    if service.is_a('IfcPipeSegment'):
+        solid, = service.Representation.Representations[0].Items
+        along = np.argmax(np.abs(solid.Position.Axis.DirectionRatios))
+        centre = (c + d) / 2
+        distance = centre - np.clip(centre, a, b)
+        distance[along] = 0
+        require(np.linalg.norm(distance) < solid.SweptArea.Radius - 1e-7, 'Pipe clears structure')
+    return (low + high) / 2
+
+
+def topic(model, settings, target, output, service=None):
     from bcf.v2.bcfxml import BcfXml
     from zipfile import ZipFile
     from xml.etree import ElementTree
@@ -67,13 +94,21 @@ def topic(model, settings, target, output):
     doc = BcfXml.create_new(model.by_type('IfcProject')[0].Name)
     issue = doc.add_topic('Review ' + target, 'Confirm dimensions and placement before coordination.',
                           'Arqon', 'Issue', 'Open')
-    issue.add_viewpoint_from_point_and_guids(centre, product.GlobalId)
+    guids = [product.GlobalId]
+    if service:
+        run, = [p for p in model.by_type('IfcElement') if p.Name == service]
+        centre = coordination_point(product, run, settings)
+        issue.topic.title = f'{target} × {service}'
+        issue.topic.description = 'Check the intersection and review an alternate service elevation.'
+        issue.topic.assigned_to = element.get_psets(run)['Arqon_Identity']['Discipline']
+        guids.append(run.GlobalId)
+    issue.add_viewpoint_from_point_and_guids(centre, *guids)
     doc.save(output)
     with ZipFile(output) as archive:
         view, = [n for n in archive.namelist() if n.endswith('.bcfv')]
         xml = ElementTree.fromstring(archive.read(view))
-        selected = xml.find('.//Selection/Component')
-        require(selected is not None and selected.get('IfcGuid') == product.GlobalId,
+        selected = xml.findall('.//Selection/Component')
+        require({item.get('IfcGuid') for item in selected} == set(guids),
                 'BCF selection does not match the IFC element')
     print(f'{output.name}: {target} → {product.GlobalId}')
 
@@ -81,8 +116,15 @@ def topic(model, settings, target, output):
 if __name__ == '__main__':
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('model', type=Path)
-    parser.add_argument('--issue', nargs=2, metavar=('ELEMENT', 'OUTPUT.bcfzip'))
+    group = parser.add_mutually_exclusive_group()
+    group.add_argument('--clash', nargs=3, metavar=('STRUCTURE', 'SERVICE', 'OUTPUT.bcfzip'))
+    group.add_argument('--issue', nargs=2, metavar=('ELEMENT', 'OUTPUT.bcfzip'))
     args = parser.parse_args()
     model, settings = check(args.model)
     if args.issue:
         topic(model, settings, args.issue[0], Path(args.issue[1]))
+    if args.clash:
+        try:
+            topic(model, settings, args.clash[0], Path(args.clash[2]), args.clash[1])
+        except ValueError as exc:
+            raise SystemExit(str(exc)) from exc

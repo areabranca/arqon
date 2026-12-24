@@ -1,7 +1,14 @@
 #!/usr/bin/env node
 import { createInterface } from 'node:readline'
 import { readFile } from 'node:fs/promises'
-import { compile, revision, reviewChanges, type ChangeRequest } from './index.js'
+import {
+  findClashes,
+  suggestElevation,
+  compile,
+  revision,
+  reviewChanges,
+  type ChangeRequest,
+} from './index.js'
 
 const file = process.argv[2]
 if (!file || !file.endsWith('.arq')) throw Error('Usage: arqon-mcp project.arq')
@@ -23,7 +30,8 @@ const operation = (kind: string, fields: string[]) =>
 const tools = [
   {
     name: 'read_project',
-    description: 'Read the current revision, rooms and hosted openings. Distances are in metres.',
+    description:
+      'Read the current revision, rooms, structure, services, clashes and hosted openings. Distances are in metres.',
     inputSchema: object({}),
   },
   {
@@ -38,6 +46,7 @@ const tools = [
         maxItems: 32,
         items: {
           oneOf: [
+            operation('service', ['elevation']),
             operation('room', ['x', 'y', 'width', 'depth']),
             operation('opening', ['width', 'height', 'offset', 'sill', 'frame']),
           ],
@@ -53,11 +62,20 @@ async function call(name: string, args: ChangeRequest) {
     if (Object.keys(args).length) throw Error('No arguments expected.')
     const r = compile(source)
     if (!r.success) return r
+    const { model } = r
+    const routes = new Map<string, number | null>()
+    function route(service: string) {
+      if (!routes.has(service)) routes.set(service, suggestElevation(model, service))
+      return routes.get(service)
+    }
     return {
       revision: await revision(source),
+      clashes: findClashes(r.model).map((c) => ({ ...c, suggestedElevation: route(c.service) })),
       floors: r.model.floors.map((f) => ({
         name: f.name,
         rooms: f.rooms,
+        members: f.members ?? [],
+        height: f.height,
         openings: f.walls.flatMap((w) => w.openings.map((o) => ({ ...o, host: w.id }))),
       })),
     }
@@ -88,7 +106,7 @@ for await (const line of createInterface({ input: process.stdin, crlfDelay: Infi
       result: {
         protocolVersion: '2025-06-18',
         capabilities: { tools: {} },
-        serverInfo: { name: 'arqon', version: '0.7.0-alpha.1' },
+        serverInfo: { name: 'arqon', version: '0.8.0-alpha.1' },
       },
     })
   else if (method === 'ping') send(id, { result: {} })

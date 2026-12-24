@@ -6,6 +6,7 @@ export interface ArqIds {
   walls: string[]
   doors: string[]
   windows: string[]
+  members: string[]
   stairs: string[]
 }
 
@@ -23,9 +24,11 @@ export function idsFromModel(model: Model): ArqIds {
   const walls: string[] = []
   const doors: string[] = []
   const windows: string[] = []
+  const members: string[] = []
   const stairs: string[] = []
   for (const floor of model.floors) {
     floors.push(floor.name)
+    for (const m of floor.members ?? []) members.push(floor.name + '.' + m.id)
     for (const room of floor.rooms) rooms.push(floor.name + '.' + room.name)
     for (const wall of floor.walls) {
       walls.push(floor.name + '.' + wall.id)
@@ -37,7 +40,7 @@ export function idsFromModel(model: Model): ArqIds {
     }
     if (floor.stair) stairs.push(floor.name + '.' + floor.stair.id)
   }
-  return { floors, rooms, walls, doors, windows, stairs }
+  return { floors, rooms, walls, doors, windows, stairs, members }
 }
 
 function union(ids: string[]) {
@@ -53,6 +56,7 @@ export type RoomId = ${union(ids.rooms)}
 export type WallId = ${union(ids.walls)}
 export type DoorId = ${union(ids.doors)}
 export type WindowId = ${union(ids.windows)}
+export type MemberId = ${union(ids.members)}
 export type StairId = ${union(ids.stairs)}
 
 export interface Ids {
@@ -61,6 +65,7 @@ export interface Ids {
   walls: readonly WallId[]
   doors: readonly DoorId[]
   windows: readonly WindowId[]
+  members: readonly MemberId[]
   stairs: readonly StairId[]
 }
 
@@ -75,7 +80,7 @@ declare const module: {
   getWall(id: WallId | (string & {})): Wall | undefined
 }
 export default module
-export type { FloorId, RoomId, WallId, DoorId, WindowId, StairId, Ids }
+export type { FloorId, RoomId, WallId, DoorId, WindowId, StairId, MemberId, Ids }
 `
 }
 

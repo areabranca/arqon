@@ -1,7 +1,9 @@
+import { findClashes, isService } from '../sdk/coordination.js'
 import { detailSchedule, openingDetail } from '../sdk/details.js'
 import * as T from 'three'
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js'
 import type {
+  Member,
   Result,
   Room,
   Wall,
@@ -15,7 +17,7 @@ import type {
 } from '../sdk/model.js'
 
 type Roof = { kind: 'roof'; area: number; thickness: number }
-type Entity = Roof | Room | Wall | Opening | Stair
+type Entity = Member | Roof | Room | Wall | Opening | Stair
 type Mesh = T.Mesh<T.BufferGeometry, T.MeshStandardMaterial>
 type Label = HTMLDivElement & { point: T.Vector3; span: number }
 interface Elements {
@@ -52,7 +54,9 @@ type Button =
 type UI = Elements & Record<Button, HTMLButtonElement>
 export type Point2 = { x: number; y: number }
 export type Projection = { origin: Point2; east: Point2; north: Point2 }
+export type Layers = { architecture: boolean; structure: boolean; services: boolean }
 export interface ViewerHandle {
+  layers(next: Layers): void
   observeFloor(name: string, listener: (plane: Projection | null) => void): () => void
   show(result: Result, source?: string): void
   highlight(id: string | null, reveal?: boolean): void
@@ -88,6 +92,7 @@ export function mount(
   light.position.set(-5, 9, 4)
   scene.add(light, new T.HemisphereLight(0xffffff, 0xc0cfdd, 1.8))
   const group = new T.Group()
+  let layers: Layers = { architecture: true, structure: true, services: true }
   const meshes: Mesh[] = []
   const owners = new WeakMap<T.Object3D, Entity>()
   function register(mesh: Mesh, item: Entity) {
@@ -388,7 +393,8 @@ export function mount(
         if ('name' in item && f.rooms.includes(item)) return f.name + '.' + item.name
         if (
           'id' in item &&
-          (f.stair === item ||
+          (f.members?.some((m) => m === item) ||
+            f.stair === item ||
             f.walls.some((w) => w === item || w.openings.some((o) => o === item)))
         )
           return f.name + '.' + item.id
@@ -422,6 +428,7 @@ export function mount(
         : (floor.rooms.find((r) => r.name === local) ??
           floor.walls.find((w) => w.id === local) ??
           floor.walls.flatMap((w) => w.openings).find((o) => o.id === local) ??
+          floor.members?.find((m) => m.id === local) ??
           (floor.stair?.id === local ? floor.stair : null))
     select(item, false)
   }
@@ -444,29 +451,31 @@ export function mount(
           ' mm · ' +
           fmt(item.thickness * item.area) +
           ' m³'
-        : 'steps' in item
-          ? item.id + ' · ' + item.steps + ' steps · ' + item.rise + ' m rise'
-          : 'name' in item
-            ? item.name + ' · ' + item.area + ' m² · ' + fmt(item.perimeter) + ' m perimeter'
-            : 'sides' in item
-              ? item.id +
-                ' · ' +
-                (item.sides.join(' ↔ ') || 'Independent') +
-                ' · ' +
-                fmt(item.end - item.start) +
-                ' m × ' +
-                fmt(item.thickness * 1000) +
-                ' mm'
-              : item.kind +
-                ' ' +
-                item.id +
-                ' · ' +
-                item.width +
-                ' × ' +
-                item.height +
-                ' m · sill ' +
-                item.sill +
-                ' m'
+        : 'alongX' in item && 'elevation' in item
+          ? item.kind + ' ' + item.id + ' · ' + item.elevation + ' m above floor'
+          : 'steps' in item
+            ? item.id + ' · ' + item.steps + ' steps · ' + item.rise + ' m rise'
+            : 'name' in item
+              ? item.name + ' · ' + item.area + ' m² · ' + fmt(item.perimeter) + ' m perimeter'
+              : 'sides' in item
+                ? item.id +
+                  ' · ' +
+                  (item.sides.join(' ↔ ') || 'Independent') +
+                  ' · ' +
+                  fmt(item.end - item.start) +
+                  ' m × ' +
+                  fmt(item.thickness * 1000) +
+                  ' mm'
+                : item.kind +
+                  ' ' +
+                  item.id +
+                  ' · ' +
+                  item.width +
+                  ' × ' +
+                  item.height +
+                  ' m · sill ' +
+                  item.sill +
+                  ' m'
     if (item && 'sill' in item) {
       const d = openingDetail(item)
       $('#info').textContent +=
@@ -708,6 +717,23 @@ export function mount(
     }
     return point
   }
+  function memberMesh(m: Member) {
+    const x = m.x + m.width / 2,
+      y = m.elevation + m.height / 2,
+      z = -m.y - m.depth / 2
+    if (m.kind !== 'pipe') {
+      box(m.width, m.height, m.depth, x, y, z, m.kind === 'duct' ? 0x038fa1 : 0x56658a, m)
+      return
+    }
+    const pipe = new T.Mesh(
+      new T.CylinderGeometry(m.height / 2, m.height / 2, m.alongX ? m.width : m.depth, 24),
+      new T.MeshStandardMaterial({ color: 0xc07931 }),
+    )
+    if (m.alongX) pipe.rotation.z = Math.PI / 2
+    else pipe.rotation.x = Math.PI / 2
+    pipe.position.set(x, y, z)
+    register(pipe, m)
+  }
   function draw() {
     for (const obj of meshes) {
       obj.geometry.dispose()
@@ -737,6 +763,7 @@ export function mount(
     const ghost = all && $('#ghost').ariaPressed === 'true'
     let area = 0,
       count = 0
+    const clashes = findClashes(model)
     model.floors.forEach((floor, index) => {
       if (!all && index !== focus) return
       if (!$('#site').hidden && $('#site').ariaPressed === 'true' && floor.elevation < 0 && !spread)
@@ -746,71 +773,96 @@ export function mount(
       const thickness = floor.roofThickness
       const covered = thickness && $('#roof').checked
       if (!covered) planes.set(floor.name, base)
-      if (covered && thickness) {
-        const roof: Roof = { kind: 'roof', thickness, area: 0 }
-        roofs.set(floor, roof)
+      if (layers.architecture) {
+        if (covered && thickness) {
+          const roof: Roof = { kind: 'roof', thickness, area: 0 }
+          roofs.set(floor, roof)
+          for (const r of floor.rooms) {
+            if (r.kind !== 'room') continue
+            roof.area += r.area
+            const shape = new T.Shape(r.boundary.map(([u, v]) => new T.Vector2(u, v)))
+            const panel = new T.Mesh(
+              new T.ExtrudeGeometry(shape, { depth: thickness, bevelEnabled: false }),
+              new T.MeshStandardMaterial({ color: 0x68828a, roughness: 0.85 }),
+            )
+            panel.rotation.x = -Math.PI / 2
+            panel.position.y = floor.height
+            register(panel, roof)
+          }
+        }
+        for (const w of floor.walls) drawWall(w, floor)
+        floor.rooms.forEach((room, i) => {
+          const { x, y, width: w, depth: d } = room,
+            color =
+              room.kind === 'pool'
+                ? '#52bed3'
+                : room.kind === 'terrace'
+                  ? '#e1d6be'
+                  : colors[i % colors.length]!
+          if (room.kind === 'room') {
+            area += room.area
+            count++
+          }
+          const begin = meshes.length
+          slab(room, floor, color, $('#ceiling').checked, model.floors[index + 1])
+          const finish = $('#ceiling').checked ? room.ceiling : room.finish
+          for (const mesh of meshes.slice(begin)) {
+            if (finish) paint(mesh, finish)
+            else if ($('#ceiling').checked) mesh.material.color.set('#ccd1d0')
+          }
+          if (plan && !covered) {
+            const label = document.createElement('div') as Label
+            label.className = 'tag'
+            label.point = new T.Vector3(
+              x + w / 2,
+              base,
+              -y -
+                (floor.stair?.room === room.name ||
+                model.floors[index + 1]?.stair?.room === room.name
+                  ? d * 0.12
+                  : d / 2),
+            )
+            if (room.boundary.length !== 4 || room.kind === 'terrace') {
+              const [px, py] = labelPoint(room)
+              label.point.set(px, base, -py)
+            }
+            label.span = w
+            label.textContent = room.name + ' · ' + room.area + ' m²'
+            labels.append(label)
+          }
+          if (all && model.floors.length > 1) return
+          const btn = document.createElement('button')
+          btn.textContent = room.name + ' · ' + room.area + ' m²'
+          btn.style.setProperty('--c', materials.get(finish ?? '')?.color || color)
+          btn.onclick = () => select(room)
+          $('footer').append(btn)
+        })
+        const stair = model.floors[index + 1]?.stair
+        if (stair && !$('#ceiling').checked) flight(stair)
+        if (plan && !$('#ceiling').checked && floor.stair) flight(floor.stair, -floor.stair.rise)
+      } else {
         for (const r of floor.rooms) {
-          if (r.kind !== 'room') continue
-          roof.area += r.area
-          const shape = new T.Shape(r.boundary.map(([u, v]) => new T.Vector2(u, v)))
-          const panel = new T.Mesh(
-            new T.ExtrudeGeometry(shape, { depth: thickness, bevelEnabled: false }),
-            new T.MeshStandardMaterial({ color: 0x68828a, roughness: 0.85 }),
-          )
-          panel.rotation.x = -Math.PI / 2
-          panel.position.y = floor.height
-          register(panel, roof)
+          if (r.kind === 'room') {
+            area += r.area
+            count++
+          }
         }
       }
-      for (const w of floor.walls) drawWall(w, floor)
-      floor.rooms.forEach((room, i) => {
-        const { x, y, width: w, depth: d } = room,
-          color =
-            room.kind === 'pool'
-              ? '#52bed3'
-              : room.kind === 'terrace'
-                ? '#e1d6be'
-                : colors[i % colors.length]!
-        if (room.kind === 'room') {
-          area += room.area
-          count++
+      for (const m of floor.members ?? [])
+        if (isService(m) ? layers.services : layers.structure) memberMesh(m)
+      if (layers.structure && layers.services)
+        for (const clash of clashes) {
+          if (clash.floor !== floor.name) continue
+          const owner = floor.members!.find((m) => floor.name + '.' + m.id === clash.service)!
+          const [x, y, z] = clash.center,
+            [w, d, h] = clash.overlap
+          const alert = box(w + 0.09, h + 0.09, d + 0.09, x, z, -y, 0xe03032, owner)!
+          alert.material.transparent = true
+          alert.material.opacity = 0.86
+          alert.material.depthTest = false
+          alert.material.depthWrite = false
+          alert.renderOrder = 10
         }
-        const begin = meshes.length
-        slab(room, floor, color, $('#ceiling').checked, model.floors[index + 1])
-        const finish = $('#ceiling').checked ? room.ceiling : room.finish
-        for (const mesh of meshes.slice(begin)) {
-          if (finish) paint(mesh, finish)
-          else if ($('#ceiling').checked) mesh.material.color.set('#ccd1d0')
-        }
-        if (plan && !covered) {
-          const label = document.createElement('div') as Label
-          label.className = 'tag'
-          label.point = new T.Vector3(
-            x + w / 2,
-            base,
-            -y -
-              (floor.stair?.room === room.name || model.floors[index + 1]?.stair?.room === room.name
-                ? d * 0.12
-                : d / 2),
-          )
-          if (room.boundary.length !== 4 || room.kind === 'terrace') {
-            const [px, py] = labelPoint(room)
-            label.point.set(px, base, -py)
-          }
-          label.span = w
-          label.textContent = room.name + ' · ' + room.area + ' m²'
-          labels.append(label)
-        }
-        if (all && model.floors.length > 1) return
-        const btn = document.createElement('button')
-        btn.textContent = room.name + ' · ' + room.area + ' m²'
-        btn.style.setProperty('--c', materials.get(finish ?? '')?.color || color)
-        btn.onclick = () => select(room)
-        $('footer').append(btn)
-      })
-      const stair = model.floors[index + 1]?.stair
-      if (stair && !$('#ceiling').checked) flight(stair)
-      if (plan && !$('#ceiling').checked && floor.stair) flight(floor.stair, -floor.stair.rise)
       for (const obj of meshes.slice(first)) {
         obj.position.y += base
 
@@ -992,6 +1044,10 @@ export function mount(
   $('#reset').click()
   return {
     show,
+    layers(next) {
+      layers = next
+      draw()
+    },
     observeFloor,
     highlight,
     camera: () => ({ x: camera.position.x, y: camera.position.y, z: camera.position.z }),

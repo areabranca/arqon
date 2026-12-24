@@ -35,6 +35,7 @@ try {
  const review=await Arqon.reviewChanges(src,{revision:await Arqon.revision(src),operations:[{kind:"room",target:"F.Lab",changes:{width:4}}]})
  if(!review.success||review.quantities[0]?.delta!==6)throw Error("Packaged review failed")
  if(!sample.success||!(await Arqon.exportIFC(sample.model)).includes("IFCSPACE("))throw Error("Packaged IFC failed")
+ if(Arqon.findClashes(sample.model).length)throw Error("Unexpected clashes in packaged model")
  const external:unknown = JSON.parse(JSON.stringify(sample))
  if(!isResult(external) || !external.success) throw Error('Invalid result guard')
  const imported:unknown = external.model

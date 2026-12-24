@@ -75,6 +75,13 @@ export function indexProject(text: string, model: Model) {
           owner,
         )
     }
+    for (const m of floor.members ?? [])
+      add(m.id, m.kind, {
+        Elevation: number(m.elevation),
+        Width: number(m.width),
+        Depth: number(m.depth),
+        Height: number(m.height),
+      })
     if (floor.stair)
       add(floor.stair.id, 'stair', {
         Steps: String(floor.stair.steps),

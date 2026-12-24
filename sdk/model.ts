@@ -13,6 +13,7 @@ export type Result =
       diagnostics: Diagnostic[]
       success: false
     }
+export type MemberKind = 'beam' | 'column' | 'deck' | 'duct' | 'pipe'
 export type SpaceKind = 'room' | 'terrace' | 'pool'
 export type OpeningKind = 'window' | 'door'
 export type Swing = 'left' | 'right'
@@ -39,12 +40,24 @@ export interface Layer {
 export interface Floor {
   elevation: number
   height: number
+  members?: Member[] | null
   name: string
   roofThickness?: number | null
   rooms: Room[]
   slab: number
   stair: Stair | null
   walls: Wall[]
+}
+export interface Member {
+  alongX: boolean
+  depth: number
+  elevation: number
+  height: number
+  id: string
+  kind: MemberKind
+  width: number
+  x: number
+  y: number
 }
 export interface Room {
   area: number

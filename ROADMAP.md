@@ -2,7 +2,7 @@
 
 Arqon aims to let architects, engineers and AI tools work on the same reviewable building description. The browser should show how a proposed change affects geometry, quantities and other disciplines before anyone accepts it.
 
-See the [implementation plan](PLAN.md) for the next tasks and checks. Versions after v0.7 are proposals. Sequence depends on the evidence at each milestone.
+See the [implementation plan](PLAN.md) for the next tasks and checks. Versions after v0.8 are proposals. Sequence depends on the evidence at each milestone.
 
 ## Implemented in the source tree
 
@@ -20,12 +20,12 @@ See the [implementation plan](PLAN.md) for the next tasks and checks. Versions a
 | 0.5.1 alpha | Move and resize rectangular rooms through validated source edits in Properties, plan and 3D |
 | 0.6 alpha | Review room and opening changes in plan and 3D, compare quantities and approve revisions from SDK or MCP clients |
 | 0.7 alpha | Export IFC4 through Studio, CLI and SDK with stable IDs, optional IDS checks and a BCF viewpoint |
+| 0.8 alpha | Overlay structure and services, detect intersections, review vertical shifts and assign a BCF issue to the service discipline |
 
 ## Proposed milestones
 
 | Version | Outcome                 | Demonstration required                                                                                                                                  |
 | ------- | ----------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| 0.8     | Discipline coordination | Overlay structure and services in 3D, detect a beam and duct intersection and route the issue to the responsible discipline                             |
 | 0.9     | Licensing support       | Pilot a Portuguese rule set with dated sources, jurisdiction, inputs, exceptions and a professional review step. Report missing evidence explicitly     |
 | 1.0     | Stable public contracts | Publish compatibility guarantees for syntax, IDs, IR and SDK. Run migration fixtures and reproduce a reviewed project from a clean checkout             |
 

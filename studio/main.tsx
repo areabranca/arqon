@@ -1,3 +1,7 @@
+import coordination from '../examples/coordination.arq?raw'
+import { findClashes } from '../sdk/coordination.js'
+import type { Layers } from '../web/view.js'
+const allLayers: Layers = { architecture: true, structure: true, services: true }
 import { exportIFC } from '../sdk/ifc.js'
 import { Review } from './Review'
 import { RoomTools } from './RoomTools'
@@ -49,6 +53,7 @@ import './style.css'
 const compile = await createCompiler(new Uint8Array(await (await fetch(wasm)).arrayBuffer()))
 const examples: Record<string, string> = {
   'Studios.arq': studios,
+  'Coordination.arq': coordination,
   'Quinta.arq': quinta,
   'Courtyard.arq': courtyard,
 }
@@ -100,13 +105,17 @@ function Explorer({
   }, [selected])
   const groups = new Map<string, Entry[]>()
   const category = (e: Entry) =>
-    e.kind === 'wall'
-      ? 'Walls'
-      : e.kind === 'window' || e.kind === 'door'
-        ? 'Openings'
-        : ['room', 'pool', 'terrace'].includes(e.kind)
-          ? 'Spaces'
-          : 'Other'
+    ['beam', 'column', 'deck'].includes(e.kind)
+      ? 'Structure'
+      : ['duct', 'pipe'].includes(e.kind)
+        ? 'Services'
+        : e.kind === 'wall'
+          ? 'Walls'
+          : e.kind === 'window' || e.kind === 'door'
+            ? 'Openings'
+            : ['room', 'pool', 'terrace'].includes(e.kind)
+              ? 'Spaces'
+              : 'Other'
   for (const e of entries) {
     if (
       !e.key.toLowerCase().includes(filter.toLowerCase()) &&
@@ -192,16 +201,29 @@ function Studio() {
   const [issue, setIssue] = useState(''),
     invalid = useRef(false)
   const [line, setLine] = useState(1),
-    [tab, setTab] = useState('Explorer'),
+    [tab, setTab] = useState(start.name === 'Coordination.arq' ? 'AI' : 'Explorer'),
     [pane, setPane] = useState('View')
   const [undo, setUndo] = useState(false),
     [redo, setRedo] = useState(false)
   const [message, setMessage] = useState('')
-  const [previewing, setPreviewing] = useState(false)
+  const [layers, setLayers] = useState(allLayers)
+  function updateLayers(value: Layers) {
+    setLayers(value)
+    viewer.current?.layers(value)
+  }
+  const [proposal, setProposal] = useState<typeof data.model | null>(null)
+  const previewing = !!proposal
+  const activeModel = proposal ?? data.model
+  const coordinated = activeModel.floors.some((f) => f.members?.length)
+  const clashes = useMemo(() => findClashes(activeModel), [activeModel])
+  useEffect(() => {
+    if (!coordinated) updateLayers(allLayers)
+  }, [coordinated])
+
   function showPreview(model: typeof data.model | null) {
     const v = viewer.current
     if (!v) return
-    setPreviewing(!!model)
+    setProposal(model)
     if (!model && invalid.current) v.show(result(doc.current.good))
     v.show(model ? { success: true, model, diagnostics: [] } : result(doc.current.source))
     if (model) host.current!.querySelector<HTMLButtonElement>('#takeoff')!.disabled = true
@@ -357,6 +379,8 @@ function Studio() {
     a.ed.setPosition({ lineNumber: 1, column: 1 })
     changing.current = false
     setName(next.name)
+    updateLayers(allLayers)
+    setTab(next.name === 'Coordination.arq' ? 'AI' : 'Explorer')
     setKey('')
     setPlacing('')
     setMessage('')
@@ -544,6 +568,19 @@ function Studio() {
         </section>
         <div className="viewer">
           <Viewport host={host} />
+          {coordinated && !issue && (
+            <button
+              className={'clashBadge ' + (clashes.length ? 'conflict' : '')}
+              onClick={() => {
+                setTab('AI')
+                setPane('Inspect')
+              }}
+            >
+              {clashes.length === 0
+                ? 'No structural clashes'
+                : clashes.length + ' clash' + (clashes.length === 1 ? '' : 'es')}
+            </button>
+          )}
           {previewing && <div className="stale">Proposal · Source unchanged</div>}
           {issue && <div className="stale">Last valid model · Exports paused</div>}
         </div>
@@ -561,6 +598,14 @@ function Studio() {
               !issue ? (
                 <Review
                   key={docName + ':' + doc.current.good}
+                  layers={layers}
+                  updateLayers={updateLayers}
+                  coordinated={coordinated}
+                  clashes={clashes}
+                  focus={(target) => {
+                    viewer.current?.highlight(target, true)
+                    setPane('View')
+                  }}
                   source={doc.current.good}
                   sample={doc.current.good === studios || doc.current.good === courtyard}
                   compile={compile}
@@ -679,7 +724,7 @@ function Studio() {
           </button>
         )}
         <div className="spacer" />
-        <small>ARQON 0.7.0 α</small>
+        <small>ARQON 0.8.0 α</small>
       </div>
     </div>
   )

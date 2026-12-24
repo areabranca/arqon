@@ -1,5 +1,6 @@
 //! Arqon alpha. Geometry uses integer millimetres until JSON export.
 mod components;
+mod coordination;
 mod expressions;
 mod geometry;
 mod materials;
@@ -308,6 +309,7 @@ impl Parser {
                 elevation - lower_z,
                 (t.max(lower_t) + 1) / 2,
             )?;
+            let members = self.members(&rooms, &walls, stair.as_ref(), h)?;
             let roof_thickness = if self.peek() == "roof" {
                 self.take("roof")?;
                 self.take("flat")?;
@@ -349,6 +351,7 @@ impl Parser {
                 })
                 .collect();
             floors.push(model::Floor {
+                members: (!members.is_empty()).then_some(members),
                 roof_thickness,
                 name: floor.clone(),
                 elevation: m(elevation),

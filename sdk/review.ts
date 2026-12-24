@@ -1,9 +1,11 @@
+import { findClashes, isService, suggestElevation } from './coordination.js'
 import type { Model, Result } from './model.js'
 import { roomTarget, roomEdits, dimensions, type RoomValues, type TextEdit } from './room-edit.js'
 import { declarations } from './source.js'
 
 const openingFields = ['width', 'height', 'offset', 'sill', 'frame'] as const
 export type EditOperation = { target: string } & (
+  | { kind: 'service'; changes: { elevation: number } }
   | { kind: 'room'; changes: Partial<RoomValues> }
   | { kind: 'opening'; changes: Partial<Record<(typeof openingFields)[number], number>> }
 )
@@ -30,6 +32,9 @@ function elements(m: Model) {
   return m.floors.flatMap((f) => {
     const id = (name: string) => f.name + '.' + name
     return [
+      ...(f.members ?? [])
+        .filter(isService)
+        .map((m) => ({ target: id(m.id), kind: 'service', values: m })),
       ...f.rooms.map((r) => ({ target: id(r.name), kind: r.kind, values: r })),
       ...f.walls.flatMap((w) =>
         w.openings.map((o) => ({
@@ -66,6 +71,7 @@ function totals(m: Model) {
     'Wall area (m²)': m.floors.flatMap((f) => f.walls).reduce((a, w) => a + w.netArea, 0),
     'Listed volume (m³)': q.reduce((a, t) => a + (t.volume ?? 0), 0),
     'Priced items (EUR)': q.reduce((a, t) => a + (t.cost ?? 0), 0),
+    'Structural clashes': findClashes(m).length,
   }
 }
 function compare(before: Model, after: Model) {
@@ -141,12 +147,15 @@ export async function review(source: string, input: ChangeRequest, compile: Comp
     edits: TextEdit[] = []
   for (const op of ops) {
     exact(op, ['kind', 'target', 'changes'])
-    if (typeof op.target !== 'string' || !['room', 'opening'].includes(op.kind))
-      throw Error('Expected room or opening target.')
+    if (typeof op.target !== 'string' || !['room', 'opening', 'service'].includes(op.kind))
+      throw Error('Expected room, opening or service target.')
     const key = op.kind + ':' + op.target
     if (seen.has(key) || !base.has(key)) throw Error('Unknown or repeated target ' + op.target)
     seen.add(key)
-    exact(op.changes, op.kind === 'room' ? dimensions : openingFields)
+    exact(
+      op.changes,
+      op.kind === 'room' ? dimensions : op.kind === 'service' ? ['elevation'] : openingFields,
+    )
     if (
       !Object.keys(op.changes).length ||
       Object.values(op.changes).some(
@@ -161,6 +170,27 @@ export async function review(source: string, input: ChangeRequest, compile: Comp
       const target = roomTarget(source, original.model, op.target)
       if (!target) throw Error('Expected a rectangular room.')
       edits.push(...roomEdits(target, op.changes))
+    } else if (op.kind === 'service') {
+      const span = declarations(source).find(
+        (s) =>
+          s.parent?.kind === 'floor' &&
+          s.parent.name + '.' + s.name === op.target &&
+          ['pipe', 'duct'].includes(s.kind),
+      )
+      if (!span) throw Error('Expected a service declaration.')
+      const body = source.slice(span.start, span.end)
+      const literal = /\belevation\s+(\d+(?:\.\d+)?)\s+(mm|cm|m)\s*}$/.exec(
+        body.replace(/\/\/[^\n]*/g, (c) => ' '.repeat(c.length)),
+      )
+      if (!literal)
+        throw Error('Service elevation must be a literal. Edit linked expressions in source.')
+      const start = span.start + literal.index + literal[0].indexOf(literal[1]!)
+      const scale = literal[2] === 'mm' ? 1 : literal[2] === 'cm' ? 10 : 1000
+      edits.push({
+        start,
+        end: start + literal[1]!.length,
+        text: String(Math.round(op.changes.elevation * 1000) / scale),
+      })
     } else edits.push(...openingEdits(source, op.target, op.changes))
   }
   let candidate = source,
@@ -184,6 +214,16 @@ export async function review(source: string, input: ChangeRequest, compile: Comp
     )
       throw Error('Cannot verify ' + op.target)
   }
+  const clashes = findClashes(result.model)
+  for (const op of ops)
+    if (op.kind === 'service' && clashes.some((c) => c.service === op.target))
+      throw Error('Proposed elevation still intersects structure.')
+  for (const op of ops)
+    if (
+      op.kind === 'service' &&
+      suggestElevation(result.model, op.target, 0) !== op.changes.elevation
+    )
+      throw Error('Proposed elevation conflicts with another element envelope.')
   const diff = compare(original.model, result.model)
   if (!diff.changed.length) throw Error('No model changes.')
   return {
@@ -199,6 +239,16 @@ export async function review(source: string, input: ChangeRequest, compile: Comp
 
 // A narrow offline command grammar makes the review flow testable without a provider.
 export function localOperations(source: string, text: string, compile: Compiler): EditOperation[] {
+  const resolve = /^resolve\s+(\w+\.\w+)$/i.exec(text)
+  if (resolve) {
+    const r = compile(source)
+    if (!r.success) throw Error('Fix the source before resolving clashes.')
+    const target = resolve[1]!
+    const elevation = suggestElevation(r.model, target)
+    if (elevation === null)
+      throw Error('No clear elevation for this run. Revise the route in source.')
+    return [{ kind: 'service', target, changes: { elevation } }]
+  }
   const widen = /^widen\s+(\w+\.\w+)\s+to\s+(\d+(?:\.\d+)?)\s*m\.?$/i.exec(text)
   if (widen) return [{ kind: 'room', target: widen[1]!, changes: { width: Number(widen[2]) } }]
   const transfer =

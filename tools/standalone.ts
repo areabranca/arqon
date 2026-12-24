@@ -12,7 +12,12 @@ const imports = {
   'three/addons/controls/OrbitControls.js': moduleURL(
     read(lib + 'examples/jsm/controls/OrbitControls.js'),
   ),
-  '#viewer': moduleURL(read('dist/web/view.js').replace('../sdk/details.js', '#details')),
+  '#coordination': moduleURL(read('dist/sdk/coordination.js')),
+  '#viewer': moduleURL(
+    read('dist/web/view.js')
+      .replace('../sdk/coordination.js', '#coordination')
+      .replace('../sdk/details.js', '#details'),
+  ),
   '#runtime': moduleURL(read('dist/sdk/runtime.js')),
   '#details': moduleURL(read('dist/sdk/details.js')),
 }

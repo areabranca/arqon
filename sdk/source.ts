@@ -37,6 +37,11 @@ export function declarations(text: string) {
           'door',
           'window',
           'stair',
+          'beam',
+          'column',
+          'deck',
+          'duct',
+          'pipe',
         ].includes(kind)
       ) {
         stack.push(undefined)
