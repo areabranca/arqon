@@ -50,21 +50,28 @@ type Button =
   | '#open'
   | '#reset'
 type UI = Elements & Record<Button, HTMLButtonElement>
-function $<K extends keyof UI>(selector: K): UI[K] {
-  const el = document.querySelector<UI[K]>(selector)
-  if (!el) throw new Error('Missing playground element ' + selector)
-  return el
-}
 export interface ViewerHandle {
   show(result: Result, source?: string): void
+  highlight(id: string | null, reveal?: boolean): void
   camera(): { x: number; y: number; z: number }
   dispose(): void
 }
 export function mount(
   compile: (source: string) => Result,
   sample: string,
-  options: { preserveView?: boolean; quinta?: string } = {},
+  options: {
+    preserveView?: boolean
+    quinta?: string
+    root?: HTMLElement
+    onPick?: (id: string | null) => void
+  } = {},
 ): ViewerHandle {
+  const root = options.root ?? document
+  function $<K extends keyof UI>(selector: K): UI[K] {
+    const el = root.querySelector<UI[K]>(selector)
+    if (!el) throw new Error('Missing playground element ' + selector)
+    return el
+  }
   const input = $('textarea'),
     canvas = $('canvas'),
     status = $('output')
@@ -119,7 +126,10 @@ export function mount(
       far: span * 10,
     })
     camera.updateProjectionMatrix()
-    ;(plan ? camera.position.set(0, 1, 0.000001) : camera.position.set(-6, 10, 12))
+    ;(plan
+      ? camera.position.set(0, 1, 0.000001)
+      : camera.position.set(-6, options.root ? 14 : 10, 12)
+    )
       .normalize()
       .multiplyScalar(span * 2)
       .add(center)
@@ -341,7 +351,57 @@ export function mount(
     setTimeout(() => URL.revokeObjectURL(a.href), 1000)
   }
 
-  function select(item: Entity | null | undefined) {
+  let selected: string | null = null
+  function keyOf(item: Entity | undefined | null) {
+    if (item)
+      for (const f of model.floors) {
+        if (roofs.get(f) === item) return f.name + '.@roof'
+        if ('name' in item && f.rooms.includes(item)) return f.name + '.' + item.name
+        if (
+          'id' in item &&
+          (f.stair === item ||
+            f.walls.some((w) => w === item || w.openings.some((o) => o === item)))
+        )
+          return f.name + '.' + item.id
+      }
+    return null
+  }
+  function highlight(id: string | null, reveal = false) {
+    selected = id
+    const floor = model?.floors.find((f) => id?.startsWith(f.name + '.'))
+    if (!floor || !id) {
+      select(null, false)
+      return
+    }
+    const local = id.slice(floor.name.length + 1)
+    if (reveal) {
+      const level = $('#level')
+      const switchFloor =
+        level.value !== floor.name &&
+        (level.value !== '*' || (floor.elevation < 0 && $('#site').ariaPressed === 'true'))
+      if (switchFloor) level.value = floor.name
+      const roof = local === '@roof'
+      if (switchFloor || $('#roof').checked !== roof) {
+        $('#roof').checked = roof
+        draw()
+        if (switchFloor) fit()
+      }
+    }
+    const item =
+      local === '@roof'
+        ? roofs.get(floor)
+        : (floor.rooms.find((r) => r.name === local) ??
+          floor.walls.find((w) => w.id === local) ??
+          floor.walls.flatMap((w) => w.openings).find((o) => o.id === local) ??
+          (floor.stair?.id === local ? floor.stair : null))
+    select(item, false)
+  }
+  function select(item: Entity | null | undefined, notify = true) {
+    if (notify && options.onPick && !valid) return
+    if (notify && options.onPick && valid) {
+      selected = keyOf(item)
+      options.onPick(selected)
+    }
     for (const obj of meshes)
       obj.material.emissive.setHex(item && owners.get(obj) === item ? 0x22584c : 0)
     const fmt = (n: number) => +n.toFixed(3)
@@ -469,6 +529,7 @@ export function mount(
       if (mesh) mesh.rotation.y = angle
       return mesh
     }
+    const layers = assemblies.get(w.assembly ?? '')?.layers
     // Round end caps close arbitrary-angle joins without projecting square corners.
     if (!plan || w.height >= limit) {
       const high = Math.min(limit, w.height)
@@ -478,10 +539,10 @@ export function mount(
           new T.MeshStandardMaterial({ color: ink }),
         )
         cap.position.set(a, high / 2, -b)
+        if (layers?.length === 1) paint(cap, layers[0]!.material)
         register(cap, w)
       }
     }
-    const layers = assemblies.get(w.assembly ?? '')?.layers
     for (const s of w.solids) {
       if (!layers) {
         part(s.start, s.end, s.bottom, s.top, ink)
@@ -744,7 +805,7 @@ export function mount(
       model.building + ' / ' + (all ? model.floors.length + ' levels' : model.floors[focus]!.name)
     if (valid)
       status.textContent = '✓ ' + count + ' rooms · ' + Number(area.toFixed(6)) + ' m² combined'
-    select(null)
+    highlight(selected)
   }
   $('#site').onclick = () => {
     $('#site').ariaPressed = String($('#site').ariaPressed !== 'true')
@@ -876,7 +937,7 @@ export function mount(
     clearTimeout(timer)
     timer = setTimeout(update, 160)
   }
-  const picker = document.querySelector<HTMLSelectElement>('#example')
+  const picker = root.querySelector<HTMLSelectElement>('#example')
   if (picker && options.quinta) {
     const originals = [sample, options.quinta]
     const drafts = [...originals]
@@ -900,9 +961,30 @@ export function mount(
   $('#reset').click()
   return {
     show,
+    highlight,
     camera: () => ({ x: camera.position.x, y: camera.position.y, z: camera.position.z }),
     dispose() {
+      clearTimeout(timer)
       resize.disconnect()
+      for (const mesh of meshes) {
+        mesh.geometry.dispose()
+        mesh.material.dispose()
+      }
+      textures.forEach((texture) => texture.dispose())
+      group.clear()
+      canvas.onclick = null
+      canvas.onpointerdown = null
+      for (const el of root.querySelectorAll<HTMLElement>('button,input,textarea,select')) {
+        if (
+          el.matches(
+            '#plan,#ghost,#fit,#site,#reset,#open,#save,#takeoff,#csv,#detailsCsv,#explode',
+          )
+        )
+          el.onclick = null
+        if (el.matches('#cut,#roof,#scope,#level,#ceiling,#file,#example')) el.onchange = null
+      }
+      input.oninput = null
+      controls.removeEventListener('change', render)
       controls.dispose()
       renderer.dispose()
       labels.remove()

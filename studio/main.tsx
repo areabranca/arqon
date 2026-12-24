@@ -1,0 +1,584 @@
+import { StrictMode, useEffect, useRef, useState, type ChangeEvent } from 'react'
+import { createRoot } from 'react-dom/client'
+import {
+  ArrowUpRight,
+  Boxes,
+  Box,
+  ChevronDown,
+  ChevronRight,
+  CircleCheck,
+  CircleAlert,
+  CodeXml,
+  Download,
+  FileCode2,
+  FolderOpen,
+  Layers3,
+  Library,
+  Plus,
+  Redo2,
+  RotateCcw,
+  Undo2,
+  X,
+  PanelRight,
+  DoorOpen,
+  PanelsTopLeft,
+  BrickWall,
+  House,
+  SquareDashed,
+  ListTree,
+  LocateFixed,
+  MousePointer2,
+} from 'lucide-react'
+import { createCompiler } from '../sdk/runtime.js'
+import type { Result } from '../sdk/model.js'
+import { mount, type ViewerHandle } from '../web/view.js'
+import wasm from '../arqon.wasm?url'
+import studios from '../examples/components.arq?raw'
+import quinta from '../examples/materials.arq?raw'
+import courtyard from '../examples/courtyard.arq?raw'
+import { createEditor, explicitCursor } from './editor'
+import { indexProject, atOffset, placement, type Entry, type Span } from './navigation'
+import { Viewport } from './Viewport'
+import './style.css'
+
+const compile = await createCompiler(new Uint8Array(await (await fetch(wasm)).arrayBuffer()))
+const examples: Record<string, string> = {
+  'Studios.arq': studios,
+  'Quinta.arq': quinta,
+  'Courtyard.arq': courtyard,
+}
+const storage = 'arqon.studio.v1'
+type DocumentState = { name: string; source: string; good: string }
+const initial: DocumentState = { name: 'Studios.arq', source: studios, good: studios }
+function restore(): DocumentState {
+  try {
+    const item = JSON.parse(localStorage.getItem(storage) ?? 'null')
+    if (
+      typeof item?.source === 'string' &&
+      typeof item.name === 'string' &&
+      typeof item.good === 'string' &&
+      compile(item.good).success
+    )
+      return item
+  } catch {}
+  return initial
+}
+const start = restore()
+function result(source: string): Result {
+  try {
+    return compile(source)
+  } catch (error) {
+    return { success: false, diagnostics: [{ code: 'Size', line: 1, message: String(error) }] }
+  }
+}
+const icons: Record<string, typeof Box> = {
+  door: DoorOpen,
+  window: PanelsTopLeft,
+  wall: BrickWall,
+  roof: House,
+  room: SquareDashed,
+}
+function Explorer({
+  entries,
+  choose,
+  selected,
+}: {
+  entries: Entry[]
+  choose: (e: Entry) => void
+  selected: string
+}) {
+  const [expanded, setExpanded] = useState<Record<string, boolean>>({})
+  const [filter, setFilter] = useState('')
+  useEffect(() => {
+    const row = document.querySelector<HTMLElement>('.tree .active')
+    row?.scrollIntoView({ block: 'nearest' })
+  }, [selected])
+  const groups = new Map<string, Entry[]>()
+  const category = (e: Entry) =>
+    e.kind === 'wall'
+      ? 'Walls'
+      : e.kind === 'window' || e.kind === 'door'
+        ? 'Openings'
+        : ['room', 'pool', 'terrace'].includes(e.kind)
+          ? 'Spaces'
+          : 'Other'
+  for (const e of entries) {
+    if (
+      !e.key.toLowerCase().includes(filter.toLowerCase()) &&
+      !e.kind.includes(filter.toLowerCase())
+    )
+      continue
+    const key = e.floor + ' / ' + category(e)
+    if (!groups.has(key)) groups.set(key, [])
+    groups.get(key)!.push(e)
+  }
+  const floors = new Set(entries.map((e) => e.floor))
+  return (
+    <>
+      <input
+        className="filter"
+        value={filter}
+        onChange={(e) => setFilter(e.target.value)}
+        placeholder="Find an element…"
+        aria-label="Find an element"
+      />
+      <div className="tree">
+        {Array.from(groups, ([key, rows]) => {
+          const name = key.split(' / ')[1]!
+          const open =
+            !!filter ||
+            (expanded[key] ?? (name !== 'Walls' || rows.some((r) => r.key === selected)))
+          return (
+            <div key={key}>
+              <button
+                className="group"
+                aria-expanded={open}
+                onClick={() => {
+                  setExpanded({ ...expanded, [key]: !open })
+                }}
+              >
+                {open ? <ChevronDown /> : <ChevronRight />}
+                {floors.size > 1 ? key : name}
+                <span>{rows.length}</span>
+              </button>
+              {open &&
+                rows.map((e) => {
+                  const Icon = icons[e.kind] ?? Box
+                  return (
+                    <button
+                      key={e.key}
+                      className={'row ' + (selected === e.key ? 'active' : '')}
+                      data-key={e.key}
+                      onClick={() => choose(e)}
+                      title={e.key}
+                    >
+                      <Icon />
+                      <span>{e.name}</span>
+                      <small>{e.facts.Area ?? e.kind}</small>
+                    </button>
+                  )
+                })}
+            </div>
+          )
+        })}
+        {!groups.size && <p>No elements found.</p>}
+      </div>
+    </>
+  )
+}
+function Studio() {
+  const host = useRef<HTMLDivElement>(null),
+    editorHost = useRef<HTMLDivElement>(null),
+    file = useRef<HTMLInputElement>(null)
+  const editor = useRef<ReturnType<typeof createEditor> | null>(null),
+    viewer = useRef<ViewerHandle | null>(null)
+  const doc = useRef(start),
+    drafts = useRef(new Map<string, DocumentState>([[start.name, start]]))
+  const [docName, setName] = useState(start.name),
+    [saved, setSaved] = useState(true)
+  const [data, setData] = useState(() => {
+    const r = compile(start.good)
+    if (!r.success) throw Error('Missing valid snapshot')
+    return { model: r.model, ...indexProject(start.good, r.model) }
+  })
+  const live = useRef(data)
+  const [key, setKey] = useState(''),
+    activeKey = useRef('')
+  const [issue, setIssue] = useState(''),
+    invalid = useRef(false)
+  const [line, setLine] = useState(1),
+    [tab, setTab] = useState('Explorer'),
+    [pane, setPane] = useState('View')
+  const [undo, setUndo] = useState(false),
+    [redo, setRedo] = useState(false)
+  const [message, setMessage] = useState('')
+  const [placing, setPlacing] = useState('')
+  const selected = data.entries.find((e) => e.key === key)
+  function select(e: Entry | undefined, mode: 'model' | 'source' | 'tree' | 'restore') {
+    if (invalid.current) return
+    const id = e?.key ?? ''
+    activeKey.current = id
+    setKey(id)
+    if (mode !== 'model')
+      viewer.current?.highlight(id || null, mode === 'tree' || mode === 'source')
+    if (mode !== 'source') editor.current?.reveal(e?.source, mode !== 'restore')
+    else editor.current?.reveal()
+    if (mode === 'model' && e?.source) {
+      const a = editor.current!
+      changing.current = true
+      a.ed.setPosition(a.model.getPositionAt(e.source.start))
+      changing.current = false
+    }
+    if (mode === 'model') setTab('Explorer')
+  }
+  function navigate(span?: Span) {
+    if (!span || invalid.current) return
+    setPane('Code')
+    const a = editor.current!
+    a.ed.setPosition(a.model.getPositionAt(span.start))
+    a.reveal(span)
+    a.ed.focus()
+  }
+  function persist() {
+    drafts.current.set(doc.current.name, doc.current)
+    try {
+      localStorage.setItem(storage, JSON.stringify(doc.current))
+      setSaved(true)
+    } catch {
+      setSaved(false)
+    }
+  }
+  function refresh(text: string, reset = false) {
+    const r = result(text),
+      a = editor.current!
+    invalid.current = !r.success
+    doc.current = { ...doc.current, source: text, good: r.success ? text : doc.current.good }
+    persist()
+    viewer.current?.show(r, text)
+    setUndo(a.model.canUndo())
+    setRedo(a.model.canRedo())
+    if (!r.success) {
+      const d = r.diagnostics[0]!
+      setIssue(d.code + ' · Line ' + d.line + ' · ' + d.message)
+      a.mark(d.line, d.message)
+      a.reveal()
+      return
+    }
+    a.mark(1, '')
+    setIssue('')
+    const next = { model: r.model, ...indexProject(text, r.model) }
+    setPlacing((old) => (next.model.floors.some((f) => f.name === old) ? old : ''))
+    live.current = next
+    setData(next)
+    const target = reset ? undefined : next.entries.find((e) => e.key === activeKey.current)
+    select(
+      target ??
+        next.entries.find(
+          (e) =>
+            e.kind === 'room' && r.model.floors.find((f) => f.name === e.floor)!.elevation >= 0,
+        ) ??
+        next.entries[0],
+      'restore',
+    )
+    if (reset) host.current?.querySelector<HTMLButtonElement>('#fit')?.click()
+  }
+  const changing = useRef(false)
+  useEffect(() => {
+    const a = createEditor(editorHost.current!, doc.current.source)
+    editor.current = a
+    const v = mount(compile, doc.current.good, {
+      root: host.current!,
+      preserveView: true,
+      onPick: (id) =>
+        select(
+          live.current.entries.find((e) => e.key === id),
+          'model',
+        ),
+    })
+    viewer.current = v
+    refresh(doc.current.source, true)
+    const edit = a.ed.onDidChangeModelContent(() => {
+      if (!changing.current) refresh(a.model.getValue())
+    })
+    const cursor = a.ed.onDidChangeCursorPosition((e) => {
+      setLine(e.position.lineNumber)
+      if (changing.current || invalid.current || e.reason !== explicitCursor) return
+      const target = atOffset(
+        live.current.entries,
+        a.model.getOffsetAt(e.position),
+        activeKey.current,
+      )
+      if (target) select(target, 'source')
+    })
+    const keys = (event: KeyboardEvent) => {
+      if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 's') {
+        event.preventDefault()
+        if (!invalid.current) document.querySelector<HTMLButtonElement>('.primary')?.click()
+      }
+    }
+    window.addEventListener('keydown', keys, true)
+    return () => {
+      window.removeEventListener('keydown', keys, true)
+      edit.dispose()
+      cursor.dispose()
+      v.dispose()
+      a.dispose()
+      viewer.current = null
+      editor.current = null
+    }
+  }, [])
+  function load(next: DocumentState) {
+    const a = editor.current!
+    changing.current = true
+    doc.current = next
+    a.model.setValue(next.source)
+    a.ed.setPosition({ lineNumber: 1, column: 1 })
+    changing.current = false
+    setName(next.name)
+    setKey('')
+    setPlacing('')
+    setMessage('')
+    const root = host.current!
+    const level = root.querySelector<HTMLSelectElement>('#level')!
+    level.value = '*'
+    root.querySelector<HTMLInputElement>('#roof')!.checked = false
+    if (next.good !== next.source) refresh(next.good, true)
+    refresh(next.source, true)
+    a.ed.setScrollTop(0)
+  }
+  async function open(event: ChangeEvent<HTMLInputElement>) {
+    const f = event.target.files?.[0]
+    event.target.value = ''
+    if (!f) return
+    if (f.size > 65536) {
+      setMessage('Choose a file up to 64 KiB.')
+      return
+    }
+    try {
+      const source = await f.text()
+      const r = result(source)
+      if (!r.success) {
+        setMessage('Could not open ' + f.name + ' · ' + r.diagnostics[0]?.message)
+        return
+      }
+      let name = f.name
+      for (let i = 2; drafts.current.has(name) || Object.hasOwn(examples, name); i++)
+        name = f.name.replace(/\.arq$/i, '') + '-' + i + '.arq'
+      load({ name, source, good: source })
+    } catch {
+      setMessage('Could not read the file.')
+    }
+  }
+  function download() {
+    if (invalid.current) return
+    const a = document.createElement('a')
+    a.href = URL.createObjectURL(new Blob([doc.current.source], { type: 'text/plain' }))
+    a.download = docName
+    a.click()
+    setTimeout(() => URL.revokeObjectURL(a.href), 1000)
+  }
+  function history(action: 'undo' | 'redo') {
+    const a = editor.current!
+    a.ed.trigger('toolbar', action, null)
+    setUndo(a.model.canUndo())
+    setRedo(a.model.canRedo())
+  }
+  function add(name: string) {
+    const a = editor.current!
+    const floor = placing || selected?.floor || data.model.floors[0]!.name
+    const plan = placement(a.model.getValue(), data.model, name, floor)
+    const edits = plan.edits.map((e) => {
+      const pos = a.model.getPositionAt(e.start)
+      return {
+        range: {
+          startLineNumber: pos.lineNumber,
+          startColumn: pos.column,
+          endLineNumber: pos.lineNumber,
+          endColumn: pos.column,
+        },
+        text: e.text,
+      }
+    })
+    a.ed.pushUndoStop()
+    a.ed.executeEdits('component', edits)
+    a.ed.pushUndoStop()
+    const item = live.current.entries.find((e) => e.key === plan.key)
+    if (item && !invalid.current) {
+      select(item, 'tree')
+      host.current?.querySelector<HTMLButtonElement>('#fit')?.click()
+      setTab('Explorer')
+    }
+  }
+  return (
+    <div className="studio" data-pane={pane}>
+      <header>
+        <div className="brand">
+          <svg width="32" height="32" viewBox="0 0 32 32" fill="none" aria-hidden="true">
+            <rect width="32" height="32" rx="8" fill="#087964" />
+            <path d="M6 24 15 7h3l8 17h-4L16.4 12 10 24zM12.5 24l3.8-7.5L20 24z" fill="#fff" />
+          </svg>
+          Arqon <span>Studio</span>
+        </div>
+        <div className="project">
+          <FileCode2 />
+          <select
+            aria-label="Project"
+            value={docName}
+            onChange={(e) => {
+              const name = e.target.value
+              const source = examples[name]!
+              load(drafts.current.get(name) ?? { name, source, good: source })
+            }}
+          >
+            {Array.from(new Set([...Object.keys(examples), ...drafts.current.keys()])).map((n) => (
+              <option key={n}>{n}</option>
+            ))}
+          </select>
+        </div>
+        <div className="spacer" />
+        <span className="saved">{saved ? 'Draft saved locally' : 'Storage unavailable'}</span>
+        <input hidden ref={file} type="file" accept=".arq" onChange={open} />
+        <button className="open" onClick={() => file.current?.click()}>
+          <FolderOpen />
+          Open
+        </button>
+        <button className="primary" onClick={download} disabled={!!issue}>
+          <Download />
+          Save .arq
+        </button>
+      </header>
+      <nav className="mobile">
+        {['Code', 'View', 'Inspect'].map((p) => (
+          <button key={p} onClick={() => setPane(p)} aria-pressed={p === pane}>
+            {p}
+          </button>
+        ))}
+      </nav>
+      <main>
+        <section className="source">
+          <div className="bar">
+            <CodeXml />
+            Source
+            <div className="spacer" />
+            <button aria-label="Undo" title="Undo" disabled={!undo} onClick={() => history('undo')}>
+              <Undo2 />
+            </button>
+            <button aria-label="Redo" title="Redo" disabled={!redo} onClick={() => history('redo')}>
+              <Redo2 />
+            </button>
+            {Object.hasOwn(examples, docName) && (
+              <button
+                aria-label="Reset example"
+                title="Reset example (undoable)"
+                onClick={() => {
+                  const a = editor.current!
+                  a.ed.pushUndoStop()
+                  a.ed.executeEdits('reset', [
+                    { range: a.model.getFullModelRange(), text: examples[docName]! },
+                  ])
+                  a.ed.pushUndoStop()
+                }}
+              >
+                <RotateCcw />
+              </button>
+            )}
+          </div>
+          <div className="editor" ref={editorHost} />
+          <div className="codebottom">
+            <span>Ln {line}</span>
+            <span>Arqon · UTF-8</span>
+          </div>
+        </section>
+        <div className="viewer">
+          <Viewport host={host} />
+          {issue && <div className="stale">Last valid model · Exports paused</div>}
+        </div>
+        <aside>
+          <div className="tabs">
+            {['Explorer', 'Library'].map((t) => (
+              <button key={t} aria-pressed={tab === t} onClick={() => setTab(t)}>
+                {t === 'Explorer' ? <ListTree /> : <Library />}
+                {t}
+              </button>
+            ))}
+          </div>
+          <div className="panel" inert={!!issue}>
+            {tab === 'Explorer' ? (
+              <Explorer entries={data.entries} choose={(e) => select(e, 'tree')} selected={key} />
+            ) : (
+              <div className="library">
+                <h3>Room components</h3>
+                <label>
+                  Place on
+                  <select
+                    value={placing || selected?.floor || data.model.floors[0]!.name}
+                    onChange={(e) => setPlacing(e.target.value)}
+                  >
+                    {data.model.floors.map((f) => (
+                      <option key={f.name}>{f.name}</option>
+                    ))}
+                  </select>
+                </label>
+                {(data.components.length ? data.components : [{ name: 'Studio' }]).map((c) => (
+                  <article key={c.name}>
+                    <Boxes />
+                    <strong>{c.name}</strong>
+                    <small>{'kind' in c ? 'Shared definition' : 'Starter room · 4 × 3 m'}</small>
+                    {'kind' in c && (
+                      <button onClick={() => navigate(c)}>
+                        Definition
+                        <ArrowUpRight />
+                      </button>
+                    )}
+                    <button onClick={() => add(c.name)}>
+                      <Plus />
+                      Place instance
+                    </button>
+                  </article>
+                ))}
+              </div>
+            )}
+          </div>
+          <section className="properties" inert={!!issue}>
+            <h3>
+              <PanelRight />
+              Properties
+            </h3>
+            {selected ? (
+              <>
+                <div className="title">
+                  <strong>{selected.name}</strong>
+                  <small>{selected.kind}</small>
+                </div>
+                <div className="floor">
+                  <Layers3 />
+                  {selected.floor}
+                </div>
+                <dl>
+                  {Object.entries(selected.facts).map(([k, v]) => (
+                    <div key={k}>
+                      <dt>{k}</dt>
+                      <dd>{v}</dd>
+                    </div>
+                  ))}
+                </dl>
+                {selected.source && (
+                  <button onClick={() => navigate(selected.source)}>
+                    <LocateFixed />
+                    {selected.source.kind === 'instance' ? 'Go to instance' : 'Go to source'}
+                  </button>
+                )}
+                {selected.definition && (
+                  <button onClick={() => navigate(selected.definition)}>
+                    <ArrowUpRight />
+                    Shared definition
+                  </button>
+                )}
+              </>
+            ) : (
+              <p>
+                <MousePointer2 /> Select an element
+              </p>
+            )}
+          </section>
+        </aside>
+      </main>
+      <div className={'status ' + (issue ? 'bad' : '')} role="status">
+        {issue ? <CircleAlert /> : <CircleCheck />}
+        <span>{issue || message || 'Model valid'}</span>
+        {message && (
+          <button onClick={() => setMessage('')}>
+            <X />
+          </button>
+        )}
+        <div className="spacer" />
+        <small>ARQON 0.5.0 α</small>
+      </div>
+    </div>
+  )
+}
+createRoot(document.getElementById('app')!).render(
+  <StrictMode>
+    <Studio />
+  </StrictMode>,
+)

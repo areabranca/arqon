@@ -2,25 +2,26 @@
 
 The [roadmap](ROADMAP.md) covers the longer term. This plan tracks one working milestone and its successor. At each handoff, record what passed, move incomplete work forward explicitly and update both files.
 
-## v0.4.7 · Reusable components
+## v0.5.0 · Arqon Studio
 
-**Implemented in alpha.1.** See [RFC 0007](rfcs/0007-components.md), the [Studios example](examples/components.arq) and [component tests](tests/components.test.ts).
+**Implemented in alpha.1.** See the [Studio guide](studio/README.md) and [navigation and placement tests](tests/studio.test.ts).
 
-- West and East use one definition. Changing East’s width leaves West’s geometry, IDs, schedule and material quantities unchanged.
-- Common expressions use the placed room’s dimensions. Changes to shared defaults reach instances without an override.
-- Rust expands the rooms and validates their host walls and openings. Native, WASM and Vite consumers use the same IR 4.
-- The playground keeps separate drafts of Studios and Quinta. Vite generates IDs from the two compiled fixtures.
+- React and Monaco live in the Studio app. The core runtime retains its existing public API and IR 4.
+- The editor links a selected opening to its instance or shared definition. Generated walls fall back to their owning room where possible.
+- Valid edits update the original viewer. Invalid edits retain the last good model and pause exports.
+- The library inserts an undoable placement. Save and reopen the .arq source to transfer a project. Browser storage restores the active draft.
+- Check keyboard navigation, the local HTML build and the responsive layout alongside the automated checks.
 
-## v0.5 · Arqon Studio
+## v0.6 · Reviewable AI changes
 
-**Proposed next milestone.** Edit the building source and inspect the resulting geometry in a React application.
+**Proposed next milestone.** Allow a tool to propose a change to an identified element, preview its effects and request human approval.
 
-1. Keep React outside the core package. Add a Studio fixture and smoke-test its lifecycle, including disposal of WebGL resources.
-2. Associate selections with source ranges. For components, distinguish the instance declaration from its shared definition.
-3. Add source navigation, undo and redo. Mark the last good preview as stale on errors and disable stale exports.
-4. Save and reopen a project locally. Test with both Studios and Quinta.
+1. Specify typed operations for instance dimensions and opening parameters in an RFC. Include a base revision and explicit target.
+2. Compile candidate source separately and return diagnostics, changed elements and quantity deltas. Keep the original file untouched.
+3. Compare the original and proposed models in Studio. Allow acceptance, rejection and undo. Reject proposals against stale revisions.
+4. Expose read and proposal methods through an optional MCP adapter. Keep approval in Studio and avoid adding provider dependencies to the core.
 
-**Exit gate.** Select East’s window, navigate to the correct declaration, resize one instance, undo, redo, save and reopen. Preserve the other instance and camera throughout the edit.
+**Exit gate.** Propose widening East from 5 to 6 m. Show the area change and window change, preserve West, reject an obsolete proposal and undo an approved one.
 
 ## Release checklist
 

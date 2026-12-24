@@ -1,10 +1,16 @@
-# Arqon · 0.4.7-alpha.1
+# Arqon · 0.5.0-alpha.1
 
 Describe a building in text and inspect the compiled rooms in 3D. The Rust compiler runs natively and as WebAssembly. The Three.js playground is a separate consumer of its JSON result.
 
 [Implementation plan](PLAN.md) · [Roadmap](ROADMAP.md)
 
-## Try it
+## Arqon Studio
+
+Run `npm run setup` and `npm run studio` with Node 22.12+. Open the local Vite URL. Select East_View in the 3D model or Explorer, jump to its instance or shared definition, and edit the source. Save a local .arq file with Ctrl/Cmd+S. The browser handles editing and compilation locally.
+
+Run `npm run build:studio` for the static app and self-contained `studio/dist/Arqon-Studio.html`. See the [Studio guide](studio/README.md) for placement, navigation and draft recovery.
+
+## Classic playground
 
 With Node 22.12 or newer, run `npm run setup` and `npm start`. Visit http://127.0.0.1:4173. The compiled WASM is included. Drag to orbit, scroll to zoom and select a room. The default [Studios](examples/components.arq) example contains two instances of one room. Switch to [Quinta](examples/materials.arq) for the three-storey building. Each example keeps its draft until the page closes. Toggle Above ground to include the basement. Explode reveals all three levels. Click the angled window to inspect it. Select a floor for a room list, or use Explode and Transparent with All floors. Reset restores the example. Use Save .arq and Open to keep edits locally. Toggle Floor plan for a north-up section or Cutaway to lower the display height. Click a wall, floor or frame to inspect it. Run `npm run standalone` to generate an offline Arqon.html.
 
@@ -176,7 +182,7 @@ Run `npm run setup` for a clean install. It audits the lockfile, including devel
 
 - `npm run audit:deps` reports all severities. High or critical findings, or a failed audit, stop setup.
 - Use setup rather than a bare `npm ci` or `npm install`. Those commands write `node_modules` before any repository script can run, and dependency install scripts still execute unless `--ignore-scripts` is set.
-- After a successful setup, builds and tests run offline. If an audit fails, check registry connectivity or update the affected dependency and review the lockfile diff before retrying.
+- Studio production builds repeat the audit. The core build and tests can run offline after setup. If an audit fails, check registry connectivity or update the affected dependency and review the lockfile diff before retrying.
 
 ## Develop
 
@@ -187,7 +193,7 @@ Install Node 22.12+ and run `npm run setup`. The checked-in WASM binary supports
 - `npm start` builds and serves the playground locally.
 - `npm run dev:vite` serves the typed Courtyard fixture.
 - `npm run standalone` creates a self-contained Arqon.html.
-- `npm pack` builds the ESM package with generated declarations and WASM. Run `node dist/tools/check-package.js arqon-core-0.4.7-alpha.1.tgz` to validate it from a temporary consumer project.
+- `npm pack` builds the ESM package with generated declarations and WASM. Run `node dist/tools/check-package.js arqon-core-0.5.0-alpha.1.tgz` to validate it from a temporary consumer project.
 
 For changes to the public model, edit src/model.rs. Run `npm run generate` to update sdk/model.ts and schema/\*.json, and `npm run check:generated` to detect drift. Commit those files alongside the regenerated WASM.
 

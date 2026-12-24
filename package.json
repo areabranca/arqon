@@ -1,6 +1,6 @@
 {
   "name": "@arqon/core",
-  "version": "0.4.7-alpha.1",
+  "version": "0.5.0-alpha.1",
   "description": "Compile Arqon building descriptions and query the resulting model.",
   "type": "module",
   "license": "Apache-2.0",
@@ -45,6 +45,7 @@
     "examples",
     "rfcs",
     "PLAN.md",
+    "studio/README.md",
     "ROADMAP.md",
     "schema",
     "THIRD-PARTY-NOTICES.txt"
@@ -55,7 +56,7 @@
     "typecheck": "npm run build:ts && tsc --noEmit -p fixtures/vite/tsconfig.json",
     "build:ts": "tsc && node dist/tools/assets.js",
     "build": "npm run generate && tsc && node dist/tools/build-wasm.js && node dist/tools/assets.js",
-    "test": "npm run build:ts && node dist/tools/check-arq.js --check && node --test dist/tests/compiler.test.js dist/tests/project.test.js dist/tests/vite.test.js dist/tests/components.test.js",
+    "test": "npm run build:ts && node dist/tools/check-arq.js --check && node --test dist/tests/compiler.test.js dist/tests/project.test.js dist/tests/vite.test.js dist/tests/components.test.js dist/tests/studio.test.js",
     "start": "npm run build:ts && node dist/tools/server.js",
     "standalone": "npm run build:ts && node dist/tools/standalone.js",
     "prepack": "npm run build:ts",
@@ -64,7 +65,9 @@
     "generate:arq": "npm run build:ts && node dist/tools/check-arq.js",
     "check:arq": "npm run build:ts && node dist/tools/check-arq.js --check",
     "dev:vite": "npm run build:ts && vite --config fixtures/vite/vite.config.ts",
-    "build:vite": "npm run build:ts && vite build --config fixtures/vite/vite.config.ts"
+    "build:vite": "npm run build:ts && vite build --config fixtures/vite/vite.config.ts",
+    "studio": "vite --config studio/vite.config.ts",
+    "build:studio": "npm run audit:deps && tsc -p studio && vite build --config studio/vite.config.ts && node studio/inline.mjs"
   },
   "peerDependencies": {
     "vite": "^8.4.5"
@@ -76,14 +79,23 @@
   },
   "devDependencies": {
     "@types/node": "22.15.30",
+    "@types/react": "19.3.4",
+    "@types/react-dom": "19.3.0",
     "@types/three": "0.174.0",
     "ajv": "8.20.0",
     "json-schema-to-typescript": "15.0.4",
+    "lucide-react": "0.577.0",
+    "monaco-editor": "0.58.0",
     "prettier": "3.5.3",
+    "react": "19.3.1",
+    "react-dom": "19.3.1",
     "three": "0.174.0",
     "typescript": "5.9.3",
     "vite": "8.4.5"
   },
   "main": "./dist/sdk/index.js",
-  "types": "./dist/sdk/index.d.ts"
+  "types": "./dist/sdk/index.d.ts",
+  "overrides": {
+    "dompurify": "3.5.2"
+  }
 }

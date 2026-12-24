@@ -21,6 +21,7 @@ jobs:
       - run: npm test
       - run: npm run check:arq
       - run: npm run build:vite
+      - run: npm run build:studio
       - run: npm run standalone
       - run: npm pack --ignore-scripts
       - run: node dist/tools/check-package.js arqon-core-*.tgz
