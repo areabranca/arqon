@@ -11,6 +11,7 @@ const files = [
   'examples/house.arq',
   'examples/quinta.arq',
   'examples/materials.arq',
+  'examples/components.arq',
   'web/index.html',
   'dist/web/main.js',
   'dist/web/view.js',

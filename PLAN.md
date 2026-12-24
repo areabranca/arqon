@@ -2,25 +2,25 @@
 
 The [roadmap](ROADMAP.md) covers the longer term. This plan tracks one working milestone and its successor. At each handoff, record what passed, move incomplete work forward explicitly and update both files.
 
-## v0.4.6 · Architectural detailing
-
-**Implemented in alpha.1.** See [RFC 0006](rfcs/0006-details.md) for syntax and migration. Both the Vite fixture and playground use the same opening geometry and takeoff calculations.
-
-- Inspect Entry in Courtyard, then switch to plan. The leaf and swing arc use the clear width between jambs.
-- Select the roof from Takeoff. Courtyard has 68 m² of roof and Quinta has 120 m². Both use a 200 mm thickness.
-- Export Details CSV. Check glass area and frame length against the schedule. Verify that priced quantities stay unchanged.
-- Keep the existing IR 4 and Vite compatibility tests. Reject invalid frames, swing directions and roofs with diagnostics D001–D004.
-
 ## v0.4.7 · Reusable components
 
-**Proposed next milestone.** Place a parameterized room twice in one building and update a single instance.
+**Implemented in alpha.1.** See [RFC 0007](rfcs/0007-components.md), the [Studios example](examples/components.arq) and [component tests](tests/components.test.ts).
 
-1. Specify typed parameters, defaults, local coordinates and instance names in an RFC. Decide how names map to the existing floor-qualified IDs.
-2. Expand instances in Rust before geometry validation. Reject cycles, duplicate IDs and invalid dimensions with source diagnostics.
-3. Expose stable IDs to the SDK, Vite declarations and viewer. Preserve standalone files and current project queries.
-4. Test two instances with different widths. Edit one and compare wall lengths, finish areas and opening schedules.
+- West and East use one definition. Changing East’s width leaves West’s geometry, IDs, schedule and material quantities unchanged.
+- Common expressions use the placed room’s dimensions. Changes to shared defaults reach instances without an override.
+- Rust expands the rooms and validates their host walls and openings. Native, WASM and Vite consumers use the same IR 4.
+- The playground keeps separate drafts of Studios and Quinta. Vite generates IDs from the two compiled fixtures.
 
-**Exit gate.** Updating one instance leaves the other instance's IDs, geometry and quantities unchanged. The shared definition can still update both.
+## v0.5 · Arqon Studio
+
+**Proposed next milestone.** Edit the building source and inspect the resulting geometry in a React application.
+
+1. Keep React outside the core package. Add a Studio fixture and smoke-test its lifecycle, including disposal of WebGL resources.
+2. Associate selections with source ranges. For components, distinguish the instance declaration from its shared definition.
+3. Add source navigation, undo and redo. Mark the last good preview as stale on errors and disable stale exports.
+4. Save and reopen a project locally. Test with both Studios and Quinta.
+
+**Exit gate.** Select East’s window, navigate to the correct declaration, resize one instance, undo, redo, save and reopen. Preserve the other instance and camera throughout the edit.
 
 ## Release checklist
 

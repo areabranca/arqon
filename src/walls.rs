@@ -18,6 +18,12 @@ struct Wall {
     named: bool,
     openings: Vec<Opening>,
 }
+pub(super) struct LocalOpening {
+    line: usize,
+    side: String,
+    host: String,
+    opening: Opening,
+}
 struct Opening {
     swing: Option<model::Swing>,
     frame: Option<i64>,
@@ -117,7 +123,138 @@ fn link(u: &mut Wall, v: &mut Wall) -> bool {
     true
 }
 impl Parser {
-    pub(super) fn walls(&mut self, rooms: &[Room], h: i64, t: i64) -> Result<Vec<model::Wall>> {
+    fn at_line(&self, line: usize, code: &str, message: &str) -> model::Diagnostic {
+        model::Diagnostic {
+            line,
+            ..self.error(code, message)
+        }
+    }
+    pub(super) fn read_local_openings(&mut self, name: &str) -> Result<Vec<LocalOpening>> {
+        let mut openings = Vec::new();
+        let mut names = BTreeSet::new();
+        while matches!(self.peek(), "door" | "window") {
+            let line = self.tokens[self.pos].0;
+            let kind = self.name()?;
+            let id = self.name()?;
+            if !names.insert(id.clone()) {
+                return Err(self.error("C006", "Duplicate opening in component"));
+            }
+            self.take("{")?;
+            self.take("side")?;
+            let side = self.name()?;
+            if !matches!(side.as_str(), "north" | "south" | "east" | "west") {
+                return Err(self.error("C007", "Expected north, south, east or west"));
+            }
+            let opening = self.read_opening(format!("{name}_{id}"), kind)?;
+            if opening.offset < 0 || opening.width <= 0 || opening.height <= 0 || opening.sill < 0 {
+                return Err(self.error("W005", "Invalid component opening dimensions"));
+            }
+            self.take("}")?;
+            openings.push(LocalOpening {
+                line,
+                side: format!("{name}.{side}"),
+                host: format!("{name}_{side}"),
+                opening,
+            });
+        }
+        if matches!(self.peek(), "instance" | "component") {
+            return Err(self.error("C008", "Nested or recursive components are not supported"));
+        }
+        Ok(openings)
+    }
+    fn read_opening(&mut self, id: String, kind: String) -> Result<Opening> {
+        self.take("offset")?;
+        let offset = self.length()?;
+        self.take("width")?;
+        let width = self.length()?;
+        self.take("height")?;
+        let height = self.length()?;
+        let sill = if kind == "window" {
+            self.take("sill")?;
+            self.length()?
+        } else {
+            0
+        };
+        let swing = if kind == "door" && self.peek() == "swing" {
+            self.take("swing")?;
+            let value = model::Swing::from_token(self.peek())
+                .ok_or_else(|| self.error("D001", "Expected left or right"))?;
+            self.pos += 1;
+            Some(value)
+        } else {
+            None
+        };
+        let frame = if self.peek() == "frame" {
+            self.take("frame")?;
+            let f = self.length()?;
+            let (across, up) = if kind == "window" { (3, 2) } else { (2, 1) };
+            if f <= 0 || f * across >= width || f * up >= height {
+                return Err(self.error("D002", "Frame must leave positive clear dimensions"));
+            }
+            Some(f)
+        } else {
+            None
+        };
+        Ok(Opening {
+            swing,
+            frame,
+            id,
+            kind,
+            offset,
+            width,
+            height,
+            sill,
+        })
+    }
+    fn place_opening(&self, w: &mut Wall, opening: Opening) -> Result<()> {
+        let Opening {
+            ref id,
+            offset,
+            width,
+            height,
+            sill,
+            ..
+        } = opening;
+        let host = &w.id;
+        let t = w.t;
+        if width <= 0
+            || height <= 0
+            || sill < 0
+            || sill + height > w.h
+            || 2 * offset < t
+            || dist(w.a, w.b) < (offset + width) as f64 + t as f64 / 2.
+        {
+            return Err(self.error(
+                "W005",
+                &format!(
+                    "{id} must fit inside {host} with half a wall thickness clear at each end"
+                ),
+            ));
+        }
+        if w.joints.iter().any(|(x, _, th)| {
+            *x > 0.
+                && *x < dist(w.a, w.b)
+                && *x + (*th as f64) / 2. > offset as f64
+                && *x - (*th as f64) / 2. < ((offset + width) as f64)
+        }) {
+            return Err(self.error("W011", "Opening crosses a wall junction"));
+        }
+        if w.openings
+            .iter()
+            .any(|o| offset < o.offset + o.width && o.offset < offset + width)
+        {
+            return Err(self.error("W006", &format!("{id} overlaps another opening on {host}")));
+        }
+        w.openings.push(opening);
+        Ok(())
+    }
+    pub(super) fn walls(
+        &mut self,
+        rooms: &[Room],
+        h: i64,
+        t: i64,
+        pending: Vec<LocalOpening>,
+    ) -> Result<Vec<model::Wall>> {
         let mut walls = derive(rooms, h, t);
         for wall in &mut walls {
             wall.assembly = self.catalog.defaults[usize::from(wall.sides.len() == 2)].clone();
@@ -219,6 +356,46 @@ impl Parser {
             }
             self.take("}")?;
         }
+        // Finalize names before linking so joints always reference the public IDs.
+        let mut local_hosts = BTreeMap::new();
+        let mut placements = Vec::new();
+        for local in pending {
+            let LocalOpening {
+                line,
+                side,
+                host,
+                opening,
+            } = local;
+            let index = if let Some(index) = local_hosts.get(&side) {
+                *index
+            } else {
+                let mut matches = walls
+                    .iter_mut()
+                    .enumerate()
+                    .filter(|(_, w)| w.sides.contains(&side));
+                let Some((index, w)) = matches.next() else {
+                    return Err(self.at_line(line, "C005", &format!("Missing side {side}")));
+                };
+                if matches.next().is_some() || w.named {
+                    return Err(self.at_line(
+                        line,
+                        "C005",
+                        &format!("{side} needs a single unclaimed host wall"),
+                    ));
+                }
+                if !ids.insert(host.clone()) {
+                    return Err(self.at_line(line, "W001", "Duplicate generated wall name"));
+                }
+                w.id = host;
+                w.named = true;
+                local_hosts.insert(side.clone(), index);
+                index
+            };
+            if !ids.insert(opening.id.clone()) {
+                return Err(self.at_line(line, "W001", "Duplicate generated opening name"));
+            }
+            placements.push((index, line, side, opening));
+        }
         for i in 0..walls.len() {
             let (before, tail) = walls.split_at_mut(i);
             for v in before {
@@ -226,6 +403,14 @@ impl Parser {
                     return Err(self.error("W010", "Independent wall overlaps an existing wall"));
                 }
             }
+        }
+        for (index, line, side, opening) in placements {
+            let w = &mut walls[index];
+            self.place_opening(w, opening).map_err(|mut d| {
+                d.line = line;
+                d.message = format!("{side}: {}", d.message);
+                d
+            })?;
         }
         while matches!(self.peek(), "door" | "window") {
             let kind = self.name()?;
@@ -240,77 +425,8 @@ impl Parser {
                 .iter_mut()
                 .find(|w| w.id == host)
                 .ok_or_else(|| self.error("W004", "Unknown host wall"))?;
-            self.take("offset")?;
-            let offset = self.length()?;
-            self.take("width")?;
-            let width = self.length()?;
-            self.take("height")?;
-            let height = self.length()?;
-            let sill = if kind == "window" {
-                self.take("sill")?;
-                self.length()?
-            } else {
-                0
-            };
-            let t = w.t;
-            if width <= 0
-                || height <= 0
-                || sill < 0
-                || sill + height > w.h
-                || 2 * offset < t
-                || dist(w.a, w.b) < (offset + width) as f64 + t as f64 / 2.
-            {
-                return Err(self.error(
-                    "W005",
-                    &format!(
-                        "{id} must fit inside {host} with half a wall thickness clear at each end"
-                    ),
-                ));
-            }
-            if w.joints.iter().any(|(x, _, th)| {
-                *x > 0.
-                    && *x < dist(w.a, w.b)
-                    && *x + (*th as f64) / 2. > offset as f64
-                    && *x - (*th as f64) / 2. < ((offset + width) as f64)
-            }) {
-                return Err(self.error("W011", "Opening crosses a wall junction"));
-            }
-            if w.openings
-                .iter()
-                .any(|o| offset < o.offset + o.width && o.offset < offset + width)
-            {
-                return Err(self.error("W006", &format!("{id} overlaps another opening on {host}")));
-            }
-            let swing = if kind == "door" && self.peek() == "swing" {
-                self.take("swing")?;
-                let value = model::Swing::from_token(self.peek())
-                    .ok_or_else(|| self.error("D001", "Expected left or right"))?;
-                self.pos += 1;
-                Some(value)
-            } else {
-                None
-            };
-            let frame = if self.peek() == "frame" {
-                self.take("frame")?;
-                let f = self.length()?;
-                let (across, up) = if kind == "window" { (3, 2) } else { (2, 1) };
-                if f <= 0 || f * across >= width || f * up >= height {
-                    return Err(self.error("D002", "Frame must leave positive clear dimensions"));
-                }
-                Some(f)
-            } else {
-                None
-            };
-            w.openings.push(Opening {
-                swing,
-                frame,
-                id,
-                kind,
-                offset,
-                width,
-                height,
-                sill,
-            });
+            let opening = self.read_opening(id, kind)?;
+            self.place_opening(w, opening)?;
             self.take("}")?;
         }
         let mut data = vec![];

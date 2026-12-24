@@ -1,4 +1,4 @@
-# Arqon · 0.4.6-alpha.1
+# Arqon · 0.4.7-alpha.1
 
 Describe a building in text and inspect the compiled rooms in 3D. The Rust compiler runs natively and as WebAssembly. The Three.js playground is a separate consumer of its JSON result.
 
@@ -6,7 +6,30 @@ Describe a building in text and inspect the compiled rooms in 3D. The Rust compi
 
 ## Try it
 
-With Node 22.12 or newer, run `npm run setup` and `npm start`. Visit http://127.0.0.1:4173. The compiled WASM is included. Drag to orbit, scroll to zoom and select a room. The default [Quinta](examples/materials.arq) example opens above ground. Toggle Above ground to include the basement. Explode reveals all three levels. Click the angled window to inspect it. Select a floor for a room list, or use Explode and Transparent with All floors. Reset restores the example. Use Save .arq and Open to keep edits locally. Toggle Floor plan for a north-up section or Cutaway to lower the display height. Click a wall, floor or frame to inspect it. Run `npm run standalone` to generate an offline Arqon.html.
+With Node 22.12 or newer, run `npm run setup` and `npm start`. Visit http://127.0.0.1:4173. The compiled WASM is included. Drag to orbit, scroll to zoom and select a room. The default [Studios](examples/components.arq) example contains two instances of one room. Switch to [Quinta](examples/materials.arq) for the three-storey building. Each example keeps its draft until the page closes. Toggle Above ground to include the basement. Explode reveals all three levels. Click the angled window to inspect it. Select a floor for a room list, or use Explode and Transparent with All floors. Reset restores the example. Use Save .arq and Open to keep edits locally. Toggle Floor plan for a north-up section or Cutaway to lower the display height. Click a wall, floor or frame to inspect it. Run `npm run standalone` to generate an offline Arqon.html.
+
+## Reusable rooms
+
+Change East’s width from 5 m to 6 m in the playground. Its north window grows from 3.8 m to 4.8 m while West stays at 14 m². Edit the shared depth instead to change both rooms.
+
+```arq
+building GardenStudios {
+  component Studio {
+    size (4 m, 3.5 m)
+    window View {
+      side north offset 600 mm
+      width self.width - 1.2 m height 1.6 m sill 0.8 m
+    }
+  }
+  floor Ground {
+    height 2.8 m
+    instance West of Studio { at (0 m, 0 m) }
+    instance East of Studio { at (6 m, 0 m) width 5 m }
+  }
+}
+```
+
+The SDK can use `getRoom('Ground.East')` and `getWall('Ground.East_north')`. Look for `East_View` in Takeoff. In the Vite fixture, choose **studios.arq** and edit that file on disk. The compiler expands each rectangular instance into ordinary IR 4 elements. See [RFC 0007](rfcs/0007-components.md) for placement, local IDs and limitations.
 
 ## Architectural details
 
@@ -29,7 +52,7 @@ Use `detailSchedule(model)` from `@arqon/core` or `@arqon/core/project` for the 
 
 ## Materials and quantities
 
-Click **Takeoff** for the selected level or whole building, including hidden floors. Export CSV for individual wall and surface records. Change the Oak price from 48 to 50 EUR/m2 and compare the totals. Select a wall for its layer sequence. **Ceilings** projects ceiling finishes onto the plan and omits the stair treads.
+Click **Takeoff** for the selected level or whole building, including hidden floors. Export CSV for individual wall and surface records. In Quinta, change the Oak price from 48 to 50 EUR/m2 and compare the totals. Select a wall for its layer sequence. **Ceilings** projects ceiling finishes onto the plan and omits the stair treads.
 
 The [materials RFC](rfcs/0003-materials.md) covers the grammar, units and exclusions. Example rates are fictional. The [studio library](examples/studio-library.arq) can be prepended to other projects. The sample project already includes those definitions.
 
@@ -164,7 +187,7 @@ Install Node 22.12+ and run `npm run setup`. The checked-in WASM binary supports
 - `npm start` builds and serves the playground locally.
 - `npm run dev:vite` serves the typed Courtyard fixture.
 - `npm run standalone` creates a self-contained Arqon.html.
-- `npm pack` builds the ESM package with generated declarations and WASM. Run `node dist/tools/check-package.js arqon-core-0.4.6-alpha.1.tgz` to validate it from a temporary consumer project.
+- `npm pack` builds the ESM package with generated declarations and WASM. Run `node dist/tools/check-package.js arqon-core-0.4.7-alpha.1.tgz` to validate it from a temporary consumer project.
 
 For changes to the public model, edit src/model.rs. Run `npm run generate` to update sdk/model.ts and schema/\*.json, and `npm run check:generated` to detect drift. Commit those files alongside the regenerated WASM.
 

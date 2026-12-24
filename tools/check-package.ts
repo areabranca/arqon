@@ -23,6 +23,8 @@ try {
   const smoke = `
  import {isModel,isResult} from '@arqon/core/validate'
  import {centimeters} from '@arqon/core/units'
+ const studios=Arqon.project('building B { component Pod { size (4 m,3 m) } floor F { height 3 m instance A of Pod { at (0 m,0 m) width 5 m } } }')
+ if(studios.getRoom('F.A')?.area!==15)throw Error('Component expansion failed')
  const p=Arqon.project('building Example { floor Test { height 3 m room Lab { at (0 m,0 m) size (2 m,3 m) } } }')
  if(multiply(p.measure('floorArea'),centimeters(50)).value!==3 || p.getRoom('Test.Lab')?.area!==6)throw Error('Unexpected packaged project')
  const sample=compile('building Example { floor Test { height 3 m room Lab { at (0 m,0 m) size (2 m,3 m) } } }')

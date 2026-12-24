@@ -1,13 +1,21 @@
 import courtyard from './courtyard.arq'
+import studios from './studios.arq'
 import { mount, type ViewerHandle } from '../../web/view.ts'
 import type { Result } from '../../sdk/model.ts'
 
-function resultOf(module: typeof courtyard): Result {
+type Sample = typeof courtyard | typeof studios
+const picker = document.querySelector<HTMLSelectElement>('#fixture')!
+const isStudios = new URLSearchParams(location.search).get('example') === 'studios'
+picker.value = isStudios ? 'studios' : 'courtyard'
+picker.onchange = () => {
+  location.search = '?example=' + picker.value
+}
+function resultOf(module: Sample): Result {
   if (module.stale) return { success: false, diagnostics: [...module.diagnostics] }
   return { success: true, diagnostics: [], model: module.model }
 }
 
-let current = courtyard
+let current: Sample = isStudios ? studios : courtyard
 let view: ViewerHandle | undefined
 
 function mark() {
@@ -39,12 +47,17 @@ if (import.meta.hot) {
     view?.dispose()
     view = undefined
   })
-  import.meta.hot.accept('./courtyard.arq', (mod) => {
-    if (!mod) return
+  function refresh(next: Sample) {
     const camera = view?.camera()
-    current = mod.default
+    current = next
     view?.show(resultOf(current), current.source)
     mark()
     if (camera) document.body.dataset.camera = [camera.x, camera.y, camera.z].join(',')
+  }
+  import.meta.hot.accept('./courtyard.arq', (mod) => {
+    if (!isStudios && mod) refresh(mod.default)
+  })
+  import.meta.hot.accept('./studios.arq', (mod) => {
+    if (isStudios && mod) refresh(mod.default)
   })
 }

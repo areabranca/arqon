@@ -17,7 +17,10 @@ const imports = {
   '#details': moduleURL(read('dist/sdk/details.js')),
 }
 const html = read('web/index.html').split('<script type="importmap">')[0]
-const sample = JSON.stringify(read('examples/materials.arq')).replaceAll('<', '\\u003c')
+const sample = JSON.stringify([
+  read('examples/components.arq'),
+  read('examples/materials.arq'),
+]).replaceAll('<', '\\u003c')
 const entry = read('dist/web/offline.js')
 const assets =
   '<script type="application/octet-stream" id="wasm">' +

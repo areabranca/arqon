@@ -1,4 +1,5 @@
 //! Arqon alpha. Geometry uses integer millimetres until JSON export.
+mod components;
 mod expressions;
 mod geometry;
 mod materials;
@@ -104,6 +105,7 @@ impl Parser {
         self.take("{")?;
         self.bindings()?;
         self.catalog()?;
+        let components = self.components()?;
         let globals = self.values.clone();
         let mut floors = Vec::new();
         let mut names = std::collections::BTreeSet::new();
@@ -165,14 +167,26 @@ impl Parser {
             }
             self.catalog.defaults = [self.assembly("exterior")?, self.assembly("interior")?];
             let mut rooms: Vec<Room> = vec![];
-            while matches!(self.peek(), "room" | "terrace" | "pool") {
-                let kind = self.name()?;
+            let mut pending = Vec::new();
+            while matches!(self.peek(), "room" | "terrace" | "pool" | "instance") {
+                let mut kind = self.name()?;
                 let name = self.name()?;
                 if rooms.iter().any(|r| r.name == name) {
                     return Err(self.error("A007", "Duplicate room name"));
                 }
+                let template =
+                    if kind == "instance" {
+                        self.take("of")?;
+                        let key = self.name()?;
+                        kind = "room".into();
+                        Some(components.get(&key).ok_or_else(|| {
+                            self.error("C004", &format!("Unknown component {key}"))
+                        })?)
+                    } else {
+                        None
+                    };
                 self.take("{")?;
-                let poly = self.peek() == "boundary";
+                let poly = template.is_none() && self.peek() == "boundary";
                 let (x, y, w, d, points) = if poly {
                     let pts = self.polygon()?;
                     let x = pts.iter().map(|a| a.0).min().unwrap();
@@ -197,8 +211,12 @@ impl Parser {
                     } else {
                         (0, 0)
                     };
-                    self.take("size")?;
-                    let (w, d) = self.pair()?;
+                    let (w, d) = if let Some(def) = template {
+                        self.instantiate(def, &name, &mut pending)?
+                    } else {
+                        self.take("size")?;
+                        self.pair()?
+                    };
                     let (x, y) = match anchor {
                         Some((dir, r)) => match dir.as_str() {
                             "east" => (r.x + r.w, r.y),
@@ -247,8 +265,14 @@ impl Parser {
                         self.take("m2")?
                     }
                 }
-                let finish = self.finish("finish")?;
-                let ceiling = if kind == "room" {
+                let finish = if let Some(def) = template {
+                    def.finish.clone()
+                } else {
+                    self.finish("finish")?
+                };
+                let ceiling = if let Some(def) = template {
+                    def.ceiling.clone()
+                } else if kind == "room" {
                     self.finish("ceiling")?
                 } else {
                     String::new()
@@ -276,7 +300,7 @@ impl Parser {
             if rooms.is_empty() && self.peek() != "wall" {
                 return Err(self.error("A010", "Expected a space or independent wall"));
             }
-            let walls = self.walls(&rooms, h, t)?;
+            let walls = self.walls(&rooms, h, t, pending)?;
             let stair = self.stair(
                 &previous,
                 &lower,

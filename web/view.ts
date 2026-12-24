@@ -63,7 +63,7 @@ export interface ViewerHandle {
 export function mount(
   compile: (source: string) => Result,
   sample: string,
-  options: { preserveView?: boolean } = {},
+  options: { preserveView?: boolean; quinta?: string } = {},
 ): ViewerHandle {
   const input = $('textarea'),
     canvas = $('canvas'),
@@ -876,7 +876,24 @@ export function mount(
     clearTimeout(timer)
     timer = setTimeout(update, 160)
   }
+  const picker = document.querySelector<HTMLSelectElement>('#example')
+  if (picker && options.quinta) {
+    const originals = [sample, options.quinta]
+    const drafts = [...originals]
+    let selected = 0
+    picker.selectedIndex = 0
+    picker.onchange = () => {
+      clearTimeout(timer)
+      drafts[selected] = input.value
+      selected = picker.selectedIndex
+      sample = originals[selected]!
+      input.value = drafts[selected]!
+      $('#level').value = '*'
+      update()
+    }
+  }
   $('#reset').onclick = () => {
+    clearTimeout(timer)
     input.value = sample
     update()
   }

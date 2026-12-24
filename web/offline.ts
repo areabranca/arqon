@@ -7,4 +7,5 @@ function embed(id: string): string {
   return value
 }
 const bytes = Uint8Array.from(atob(embed('wasm')), (c) => c.charCodeAt(0))
-mount(await createCompiler(bytes), JSON.parse(embed('sample')) as string)
+const [studios, quinta] = JSON.parse(embed('sample')) as [string, string]
+mount(await createCompiler(bytes), studios, { quinta })

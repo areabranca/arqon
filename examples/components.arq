@@ -1,0 +1,31 @@
+building GardenStudios {
+  let margin = 600 mm
+
+  material Oak { color "#BC956D" texture wood price 48 EUR/m2 }
+  material Plaster { color "#F5EFE1" price 12 EUR/m2 }
+  material Brick { color "#B96C49" price 180 EUR/m3 }
+  assembly Shell { layers { Brick 200 mm } }
+
+  component Studio {
+    size (4 m, 3.5 m)
+    finish Oak
+    ceiling Plaster
+    door Entry {
+      side south offset 0.4 m
+      width 900 mm height 2.1 m swing left
+    }
+    window View {
+      side north offset margin
+      width self.width - 2 * margin
+      height 1.6 m sill 0.8 m frame 60 mm
+    }
+  }
+
+  floor Ground {
+    height 2.8 m
+    exterior Shell
+    instance West of Studio { at (0 m, 0 m) }
+    instance East of Studio { at (6 m, 0 m) width 5 m }
+    roof flat thickness 200 mm
+  }
+}

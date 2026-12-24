@@ -19,3 +19,20 @@ fn invalid_source_returns_a_typed_diagnostic() {
     assert_eq!(wire["diagnostics"][0], serde_json::to_value(err).unwrap());
     assert!(wire.get("model").is_none());
 }
+
+#[test]
+fn components_expand_to_existing_ir_with_source_diagnostics() {
+    let source = include_str!("../examples/components.arq");
+    let model = compile_model(source).unwrap();
+    let floor = &model.floors[0];
+    assert_eq!(floor.rooms[0].area, 14.);
+    assert_eq!(floor.rooms[1].area, 17.5);
+    let invalid = source.replace("width 5 m", "width 0 m");
+    let err = compile_model(&invalid).unwrap_err();
+    assert_eq!(err.code, "C002");
+    assert!(invalid
+        .lines()
+        .nth(err.line - 1)
+        .unwrap()
+        .contains("instance East"));
+}
