@@ -3,7 +3,13 @@ import { execFileSync } from 'node:child_process'
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { compile, reviewChanges, revision } from '../sdk/index.js'
-import { readPT, portugalReport, evidenceEdit, screenPortugal } from '../sdk/portugal.js'
+import {
+  portugalHTML,
+  readPT,
+  portugalReport,
+  evidenceEdit,
+  screenPortugal,
+} from '../sdk/portugal.js'
 const file = 'examples/portugal.arq'
 const demo = readFileSync(file, 'utf8')
 function screen(s: string) {
@@ -111,7 +117,7 @@ test('corrections stay revision-bound and missing details stay open', async () =
     await assert.rejects(reviewChanges(candidate.source, candidate.request), /Stale/)
     s = candidate.source
   }
-  assert.deepEqual(screen(s).summary, { pass: 5, fail: 0, missing: 1, review: 2 })
+  assert.deepEqual(screen(s).summary, { pass: 5, fail: 0, missing: 3, review: 2 })
   await assert.rejects(portugalReport('invalid', compile))
 })
 test('CLI and read-only MCP agree on the source and failures', async () => {
@@ -132,9 +138,8 @@ test('CLI and read-only MCP agree on the source and failures', async () => {
   assert.equal(data.revision, await revision(demo))
   assert.equal(cli.revision, data.revision)
   assert.deepEqual(data.portugal.summary, cli.summary)
-  assert.deepEqual(cli.summary, { pass: 3, fail: 2, missing: 1, review: 2 })
+  assert.deepEqual(cli.summary, { pass: 3, fail: 2, missing: 3, review: 2 })
 })
-import { portugalHTML } from '../sdk/portugal.js'
 test('Portuguese print report escapes embedded evidence and preserves professional review', async () => {
   const report = await portugalReport(
     demo.replace('Demo P01', '<script>alert(1)</script>'),
@@ -145,4 +150,80 @@ test('Portuguese print report escapes embedded evidence and preserves profession
   assert.ok(html.includes('&lt;script&gt;'))
   assert.ok(html.includes(report.revision))
   assert.match(html, /não certifica/)
+})
+
+const accessible = readFileSync('examples/accessibility.arq', 'utf8')
+function finding(check: string, ...changes: [string, string][]) {
+  const source = changes.reduce((s, [from, to]) => {
+    assert.ok(s.includes(from))
+    return s.replace(from, to)
+  }, accessible)
+  const f = screen(source).findings.find((f) => f.check === check)
+  assert.ok(f)
+  return f
+}
+test('entry requires both clear dimensions and a reference within room bounds', () => {
+  assert.equal(finding('Entrance turn').status, 'pass')
+  assert.equal(finding('Entrance turn', ['1550', '1499']).status, 'fail')
+  for (const change of ['2401', '3000'])
+    assert.equal(finding('Entrance turn', ['1550', change]).status, 'missing')
+  assert.equal(finding('Entrance turn', ['A01', ' ']).status, 'missing')
+  assert.equal(finding('Entrance turn', ['"clearDepthMm":1550,', '']).status, 'missing')
+  assert.equal(finding('Evidence target', ['Piso0.Hall', 'Piso0.Unknown']).status, 'missing')
+})
+test('counter gap is independent of the kitchen turning circle', () => {
+  assert.equal(finding('Counter gap', ['"gapMm":1150', '"gapMm":1199']).status, 'fail')
+  assert.equal(finding('Counter gap', ['"gapMm":1150', '"gapMm":1200']).status, 'pass')
+  assert.equal(finding('Counter gap', ['"gapMm":1150,', '']).status, 'missing')
+  assert.equal(finding('Kitchen turn').clearMm, 1500)
+  assert.equal(finding('Kitchen turn', ['1350', '1349']).status, 'fail')
+  assert.equal(finding('Kitchen turn', ['"axis":"x"', '"axis":"y"']).clearMm, 1350)
+  assert.equal(finding('Kitchen turn', ['1800', '1499']).status, 'fail')
+})
+test('counter overlap requires documented axis and plinth and caps each side independently', () => {
+  assert.equal(finding('Kitchen turn', ['"plinthMm":300', '"plinthMm":299']).creditMm, 0)
+  assert.equal(finding('Kitchen turn', ['"startMm":100', '"startMm":101']).creditMm, 150)
+  assert.equal(finding('Kitchen turn', ['"endMm":50', '"endMm":110']).creditMm, 200)
+  assert.equal(finding('Kitchen turn', ['"plinthMm":300,', '']).status, 'missing')
+  assert.equal(finding('Kitchen turn', ['"axis":"x",', '']).status, 'missing')
+})
+test('stair widths and landing depths are checked independently', () => {
+  assert.equal(finding('Flight width').status, 'pass')
+  assert.equal(finding('Flight width', ['"lossMm":100', '"lossMm":101']).status, 'fail')
+  assert.equal(finding('Landing width', ['1050', '999']).status, 'fail')
+  assert.equal(finding('Landing width', ['1050', '1000']).status, 'pass')
+  for (const [check, field] of [
+    ['Top landing', '"topMm":1150'],
+    ['Bottom landing', '"bottomMm":1250'],
+  ] as const) {
+    assert.equal(finding(check, [field, field.slice(0, -4) + '1199']).status, 'fail')
+    assert.equal(finding(check, [field, field.slice(0, -4) + '1200']).status, 'pass')
+    assert.equal(finding(check, [field + ',', '']).status, 'missing')
+  }
+})
+test('stair exceptions route to review and undeclared use needs evidence', () => {
+  assert.equal(
+    finding('Stair scope', ['"alternative":false', '"alternative":true']).status,
+    'review',
+  )
+  assert.equal(finding('Stair scope', ['"habitable":true', '"habitable":false']).status, 'review')
+  assert.equal(finding('Stair scope', ['"habitable":true,', '']).status, 'missing')
+  assert.equal(finding('Stair scope', ['Piso1.Escada', 'Piso1.Unknown']).status, 'missing')
+  assert.equal(finding('Flight width', ['E01', '']).status, 'missing')
+})
+test('PT evidence is typed and printable output escapes details', async () => {
+  assert.throws(() => readPT(accessible.replace('"axis":"x"', '"axis":"z"')), /PT line/)
+  for (const bad of ['"gapMm":-1', '"gapMm":0.5', '"habitable":"yes"'])
+    assert.throws(() => readPT(accessible.replace('"gapMm":1150', bad)), /PT line/)
+  assert.throws(
+    () => readPT(accessible.replace('"habitable":true', '"habitable":"true"')),
+    /boolean/,
+  )
+  const report = await portugalReport(accessible.replace('C01', '<script>'), compile)
+  assert.deepEqual(report.summary, { pass: 16, fail: 2, review: 2, missing: 0 })
+  assert.ok(report.findings.every((f) => !f.proposal))
+  const html = portugalHTML(report)
+  assert.match(html, /Projeção considerada 150 mm/)
+  assert.match(html, /&lt;script&gt;/)
+  assert.doesNotMatch(html, /<script>/)
 })

@@ -1,3 +1,4 @@
+import accessibility from '../examples/accessibility.arq?raw'
 import portugal from '../examples/portugal.arq?raw'
 import coordination from '../examples/coordination.arq?raw'
 import { findClashes } from '../sdk/coordination.js'
@@ -55,6 +56,7 @@ const compile = await createCompiler(new Uint8Array(await (await fetch(wasm)).ar
 const examples: Record<string, string> = {
   'Studios.arq': studios,
   'Portugal.arq': portugal,
+  'Accessibility.arq': accessibility,
   'Coordination.arq': coordination,
   'Quinta.arq': quinta,
   'Courtyard.arq': courtyard,
@@ -204,7 +206,11 @@ function Studio() {
     invalid = useRef(false)
   const [line, setLine] = useState(1),
     [tab, setTab] = useState(
-      start.name === 'Coordination.arq' ? 'AI' : start.name === 'Portugal.arq' ? 'PT' : 'Explorer',
+      start.name === 'Coordination.arq'
+        ? 'AI'
+        : ['Portugal.arq', 'Accessibility.arq'].includes(start.name)
+          ? 'PT'
+          : 'Explorer',
     ),
     [pane, setPane] = useState('View')
   const [undo, setUndo] = useState(false),
@@ -385,7 +391,11 @@ function Studio() {
     setName(next.name)
     updateLayers(allLayers)
     setTab(
-      next.name === 'Coordination.arq' ? 'AI' : next.name === 'Portugal.arq' ? 'PT' : 'Explorer',
+      next.name === 'Coordination.arq'
+        ? 'AI'
+        : ['Portugal.arq', 'Accessibility.arq'].includes(next.name)
+          ? 'PT'
+          : 'Explorer',
     )
     setKey('')
     setPlacing('')
@@ -737,7 +747,7 @@ function Studio() {
           </button>
         )}
         <div className="spacer" />
-        <small>ARQON 0.9.0 α</small>
+        <small>ARQON 0.9.1 α</small>
       </div>
     </div>
   )

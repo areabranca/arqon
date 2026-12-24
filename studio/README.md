@@ -4,6 +4,8 @@ Run `npm run setup` then `npm run studio` at the repository root. Open the Vite 
 
 ## Portuguese pre-checks
 
+Open **Accessibility.arq** for a two-storey study. In **PT**, inspect the kitchen gap and upper landing. Use **Element evidence** to record field measurements. See [the accessibility guide](../rfcs/0013-accessibility.md).
+
 Open **Portugal.arq** and choose **PT**. Use **Element evidence** to record deductions and a detail reference. Select a finding, preview a correction and verify the resulting geometry. **Relatório PT** downloads a printable Portuguese HTML sheet. The JSON export includes the source revision. See [the PT guide](../rfcs/0012-portugal.md) for limitations.
 
 ## Coordinate disciplines

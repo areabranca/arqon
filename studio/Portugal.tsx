@@ -32,13 +32,14 @@ export function Portugal({ compile, source, model, commit, focus, preview }: Pro
   }
   const { summary, context, evidence, findings } = report
   const options = model.floors.flatMap((f) => [
+    ...(f.stair ? [{ key: f.name + '.' + f.stair.id, element: 'stair' }] : []),
     ...f.rooms
       .filter((r) => r.kind === 'room')
-      .map((r) => ({ key: f.name + '.' + r.name, room: true })),
+      .map((r) => ({ key: f.name + '.' + r.name, element: 'room' })),
     ...f.walls.flatMap((w) =>
       w.openings
         .filter((o) => o.kind === 'door')
-        .map((o) => ({ key: f.name + '.' + o.id, room: false })),
+        .map((o) => ({ key: f.name + '.' + o.id, element: 'door' })),
     ),
   ])
   const selected = options.find((o) => o.key === target) ?? options[0]
@@ -61,27 +62,19 @@ export function Portugal({ compile, source, model, commit, focus, preview }: Pro
     if (!selected) return
     const data = new FormData(e.currentTarget)
     const base = { target: selected.key, reference: String(data.get('reference') ?? '') }
-    const loss = data.get('loss')
-    const details = loss ? { lossMm: Number(loss) } : {}
-    const lateral = data.get('lateral')
-    const item: PTRecord =
-      data.get('kind') === 'review'
-        ? { ...base, kind: 'review' }
-        : selected.room
-          ? {
-              ...base,
-              ...details,
-              kind: 'corridor',
-              across: data.get('across') === 'width' ? 'width' : 'depth',
-              ...(lateral ? { lateralDoors: lateral === 'yes' } : {}),
-            }
-          : {
-              ...base,
-              ...details,
-              kind: 'single-door',
-              ...(data.get('head') ? { headLossMm: Number(data.get('head')) } : {}),
-            }
-    write(item)
+    const fields: Record<string, string | number | boolean> = {}
+    for (const [key, value] of data.entries()) {
+      if (!value || key === 'reference') continue
+      fields[key] = key.endsWith('Mm')
+        ? Number(value)
+        : value === 'yes'
+          ? true
+          : value === 'no'
+            ? false
+            : String(value)
+    }
+    // evidenceEdit validates all fields before modifying the document.
+    write({ ...base, ...fields } as PTRecord)
   }
   async function download(html = false) {
     try {
@@ -157,8 +150,8 @@ export function Portugal({ compile, source, model, commit, focus, preview }: Pro
         ))}
       </div>
       <p>
-        Checks use declared deductions. A qualified designer must verify scope and evidence. No
-        permit decision.
+        Checks use declared measurements and deductions. A qualified designer must verify scope and
+        evidence. No permit decision.
       </p>
       <button className="primary" onClick={() => download(true)}>
         Relatório PT
@@ -218,68 +211,7 @@ export function Portugal({ compile, source, model, commit, focus, preview }: Pro
                 ))}
               </select>
             </label>
-            <label>
-              Use
-              <select name="kind" defaultValue={record?.kind ?? 'review'}>
-                <option value="review">Professional review</option>
-                {selected.room ? (
-                  <option value="corridor">Corridor segment</option>
-                ) : (
-                  <option value="single-door">Single-leaf door</option>
-                )}
-              </select>
-            </label>
-            {selected.room ? (
-              <>
-                <label>
-                  Width measured along
-                  <select
-                    name="across"
-                    defaultValue={record?.kind === 'corridor' ? record.across : 'width'}
-                  >
-                    <option value="width">X axis</option>
-                    <option value="depth">Y axis</option>
-                  </select>
-                </label>
-                <label>
-                  Lateral room doors
-                  <select
-                    name="lateral"
-                    defaultValue={
-                      record?.kind === 'corridor' && record.lateralDoors !== undefined
-                        ? record.lateralDoors
-                          ? 'yes'
-                          : 'no'
-                        : ''
-                    }
-                  >
-                    <option value="">Unknown</option>
-                    <option value="yes">Yes</option>
-                    <option value="no">No</option>
-                  </select>
-                </label>
-              </>
-            ) : (
-              <p>
-                For hinged or pivot doors measure clear passage at 90°. Include the leaf and
-                opposite stop.
-              </p>
-            )}
-            <label>
-              Total width deduction (mm)
-              <input type="number" min="0" name="loss" defaultValue={record?.lossMm} />
-            </label>
-            {!selected.room && (
-              <label>
-                Total height deduction (mm)
-                <input
-                  type="number"
-                  min="0"
-                  name="head"
-                  defaultValue={record?.kind === 'single-door' ? record.headLossMm : undefined}
-                />
-              </label>
-            )}
+            <EvidenceFields element={selected.element} record={record} />
             <label>
               Detail reference
               <input name="reference" defaultValue={record?.reference} />
@@ -297,5 +229,119 @@ export function Portugal({ compile, source, model, commit, focus, preview }: Pro
       </small>
       {ordered.map(card)}
     </div>
+  )
+}
+function EvidenceFields({ element, record }: { element: string; record: PTRecord | undefined }) {
+  const [kind, setKind] = useState<string>(record?.kind ?? 'review')
+  const known: Record<string, unknown> = record ?? {}
+  function number(name: string, label: string) {
+    return (
+      <label key={name}>
+        {label} (mm)
+        <input type="number" min="0" name={name} defaultValue={String(known[name] ?? '')} />
+      </label>
+    )
+  }
+  function question(name: string, label: string) {
+    return (
+      <label>
+        {label}
+        <select
+          name={name}
+          defaultValue={known[name] === undefined ? '' : known[name] ? 'yes' : 'no'}
+        >
+          <option value="">Unknown</option>
+          <option value="yes">Yes</option>
+          <option value="no">No</option>
+        </select>
+      </label>
+    )
+  }
+  return (
+    <>
+      <label>
+        Use
+        <select name="kind" value={kind} onChange={(e) => setKind(e.target.value)}>
+          <option value="review">Professional review</option>
+          {element === 'room' ? (
+            <>
+              <option value="entrance">Dwelling entrance</option>
+              <option value="kitchen">Kitchen</option>
+              <option value="corridor">Corridor segment</option>
+            </>
+          ) : element === 'stair' ? (
+            <option value="stair">Internal stair</option>
+          ) : (
+            <option value="single-door">Single-leaf door</option>
+          )}
+        </select>
+      </label>
+      {kind === 'corridor' && (
+        <>
+          <label>
+            Width measured along
+            <select
+              name="across"
+              defaultValue={record?.kind === 'corridor' ? record.across : 'width'}
+            >
+              <option value="width">X axis</option>
+              <option value="depth">Y axis</option>
+            </select>
+          </label>
+          {question('lateralDoors', 'Lateral room doors')}
+        </>
+      )}
+      {kind === 'single-door' && (
+        <p>
+          For hinged or pivot doors measure clear passage at 90°. Include the leaf and opposite
+          stop.
+        </p>
+      )}
+      {kind === 'stair' && (
+        <>
+          {question('habitable', 'Serves habitable rooms?')}
+          {question('alternative', 'Alternative ramp or mechanical lift?')}
+          <p>
+            Measure the narrowest landing and intermediate platform. Measure depths along travel.
+          </p>
+          {number('landingWidthMm', 'Minimum landing width')}
+          {number('topMm', 'Top landing depth')}
+          {number('bottomMm', 'Bottom landing depth')}
+        </>
+      )}
+      {['stair', 'corridor', 'single-door'].includes(kind) &&
+        number('lossMm', kind === 'stair' ? 'Flight width deduction' : 'Total width deduction')}
+      {kind === 'single-door' && number('headLossMm', 'Total height deduction')}
+      {(kind === 'entrance' || kind === 'kitchen') && (
+        <>
+          <p>
+            Measure one unobstructed rectangle for a 360° turn after finishes and fittings. Exclude
+            counter overlap here.
+          </p>
+          {number('clearWidthMm', 'Clear X')}
+          {number('clearDepthMm', 'Clear Y')}
+        </>
+      )}
+      {kind === 'kitchen' && (
+        <>
+          {number('gapMm', 'Minimum counter gap to wall or counter')}
+          <p>
+            Optional overlap along one axis. Up to 100 mm per side counts with a plinth at least 300
+            mm high.
+          </p>
+          <label>
+            Overlap axis
+            <select name="axis" defaultValue={record?.kind === 'kitchen' ? record.axis : ''}>
+              <option value="">None specified</option>
+              <option value="x">X axis</option>
+              <option value="y">Y axis</option>
+            </select>
+          </label>
+          {number('startMm', 'Overlap at start')}
+          {number('endMm', 'Overlap at end')}
+          {number('plinthMm', 'Minimum plinth height')}
+        </>
+      )}
+    </>
   )
 }

@@ -5,19 +5,39 @@ import { roomTarget } from './room-edit.js'
 
 export const portugalPack = Object.freeze({
   id: 'PT.DL163.dwelling',
-  version: '0.1.0',
+  version: '0.2.0',
   country: 'PT',
   scope: 'new-dwelling',
   instrument: 'Decreto-Lei n.º 163/2006, de 8 de agosto · Anexo',
   effectiveFrom: '2007-02-08',
   checkedOn: '2026-12-24',
   source: 'https://diariodarepublica.pt/dr/legislacao-consolidada/decreto-lei/2006-108253479',
+  turningDiagram: 'https://files.diariodarepublica.pt/1s/2006/08/15200/56705689.pdf#page=18',
   original: 'https://diariodarepublica.pt/dr/detalhe/decreto-lei/163-2006-538624',
 })
 export type PTContext = { country: string; municipality: string; scope: string }
 export type PTRecord = { target: string; reference?: string; lossMm?: number } & (
   | { kind: 'corridor'; across: 'width' | 'depth'; lateralDoors?: boolean }
   | { kind: 'single-door'; headLossMm?: number }
+  | { kind: 'entrance'; clearWidthMm?: number; clearDepthMm?: number }
+  | {
+      kind: 'kitchen'
+      clearWidthMm?: number
+      clearDepthMm?: number
+      gapMm?: number
+      axis?: 'x' | 'y'
+      startMm?: number
+      endMm?: number
+      plinthMm?: number
+    }
+  | {
+      kind: 'stair'
+      habitable?: boolean
+      alternative?: boolean
+      landingWidthMm?: number
+      topMm?: number
+      bottomMm?: number
+    }
   | { kind: 'review' }
 )
 export type PTStatus = 'pass' | 'fail' | 'missing' | 'review'
@@ -27,6 +47,7 @@ export interface Finding {
   check: string
   status: PTStatus
   reason: string
+  creditMm?: number
   nominalMm?: number
   clearMm?: number
   minimumMm?: number
@@ -56,12 +77,55 @@ function validate(v: unknown): Entry {
     } else if (o.kind === 'single-door')
       only(['target', 'kind', 'reference', 'lossMm', 'headLossMm'])
     else if (o.kind === 'review') only(['target', 'kind', 'reference'])
-    else throw Error('Expected corridor, single-door or review')
+    else if (o.kind === 'entrance')
+      only(['target', 'kind', 'reference', 'clearWidthMm', 'clearDepthMm'])
+    else if (o.kind === 'kitchen') {
+      only([
+        'target',
+        'kind',
+        'reference',
+        'clearWidthMm',
+        'clearDepthMm',
+        'gapMm',
+        'axis',
+        'startMm',
+        'endMm',
+        'plinthMm',
+      ])
+      if ('axis' in o && o.axis !== 'x' && o.axis !== 'y') throw Error('Expected x or y')
+    } else if (o.kind === 'stair') {
+      only([
+        'target',
+        'kind',
+        'reference',
+        'habitable',
+        'alternative',
+        'lossMm',
+        'landingWidthMm',
+        'topMm',
+        'bottomMm',
+      ])
+      for (const field of ['habitable', 'alternative'])
+        if (field in o && typeof o[field] !== 'boolean')
+          throw Error('Expected boolean for ' + field)
+    } else throw Error('Unknown evidence kind')
     if ('reference' in o && typeof o.reference !== 'string')
       throw Error('Expected an evidence reference')
-    for (const k of ['lossMm', 'headLossMm'])
+    for (const k of [
+      'lossMm',
+      'headLossMm',
+      'clearWidthMm',
+      'clearDepthMm',
+      'gapMm',
+      'startMm',
+      'endMm',
+      'plinthMm',
+      'landingWidthMm',
+      'topMm',
+      'bottomMm',
+    ])
       if (k in o && (!Number.isSafeInteger(o[k]) || Number(o[k]) < 0))
-        throw Error('Losses must be nonnegative whole millimetres')
+        throw Error('Measurements must be nonnegative whole millimetres')
   }
   return v as Entry
 }
@@ -144,6 +208,22 @@ export function screenPortugal(source: string, model: Model) {
         'missing',
         'Identify circulation segments or have the designer confirm their absence.',
       )
+    for (const f of model.floors) {
+      if (!f.stair) continue
+      const id = f.name + '.' + f.stair.id
+      if (!records.some((r) => r.target === id && (r.kind === 'review' || r.kind === 'stair')))
+        add(id, '3.3.5', 'Stair scope', 'missing', 'Identify stair use and alternative access.')
+    }
+    for (const kind of ['entrance', 'kitchen'] as const) {
+      if (!records.some((r) => r.kind === kind))
+        add(
+          model.building,
+          kind === 'entrance' ? '3.3.1' : '3.3.3',
+          kind === 'entrance' ? 'Entrance turn' : 'Kitchen turn',
+          'missing',
+          'Identify the ' + kind + ' and document its clear space.',
+        )
+    }
     for (const r of records) {
       const { target } = r
       const door = doors.find((d) => d.target === target)?.o
@@ -159,13 +239,131 @@ export function screenPortugal(source: string, model: Model) {
         )
         continue
       }
-      if ((r.kind === 'corridor' && !room) || (r.kind === 'single-door' && !door)) {
+      const stair =
+        floor?.stair && floor.name + '.' + floor.stair.id === target ? floor.stair : null
+      if (r.kind === 'stair' ? !stair : r.kind === 'single-door' ? !door : room?.kind !== 'room') {
         add(
           target,
           '3.3',
           'Evidence target',
           'missing',
           'Target absent or of the wrong kind. Check the source ID.',
+        )
+        continue
+      }
+      // Direct evidence never implies that resizing a model element will resolve the finding.
+      function measured(
+        check: string,
+        clause: string,
+        minimumMm: number,
+        value: number | undefined,
+        extra: Partial<Pick<Finding, 'nominalMm' | 'creditMm'>> = {},
+      ) {
+        const base = { target, check, clause, minimumMm, reference: r.reference ?? '', ...extra }
+        if (!r.reference?.trim() || value === undefined || value < 0) {
+          findings.push({
+            ...base,
+            status: 'missing',
+            reason:
+              'Supply a detail reference and consistent measurements within the model bounds.',
+          })
+          return
+        }
+        const ok = value >= minimumMm
+        findings.push({
+          ...base,
+          clearMm: value,
+          status: ok ? 'pass' : 'fail',
+          reason:
+            (ok ? 'Meets the declared dimension.' : 'Short by ' + (minimumMm - value) + ' mm.') +
+            (extra.creditMm !== undefined
+              ? ' Counter overlap counted · ' + extra.creditMm + ' mm.'
+              : ''),
+        })
+      }
+      if (r.kind === 'stair' && stair) {
+        const clause = '3.3.5'
+        if (
+          r.habitable === false ||
+          r.alternative === true ||
+          r.habitable === undefined ||
+          r.alternative === undefined
+        ) {
+          const review = r.habitable === false || r.alternative === true
+          findings.push({
+            target,
+            clause,
+            check: 'Stair scope',
+            status: review ? 'review' : 'missing',
+            reference: r.reference ?? '',
+            reason: review
+              ? 'Confirm the use or alternative ramp or mechanical lift with the designer.'
+              : 'Confirm access to habitable rooms and any alternative ramp or mechanical lift.',
+          })
+          continue
+        }
+        const nominalMm = Math.round(stair.width * 1000)
+        measured(
+          'Flight width',
+          clause + ' (1)',
+          1000,
+          r.lossMm === undefined ? undefined : nominalMm - r.lossMm,
+          { nominalMm },
+        )
+        measured('Landing width', clause + ' (1)', 1000, r.landingWidthMm)
+        measured('Top landing', clause + ' (2)', 1200, r.topMm)
+        measured('Bottom landing', clause + ' (2)', 1200, r.bottomMm)
+        continue
+      }
+      if ((r.kind === 'entrance' || r.kind === 'kitchen') && room) {
+        const kitchen = r.kind === 'kitchen'
+        const clause = kitchen ? '3.3.3' : '3.3.1'
+        if (!roomTarget(source, model, target)) {
+          add(
+            target,
+            clause,
+            'Room geometry',
+            'review',
+            'Verify the clear space manually for this geometry.',
+          )
+          continue
+        }
+        const w = Math.round(room.width * 1000),
+          d = Math.round(room.depth * 1000)
+        let x = r.clearWidthMm,
+          y = r.clearDepthMm
+        let creditMm: number | undefined
+        if (kitchen) {
+          measured(
+            'Counter gap',
+            '3.3.3 (3)',
+            1200,
+            r.gapMm !== undefined && r.gapMm <= Math.max(w, d) ? r.gapMm : undefined,
+          )
+          if ((r.startMm ?? 0) > 0 || (r.endMm ?? 0) > 0) {
+            if (!r.axis || r.plinthMm === undefined) {
+              findings.push({
+                target,
+                clause: '3.3.3 (2)',
+                check: 'Kitchen turn',
+                status: 'missing',
+                reference: r.reference ?? '',
+                reason: 'Identify the overlap axis and minimum plinth height.',
+              })
+              continue
+            }
+            creditMm =
+              r.plinthMm >= 300 ? Math.min(100, r.startMm ?? 0) + Math.min(100, r.endMm ?? 0) : 0
+            if (r.axis === 'x' && x !== undefined) x += creditMm
+            if (r.axis === 'y' && y !== undefined) y += creditMm
+          }
+        }
+        measured(
+          kitchen ? 'Kitchen turn' : 'Entrance turn',
+          clause + ' / 4.4.1',
+          1500,
+          x !== undefined && y !== undefined && x <= w && y <= d ? Math.min(x, y) : undefined,
+          creditMm === undefined ? {} : { creditMm },
         )
         continue
       }
@@ -333,6 +531,16 @@ export function portugalHTML(report: Awaited<ReturnType<typeof portugalReport>>)
       .replaceAll("'", '&#39;')
   const names = new Map(
     Object.entries({
+      'Entrance turn': 'Entrada · rotação de 360°',
+      'Kitchen turn': 'Cozinha · rotação de 360°',
+      'Counter gap': 'Distância entre bancadas ou à parede',
+      'Stair scope':
+        'Verificar acesso a compartimentos habitáveis e alternativa por rampa ou elevação mecânica',
+      'Flight width': 'Largura útil dos lanços',
+      'Landing width': 'Largura mínima dos patamares e patins',
+      'Top landing': 'Profundidade do patamar superior',
+      'Bottom landing': 'Profundidade do patamar inferior',
+      'Room geometry': 'Verificar geometria e espaço livre',
       'Clear width': 'Largura útil da porta',
       'Clear height': 'Altura útil da porta',
       'Clear corridor': 'Largura livre do corredor',
@@ -359,7 +567,7 @@ export function portugalHTML(report: Awaited<ReturnType<typeof portugalReport>>)
       report.findings
         .filter((f) => f.status === k)
         .map((f) => {
-          const note =
+          let note =
             f.status === 'fail'
               ? 'Faltam ' + (f.minimumMm! - f.clearMm!) + ' mm'
               : f.reason.startsWith('Short segment')
@@ -369,6 +577,8 @@ export function portugalHTML(report: Awaited<ReturnType<typeof portugalReport>>)
                   : f.reason.startsWith('Supply a detail')
                     ? 'Confirmar pormenor e dedução'
                     : ''
+          if (f.creditMm !== undefined) note += ' · Projeção considerada ' + f.creditMm + ' mm'
+          if (f.reason.startsWith('Identify the overlap')) note = 'Indicar eixo e altura do soco'
           return (
             '<tr><td><strong>' +
             esc(f.target) +
@@ -402,7 +612,7 @@ export function portugalHTML(report: Awaited<ReturnType<typeof portugalReport>>)
  <p>${report.context?.country === 'PT' && report.context.scope === 'new-dwelling' ? 'Habitação nova · Portugal' : 'Âmbito por confirmar'} · ${esc(report.generatedAt.slice(0, 10))}</p>
  <section>${order.map((k) => '<div class="' + k + '"><b>' + esc(String(report.summary[k])) + '</b>' + label[k] + '</div>').join('')}</section>
  <main><table><thead><tr><th>Elemento</th><th>Regra / prova</th><th>Nominal</th><th>Útil</th><th>Mín.</th><th>Resultado</th></tr></thead><tbody>${rows}</tbody></table></main>
- <footer><p>Dimensões em mm. A medida útil resulta da dimensão nominal menos a dedução declarada. Confirme os pormenores, a continuidade dos percursos e as exceções aplicáveis.</p>
+ <footer><p>Dimensões em mm. Medidas úteis declaradas ou calculadas por dedução. A rotação indica o diâmetro disponível no retângulo declarado. Confirme os pormenores, a continuidade dos percursos e as exceções aplicáveis.</p>
  <p><strong>Revisão técnica obrigatória no fluxo Arqon.</strong> Esta análise parcial não certifica a conformidade do projeto nem verifica os regulamentos municipais.</p>
  <a href="${portugalPack.source}">Decreto-Lei n.º 163/2006 · Anexo</a> · Consulta ${portugalPack.checkedOn} · PT ${esc(report.pack.version)}
  <small>Revisão SHA-256 · <code>${esc(report.revision)}</code></small></footer></html>`

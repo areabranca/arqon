@@ -2,6 +2,12 @@
 
 The [roadmap](ROADMAP.md) covers the longer term. This plan tracks one working milestone and its successor. At each handoff, record what passed, move incomplete work forward explicitly and update both files.
 
+## v0.9.1 · Accessibility in new dwellings
+
+**Implemented in alpha.1.** See [RFC 0013](rfcs/0013-accessibility.md). Exercise the two-storey study, test thresholds and alternative access, and compare the exported evidence with the saved source.
+
+Next proposal for v0.9.2 is to model parcel boundaries, setbacks and planning indices with declared definitions and units. Validate against a hand-calculated parcel before adding local requirements.
+
 ## v0.9 · Portugal licensing pilot
 
 **Implemented in alpha.1.** See the [PT guide](rfcs/0012-portugal.md) and [tests](tests/portugal.test.ts).

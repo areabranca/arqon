@@ -1,0 +1,43 @@
+building CasaPatio {
+  floor Piso0 {
+    elevation 0 m
+    height 2.8 m
+    slab 200 mm
+    thickness 150 mm
+    room Hall { at (0 m,0 m) size (2.4 m, 2.4 m) }
+    room Cozinha { at north Hall size (2.4 m, 5 m) }
+    room Corredor { at east Hall size (1.3 m, 7.4 m) }
+    room Caixa { at east Corredor size (2 m, 7.4 m) }
+    wall Sul { side Hall south }
+    wall Liga { side Hall east }
+    wall Acesso { side Cozinha east }
+    wall Base { side Caixa west }
+    door Entrada { host Sul offset 0.6 m width 900 mm height 2100 mm }
+    door Interior { host Liga offset 0.6 m width 900 mm height 2100 mm }
+    door Copa { host Acesso offset 1 m width 900 mm height 2100 mm }
+    door Inferior { host Base offset 0.25 m width 900 mm height 2100 mm }
+  }
+  floor Piso1 {
+    above Piso0
+    height 2.8 m
+    slab 200 mm
+    thickness 150 mm
+    room Quarto { at (0 m,0 m) size (3.7 m, 7.4 m) }
+    room Caixa { at east Quarto size (2 m, 7.4 m) }
+    wall Topo { side Caixa west }
+    door Superior { host Topo offset 6.15 m width 900 mm height 2100 mm }
+    stair Escada { room Caixa at (4.15 m, 1.5 m) size (1.1 m, 4.4 m) steps 17 }
+  }
+}
+
+// Partial dwelling study. All clearances and detail references are illustrative.
+// @pt {"country":"PT","municipality":"Santa Maria da Feira","scope":"new-dwelling"}
+// @pt {"target":"Piso0.Hall","kind":"entrance","clearWidthMm":1500,"clearDepthMm":1550,"reference":"A01"}
+// @pt {"target":"Piso0.Cozinha","kind":"kitchen","clearWidthMm":1350,"clearDepthMm":1800,"gapMm":1150,"axis":"x","startMm":100,"endMm":50,"plinthMm":300,"reference":"C01"}
+// @pt {"target":"Piso1.Escada","kind":"stair","habitable":true,"alternative":false,"lossMm":100,"landingWidthMm":1050,"topMm":1150,"bottomMm":1250,"reference":"E01"}
+// @pt {"target":"Piso0.Corredor","kind":"corridor","across":"width","lossMm":150,"reference":"A01"}
+// @pt {"target":"Piso0.Entrada","kind":"single-door","lossMm":80,"headLossMm":50,"reference":"P01"}
+// @pt {"target":"Piso0.Interior","kind":"single-door","lossMm":80,"headLossMm":50,"reference":"P01"}
+// @pt {"target":"Piso0.Copa","kind":"single-door","lossMm":80,"headLossMm":50,"reference":"P01"}
+// @pt {"target":"Piso0.Inferior","kind":"single-door","lossMm":80,"headLossMm":50,"reference":"P01"}
+// @pt {"target":"Piso1.Superior","kind":"single-door","lossMm":80,"headLossMm":50,"reference":"P01"}

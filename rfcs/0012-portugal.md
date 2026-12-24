@@ -1,5 +1,7 @@
 # RFC 0012 · Portuguese licensing support
 
+See [RFC 0013](0013-accessibility.md) for pack 0.2.0, including additional evidence expected in older projects.
+
 ## Scope and sources
 
 PT.DL163.dwelling 0.1.0 is a national accessibility pre-check for explicitly declared new dwellings in Portugal. The example uses Santa Maria da Feira as project context. No municipal or land-use rule is implemented. Other interventions, rehabilitation, unusual openings, exceptions, transitional provisions and historical assessments need individual review.
