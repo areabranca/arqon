@@ -2,11 +2,15 @@
 
 The [roadmap](ROADMAP.md) covers the longer term. This plan tracks one working milestone and its successor. At each handoff, record what passed, move incomplete work forward explicitly and update both files.
 
+## v0.9.3 · Santa Maria da Feira municipal pilot
+
+**Implemented in alpha.1 with simulated parcels.** See [the pilot](rfcs/0015-feira.md) and [regressions](tests/feira.test.ts). Keep user targets separate from the dated municipal package. Preserve scope gaps in both report formats.
+
+Next proposal for v0.9.4 is to compare one anonymized surveyed parcel with a designer's map extracts and calculations. Record the source, coordinate system and boundary uncertainties before attempting geographic zoning lookup.
+
 ## v0.9.2 · Land parcels and planning calculations
 
 **Implemented in alpha.1.** Compare [the hand calculation](rfcs/0014-planning.md) with [regression cases](tests/planning.test.ts). Both studies retain the same declared limits. The second reduces the ground floor by 8 m².
-
-Proposed v0.9.3 pilot for Santa Maria da Feira. Select one dated PDM provision, verify the geographic scope with a designer and test a reviewed parcel. Preserve an unknown result where applicability is uncertain.
 
 ## v0.9.1 · Accessibility in new dwellings
 

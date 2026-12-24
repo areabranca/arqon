@@ -1,3 +1,4 @@
+import { Feira } from './Feira'
 import { useState, type FormEvent } from 'react'
 import {
   planning,
@@ -124,7 +125,7 @@ export function Site({
     <div className="ptPanel sitePanel">
       <strong>Site · Planning study</strong>
       <small>
-        Project assumptions only. Verify local rules and measurements with the designer.
+        Project limits and municipal checks are shown separately. Verify all measurements.
       </small>
       {issue && <p role="alert">{issue}</p>}
       {report && (
@@ -147,15 +148,21 @@ export function Site({
             {overlay ? 'Hide' : 'Show'} planning envelope
           </button>
           <small>
-            Teal · setbacks and height only. Red · boundary with a shortfall. Hidden in exploded
-            view.
+            Teal · project setbacks and height only. Red · boundary with a shortfall. Hidden in
+            exploded view.
           </small>
           {report.warnings.map((w) => (
             <strong key={w} className="fail">
               {w}
             </strong>
           ))}
-          <strong>Design / maximum</strong>
+          <Feira
+            report={report.municipal}
+            source={source}
+            commit={commit}
+            edgeCount={report.edges.length}
+          />
+          <strong>Design / project maximum</strong>
           {keys.map((k) => metric(labels[k], report.checks[k]))}
           <strong>Setbacks · actual / minimum</strong>
           {report.edges.map((e) =>

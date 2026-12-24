@@ -21,6 +21,7 @@ try {
     '@arqon/core',
   )
   const smoke = `
+ import {feiraPack,feiraZones,readPDM} from '@arqon/core/rules/pt/feira'
  import {planningReport} from '@arqon/core/planning'
  import {portugalReport} from '@arqon/core/rules/pt'
  import {isModel,isResult} from '@arqon/core/validate'
@@ -38,6 +39,7 @@ try {
  if(!review.success||review.quantities[0]?.delta!==6)throw Error("Packaged review failed")
  if(!sample.success||!(await Arqon.exportIFC(sample.model)).includes("IFCSPACE("))throw Error("Packaged IFC failed")
  if(Arqon.findClashes(sample.model).length)throw Error("Unexpected clashes in packaged model")
+ if(readPDM('// @pdm '+JSON.stringify({pack:feiraPack.id,zone:'BD'}))?.zone!=='BD'||feiraZones.BD.far!==0.7)throw Error('Packaged PDM failed')
  const site=await planningReport(src+'\\n// @parcel '+JSON.stringify({reference:'Test',boundary:[[-1,-1],[4,-1],[4,4],[-1,4]],setbacks:[0,0,0,0],heightM:3,storeys:1,far:1,coveragePct:90,sealedPct:95,surfaces:[]}),compile)
  if(site.areaM2!==25 || site.edges.length!==4)throw Error('Packaged planning report failed')
  const pt = await portugalReport(src,compile)

@@ -2,7 +2,7 @@
 
 Arqon aims to let architects, engineers and AI tools work on the same reviewable building description. The browser should show how a proposed change affects geometry, quantities and other disciplines before anyone accepts it.
 
-See the [implementation plan](PLAN.md) for the next tasks and checks. Versions after v0.9.2 are proposals. Sequence depends on the evidence at each milestone.
+See the [implementation plan](PLAN.md) for the next tasks and checks. Versions after v0.9.3 are proposals. Sequence depends on the evidence at each milestone.
 
 ## Implemented in the source tree
 
@@ -24,12 +24,13 @@ See the [implementation plan](PLAN.md) for the next tasks and checks. Versions a
 | 0.9 alpha | Check Portuguese residential circulation and door dimensions with declared evidence, preview corrections and export reports |
 | 0.9.1 alpha | Screen entrance and kitchen turns, counter gaps, flights and landings with documented scope |
 | 0.9.2 alpha | Compare parcel setbacks, floor area, coverage, impermeability and height in plan and 3D using project limits |
+| 0.9.3 alpha | Screen a declared single-family study against seven Santa Maria da Feira urban zoning categories |
 
 ## Proposed milestones
 
 | Version | Outcome                 | Demonstration required                                                                                                                                  |
 | ------- | ----------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| 0.9.3 | First municipal pilot | Trace one local rule to a dated source and a reviewed parcel |
+| 0.9.4 | Geographic evidence | Reconcile an anonymized surveyed parcel, official map sheet and designer calculations |
 | 1.0     | Stable public contracts | Publish compatibility guarantees for syntax, IDs, IR and SDK. Run migration fixtures and reproduce a reviewed project from a clean checkout             |
 
 ## How to evaluate progress

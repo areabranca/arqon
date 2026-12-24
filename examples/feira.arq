@@ -1,0 +1,31 @@
+building Feira {
+  floor Piso0 {
+    elevation 0 m
+    height 2.8 m
+    slab 200 mm
+    thickness 200 mm
+    room Sala { at (4.1 m, 3.1 m) size (5.8 m, 11.8 m) }
+    room Cozinha { at east Sala size (4 m, 11.8 m) }
+    wall Sul { side Sala south }
+    wall Frente { side Cozinha south }
+    wall Lado { side Sala west }
+    door Entrada { host Sul offset 0.6 m width 1 m height 2.2 m }
+    window Luz { host Sul offset 2.4 m width 2.8 m height 1.6 m sill 0.7 m }
+    window Copa { host Frente offset 0.6 m width 2.8 m height 1.4 m sill 0.9 m }
+    window Vista { host Lado offset 1.5 m width 4 m height 1.6 m sill 0.7 m }
+  }
+  floor Piso1 {
+    above Piso0
+    height 2.8 m
+    slab 200 mm
+    thickness 200 mm
+    room Quarto { at (4.1 m, 3.1 m) size (9.8 m, 11.8 m) }
+    wall Sul { side Quarto south }
+    window Vista { host Sul offset 1 m width 5 m height 1.6 m sill 0.7 m }
+    roof flat thickness 300 mm
+  }
+}
+
+// Simulation only. No cadastral survey or zoning lookup.
+// @parcel {"reference":"Hipótese de projeto","boundary":[[0,0],[18,0],[18,18],[0,18]],"setbacks":[3,3,3,3],"heightM":7,"storeys":2,"coveragePct":40,"far":0.8,"sealedPct":55,"surfaces":[{"name":"Pavimento","areaM2":60,"coefficient":0.5}]}
+// @pdm {"pack":"PT.SMF.2026","mode":"simulation","mapReference":"Exemplo fictício BD · sem localização real","zone":"BD","context":"standard","land":"lot","form":"detached","publicEdge":1,"facadeM":12,"datumZero":true,"excludedM2":0}

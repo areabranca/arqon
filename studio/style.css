@@ -1103,3 +1103,49 @@ dialog button {
 .siteMetric b {
   white-space: nowrap;
 }
+.feira {
+  display: grid;
+  min-width: 0;
+  gap: 8px;
+  padding: 12px;
+  background: #f4f8f7;
+  border: 1px solid #d6e5e1;
+  border-radius: 8px;
+}
+.feira summary {
+  cursor: pointer;
+  font-weight: 600;
+  color: #07695e;
+}
+.feira details {
+  min-width: 0;
+}
+.feira small {
+  line-height: 1.45;
+}
+.feira .pdmRow {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: start;
+  padding-top: 6px;
+  border-top: 1px solid #dae5e2;
+  font-variant-numeric: tabular-nums;
+}
+.pdmRow span:nth-child(2) {
+  text-align: right;
+  color: #09685e;
+  font-weight: 600;
+}
+.pdmRow span small {
+  display: block;
+  font-weight: 400;
+}
+.pdmRow.outside span:nth-child(2) {
+  color: #b43b23;
+}
+.pdmRow:is(.review, .missing) span:nth-child(2) {
+  color: #7d5507;
+}
+.pdmRow > small {
+  grid-column: span 2;
+}

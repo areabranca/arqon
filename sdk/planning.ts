@@ -1,3 +1,4 @@
+import { assessFeira, feiraHTML, readPDM } from './feira.js'
 import type { Model, Result, Floor } from './model.js'
 import { revision } from './review.js'
 export type XY = [number, number]
@@ -199,6 +200,7 @@ function union(rects: Rect[]) {
   return clean(total)
 }
 export function planning(source: string, model: Model) {
+  const pdm = readPDM(source)
   const parcel = readParcel(source)
   if (!parcel) throw Error('Declare a parcel first.')
   const floors = model.floors.filter(
@@ -250,6 +252,23 @@ export function planning(source: string, model: Model) {
   if (model.floors.some((f) => f.rooms.some((r) => r.kind !== 'room')))
     warnings.push('Declare uncovered pools and terraces separately in surfaces.')
   return {
+    ...(pdm
+      ? {
+          municipal: assessFeira(pdm, {
+            boundary: parcel.boundary,
+            areaM2,
+            coveragePct: checks.coveragePct.actual,
+            storeys: floors.length,
+            hasZero: floors.some((f) => f.elevation === 0),
+            grossAllM2: clean(
+              grossM2 +
+                model.floors
+                  .filter((f) => f.elevation < 0)
+                  .reduce((a, f) => a + union(rectangles(f)), 0),
+            ),
+          }),
+        }
+      : {}),
     building: model.building,
     parcel,
     areaM2,
@@ -264,7 +283,7 @@ export function planning(source: string, model: Model) {
     warnings,
     professionalReviewRequired: true,
     basis:
-      'Project assumptions only. Above-datum room and wall projections, square joins, flat datum. Footprint coefficient 1, undeclared open land 0. No municipal rules verified.',
+      'Project assumptions only. Above-datum room and wall projections, square joins, flat datum. Footprint coefficient 1, undeclared open land 0. Municipal checks, if present, are reported separately.',
   }
 }
 export type Planning = ReturnType<typeof planning>
@@ -320,7 +339,7 @@ export function planningHTML(r: Awaited<ReturnType<typeof planningReport>>) {
   <header>ARQON · ESTUDO URBANÍSTICO</header><h1>${esc(r.building)}</h1><p>${esc(r.parcel.reference)}</p>
   <p>Parcela <b>${fmt(r.areaM2)} m²</b> · Implantação <b>${fmt(r.footprintM2)} m²</b> · Construção <b>${fmt(r.grossM2)} m²</b> · Impermeabilização equivalente <b>${fmt(r.sealedM2)} m²</b></p>
   <p>Área após afastamentos ${fmt(r.envelopeM2)} m² · ${r.floorAreas.map((f) => esc(f.floor) + ' ' + fmt(f.areaM2) + ' m²').join(' · ')}</p>
-  <table><thead><tr><th>Indicador</th><th>Projeto</th><th>Limite</th><th>Resultado</th></tr></thead><tbody>
+  <h3>Limites do estudo</h3><table><thead><tr><th>Indicador</th><th>Projeto</th><th>Limite</th><th>Resultado</th></tr></thead><tbody>
   ${row('Ocupação do solo', c.coveragePct, '%')}${row('Utilização do solo', c.far)}${row('Impermeabilização', c.sealedPct, '%')}${row('Altura', c.heightM, ' m')}${row('Pisos', c.storeys)}
   ${r.edges.map((e) => row('Afastamento mínimo · ' + e.edge, { actual: e.actualM, limit: e.minimumM, within: e.within }, ' m')).join('')}</tbody></table>
   <p>Vértices em metros · ${r.parcel.boundary.map(([x, y], i) => i + 1 + ' (' + fmt(x) + ' / ' + fmt(y) + ')').join(' · ')}</p>
@@ -328,5 +347,6 @@ export function planningHTML(r: Awaited<ReturnType<typeof planningReport>>) {
   ${r.warnings.map((w) => '<p class="warn">' + esc(messages.get(w) ?? w) + '</p>').join('')}
   <p>Estimativa a partir dos compartimentos e das paredes dos pisos à cota zero ou superior. A implantação considera a projeção conjunta dos pisos. A altura inclui a cobertura plana. Coeficiente 1 para a implantação e 0 para o solo livre sem indicação.</p>
   <p><b>Limites declarados pelo utilizador. Rever áreas, critérios e instrumentos municipais com o técnico responsável.</b> O estudo não certifica a conformidade urbanística.</p>
+  ${r.municipal ? feiraHTML(r.municipal) : ''}
   <small>Revisão SHA-256 · ${esc(r.revision)}</small></html>`
 }
