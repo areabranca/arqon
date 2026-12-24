@@ -936,3 +936,118 @@ dialog button {
 .clashCard p {
   margin: 5px 0 10px;
 }
+.studio .tabs button:not(.monaco-editor *) {
+  gap: 3px;
+  padding: 0 3px;
+}
+@media (max-width: 1390px) {
+  .studio .tabs button svg.lucide {
+    display: none;
+  }
+}
+.ptPanel,
+.ptPanel form,
+.ptPanel label,
+.ptPanel article {
+  display: grid;
+  gap: 9px;
+  min-width: 0;
+}
+.ptPanel label {
+  gap: 4px;
+}
+.ptPanel form {
+  margin-top: 9px;
+}
+.ptPanel a {
+  color: var(--green);
+}
+.ptPanel :is(input, select) {
+  padding: 6px;
+  border: 1px solid var(--line);
+  border-radius: 5px;
+  width: 100%;
+  box-sizing: border-box;
+}
+.ptPanel form button {
+  background: #e8f4f0 !important;
+}
+.ptPanel details {
+  border-bottom: 1px solid var(--line);
+  padding-bottom: 9px;
+}
+.ptSummary {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 3px;
+}
+.ptSummary div {
+  font-size: 10px;
+  text-align: center;
+  padding: 6px 1px;
+  border-radius: 5px;
+}
+.ptSummary b {
+  display: block;
+  font-size: 17px;
+}
+.ptPanel .pass {
+  --tone: #076658;
+  --bg: #e6f4ee;
+}
+.ptPanel .fail {
+  --tone: #ab3324;
+  --bg: #fff0eb;
+}
+.ptPanel .missing {
+  --tone: #805600;
+  --bg: #fff5da;
+}
+.ptPanel .review {
+  --tone: #475e80;
+  --bg: #eef3f8;
+}
+.ptSummary div,
+.ptPanel .finding b {
+  color: var(--tone);
+  background: var(--bg);
+}
+.ptPanel b {
+  color: var(--tone);
+}
+.ptPanel .finding {
+  border: 1px solid var(--line);
+  border-left: 3px solid var(--tone);
+  border-radius: 7px;
+  padding: 10px;
+  gap: 6px;
+}
+.ptPanel .finding > div:first-child {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px;
+}
+.ptPanel .finding b {
+  font-size: 11px;
+  padding: 3px 6px;
+  border-radius: 4px;
+}
+.ptPanel .measure {
+  font-weight: 650;
+  font-size: 15px;
+}
+.ptPanel .measure span {
+  font-size: 12px;
+  color: var(--muted);
+  font-weight: 400;
+}
+.studio .ptPanel button.locatePT:not(.monaco-editor *) {
+  color: var(--green);
+  justify-content: flex-start;
+  padding: 0;
+  min-height: 20px;
+  text-decoration: underline;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}

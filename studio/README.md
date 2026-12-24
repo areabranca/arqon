@@ -2,6 +2,10 @@
 
 Run `npm run setup` then `npm run studio` at the repository root. Open the Vite URL printed in your terminal. Node 22.12+ and a browser with WebGL 2 are required. The core npm package remains usable without React, Monaco or a browser.
 
+## Portuguese pre-checks
+
+Open **Portugal.arq** and choose **PT**. Use **Element evidence** to record deductions and a detail reference. Select a finding, preview a correction and verify the resulting geometry. **Relatório PT** downloads a printable Portuguese HTML sheet. The JSON export includes the source revision. See [the PT guide](../rfcs/0012-portugal.md) for limitations.
+
 ## Coordinate disciplines
 
 Select **Coordination.arq**. The AI tab has architecture, structure and service layers. Click the clash badge to reopen the panel. Try **Preview route** and compare the vertical shift. Inspect headroom and connections separately. See [the coordination guide](../rfcs/0011-coordination.md) for IFC export and BCF assignment.

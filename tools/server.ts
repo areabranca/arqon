@@ -3,6 +3,7 @@ import { readFile } from 'node:fs/promises'
 const files = [
   'dist/sdk/index.js',
   'dist/sdk/ifc.js',
+  'dist/sdk/portugal.js',
   'dist/sdk/coordination.js',
   'dist/sdk/project.js',
   'dist/sdk/units.js',

@@ -1,3 +1,6 @@
+import { Portugal } from './Portugal'
+import { screenPortugal } from '../sdk/portugal.js'
+import type { EditOperation } from '../sdk/review.js'
 import type { Clash } from '../sdk/coordination.js'
 import type { Layers } from '../web/view.js'
 import { useState, useRef, useLayoutEffect } from 'react'
@@ -22,6 +25,7 @@ function describe(change: Preview['changed'][number]) {
   return parts.join(' · ') || 'Geometry or host changed'
 }
 export function Review({
+  pt,
   clashes,
   layers,
   updateLayers,
@@ -33,6 +37,7 @@ export function Review({
   commit,
   show,
 }: {
+  pt: Model | undefined
   clashes: Clash[]
   layers: Layers
   updateLayers: (value: Layers) => void
@@ -65,7 +70,7 @@ export function Review({
       show(null)
     }
   }, [source])
-  async function run(copy = false, command = input) {
+  async function run(copy = false, command = input, operation?: EditOperation) {
     const ticket = ++generation.current
     setError('')
     setNotice('')
@@ -95,9 +100,11 @@ export function Review({
         return
       }
       const raw = command.trim()
-      const request: ChangeRequest = raw.startsWith('{')
-        ? JSON.parse(raw)
-        : { revision: rev, operations: localOperations(source, raw, compile) }
+      const request: ChangeRequest = operation
+        ? { revision: rev, operations: [operation] }
+        : raw.startsWith('{')
+          ? JSON.parse(raw)
+          : { revision: rev, operations: localOperations(source, raw, compile) }
       const r = await review(source, request, compile)
       if (ticket !== generation.current) return
       if (!r.success)
@@ -126,13 +133,30 @@ export function Review({
       setError((e as Error).message)
     }
   }
+  if (pt && !pending)
+    return (
+      <div className="review">
+        {error && <p role="alert">{error}</p>}
+        <Portugal
+          compile={compile}
+          source={source}
+          model={pt}
+          focus={focus}
+          commit={commit}
+          preview={(op) => {
+            focus(op.target)
+            run(false, '', op)
+          }}
+        />
+      </div>
+    )
   return (
     <div className="review">
       <h3>
         <Sparkles />
-        {coordinated ? 'Coordination' : 'AI review'}
+        {pt ? 'PT · Correction' : coordinated ? 'Coordination' : 'AI review'}
       </h3>
-      {coordinated && (
+      {!pt && coordinated && (
         <>
           <div className="layers">
             {(['architecture', 'structure', 'services'] as const).map((k) => (
@@ -256,6 +280,19 @@ export function Review({
               Approve
             </button>
           </div>
+          {pt && (
+            <>
+              <h4>PT dimensional checks</h4>
+              <p>
+                Failed checks · {screenPortugal(source, pt).summary.fail} →{' '}
+                {screenPortugal(pending.source, pending.model).summary.fail}
+              </p>
+              <p>
+                Recheck the declared deductions, clearances and any moved neighbours before
+                approval.
+              </p>
+            </>
+          )}
           <h4>Project totals</h4>
           {pending.quantities.map((q) => (
             <div key={q.label} className="metric">

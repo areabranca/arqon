@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+import { screenPortugal } from './portugal.js'
 import { createInterface } from 'node:readline'
 import { readFile } from 'node:fs/promises'
 import {
@@ -31,7 +32,7 @@ const tools = [
   {
     name: 'read_project',
     description:
-      'Read the current revision, rooms, structure, services, clashes and hosted openings. Distances are in metres.',
+      'Read the current revision, rooms, structure, services, clashes, PT findings when declared, and hosted openings. Distances are in metres except PT fields ending in Mm, which use millimetres.',
     inputSchema: object({}),
   },
   {
@@ -63,6 +64,13 @@ async function call(name: string, args: ChangeRequest) {
     const r = compile(source)
     if (!r.success) return r
     const { model } = r
+    function ptScreen() {
+      try {
+        return screenPortugal(source, model)
+      } catch (e) {
+        return { error: String(e) }
+      }
+    }
     const routes = new Map<string, number | null>()
     function route(service: string) {
       if (!routes.has(service)) routes.set(service, suggestElevation(model, service))
@@ -70,6 +78,7 @@ async function call(name: string, args: ChangeRequest) {
     }
     return {
       revision: await revision(source),
+      ...(/^[ \t]*\/\/[ \t]*@pt\b/m.test(source) ? { portugal: ptScreen() } : {}),
       clashes: findClashes(r.model).map((c) => ({ ...c, suggestedElevation: route(c.service) })),
       floors: r.model.floors.map((f) => ({
         name: f.name,
@@ -106,7 +115,7 @@ for await (const line of createInterface({ input: process.stdin, crlfDelay: Infi
       result: {
         protocolVersion: '2025-06-18',
         capabilities: { tools: {} },
-        serverInfo: { name: 'arqon', version: '0.8.0-alpha.1' },
+        serverInfo: { name: 'arqon', version: '0.9.0-alpha.1' },
       },
     })
   else if (method === 'ping') send(id, { result: {} })

@@ -1,6 +1,6 @@
 {
   "name": "@arqon/core",
-  "version": "0.8.0-alpha.1",
+  "version": "0.9.0-alpha.1",
   "description": "Compile Arqon building descriptions and query the resulting model.",
   "type": "module",
   "license": "Apache-2.0",
@@ -16,6 +16,11 @@
       "types": "./dist/sdk/index.d.ts",
       "import": "./dist/sdk/index.js",
       "default": "./dist/sdk/index.js"
+    },
+    "./rules/pt": {
+      "types": "./dist/sdk/portugal.d.ts",
+      "import": "./dist/sdk/portugal.js",
+      "default": "./dist/sdk/portugal.js"
     },
     "./units": {
       "types": "./dist/sdk/units.d.ts",
@@ -57,7 +62,7 @@
     "typecheck": "npm run build:ts && tsc --noEmit -p fixtures/vite/tsconfig.json",
     "build:ts": "tsc && node dist/tools/assets.js",
     "build": "npm run generate && tsc && node dist/tools/build-wasm.js && node dist/tools/assets.js",
-    "test": "npm run build:ts && node dist/tools/check-arq.js --check && node --test dist/tests/compiler.test.js dist/tests/project.test.js dist/tests/vite.test.js dist/tests/components.test.js dist/tests/studio.test.js dist/tests/room-edit.test.js dist/tests/review.test.js dist/tests/ifc.test.js dist/tests/coordination.test.js",
+    "test": "npm run build:ts && node dist/tools/check-arq.js --check && node --test dist/tests/compiler.test.js dist/tests/project.test.js dist/tests/vite.test.js dist/tests/components.test.js dist/tests/studio.test.js dist/tests/room-edit.test.js dist/tests/review.test.js dist/tests/ifc.test.js dist/tests/coordination.test.js dist/tests/portugal.test.js",
     "start": "npm run build:ts && node dist/tools/server.js",
     "standalone": "npm run build:ts && node dist/tools/standalone.js",
     "prepack": "npm run build:ts",
@@ -100,6 +105,7 @@
     "dompurify": "3.5.2"
   },
   "bin": {
+    "arqon-pt": "dist/sdk/pt-cli.js",
     "arqon-ifc": "dist/sdk/ifc-cli.js",
     "arqon-mcp": "dist/sdk/mcp.js"
   }

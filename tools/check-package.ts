@@ -21,6 +21,7 @@ try {
     '@arqon/core',
   )
   const smoke = `
+ import {portugalReport} from '@arqon/core/rules/pt'
  import {isModel,isResult} from '@arqon/core/validate'
  import {centimeters} from '@arqon/core/units'
  const studios=Arqon.project('building B { component Pod { size (4 m,3 m) } floor F { height 3 m instance A of Pod { at (0 m,0 m) width 5 m } } }')
@@ -36,6 +37,8 @@ try {
  if(!review.success||review.quantities[0]?.delta!==6)throw Error("Packaged review failed")
  if(!sample.success||!(await Arqon.exportIFC(sample.model)).includes("IFCSPACE("))throw Error("Packaged IFC failed")
  if(Arqon.findClashes(sample.model).length)throw Error("Unexpected clashes in packaged model")
+ const pt = await portugalReport(src,compile)
+ if(!pt.professionalReviewRequired||!pt.summary.missing)throw Error('Packaged PT report failed')
  const external:unknown = JSON.parse(JSON.stringify(sample))
  if(!isResult(external) || !external.success) throw Error('Invalid result guard')
  const imported:unknown = external.model

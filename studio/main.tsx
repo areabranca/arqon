@@ -1,3 +1,4 @@
+import portugal from '../examples/portugal.arq?raw'
 import coordination from '../examples/coordination.arq?raw'
 import { findClashes } from '../sdk/coordination.js'
 import type { Layers } from '../web/view.js'
@@ -53,6 +54,7 @@ import './style.css'
 const compile = await createCompiler(new Uint8Array(await (await fetch(wasm)).arrayBuffer()))
 const examples: Record<string, string> = {
   'Studios.arq': studios,
+  'Portugal.arq': portugal,
   'Coordination.arq': coordination,
   'Quinta.arq': quinta,
   'Courtyard.arq': courtyard,
@@ -201,7 +203,9 @@ function Studio() {
   const [issue, setIssue] = useState(''),
     invalid = useRef(false)
   const [line, setLine] = useState(1),
-    [tab, setTab] = useState(start.name === 'Coordination.arq' ? 'AI' : 'Explorer'),
+    [tab, setTab] = useState(
+      start.name === 'Coordination.arq' ? 'AI' : start.name === 'Portugal.arq' ? 'PT' : 'Explorer',
+    ),
     [pane, setPane] = useState('View')
   const [undo, setUndo] = useState(false),
     [redo, setRedo] = useState(false)
@@ -273,7 +277,7 @@ function Studio() {
       a.ed.setPosition(a.model.getPositionAt(e.source.start))
       changing.current = false
     }
-    if (mode === 'model') setTab((t) => (t === 'AI' ? t : 'Explorer'))
+    if (mode === 'model') setTab((t) => (t === 'AI' || t === 'PT' ? t : 'Explorer'))
   }
   function navigate(span?: Span) {
     if (!span || invalid.current) return
@@ -380,7 +384,9 @@ function Studio() {
     changing.current = false
     setName(next.name)
     updateLayers(allLayers)
-    setTab(next.name === 'Coordination.arq' ? 'AI' : 'Explorer')
+    setTab(
+      next.name === 'Coordination.arq' ? 'AI' : next.name === 'Portugal.arq' ? 'PT' : 'Explorer',
+    )
     setKey('')
     setPlacing('')
     setMessage('')
@@ -584,20 +590,27 @@ function Studio() {
           {previewing && <div className="stale">Proposal · Source unchanged</div>}
           {issue && <div className="stale">Last valid model · Exports paused</div>}
         </div>
-        <aside className={tab === 'AI' ? 'reviewing' : ''}>
+        <aside className={tab === 'AI' || tab === 'PT' ? 'reviewing' : ''}>
           <div className="tabs">
-            {['Explorer', 'Library', 'AI'].map((t) => (
+            {['Explorer', 'Library', 'AI', 'PT'].map((t) => (
               <button key={t} aria-pressed={tab === t} onClick={() => setTab(t)}>
-                {t === 'Explorer' ? <ListTree /> : t === 'AI' ? <Sparkles /> : <Library />}
+                {t === 'PT' ? null : t === 'Explorer' ? (
+                  <ListTree />
+                ) : t === 'AI' ? (
+                  <Sparkles />
+                ) : (
+                  <Library />
+                )}
                 {t}
               </button>
             ))}
           </div>
           <div className="panel" inert={!!issue}>
-            {tab === 'AI' ? (
+            {tab === 'AI' || tab === 'PT' ? (
               !issue ? (
                 <Review
-                  key={docName + ':' + doc.current.good}
+                  key={tab + docName + ':' + doc.current.good}
+                  pt={tab === 'PT' ? data.model : undefined}
                   layers={layers}
                   updateLayers={updateLayers}
                   coordinated={coordinated}
@@ -654,7 +667,7 @@ function Studio() {
               </div>
             )}
           </div>
-          {tab !== 'AI' && (
+          {tab !== 'AI' && tab !== 'PT' && (
             <section className="properties" inert={!!issue}>
               <h3>
                 <PanelRight />
@@ -724,7 +737,7 @@ function Studio() {
           </button>
         )}
         <div className="spacer" />
-        <small>ARQON 0.8.0 α</small>
+        <small>ARQON 0.9.0 α</small>
       </div>
     </div>
   )

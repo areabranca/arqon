@@ -1,0 +1,22 @@
+building Casa {
+  floor Piso0 {
+    height 2.8 m
+    thickness 150 mm
+
+    room Corredor { at (0 m, 0 m) size (6 m, 1.15 m) }
+    room Sala { at north Corredor size (4 m, 4 m) }
+    room Estudio { at east Sala size (2 m, 4 m) }
+    wall Fachada { side Corredor south }
+    wall Interior { side Sala south }
+    wall Acesso { side Estudio south }
+    door Entrada { host Fachada offset 0.6 m width 900 mm height 2100 mm }
+    door PortaSala { host Interior offset 1 m width 800 mm height 2100 mm }
+    door PortaEstudio { host Acesso offset 0.4 m width 850 mm height 2100 mm }
+  }
+}
+
+// Illustrative assumptions for a new dwelling. Verify against the detail drawings.
+// @pt {"country":"PT","municipality":"Santa Maria da Feira","scope":"new-dwelling"}
+// @pt {"target":"Piso0.Corredor","kind":"corridor","across":"depth","lossMm":150,"lateralDoors":true,"reference":"Demo A01"}
+// @pt {"target":"Piso0.Entrada","kind":"single-door","lossMm":80,"headLossMm":50,"reference":"Demo P01"}
+// @pt {"target":"Piso0.PortaSala","kind":"single-door","lossMm":80,"headLossMm":50,"reference":"Demo P02"}

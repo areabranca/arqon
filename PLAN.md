@@ -2,6 +2,14 @@
 
 The [roadmap](ROADMAP.md) covers the longer term. This plan tracks one working milestone and its successor. At each handoff, record what passed, move incomplete work forward explicitly and update both files.
 
+## v0.9 · Portugal licensing pilot
+
+**Implemented in alpha.1.** See the [PT guide](rfcs/0012-portugal.md) and [tests](tests/portugal.test.ts).
+
+- Screen selected corridor and door dimensions with explicit assumptions and dated national references.
+- Recheck boundary values and the short-segment exception. Preserve missing evidence and professional review after correction.
+- Keep municipality-specific checks and broader licensing decisions outside this pilot.
+
 ## v0.8 · Discipline coordination
 
 **Implemented in alpha.1.** See the [coordination guide](rfcs/0011-coordination.md) and [tests](tests/coordination.test.ts).
@@ -46,9 +54,9 @@ The [roadmap](ROADMAP.md) covers the longer term. This plan tracks one working m
 - The library inserts an undoable placement. Save and reopen the .arq source to transfer a project. Browser storage restores the active draft.
 - Check keyboard navigation, the local HTML build and the responsive layout alongside the automated checks.
 
-## v0.9 · Licensing support
+## v1.0 · Stable public contracts
 
-**Proposed next milestone.** Select a Portuguese jurisdiction and one testable requirement. Record dates, applicability, exceptions and source evidence. Report unknown inputs explicitly and preserve a professional review step.
+**Proposed next milestone.** Specify the compatibility policy for syntax, element IDs, IR, rule packs and SDK. Test migration and reproduce a reviewed project, IFC and dated evidence report from a clean checkout.
 
 ## Release checklist
 
