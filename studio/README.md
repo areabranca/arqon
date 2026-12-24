@@ -2,7 +2,17 @@
 
 Run `npm run setup` then `npm run studio` at the repository root. Open the Vite URL printed in your terminal. Node 22.12+ and a browser with WebGL 2 are required. The core npm package remains usable without React, Monaco or a browser.
 
-## Try an edit
+## Resize and move a room
+
+Select **East** in Explorer or click its floor. Under Properties, set Width to 6 and Depth to 4, then choose **Apply** or press Enter. The combined area changes from 31.5 to 38 m². Undo once to restore both dimensions. Position fields use the south-west corner in metres. Commas and decimal points are accepted.
+
+Choose **Edit room** in 3D or Floor plan. The outline shows the proposed footprint. Drag the side handles to resize, or the centre handle to move. Changes use 10 cm steps relative to the starting dimensions. Hold Shift for 1 cm steps. You can also focus a handle and press an arrow key. Use Properties for millimetre precision. Turn off Roof to expose the room, or select its floor for a clearer view.
+
+Release to commit one edit. Escape cancels a drag. A red outline indicates that the compiler rejected the candidate. Correct it or release to keep the original source. After applying, check dependent rooms and takeoff quantities. A room anchored to the edited room may also move.
+
+A padlock marks values linked to expressions or relative placements. Edit those in source. Instances inherit width and depth until an edit adds a local override. Polygon boundaries, openings and shared component definitions are still edited in source.
+
+## Try a source edit
 
 1. Open Studios.arq. Click the rear window in the larger room or select East_View in Explorer. The window is 3.8 m wide.
 2. Choose **Shared definition** to see how the margin determines glazing. Choose **Go to instance** to change only East.
@@ -10,7 +20,7 @@ Run `npm run setup` then `npm run studio` at the repository root. Open the Vite 
 4. Undo, redo, then choose **Save .arq** or press Ctrl/Cmd+S. Use **Open** to load the downloaded file. Select **Quinta.arq** for a multi-floor example.
 5. In **Library**, pick a floor and place an instance. Studio inserts a new declaration to the east of the existing rooms. If the project has no components, this also adds a starter room definition. Review the coordinates and use Undo to remove the edit.
 
-On narrow screens switch between Code, View and Inspect. The properties panel is read-only. Edit the source to change values.
+On narrow screens switch between Code, View and Inspect.
 
 ## Local data and diagnostics
 

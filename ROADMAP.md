@@ -2,7 +2,7 @@
 
 Arqon aims to let architects, engineers and AI tools work on the same reviewable building description. The browser should show how a proposed change affects geometry, quantities and other disciplines before anyone accepts it.
 
-See the [implementation plan](PLAN.md) for the next tasks and checks. Versions after v0.5.0 are proposals. Sequence depends on the evidence at each milestone.
+See the [implementation plan](PLAN.md) for the next tasks and checks. Versions after v0.5.1 are proposals. Sequence depends on the evidence at each milestone.
 
 ## Implemented in the source tree
 
@@ -17,6 +17,7 @@ See the [implementation plan](PLAN.md) for the next tasks and checks. Versions a
 | 0.4.6 alpha | Inspect door swings, window frames and flat roofs in plan, 3D and takeoff |
 | 0.4.7 alpha | Reuse rectangular rooms with dimension overrides, local openings and typed instance IDs |
 | 0.5.0 alpha | Edit local projects in Studio with linked source, 3D geometry, plans, component placement and undo |
+| 0.5.1 alpha | Move and resize rectangular rooms through validated source edits in Properties, plan and 3D |
 
 ## Proposed milestones
 

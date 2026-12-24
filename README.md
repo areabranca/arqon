@@ -1,4 +1,4 @@
-# Arqon · 0.5.0-alpha.1
+# Arqon · 0.5.1-alpha.1
 
 Describe a building in text and inspect the compiled rooms in 3D. The Rust compiler runs natively and as WebAssembly. The Three.js playground is a separate consumer of its JSON result.
 
@@ -9,6 +9,21 @@ Describe a building in text and inspect the compiled rooms in 3D. The Rust compi
 Run `npm run setup` and `npm run studio` with Node 22.12+. Open the local Vite URL. Select East_View in the 3D model or Explorer, jump to its instance or shared definition, and edit the source. Save a local .arq file with Ctrl/Cmd+S. The browser handles editing and compilation locally.
 
 Run `npm run build:studio` for the static app and self-contained `studio/dist/Arqon-Studio.html`. See the [Studio guide](studio/README.md) for placement, navigation and draft recovery.
+
+## Room edits in v0.5.1
+
+Select East in Studios.arq. Change its dimensions in Properties, or choose **Edit room** and drag the handles in 3D or plan. The editor validates each proposed change before committing it to source. Undo and redo treat one drag or form submission as a single operation.
+
+The SDK exposes the same operation for integrations.
+
+```ts
+import { proposeRoomEdit } from '@arqon/core'
+
+const proposal = proposeRoomEdit(source, 'Ground.East', { width: 6, depth: 4 })
+console.log(proposal.model.building, proposal.source)
+```
+
+The function returns a candidate source, ordered text edits and a compiled IR 4 model. It throws for invalid geometry or unsupported fields and leaves the original source untouched. See [RFC 0008](rfcs/0008-room-edits.md) for precise behavior.
 
 ## Classic playground
 
@@ -193,7 +208,7 @@ Install Node 22.12+ and run `npm run setup`. The checked-in WASM binary supports
 - `npm start` builds and serves the playground locally.
 - `npm run dev:vite` serves the typed Courtyard fixture.
 - `npm run standalone` creates a self-contained Arqon.html.
-- `npm pack` builds the ESM package with generated declarations and WASM. Run `node dist/tools/check-package.js arqon-core-0.5.0-alpha.1.tgz` to validate it from a temporary consumer project.
+- `npm pack` builds the ESM package with generated declarations and WASM. Run `node dist/tools/check-package.js arqon-core-0.5.1-alpha.1.tgz` to validate it from a temporary consumer project.
 
 For changes to the public model, edit src/model.rs. Run `npm run generate` to update sdk/model.ts and schema/\*.json, and `npm run check:generated` to detect drift. Commit those files alongside the regenerated WASM.
 

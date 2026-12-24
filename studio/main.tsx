@@ -1,4 +1,6 @@
-import { StrictMode, useEffect, useRef, useState, type ChangeEvent } from 'react'
+import { RoomTools } from './RoomTools'
+import { roomTarget, type TextEdit } from '../sdk/room-edit.js'
+import { StrictMode, useEffect, useMemo, useRef, useState, type ChangeEvent } from 'react'
 import { createRoot } from 'react-dom/client'
 import {
   ArrowUpRight,
@@ -194,6 +196,34 @@ function Studio() {
   const [message, setMessage] = useState('')
   const [placing, setPlacing] = useState('')
   const selected = data.entries.find((e) => e.key === key)
+  const target = useMemo(
+    () =>
+      !issue && selected?.kind === 'room'
+        ? roomTarget(doc.current.good, data.model, key)
+        : undefined,
+    [key, data, issue, selected],
+  )
+  function commit(source: string, edits: TextEdit[]) {
+    const a = editor.current!
+    if (invalid.current || a.model.getValue() !== source)
+      throw Error('The source has changed. Select the room again.')
+    const updates = edits.map((e) => {
+      const from = a.model.getPositionAt(e.start),
+        to = a.model.getPositionAt(e.end)
+      return {
+        text: e.text,
+        range: {
+          startLineNumber: from.lineNumber,
+          startColumn: from.column,
+          endLineNumber: to.lineNumber,
+          endColumn: to.column,
+        },
+      }
+    })
+    a.ed.pushUndoStop()
+    if (!a.ed.executeEdits('room', updates)) throw Error('The editor could not apply this change.')
+    a.ed.pushUndoStop()
+  }
   function select(e: Entry | undefined, mode: 'model' | 'source' | 'tree' | 'restore') {
     if (invalid.current) return
     const id = e?.key ?? ''
@@ -534,13 +564,28 @@ function Studio() {
                   <Layers3 />
                   {selected.floor}
                 </div>
+                {target && (
+                  <RoomTools
+                    key={key}
+                    target={target}
+                    viewer={viewer}
+                    host={host}
+                    commit={commit}
+                    compile={compile}
+                  />
+                )}
+                {selected.kind === 'room' && !target && !issue && (
+                  <p className="locked-room">Polygon · Edit the boundary in source</p>
+                )}
                 <dl>
-                  {Object.entries(selected.facts).map(([k, v]) => (
-                    <div key={k}>
-                      <dt>{k}</dt>
-                      <dd>{v}</dd>
-                    </div>
-                  ))}
+                  {Object.entries(selected.facts)
+                    .filter(([k]) => !target || !['Width', 'Depth'].includes(k))
+                    .map(([k, v]) => (
+                      <div key={k}>
+                        <dt>{k}</dt>
+                        <dd>{v}</dd>
+                      </div>
+                    ))}
                 </dl>
                 {selected.source && (
                   <button onClick={() => navigate(selected.source)}>
@@ -572,7 +617,7 @@ function Studio() {
           </button>
         )}
         <div className="spacer" />
-        <small>ARQON 0.5.0 α</small>
+        <small>ARQON 0.5.1 α</small>
       </div>
     </div>
   )

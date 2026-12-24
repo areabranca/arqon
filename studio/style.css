@@ -624,3 +624,153 @@ dialog button {
     padding: 0 10px !important;
   }
 }
+.dimensions {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px 10px;
+  margin-top: 12px;
+}
+.dimensions label {
+  font-size: 11px;
+  color: var(--muted);
+  min-width: 0;
+}
+.dimensions label span {
+  float: right;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+.dimensions label svg.lucide {
+  width: 11px;
+  height: 11px;
+}
+.studio .dimensions input {
+  display: block;
+  width: 100%;
+  margin-top: 4px;
+  padding: 6px 8px;
+  border: 1px solid #cddadc;
+  border-radius: 5px;
+  font-size: 13px;
+  font-weight: 550;
+  color: #193e46;
+  font-variant-numeric: tabular-nums;
+}
+.dimensions input:focus {
+  outline: 2px solid #3baf96;
+  outline-offset: 1px;
+}
+.dimensions input:read-only {
+  background: #edf1f2;
+  color: #64727a;
+}
+.dimension-actions {
+  display: flex;
+  grid-column: span 2;
+  gap: 8px;
+}
+.properties .dimension-actions button {
+  justify-content: center !important;
+  background: #eff4f4;
+}
+.properties .dimension-actions button[type='submit'] {
+  background: var(--green);
+  color: white !important;
+}
+.edit-warning,
+.locked-room {
+  margin-top: 8px;
+  font-size: 12px;
+  line-height: 1.45;
+}
+.edit-warning {
+  color: #ae3a24;
+}
+.studio .stage .editroom {
+  position: absolute;
+  top: 18px;
+  right: 18px;
+  background: white;
+  border: 1px solid #c6d9d5;
+  box-shadow: 0 3px 9px #1327310a;
+  color: #065f51;
+  padding: 0 12px;
+  min-height: 40px;
+  border-radius: 9px;
+}
+.studio .stage .editroom[aria-pressed='true'] {
+  color: white;
+  background: #087964;
+}
+.overlay {
+  pointer-events: none;
+  position: absolute;
+  inset: 0;
+  --accent: #007e69;
+}
+.overlay.rejected {
+  --accent: #b74228;
+}
+.overlay polygon {
+  fill: var(--accent);
+  fill-opacity: 0.12;
+  stroke: var(--accent);
+  stroke-width: 2;
+  stroke-dasharray: 6 3;
+}
+.studio .stage .overlay .grip {
+  pointer-events: auto;
+  position: absolute;
+  width: 30px;
+  height: 30px;
+  min-height: 30px;
+  transform: translate(-50%, -50%);
+  background: var(--accent);
+  color: white;
+  border-radius: 50%;
+  border: 2px solid white;
+  box-shadow: 0 1px 5px #14232d55;
+  touch-action: none;
+  cursor: grab;
+}
+.studio .overlay .grip:active {
+  cursor: grabbing;
+}
+.overlay .drag-label {
+  position: absolute;
+  top: 72px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: max-content;
+  max-width: 92%;
+  background: #fff;
+  color: var(--accent);
+  border: 1px solid currentColor;
+  border-radius: 7px;
+  padding: 7px 10px;
+  text-align: center;
+  font-size: 12px;
+  box-shadow: 0 1px 6px #14232d10;
+}
+.stage:has(.overlay) .tag {
+  visibility: hidden;
+}
+.stage:has(.overlay) .options,
+.stage:has(.overlay) .toptools,
+.stage:has(.overlay) .editroom {
+  z-index: 1;
+}
+.properties:has(.dimensions) dl {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0 12px;
+}
+.properties:has(.dimensions) dl div {
+  display: block;
+}
+@media (min-width: 1021px) {
+  .studio aside:has(.dimensions) {
+    grid-template-rows: 48px minmax(0, 1fr) min(56%, 448px);
+  }
+}

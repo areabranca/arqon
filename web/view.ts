@@ -50,7 +50,10 @@ type Button =
   | '#open'
   | '#reset'
 type UI = Elements & Record<Button, HTMLButtonElement>
+export type Point2 = { x: number; y: number }
+export type Projection = { origin: Point2; east: Point2; north: Point2 }
 export interface ViewerHandle {
+  observeFloor(name: string, listener: (plane: Projection | null) => void): () => void
   show(result: Result, source?: string): void
   highlight(id: string | null, reveal?: boolean): void
   camera(): { x: number; y: number; z: number }
@@ -95,8 +98,34 @@ export function mount(
   scene.add(group)
   const labels = document.createElement('div')
   canvas.after(labels)
+  const planes = new Map<string, number>()
+  const listeners = new Set<() => void>()
+  function observeFloor(name: string, listener: (plane: Projection | null) => void) {
+    const update = () => {
+      const base = planes.get(name)
+      if (base === undefined) {
+        listener(null)
+        return
+      }
+      function point(x: number, y: number) {
+        const p = new T.Vector3(x, base, -y).project(camera)
+        return { x: ((1 + p.x) * canvas.clientWidth) / 2, y: ((1 - p.y) * canvas.clientHeight) / 2 }
+      }
+      const origin = point(0, 0)
+      function axis(p: Point2) {
+        return { x: p.x - origin.x, y: p.y - origin.y }
+      }
+      listener({ origin, east: axis(point(1, 0)), north: axis(point(0, 1)) })
+    }
+    listeners.add(update)
+    update()
+    return () => {
+      listeners.delete(update)
+    }
+  }
   function render() {
     renderer.render(scene, camera)
+    listeners.forEach((fn) => fn())
     for (const label of Array.from(labels.children) as Label[]) {
       const v = label.point.clone().project(camera)
       label.style.left = (v.x + 1) * 50 + '%'
@@ -684,6 +713,7 @@ export function mount(
       obj.geometry.dispose()
       obj.material.dispose()
     }
+    planes.clear()
     roofs.clear()
     group.clear()
     meshes.length = 0
@@ -715,6 +745,7 @@ export function mount(
       const first = meshes.length
       const thickness = floor.roofThickness
       const covered = thickness && $('#roof').checked
+      if (!covered) planes.set(floor.name, base)
       if (covered && thickness) {
         const roof: Roof = { kind: 'roof', thickness, area: 0 }
         roofs.set(floor, roof)
@@ -961,10 +992,12 @@ export function mount(
   $('#reset').click()
   return {
     show,
+    observeFloor,
     highlight,
     camera: () => ({ x: camera.position.x, y: camera.position.y, z: camera.position.z }),
     dispose() {
       clearTimeout(timer)
+      listeners.clear()
       resize.disconnect()
       for (const mesh of meshes) {
         mesh.geometry.dispose()

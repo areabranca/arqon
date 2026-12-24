@@ -2,6 +2,15 @@
 
 The [roadmap](ROADMAP.md) covers the longer term. This plan tracks one working milestone and its successor. At each handoff, record what passed, move incomplete work forward explicitly and update both files.
 
+## v0.5.1 · Direct room editing
+
+**Implemented in alpha.1.** See the [edit contract](rfcs/0008-room-edits.md) and [tests](tests/room-edit.test.ts).
+
+- Set metre values in the inspector or manipulate the projected room footprint in plan and 3D.
+- Compile a source proposal before applying it as one undoable edit. Preserve literal units, expressions, comments and other instances.
+- Verify that moving East into West rejects the edit and leaves the saved source unchanged. Check cancellation, undo, redo and reopening.
+- Keep shared definitions, polygon geometry and opening parameters in the source editor for now.
+
 ## v0.5.0 · Arqon Studio
 
 **Implemented in alpha.1.** See the [Studio guide](studio/README.md) and [navigation and placement tests](tests/studio.test.ts).
@@ -16,7 +25,7 @@ The [roadmap](ROADMAP.md) covers the longer term. This plan tracks one working m
 
 **Proposed next milestone.** Allow a tool to propose a change to an identified element, preview its effects and request human approval.
 
-1. Specify typed operations for instance dimensions and opening parameters in an RFC. Include a base revision and explicit target.
+1. Extend the room edit API with typed opening operations and a base revision for each explicit target.
 2. Compile candidate source separately and return diagnostics, changed elements and quantity deltas. Keep the original file untouched.
 3. Compare the original and proposed models in Studio. Allow acceptance, rejection and undo. Reject proposals against stale revisions.
 4. Expose read and proposal methods through an optional MCP adapter. Keep approval in Studio and avoid adding provider dependencies to the core.
