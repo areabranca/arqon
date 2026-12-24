@@ -2,6 +2,14 @@
 
 The [roadmap](ROADMAP.md) covers the longer term. This plan tracks one working milestone and its successor. At each handoff, record what passed, move incomplete work forward explicitly and update both files.
 
+## v0.7 · BIM exchange
+
+**Implemented in alpha.1.** See the [IFC contract](rfcs/0010-ifc.md) and [export tests](tests/ifc.test.ts).
+
+- Export single and multiple storeys through Studio, the CLI and the TypeScript SDK.
+- Compare Studios before and after the East resize. Validate walls, openings and storeys in an independent reader and check an IDS requirement and BCF selection.
+- Test commercial imports separately before claiming native compatibility.
+
 ## v0.6 · Reviewable AI changes
 
 **Implemented in alpha.1.** See the [review contract](rfcs/0009-review.md) and [regression tests](tests/review.test.ts).
@@ -30,9 +38,9 @@ The [roadmap](ROADMAP.md) covers the longer term. This plan tracks one working m
 - The library inserts an undoable placement. Save and reopen the .arq source to transfer a project. Browser storage restores the active draft.
 - Check keyboard navigation, the local HTML build and the responsive layout alongside the automated checks.
 
-## v0.7 · BIM exchange
+## v0.8 · Discipline coordination
 
-**Proposed next milestone.** Export one storey to IFC with stable IDs. Validate units, room boundaries and hosted openings in an independent viewer before extending to multiple storeys. Add a small IDS check and a BCF issue linked to an exported element.
+**Proposed next milestone.** Overlay a structural beam and service duct with architecture, flag an intersection with stable references, and assign a BCF issue to the responsible discipline. Confirm that a revised routing resolves the clash.
 
 ## Release checklist
 

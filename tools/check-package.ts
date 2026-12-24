@@ -34,6 +34,7 @@ try {
  const src="building B { floor F { height 3 m room Lab { at (0 m,0 m) size (2 m,3 m) } } }"
  const review=await Arqon.reviewChanges(src,{revision:await Arqon.revision(src),operations:[{kind:"room",target:"F.Lab",changes:{width:4}}]})
  if(!review.success||review.quantities[0]?.delta!==6)throw Error("Packaged review failed")
+ if(!sample.success||!(await Arqon.exportIFC(sample.model)).includes("IFCSPACE("))throw Error("Packaged IFC failed")
  const external:unknown = JSON.parse(JSON.stringify(sample))
  if(!isResult(external) || !external.success) throw Error('Invalid result guard')
  const imported:unknown = external.model

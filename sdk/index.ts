@@ -1,3 +1,5 @@
+import { exportIFC } from './ifc.js'
+export { exportIFC, type IfcOptions } from './ifc.js'
 import { Project } from './project.js'
 export { ProjectError, type Project, type Dependency, type ElementKind } from './project.js'
 export * from './units.js'
@@ -14,7 +16,14 @@ const bytes =
 export const compile: (source: string) => Result = await createCompiler(bytes)
 
 export const project = (source: string): Project => new Project(compile(source))
-export const Arqon = Object.freeze({ compile, project, proposeRoomEdit, revision, reviewChanges })
+export const Arqon = Object.freeze({
+  compile,
+  project,
+  proposeRoomEdit,
+  revision,
+  reviewChanges,
+  exportIFC,
+})
 export * from './details.js'
 import { roomTarget, proposeEdit, type RoomValues } from './room-edit.js'
 export type { RoomValues, Dimension, TextEdit } from './room-edit.js'

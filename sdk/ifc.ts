@@ -1,0 +1,333 @@
+import type { Model } from './model.js'
+
+type XY = [number, number]
+const list = (items: string[]) => '(' + items.join(',') + ')'
+function text(s: string) {
+  return (
+    "'" +
+    s.replace(/'|\\|[^ -~]/g, (c) =>
+      c === "'"
+        ? "''"
+        : '\\X2\\' + c.charCodeAt(0).toString(16).toUpperCase().padStart(4, '0') + '\\X0\\',
+    ) +
+    "'"
+  )
+}
+function real(n: number) {
+  if (!Number.isFinite(n)) throw Error('Non-finite IFC dimension')
+  return n.toFixed(9).replace(/0+$/, '')
+}
+function rectangle(x: number, y: number, w: number, d: number): XY[] {
+  return [
+    [x, y],
+    [x + w, y],
+    [x + w, y + d],
+    [x, y + d],
+  ]
+}
+// Encode the first 128 digest bits using IFC's 22-character alphabet.
+async function globalId(key: string) {
+  const hash = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(key))
+  const bytes = new Uint8Array(hash, 0, 16)
+  bytes[6] = (bytes[6]! & 15) | 128
+  bytes[8] = (bytes[8]! & 63) | 128
+  let n = bytes.reduce((a, b) => a * 256n + BigInt(b), 0n),
+    out = ''
+  const alphabet = '0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz_$'
+  for (let i = 0; i < 22; i++) {
+    out = alphabet[Number(n % 64n)]! + out
+    n >>= 6n
+  }
+  return out
+}
+
+export interface IfcOptions {
+  /** Keep this namespace stable across revisions of the same building. */
+  projectId?: string
+  timestamp?: Date
+}
+
+/** IFC4 STEP, local coordinates in metres, all storeys. */
+export async function exportIFC(model: Model, options: IfcOptions = {}): Promise<string> {
+  if (model.version !== 4 || !model.floors.length)
+    throw Error('Expected an Arqon IR 4 building with storeys.')
+  if (!globalThis.crypto?.subtle)
+    throw Error('Use HTTPS, localhost or the offline file for IFC export.')
+  const projectId = options.projectId ?? model.building
+  if (!projectId.trim()) throw Error('Missing IFC project ID')
+  const timestamp = (options.timestamp ?? new Date()).toISOString().slice(0, 19)
+  const rows: string[] = [],
+    ids: Promise<void>[] = [],
+    keys = new Set<string>()
+  function add(type: string, args: string) {
+    const ref = '#' + (rows.length + 1)
+    rows.push(ref + '=IFC' + type + '(' + args + ');')
+    return ref
+  }
+  function root(type: string, key: string, name: string | null, attrs: string) {
+    const identity = JSON.stringify(['arqon', projectId, type, key])
+    if (keys.has(identity)) throw Error('Duplicate IFC identity ' + key)
+    keys.add(identity)
+    const i = rows.length
+    const ref = add(type, "'@',$," + (name === null ? '$' : text(name)) + ',$,' + attrs)
+    ids.push(
+      globalId(identity).then((id) => {
+        rows[i] = rows[i]!.replace("'@'", () => text(id))
+      }),
+    )
+    return ref
+  }
+  const point = (...coords: number[]) => add('CARTESIANPOINT', list(coords.map(real)))
+  const direction = (...coords: number[]) => add('DIRECTION', list(coords.map(real)))
+  const up = direction(0, 0, 1),
+    east = direction(1, 0, 0)
+  const axis = (x = 0, y = 0, z = 0, dir = east) =>
+    add('AXIS2PLACEMENT3D', [point(x, y, z), up, dir].join(','))
+  const zero = axis()
+  function place(parent: string, x = 0, y = 0, z = 0, dir = east) {
+    return add(
+      'LOCALPLACEMENT',
+      parent + ',' + (x || y || z || dir !== east ? axis(x, y, z, dir) : zero),
+    )
+  }
+  const ctx = add('GEOMETRICREPRESENTATIONCONTEXT', "$,'Model',3,1.E-6," + zero + ',$')
+  const body = add(
+    'GEOMETRICREPRESENTATIONSUBCONTEXT',
+    "'Body','Model',*,*,*,*," + ctx + ',$,.MODEL_VIEW.,$',
+  )
+  const units = add(
+    'UNITASSIGNMENT',
+    list([
+      add('SIUNIT', '*,.LENGTHUNIT.,$,.METRE.'),
+      add('SIUNIT', '*,.AREAUNIT.,$,.SQUARE_METRE.'),
+      add('SIUNIT', '*,.VOLUMEUNIT.,$,.CUBIC_METRE.'),
+      add('SIUNIT', '*,.PLANEANGLEUNIT.,$,.RADIAN.'),
+    ]),
+  )
+  function solid(points: XY[], height: number, z = 0) {
+    if (height <= 0 || points.length < 3) throw Error('Invalid IFC extrusion')
+    const poly = points.map(([x, y]) => point(x, y))
+    poly.push(poly[0]!)
+    const profile = add('ARBITRARYCLOSEDPROFILEDEF', '.AREA.,$,' + add('POLYLINE', list(poly)))
+    return add('EXTRUDEDAREASOLID', [profile, z ? axis(0, 0, z) : zero, up, real(height)].join(','))
+  }
+  function shape(...solids: string[]) {
+    const rep = add('SHAPEREPRESENTATION', body + ",'Body','SweptSolid'," + list(solids))
+    return add('PRODUCTDEFINITIONSHAPE', '$,$,(' + rep + ')')
+  }
+  const aggregate = (key: string, parent: string, children: string[]) => {
+    if (children.length) root('RELAGGREGATES', key, null, parent + ',' + list(children))
+  }
+  const materials = new Map<string, string>()
+  for (const mat of model.materials) materials.set(mat.id, add('MATERIAL', text(mat.id) + ',$,$'))
+  const layers = new Map<string, string>()
+  for (const a of model.assemblies) {
+    const refs = a.layers.map((l) =>
+      add('MATERIALLAYER', materials.get(l.material) + ',' + real(l.thickness) + ',$,$,$,$,$'),
+    )
+    layers.set(a.id, add('MATERIALLAYERSET', list(refs) + ',' + text(a.id) + ',$'))
+  }
+  function properties(
+    key: string,
+    product: string,
+    values: Record<string, string | number | null | undefined>,
+  ) {
+    const props = Object.entries({ ArqonId: key, ...values }).flatMap(([name, value]) => {
+      if (value == null) return []
+      const v =
+        typeof value === 'number'
+          ? (name.endsWith('Area') ? 'IFCAREAMEASURE' : 'IFCLENGTHMEASURE') +
+            '(' +
+            real(value) +
+            ')'
+          : 'IFCLABEL(' + text(value) + ')'
+      return [add('PROPERTYSINGLEVALUE', text(name) + ',$,' + v + ',$')]
+    })
+    const pset = root('PROPERTYSET', key, 'Arqon_Identity', list(props))
+    root('RELDEFINESBYPROPERTIES', key, null, '(' + product + '),' + pset)
+  }
+  const project = root('PROJECT', 'project', model.building, '$,$,$,(' + ctx + '),' + units)
+  const sitePos = place('$'),
+    buildingPos = place(sitePos)
+  const site = root('SITE', 'site', 'Site', '$,' + sitePos + ',$,$,.ELEMENT.,$,$,$,$,$')
+  const building = root(
+    'BUILDING',
+    'building',
+    model.building,
+    '$,' + buildingPos + ',$,$,.ELEMENT.,$,$,$',
+  )
+  aggregate('project', project, [site])
+  aggregate('site', site, [building])
+  const storeys: string[] = []
+  for (const floor of model.floors) {
+    const f = floor.name,
+      base = place(buildingPos, 0, 0, floor.elevation)
+    const storey = root(
+      'BUILDINGSTOREY',
+      f,
+      f,
+      '$,' + base + ',$,$,.ELEMENT.,' + real(floor.elevation),
+    )
+    storeys.push(storey)
+    const elements: string[] = [],
+      spaces: string[] = []
+    function product(
+      type: string,
+      key: string,
+      placement: string,
+      geometry: string,
+      extra: string,
+      contained = true,
+    ) {
+      const ref = root(type, key, key, ['$', placement, geometry, text(key), extra].join(','))
+      if (contained) elements.push(ref)
+      return ref
+    }
+    function voidHost(host: string, key: string, pos: string, geometry: string) {
+      const opening = product('OPENINGELEMENT', key, pos, geometry, '.OPENING.', false)
+      root('RELVOIDSELEMENT', key, null, host + ',' + opening)
+      return opening
+    }
+    for (const r of floor.rooms) {
+      const key = f + '.' + r.name
+      const space = root(
+        'SPACE',
+        key,
+        key,
+        [
+          '$',
+          place(base),
+          shape(solid(r.boundary, floor.height)),
+          '$',
+          '.ELEMENT.',
+          '.SPACE.',
+          '$',
+        ].join(','),
+      )
+      spaces.push(space)
+      properties(key, space, {
+        Kind: r.kind,
+        PlanArea: r.area,
+        Finish: r.finish,
+        Ceiling: r.ceiling,
+      })
+      const slabPos = place(base, 0, 0, -floor.slab - (r.kind === 'pool' ? 0.06 : 0))
+      const slab = product(
+        'SLAB',
+        key + '.slab',
+        slabPos,
+        shape(solid(r.boundary, floor.slab)),
+        '.FLOOR.',
+      )
+      properties(key + '.slab', slab, { Thickness: floor.slab, Finish: r.finish })
+      const s = floor.stair
+      if (s && s.room === r.name)
+        voidHost(
+          slab,
+          key + '.well',
+          place(slabPos, s.x, s.y, -0.01),
+          shape(solid(rectangle(0, 0, s.width, s.depth), floor.slab + 0.02)),
+        )
+      if (r.kind === 'room' && floor.roofThickness) {
+        const t = floor.roofThickness
+        const roof = product(
+          'SLAB',
+          key + '.roof',
+          place(base, 0, 0, floor.height),
+          shape(solid(r.boundary, t)),
+          '.ROOF.',
+        )
+        properties(key + '.roof', roof, { Thickness: t })
+      }
+    }
+    aggregate('spaces:' + f, storey, spaces)
+    for (const w of floor.walls) {
+      const key = f + '.' + w.id,
+        t = w.thickness
+      const dx = w.to[0] - w.from[0],
+        dy = w.to[1] - w.from[1],
+        len = Math.hypot(dx, dy)
+      const pos = place(base, ...w.from, 0, direction(dx / len, dy / len, 0))
+      const wall = product(
+        'WALL',
+        key,
+        pos,
+        shape(
+          solid(rectangle(w.solidStart - w.start, -t / 2, w.solidEnd - w.solidStart, t), w.height),
+        ),
+        '.NOTDEFINED.',
+      )
+      properties(key, wall, { Thickness: t, NetArea: w.netArea, Assembly: w.assembly })
+      if (w.assembly) {
+        const usage = add(
+          'MATERIALLAYERSETUSAGE',
+          layers.get(w.assembly) + ',.AXIS2.,.POSITIVE.,' + real(-t / 2) + ',$',
+        )
+        root('RELASSOCIATESMATERIAL', key, null, '(' + wall + '),' + usage)
+      }
+      for (const o of w.openings) {
+        const id = f + '.' + o.id,
+          op = place(pos, o.offset, 0, o.sill)
+        const hole = voidHost(
+          wall,
+          id + '.void',
+          op,
+          shape(solid(rectangle(0, -t / 2 - 0.01, o.width, t + 0.02), o.height)),
+        )
+        const type = o.kind.toUpperCase()
+        const fill = product(
+          type,
+          id,
+          place(op),
+          shape(solid(rectangle(0, -t * 0.425, o.width, t * 0.85), o.height)),
+          real(o.height) + ',' + real(o.width) + ',.' + type + '.,.NOTDEFINED.,$',
+        )
+        root('RELFILLSELEMENT', id, null, hole + ',' + fill)
+        properties(id, fill, {
+          Host: key,
+          Sill: o.sill,
+          Offset: o.offset,
+          Frame: o.frame,
+          Swing: o.swing,
+        })
+      }
+    }
+    const s = floor.stair
+    if (s) {
+      const rise = s.rise / s.steps,
+        run = s.depth / s.steps
+      const steps = Array.from({ length: s.steps }, (_, i) =>
+        solid(rectangle(0, i * run, s.width, run), rise, i * rise),
+      )
+      const flight = product(
+        'STAIRFLIGHT',
+        f + '.' + s.id,
+        place(base, s.x, s.y, -s.rise),
+        shape(...steps),
+        [s.steps, s.steps, real(rise), real(run), '.STRAIGHT.'].join(','),
+      )
+      properties(f + '.' + s.id, flight, { Rise: s.rise })
+    }
+    if (elements.length)
+      root('RELCONTAINEDINSPATIALSTRUCTURE', f, null, list(elements) + ',' + storey)
+  }
+  aggregate('building', building, storeys)
+  await Promise.all(ids)
+  return [
+    'ISO-10303-21;',
+    'HEADER;',
+    "FILE_DESCRIPTION(('Arqon coordination export'),'2;1');",
+    'FILE_NAME(' +
+      text(model.building + '.ifc') +
+      ',' +
+      text(timestamp) +
+      ",('Arqon'),('Arqon'),'Arqon','Arqon Studio','');",
+    "FILE_SCHEMA(('IFC4'));",
+    'ENDSEC;',
+    'DATA;',
+    ...rows,
+    'ENDSEC;',
+    'END-ISO-10303-21;',
+    '',
+  ].join('\n')
+}

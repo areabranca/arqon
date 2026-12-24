@@ -2,6 +2,10 @@
 
 Run `npm run setup` then `npm run studio` at the repository root. Open the Vite URL printed in your terminal. Node 22.12+ and a browser with WebGL 2 are required. The core npm package remains usable without React, Monaco or a browser.
 
+## Export IFC4
+
+Click **IFC** to download every storey, including hidden levels. IFC export pauses on invalid source or when showing proposed geometry. Approve or discard the proposal before exporting. Use **Save .arq** to retain the editable source. See [IFC exchange](../rfcs/0010-ifc.md).
+
 ## Review an AI change
 
 Choose **AI** and preview the sample. Use **Original** and **Proposed** to compare in 3D or plan. Inspect the quantities and source edits before approving. See [the workflow and MCP configuration](../rfcs/0009-review.md) for using an external assistant.

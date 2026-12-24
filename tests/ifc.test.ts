@@ -1,0 +1,96 @@
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import { readFileSync, mkdtempSync, rmSync, writeFileSync, existsSync } from 'node:fs'
+import { spawnSync } from 'node:child_process'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
+import { Arqon, compile, exportIFC } from '../sdk/index.js'
+
+const studios = readFileSync('examples/components.arq', 'utf8')
+function model(source: string) {
+  const r = compile(source)
+  assert.ok(r.success)
+  return r.model
+}
+const timestamp = new Date('2026-12-24T00:00:00Z')
+const step = await exportIFC(model(studios), { timestamp })
+function rows(data: string, kind: string) {
+  return data.split('\n').filter((l) => l.includes('=IFC' + kind + '('))
+}
+test('IFC4 spatial tree and dimension units are explicit', () => {
+  assert.match(step, /FILE_SCHEMA\(\('IFC4'\)\)/)
+  assert.match(step, /\.LENGTHUNIT\.,\$,\.METRE\./)
+  for (const kind of ['PROJECT', 'SITE', 'BUILDING', 'BUILDINGSTOREY'])
+    assert.equal(rows(step, kind).length, 1)
+  assert.equal(rows(step, 'SPACE').length, 2)
+  assert.equal(rows(step, 'WALL').length, 8)
+  assert.equal(rows(step, 'SLAB').length, 4)
+  assert.equal(rows(step, 'SLAB').filter((l) => l.includes('.ROOF.')).length, 2)
+  assert.equal(rows(step, 'RELASSOCIATESMATERIAL').length, 8)
+  assert.match(step, /IFCAREAMEASURE\(17\.5\)/)
+})
+test('IFC windows and doors fill openings owned by walls', () => {
+  const refs = new Map(step.split('\n').map((l) => [l.split('=')[0], l]))
+  const pairs = (kind: string) => rows(step, kind).map((l) => l.match(/#\d+/g)!.slice(-2))
+  const holes = new Map(pairs('RELVOIDSELEMENT').map(([host, hole]) => [hole, host]))
+  assert.equal(holes.size, 4)
+  const fills = pairs('RELFILLSELEMENT')
+  assert.equal(fills.length, 4)
+  for (const [hole, fill] of fills) {
+    assert.match(refs.get(hole)!, /=IFCOPENINGELEMENT/)
+    assert.match(refs.get(holes.get(hole))!, /=IFCWALL/)
+    assert.match(refs.get(fill)!, /=IFC(WINDOW|DOOR)/)
+  }
+})
+test('stable GlobalIds survive width changes, explicit project namespaces isolate duplicates', async () => {
+  const id = (s: string) =>
+    rows(s, 'WINDOW')
+      .find((l) => l.includes('Ground.East_View'))!
+      .split("'")[1]
+  assert.equal(step, await Arqon.exportIFC(model(studios), { timestamp }))
+  const revised = await exportIFC(model(studios.replace('width 5 m', 'width 6 m')))
+  assert.equal(id(step), id(revised))
+  assert.match(revised, /1\.6,4\.8,\.WINDOW\./)
+  assert.notEqual(id(step), id(await exportIFC(model(studios), { projectId: 'second-site' })))
+})
+for (const name of ['house', 'materials', 'courtyard', 'quinta', 'components']) {
+  test('IFC references, GUIDs and counts · ' + name, async () => {
+    const m = model(readFileSync('examples/' + name + '.arq', 'utf8'))
+    const data = await exportIFC(m)
+    const records = new Set(Array.from(data.matchAll(/^(#\d+)=/gm), (match) => match[1]))
+    for (const [id] of data.matchAll(/#\d+/g)) assert.ok(records.has(id))
+    const ids = Array.from(
+      data.matchAll(/=IFC(?!PROPERTYSINGLEVALUE|MATERIAL\()\w+\('([^']+)',\$,/g),
+      (match) => match[1]!,
+    )
+    assert.ok(ids.length > 20)
+    assert.equal(new Set(ids).size, ids.length)
+    for (const id of ids) assert.match(id, /^[0-3][a-zA-Z0-9_$]{21}$/)
+    assert.equal(rows(data, 'BUILDINGSTOREY').length, m.floors.length)
+    assert.equal(rows(data, 'SPACE').length, m.floors.flatMap((f) => f.rooms).length)
+    assert.equal(rows(data, 'STAIRFLIGHT').length, m.floors.filter((f) => f.stair).length)
+    assert.equal(
+      rows(data, 'OPENINGELEMENT').length,
+      rows(data, 'RELFILLSELEMENT').length + rows(data, 'STAIRFLIGHT').length,
+    )
+    if (name === 'materials') assert.match(data, /\.ELEMENT\.,-3\.05\)/)
+  })
+}
+test('CLI rejects invalid source and refuses to overwrite an existing export', () => {
+  const dir = mkdtempSync(join(tmpdir(), 'arqon-ifc-'))
+  try {
+    const input = join(dir, 'in.arq'),
+      output = join(dir, 'out.ifc')
+    const run = () => spawnSync(process.execPath, ['dist/sdk/ifc-cli.js', input, output])
+    writeFileSync(input, 'bad')
+    assert.equal(run().status, 1)
+    assert.ok(!existsSync(output))
+    writeFileSync(input, studios)
+    assert.equal(run().status, 0)
+    const original = readFileSync(output, 'utf8')
+    assert.equal(run().status, 1)
+    assert.equal(readFileSync(output, 'utf8'), original)
+  } finally {
+    rmSync(dir, { recursive: true, force: true })
+  }
+})

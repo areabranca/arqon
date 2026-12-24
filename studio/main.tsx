@@ -1,3 +1,4 @@
+import { exportIFC } from '../sdk/ifc.js'
 import { Review } from './Review'
 import { RoomTools } from './RoomTools'
 import { roomTarget, type TextEdit } from '../sdk/room-edit.js'
@@ -390,6 +391,27 @@ function Studio() {
       setMessage('Could not read the file.')
     }
   }
+  const [exporting, setExporting] = useState(false)
+  async function exchange() {
+    if (invalid.current || previewing || exporting) return
+    const current = live.current
+    setExporting(true)
+    try {
+      const step = await exportIFC(current.model)
+      if (current !== live.current || invalid.current)
+        throw Error('Project changed during export. Try again.')
+      const link = document.createElement('a')
+      link.href = URL.createObjectURL(new Blob([step], { type: 'application/x-step' }))
+      link.download = docName.replace(/\.arq$/i, '') + '.ifc'
+      link.click()
+      setTimeout(() => URL.revokeObjectURL(link.href), 1000)
+      setMessage('IFC4 exported · ' + current.model.floors.length + ' storey(s)')
+    } catch (e) {
+      setMessage('IFC export failed · ' + (e as Error).message)
+    } finally {
+      setExporting(false)
+    }
+  }
   function download() {
     if (invalid.current) return
     const a = document.createElement('a')
@@ -462,6 +484,16 @@ function Studio() {
         <button className="open" onClick={() => file.current?.click()}>
           <FolderOpen />
           Open
+        </button>
+        <button
+          className="ifc-export"
+          aria-label="Export IFC"
+          title="Export approved model · IFC4 · All storeys"
+          disabled={!!issue || previewing || exporting}
+          onClick={exchange}
+        >
+          <Boxes />
+          <span>{exporting ? '…' : 'IFC'}</span>
         </button>
         <button className="primary" onClick={download} disabled={!!issue}>
           <Download />
@@ -647,7 +679,7 @@ function Studio() {
           </button>
         )}
         <div className="spacer" />
-        <small>ARQON 0.6.0 α</small>
+        <small>ARQON 0.7.0 α</small>
       </div>
     </div>
   )

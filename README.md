@@ -1,4 +1,4 @@
-# Arqon · 0.6.0-alpha.1
+# Arqon · 0.7.0-alpha.1
 
 Describe a building in text and inspect the compiled rooms in 3D. The Rust compiler runs natively and as WebAssembly. The Three.js playground is a separate consumer of its JSON result.
 
@@ -9,6 +9,12 @@ Describe a building in text and inspect the compiled rooms in 3D. The Rust compi
 Run `npm run setup` and `npm run studio` with Node 22.12+. Open the local Vite URL. Select East_View in the 3D model or Explorer, jump to its instance or shared definition, and edit the source. Save a local .arq file with Ctrl/Cmd+S. The browser handles editing and compilation locally.
 
 Run `npm run build:studio` for the static app and self-contained `studio/dist/Arqon-Studio.html`. See the [Studio guide](studio/README.md) for placement, navigation and draft recovery.
+
+## IFC4 export in v0.7
+
+Choose **IFC** in Studio to download the whole building. Use `await exportIFC(model)` with a successful compilation or run `node dist/sdk/ifc-cli.js examples/components.arq Studios.ifc` after building TypeScript.
+
+See [IFC mapping, stable identifiers and limitations](rfcs/0010-ifc.md) and the [optional IDS and BCF checker](exchange/check.py). Keep the .arq project for editing.
 
 ## AI-assisted editing in v0.6
 
@@ -121,7 +127,7 @@ window Bay { host Front offset 1 m width 3 m height 1.6 m sill 80 cm }
 - Walls follow room centreline boundaries. A shared segment has one ID and two sides. When a side is split, use e.g. `wall Study { side Living north at 2 m }` to pick a point on the side. The start is included and the end excluded.
 - Side positions start at the west or south end of the room side. Opening offsets measure from the west or south end of the selected segment to the first jamb. Leave half a wall thickness at both ends. Each segment must exceed the thickness. Overlapping horizontal spans are rejected even if heights differ.
 - Each floor contains walls with sides, openings and solid rectangles in elevation. For a solid rectangle, subtract wall.start from each endpoint to obtain distances along the wall from its first point. Use explicit wall names for persistent references. Derived IDs may change when room names or topology change.
-- The floor plan cuts at the lower of 1.2 m and 70% of the storey height. Cutaway clips at 40%. Frames and glazing are indicative. Door leaves and swings, IFC exchange, engineering and code checks are outside this alpha. Very close detached walls can intersect.
+- The floor plan cuts at the lower of 1.2 m and 70% of the storey height. Cutaway clips at 40%. Frames and glazing are indicative. Detailed door hardware, IFC import, engineering and code checks are outside this alpha. Very close detached walls can intersect.
 
 ## SDK
 
@@ -214,7 +220,7 @@ Install Node 22.12+ and run `npm run setup`. The checked-in WASM binary supports
 - `npm start` builds and serves the playground locally.
 - `npm run dev:vite` serves the typed Courtyard fixture.
 - `npm run standalone` creates a self-contained Arqon.html.
-- `npm pack` builds the ESM package with generated declarations and WASM. Run `node dist/tools/check-package.js arqon-core-0.6.0-alpha.1.tgz` to validate it from a temporary consumer project.
+- `npm pack` builds the ESM package with generated declarations and WASM. Run `node dist/tools/check-package.js arqon-core-0.7.0-alpha.1.tgz` to validate it from a temporary consumer project.
 
 For changes to the public model, edit src/model.rs. Run `npm run generate` to update sdk/model.ts and schema/\*.json, and `npm run check:generated` to detect drift. Commit those files alongside the regenerated WASM.
 

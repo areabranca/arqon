@@ -2,6 +2,7 @@ import { createServer } from 'node:http'
 import { readFile } from 'node:fs/promises'
 const files = [
   'dist/sdk/index.js',
+  'dist/sdk/ifc.js',
   'dist/sdk/project.js',
   'dist/sdk/units.js',
   'dist/sdk/details.js',

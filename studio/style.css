@@ -867,3 +867,20 @@ dialog button {
   border-radius: 6px;
   padding: 9px;
 }
+.studio header .ifc-export:not(.monaco-editor *) {
+  color: var(--green);
+  border: 1px solid var(--line);
+  font-weight: 650;
+}
+@media (max-width: 450px) {
+  .studio header .project {
+    flex: 1;
+    min-width: 0;
+  }
+  .studio header .project select {
+    width: 100%;
+  }
+  .studio header .spacer {
+    display: none;
+  }
+}
