@@ -4,6 +4,7 @@ const files = [
   'dist/sdk/index.js',
   'dist/sdk/project.js',
   'dist/sdk/units.js',
+  'dist/sdk/details.js',
   'dist/sdk/runtime.js',
   'dist/sdk/arqon.wasm',
   'examples/courtyard.arq',

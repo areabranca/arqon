@@ -3,11 +3,11 @@
 use serde::Serialize;
 
 macro_rules! record {
- ($name:ident { $($field:ident : $ty:ty),* $(,)? }) => {
+ ($name:ident { $($(#[$attr:meta])* $field:ident : $ty:ty),* $(,)? }) => {
  #[derive(Debug,Serialize)]
  #[cfg_attr(not(target_arch="wasm32"), derive(schemars::JsonSchema))]
  #[serde(rename_all="camelCase", deny_unknown_fields)]
- pub struct $name {$(pub $field:$ty),*}
+ pub struct $name {$( $(#[$attr])* pub $field:$ty),*}
  };
 }
 macro_rules! choices {
@@ -59,7 +59,10 @@ record!(Stair {
     rise: f64,
     steps: u32
 });
+choices!(Swing{Left=>"left",Right=>"right"});
 record!(Opening {
+    #[serde(skip_serializing_if="Option::is_none")] swing: Option<Swing>,
+    #[serde(skip_serializing_if="Option::is_none")] frame: Option<f64>,
     id: String,
     kind: OpeningKind,
     offset: f64,
@@ -97,6 +100,7 @@ record!(Wall {
     openings: Vec<Opening>
 });
 record!(Floor {
+    #[serde(skip_serializing_if="Option::is_none")] roof_thickness: Option<f64>,
     name: String,
     elevation: f64,
     stair: Option<Stair>,

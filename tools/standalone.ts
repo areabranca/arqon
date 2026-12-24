@@ -12,8 +12,9 @@ const imports = {
   'three/addons/controls/OrbitControls.js': moduleURL(
     read(lib + 'examples/jsm/controls/OrbitControls.js'),
   ),
-  '#viewer': moduleURL(read('dist/web/view.js')),
+  '#viewer': moduleURL(read('dist/web/view.js').replace('../sdk/details.js', '#details')),
   '#runtime': moduleURL(read('dist/sdk/runtime.js')),
+  '#details': moduleURL(read('dist/sdk/details.js')),
 }
 const html = read('web/index.html').split('<script type="importmap">')[0]
 const sample = JSON.stringify(read('examples/materials.arq')).replaceAll('<', '\\u003c')

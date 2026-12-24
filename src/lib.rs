@@ -284,7 +284,25 @@ impl Parser {
                 elevation - lower_z,
                 (t.max(lower_t) + 1) / 2,
             )?;
+            let roof_thickness = if self.peek() == "roof" {
+                self.take("roof")?;
+                self.take("flat")?;
+                self.take("thickness")?;
+                let thickness = self.length()?;
+                if thickness <= 0 || !rooms.iter().any(|r| r.kind == "room") {
+                    return Err(self.error(
+                        "D003",
+                        "A flat roof needs positive thickness and indoor rooms",
+                    ));
+                }
+                Some(thickness as f64 / 1000.)
+            } else {
+                None
+            };
             self.take("}")?;
+            if roof_thickness.is_some() && self.peek() == "floor" {
+                return Err(self.error("D004", "Only the final floor can have a roof"));
+            }
             let m = |v: i64| v as f64 / 1000.;
             let spaces = rooms
                 .iter()
@@ -307,6 +325,7 @@ impl Parser {
                 })
                 .collect();
             floors.push(model::Floor {
+                roof_thickness,
                 name: floor.clone(),
                 elevation: m(elevation),
                 stair,

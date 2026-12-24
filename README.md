@@ -1,4 +1,4 @@
-# Arqon · 0.4.5-alpha.1
+# Arqon · 0.4.6-alpha.1
 
 Describe a building in text and inspect the compiled rooms in 3D. The Rust compiler runs natively and as WebAssembly. The Three.js playground is a separate consumer of its JSON result.
 
@@ -8,9 +8,28 @@ Describe a building in text and inspect the compiled rooms in 3D. The Rust compi
 
 With Node 22.12 or newer, run `npm run setup` and `npm start`. Visit http://127.0.0.1:4173. The compiled WASM is included. Drag to orbit, scroll to zoom and select a room. The default [Quinta](examples/materials.arq) example opens above ground. Toggle Above ground to include the basement. Explode reveals all three levels. Click the angled window to inspect it. Select a floor for a room list, or use Explode and Transparent with All floors. Reset restores the example. Use Save .arq and Open to keep edits locally. Toggle Floor plan for a north-up section or Cutaway to lower the display height. Click a wall, floor or frame to inspect it. Run `npm run standalone` to generate an offline Arqon.html.
 
+## Architectural details
+
+Open **Takeoff** and select an opening ID to locate it on its floor. Switch between plan and 3D. Enable **Roof** on the top floor or choose **@roof** in the schedule. **Details CSV** exports the selected scope separately from the priced materials.
+
+```arq
+building Studio {
+  floor Ground {
+    height 3 m
+    room Office { at (0 m, 0 m) size (6 m, 4 m) }
+    wall Front { side Office south }
+    door Entry { host Front offset 0.4 m width 1 m height 2.1 m swing left }
+    window View { host Front offset 2 m width 3 m height 1.5 m sill 0.8 m frame 65 mm }
+    roof flat thickness 200 mm
+  }
+}
+```
+
+Use `detailSchedule(model)` from `@arqon/core` or `@arqon/core/project` for the same measurements. See [RFC 0006](rfcs/0006-details.md) for hinge direction, frame calculations and optional IR 4 fields. Update strict validators before exchanging files that use these details.
+
 ## Materials and quantities
 
-Click **Materials** for the selected level or whole building, including hidden floors. Export CSV for individual wall and surface records. Change the Oak price from 48 to 50 EUR/m2 and compare the totals. Select a wall for its layer sequence. **Ceilings** projects ceiling finishes onto the plan and omits the stair treads.
+Click **Takeoff** for the selected level or whole building, including hidden floors. Export CSV for individual wall and surface records. Change the Oak price from 48 to 50 EUR/m2 and compare the totals. Select a wall for its layer sequence. **Ceilings** projects ceiling finishes onto the plan and omits the stair treads.
 
 The [materials RFC](rfcs/0003-materials.md) covers the grammar, units and exclusions. Example rates are fictional. The [studio library](examples/studio-library.arq) can be prepended to other projects. The sample project already includes those definitions.
 
@@ -145,7 +164,7 @@ Install Node 22.12+ and run `npm run setup`. The checked-in WASM binary supports
 - `npm start` builds and serves the playground locally.
 - `npm run dev:vite` serves the typed Courtyard fixture.
 - `npm run standalone` creates a self-contained Arqon.html.
-- `npm pack` builds the ESM package with generated declarations and WASM. Run `node dist/tools/check-package.js arqon-core-0.4.5-alpha.1.tgz` to validate it from a temporary consumer project.
+- `npm pack` builds the ESM package with generated declarations and WASM. Run `node dist/tools/check-package.js arqon-core-0.4.6-alpha.1.tgz` to validate it from a temporary consumer project.
 
 For changes to the public model, edit src/model.rs. Run `npm run generate` to update sdk/model.ts and schema/\*.json, and `npm run check:generated` to detect drift. Commit those files alongside the regenerated WASM.
 

@@ -31,7 +31,7 @@ building Courtyard {
 
     door Entry {
       host Front offset 0.6 m
-      width 1 m height 2.2 m
+      width 1 m height 2.2 m swing left
     }
     door D2 {
       host Link offset 2 m
@@ -39,7 +39,7 @@ building Courtyard {
     }
     door D3 {
       host Study offset 2.3 m
-      width 900 mm height 2.1 m
+      width 900 mm height 2.1 m swing right
     }
     door D4 {
       host Ensuite offset 0.4 m
@@ -47,7 +47,7 @@ building Courtyard {
     }
     window South {
       host Front offset 2 m
-      width 3.4 m height 1.7 m sill 0.6 m
+      width 3.4 m height 1.7 m sill 0.6 m frame 70 mm
     }
     window East {
       host Garden offset 1 m
@@ -61,5 +61,6 @@ building Courtyard {
       host View offset 0.5 m
       width 2.5 m height 1.5 m sill 0.9 m
     }
+    roof flat thickness 200 mm
   }
 }

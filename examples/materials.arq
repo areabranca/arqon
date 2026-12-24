@@ -59,8 +59,8 @@ building Quinta {
     wall Link { side Garage east }
     wall Rear { side Workshop west }
     door Gate { host Ramp offset 0.35 m width 4 m height 2.4 m }
-    door Access { host Link offset 0.5 m width 1 m height 2.2 m }
-    door Access2 { host Rear offset 0.5 m width 1 m height 2.2 m }
+    door Access { host Link offset 0.5 m width 1 m height 2.2 m swing left }
+    door Access2 { host Rear offset 0.5 m width 1 m height 2.2 m swing left }
   }
 
   floor Ground {
@@ -110,13 +110,13 @@ building Quinta {
       from (-7 m,-3 m) to (-4 m,-3 m)
       height 1.4 m assembly Cast
     }
-    window Corner { host Bay offset 0.3 m width 2.2 m height 2.2 m sill 0.2 m }
+    window Corner { host Bay offset 0.3 m width 2.2 m height 2.2 m sill 0.2 m frame 70 mm }
     door Slider { host Garden offset 0.3 m width 3.4 m height 2.4 m }
     window Front { host South offset 0.45 m width 3.8 m height 2 m sill 0.4 m }
     door Open { host Passage offset 0.6 m width 1.5 m height 2.3 m }
     door Entry { host Main offset 0.6 m width 1.4 m height 2.3 m }
     door Study { host Work offset 1 m width 1 m height 2.2 m }
-    door Wash { host Back offset 3 m width 1 m height 2.2 m }
+    door Wash { host Back offset 3 m width 1 m height 2.2 m swing left }
     window OfficeView { host Desk offset 0.6 m width 3.5 m height 1.8 m sill 0.6 m }
     stair Lower { room Hall at (4.95 m,2.5 m) size (1.05 m,5 m) steps 18 }
   }
@@ -146,11 +146,11 @@ building Quinta {
     wall East { side Bedroom3 east }
     wall Landing { side Hall south }
 
-    door D1 { host A offset 1 m width 1 m height 2.2 m }
-    door BathEntry { host BathDoor offset 0.5 m width 900 mm height 2.2 m }
-    door D2 { host B offset 1 m width 1 m height 2.2 m }
-    door D3 { host C offset 1 m width 1 m height 2.2 m }
-    door D4 { host D offset 3 m width 1 m height 2.2 m }
+    door D1 { host A offset 1 m width 1 m height 2.2 m swing left }
+    door BathEntry { host BathDoor offset 0.5 m width 900 mm height 2.2 m swing left }
+    door D2 { host B offset 1 m width 1 m height 2.2 m swing left }
+    door D3 { host C offset 1 m width 1 m height 2.2 m swing left }
+    door D4 { host D offset 3 m width 1 m height 2.2 m swing left }
     window W1 { host FrontA offset 0.7 m width 3.3 m height 1.6 m sill 0.8 m }
     window W2 { host FrontB offset 0.7 m width 3.3 m height 1.6 m sill 0.8 m }
     window W3 { host BackA offset 0.7 m width 3.3 m height 1.6 m sill 0.8 m }
@@ -164,5 +164,6 @@ building Quinta {
       size (1.1 m, 5 m)
       steps 18
     }
+    roof flat thickness 200 mm
   }
 }

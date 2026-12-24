@@ -7,10 +7,14 @@ fn normalize(v: &mut Value) {
     match v {
         Value::Array(values) => values.iter_mut().for_each(normalize),
         Value::Object(map) => {
-            // Serde serializes every Option as either a value or explicit null.
+            // Most Options serialize as explicit null. Detail fields are omitted.
             // Schemars defaults to accepting absent keys on input.
             if let Some(fields) = map.get("properties").and_then(Value::as_object) {
-                let keys = fields.keys().cloned().collect::<Vec<_>>();
+                let keys = fields
+                    .keys()
+                    .filter(|k| !matches!(k.as_str(), "swing" | "frame" | "roofThickness"))
+                    .cloned()
+                    .collect::<Vec<_>>();
                 map.insert("required".into(), json!(keys));
             }
             // JSON Schema validators do not need Rust-specific number formats.

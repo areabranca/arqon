@@ -99,6 +99,12 @@
         "name": {
           "type": "string"
         },
+        "roofThickness": {
+          "type": [
+            "number",
+            "null"
+          ]
+        },
         "rooms": {
           "items": {
             "$ref": "#/definitions/Room"
@@ -263,6 +269,12 @@
     "Opening": {
       "additionalProperties": false,
       "properties": {
+        "frame": {
+          "type": [
+            "number",
+            "null"
+          ]
+        },
         "height": {
           "type": "number"
         },
@@ -277,6 +289,16 @@
         },
         "sill": {
           "type": "number"
+        },
+        "swing": {
+          "anyOf": [
+            {
+              "$ref": "#/definitions/Swing"
+            },
+            {
+              "type": "null"
+            }
+          ]
         },
         "width": {
           "type": "number"
@@ -446,6 +468,13 @@
         "y"
       ],
       "type": "object"
+    },
+    "Swing": {
+      "enum": [
+        "left",
+        "right"
+      ],
+      "type": "string"
     },
     "Takeoff": {
       "additionalProperties": false,

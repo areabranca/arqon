@@ -19,6 +19,8 @@ struct Wall {
     openings: Vec<Opening>,
 }
 struct Opening {
+    swing: Option<model::Swing>,
+    frame: Option<i64>,
     id: String,
     kind: String,
     offset: i64,
@@ -279,7 +281,29 @@ impl Parser {
             {
                 return Err(self.error("W006", &format!("{id} overlaps another opening on {host}")));
             }
+            let swing = if kind == "door" && self.peek() == "swing" {
+                self.take("swing")?;
+                let value = model::Swing::from_token(self.peek())
+                    .ok_or_else(|| self.error("D001", "Expected left or right"))?;
+                self.pos += 1;
+                Some(value)
+            } else {
+                None
+            };
+            let frame = if self.peek() == "frame" {
+                self.take("frame")?;
+                let f = self.length()?;
+                let (across, up) = if kind == "window" { (3, 2) } else { (2, 1) };
+                if f <= 0 || f * across >= width || f * up >= height {
+                    return Err(self.error("D002", "Frame must leave positive clear dimensions"));
+                }
+                Some(f)
+            } else {
+                None
+            };
             w.openings.push(Opening {
+                swing,
+                frame,
                 id,
                 kind,
                 offset,
@@ -348,6 +372,8 @@ impl Parser {
                     width: m(o.width),
                     height: m(o.height),
                     sill: m(o.sill),
+                    swing: o.swing,
+                    frame: o.frame.map(m),
                 })
                 .collect();
             data.push(model::Wall {

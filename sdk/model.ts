@@ -15,6 +15,7 @@ export type Result =
     }
 export type SpaceKind = 'room' | 'terrace' | 'pool'
 export type OpeningKind = 'window' | 'door'
+export type Swing = 'left' | 'right'
 export type Texture = 'plain' | 'wood' | 'stone' | 'tile'
 export type Unit = 'm2' | 'm3'
 export type Usage = 'wall' | 'finish' | 'ceiling'
@@ -39,6 +40,7 @@ export interface Floor {
   elevation: number
   height: number
   name: string
+  roofThickness?: number | null
   rooms: Room[]
   slab: number
   stair: Stair | null
@@ -104,11 +106,13 @@ export interface Joint {
   wall: string
 }
 export interface Opening {
+  frame?: number | null
   height: number
   id: string
   kind: OpeningKind
   offset: number
   sill: number
+  swing?: Swing | null
   width: number
 }
 export interface Solid {

@@ -7,3 +7,4 @@ export type { Result, Diagnostic, Model, Floor, Room, Wall, Opening, Stair } fro
 export function fromResult(result: Result): Project {
   return new Project(result)
 }
+export * from './details.js'

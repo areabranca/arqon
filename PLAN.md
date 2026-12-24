@@ -2,30 +2,25 @@
 
 The [roadmap](ROADMAP.md) covers the longer term. This plan tracks one working milestone and its successor. At each handoff, record what passed, move incomplete work forward explicitly and update both files.
 
-## v0.4.5 · Typed .arq imports
-
-**Implemented locally for alpha.1.** A developer imports Courtyard in a Vite application, gets completion for Ground.Living and sees the 3D model update after editing the source. The existing IR 4, .arq syntax and core-only SDK stay compatible.
-
-| Acceptance check                      | Evidence                                                                                                          |
-| ------------------------------------- | ----------------------------------------------------------------------------------------------------------------- |
-| Optional plugin compiles .arq modules | [RFC 0005](rfcs/0005-vite.md) keeps Vite optional. [Fixture](fixtures/vite) imports Courtyard                     |
-| Typed IDs follow explicit names       | `Ground.Living` completes in [lookup.ts](fixtures/vite/lookup.ts). Renaming Living fails the old lookup under tsc |
-| Browser queries without the compiler  | Generated modules import `@arqon/core/project` and embed the compiled model                                       |
-| Invalid edits stay visible and stale  | Dev transforms keep the last valid model. Production builds fail with file, code and line                         |
-| Live preview survives edits           | The fixture accepts HMR updates, preserves the camera and disposes the previous viewer                            |
-
-Declarations for the fixture are checked in. `npm run generate:arq` writes them from the same compilation as the module. `npm run check:arq` detects drift. Typecheck does not start Vite.
-
 ## v0.4.6 · Architectural detailing
 
-**Proposed next milestone.** Door swings, window frames and a simple roof appear consistently in plan, 3D and takeoff.
+**Implemented in alpha.1.** See [RFC 0006](rfcs/0006-details.md) for syntax and migration. Both the Vite fixture and playground use the same opening geometry and takeoff calculations.
 
-1. Specify the detailing contract in an RFC, including which quantities change.
-2. Extend the compiler and IR only after the RFC records migration for IR 4 consumers.
-3. Show swings, frames and the roof in the playground and the Vite fixture.
-4. Add regression examples and keep existing Courtyard and Quinta results stable unless the RFC says otherwise.
+- Inspect Entry in Courtyard, then switch to plan. The leaf and swing arc use the clear width between jambs.
+- Select the roof from Takeoff. Courtyard has 68 m² of roof and Quinta has 120 m². Both use a 200 mm thickness.
+- Export Details CSV. Check glass area and frame length against the schedule. Verify that priced quantities stay unchanged.
+- Keep the existing IR 4 and Vite compatibility tests. Reject invalid frames, swing directions and roofs with diagnostics D001–D004.
 
-**Exit gate.** A reviewer can inspect the same opening in plan, 3D and takeoff, and the previous SDK imports still typecheck.
+## v0.4.7 · Reusable components
+
+**Proposed next milestone.** Place a parameterized room twice in one building and update a single instance.
+
+1. Specify typed parameters, defaults, local coordinates and instance names in an RFC. Decide how names map to the existing floor-qualified IDs.
+2. Expand instances in Rust before geometry validation. Reject cycles, duplicate IDs and invalid dimensions with source diagnostics.
+3. Expose stable IDs to the SDK, Vite declarations and viewer. Preserve standalone files and current project queries.
+4. Test two instances with different widths. Edit one and compare wall lengths, finish areas and opening schedules.
+
+**Exit gate.** Updating one instance leaves the other instance's IDs, geometry and quantities unchanged. The shared definition can still update both.
 
 ## Release checklist
 

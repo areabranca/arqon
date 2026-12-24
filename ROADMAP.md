@@ -2,7 +2,7 @@
 
 Arqon aims to let architects, engineers and AI tools work on the same reviewable building description. The browser should show how a proposed change affects geometry, quantities and other disciplines before anyone accepts it.
 
-See the [implementation plan](PLAN.md) for the next tasks and checks. Versions after v0.4.5 are proposals. Sequence depends on the evidence at each milestone.
+See the [implementation plan](PLAN.md) for the next tasks and checks. Versions after v0.4.6 are proposals. Sequence depends on the evidence at each milestone.
 
 ## Implemented in the source tree
 
@@ -14,12 +14,12 @@ See the [implementation plan](PLAN.md) for the next tasks and checks. Versions a
 | 0.4.2–0.4.3 | Use strict TypeScript and generate IR contracts and JSON validation from Rust            |
 | 0.4.4 alpha | Query a compiled project, inspect direct relationships and calculate with typed SI units |
 | 0.4.5 alpha | Import typed .arq modules in Vite and refresh the 3D preview after source edits          |
+| 0.4.6 alpha | Inspect door swings, window frames and flat roofs in plan, 3D and takeoff |
 
 ## Proposed milestones
 
 | Version | Outcome                 | Demonstration required                                                                                                                                  |
 | ------- | ----------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| 0.4.6   | Architectural detailing | Show door swings, window frames and a simple roof consistently in plan, 3D and takeoff                                                                  |
 | 0.4.7   | Reusable components     | Instantiate a parameterized room twice, change one instance and verify independent IDs and quantities                                                   |
 | 0.5     | Arqon Studio            | Select geometry in a React editor, navigate to the source, edit, undo and reopen the saved project                                                      |
 | 0.6     | Reviewable AI changes   | Through an SDK and MCP tools, propose a partition move, preview the diff and area changes, reject stale edits and require approval before writing       |

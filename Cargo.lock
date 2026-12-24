@@ -4,7 +4,7 @@ version = 4
 
 [[package]]
 name = "arqon"
-version = "0.4.4-alpha.1"
+version = "0.4.6-alpha.1"
 dependencies = [
  "schemars",
  "serde",

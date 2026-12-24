@@ -1,7 +1,7 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
-import { compile, type Result } from '../sdk/index.js'
+import { compile, detailSchedule, type Result } from '../sdk/index.js'
 function valid(result: Result) {
   assert.ok(result.success, JSON.stringify(result.diagnostics))
   return result
@@ -434,4 +434,40 @@ test('a success envelope cannot include an error diagnostic', () => {
     false,
   )
   assert.equal(guards.isResult({ ...result, success: false }), false)
+})
+
+const detailed = readFileSync('fixtures/vite/courtyard.arq', 'utf8')
+test('roof follows room polygons and opening stock excludes glazing', () => {
+  const model = valid(compile(detailed)).model
+  const rows = detailSchedule(model)
+  assert.equal(rows.length, 9)
+  const roof = rows.find((r) => r.kind === 'roof')
+  assert.equal(roof?.grossArea, 68)
+  assert.ok(Math.abs(roof!.volume - 13.6) < 1e-8)
+  const window = rows.find((r) => r.id === 'South')
+  assert.ok(window && window.kind === 'window')
+  assert.equal(window.frame, 0.07)
+  assert.ok(Math.abs(window.netArea - (3.4 - 0.21) * (1.7 - 0.14)) < 1e-8)
+  assert.ok(Math.abs(window.frameLength * window.frame + window.netArea - window.grossArea) < 1e-8)
+  assert.deepEqual(rows.flatMap((r) => (r.kind === 'door' && r.swing ? [r.swing] : [])).sort(), [
+    'left',
+    'right',
+  ])
+})
+test('details leave legacy IR keys and priced quantities unchanged', () => {
+  const plain = finishes.replace(/ swing left| frame 70 mm|roof flat thickness 200 mm/g, '')
+  const old = valid(compile(plain)).model
+  const current = valid(compile(finishes)).model
+  assert.deepEqual(current.quantities, old.quantities)
+  assert.ok(!JSON.stringify(old).match(/"roofThickness"|"swing"|"frame"/))
+  assert.equal(detailSchedule(current).find((r) => r.kind === 'roof')?.grossArea, 120)
+})
+test('invalid swing, blocked glazing, and invalid roofs emit diagnostics', () => {
+  for (const [text, code] of [
+    [detailed.replace('swing left', 'swing up'), 'D001'],
+    [detailed.replace('frame 70 mm', 'frame 1 m'), 'D002'],
+    [detailed.replace('roof flat thickness 200 mm', 'roof flat thickness 0 mm'), 'D003'],
+    [detailed.replace(/}\s*}\s*$/, '} floor More { } }'), 'D004'],
+  ] as const)
+    assert.equal(failed(compile(text)).code, code)
 })

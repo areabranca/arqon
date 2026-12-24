@@ -1,3 +1,4 @@
+import { detailSchedule, openingDetail } from '../sdk/details.js'
 import * as T from 'three'
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js'
 import type {
@@ -13,7 +14,8 @@ import type {
   Takeoff,
 } from '../sdk/model.js'
 
-type Entity = Room | Wall | Opening | Stair
+type Roof = { kind: 'roof'; area: number; thickness: number }
+type Entity = Roof | Room | Wall | Opening | Stair
 type Mesh = T.Mesh<T.BufferGeometry, T.MeshStandardMaterial>
 type Label = HTMLDivElement & { point: T.Vector3; span: number }
 interface Elements {
@@ -23,6 +25,8 @@ interface Elements {
   '#level': HTMLSelectElement
   '#scope': HTMLSelectElement
   '#report': HTMLDialogElement
+  '#roof': HTMLInputElement
+  '#details': HTMLTableSectionElement
   '#cut': HTMLInputElement
   '#ceiling': HTMLInputElement
   '#file': HTMLInputElement
@@ -34,6 +38,7 @@ interface Elements {
   footer: HTMLElement
 }
 type Button =
+  | '#detailsCsv'
   | '#csv'
   | '#takeoff'
   | '#site'
@@ -189,7 +194,67 @@ export function mount(
     const scope = $('#scope').value
     return model.quantities.filter((r) => scope === '*' || scope === r.floor)
   }
+  const roofs = new Map<Floor, Roof>()
+  const details = () =>
+    detailSchedule(model).filter((r) => $('#scope').value === '*' || r.floor === $('#scope').value)
+  type Detail = ReturnType<typeof details>[number]
+  function columns(r: Detail) {
+    return r.kind === 'roof'
+      ? [r.floor, r.id, '', 'roof', '', '', '', r.grossArea, '', r.volume]
+      : [
+          r.floor,
+          r.id,
+          r.host,
+          r.kind,
+          r.swing ?? '',
+          r.frame * 1000,
+          r.frameLength,
+          r.grossArea,
+          r.netArea,
+          '',
+        ]
+  }
+  function locate(r: Detail) {
+    const floor = model.floors.find((f) => f.name === r.floor)!
+    $('#level').value = r.floor
+    $('#roof').checked = r.kind === 'roof'
+    $('#cut').checked = false
+    report.close()
+    draw()
+    fit()
+    select(
+      r.kind === 'roof'
+        ? roofs.get(floor)
+        : floor.walls.flatMap((w) => w.openings).find((o) => o.id === r.id),
+    )
+  }
+  $('#detailsCsv').onclick = () => {
+    const lines = ['Floor,ID,Host,Kind,Swing,Frame_mm,Stock_m,Gross_m2,Glass_or_leaf_m2,Roof_m3']
+    for (const r of details())
+      lines.push(
+        columns(r)
+          .map((x) => (typeof x === 'number' ? Number(x.toFixed(8)) : x))
+          .join(','),
+      )
+    download(lines, 'details')
+  }
   function reportData() {
+    const schedule = details()
+    $('#detailsCsv').disabled = !schedule.length
+    $('#details').replaceChildren()
+    for (const row of schedule) {
+      const tr = $('#details').insertRow()
+      columns(row).forEach((value, i) => {
+        const cell = tr.insertCell()
+        if (i === 1) {
+          const button = document.createElement('button')
+          button.textContent = row.id
+          button.onclick = () => locate(row)
+          cell.append(button)
+        } else
+          cell.textContent = typeof value === 'number' ? String(+value.toFixed(3)) : value || '—'
+      })
+    }
     const rows = rowsForScope()
     const groups = new Map<string, Takeoff>()
     let subtotal = 0,
@@ -266,9 +331,12 @@ export function mount(
           .join(','),
       )
     }
+    download(lines, 'materials')
+  }
+  function download(lines: string[], suffix: string) {
     const a = document.createElement('a')
     a.href = URL.createObjectURL(new Blob([lines.join('\r\n')], { type: 'text/csv' }))
-    a.download = model.building + '-materials.csv'
+    a.download = model.building + '-' + suffix + '.csv'
     a.click()
     setTimeout(() => URL.revokeObjectURL(a.href), 1000)
   }
@@ -279,29 +347,48 @@ export function mount(
     const fmt = (n: number) => +n.toFixed(3)
     $('#info').textContent = !item
       ? ''
-      : 'steps' in item
-        ? item.id + ' · ' + item.steps + ' steps · ' + item.rise + ' m rise'
-        : 'name' in item
-          ? item.name + ' · ' + item.area + ' m² · ' + fmt(item.perimeter) + ' m perimeter'
-          : 'sides' in item
-            ? item.id +
-              ' · ' +
-              (item.sides.join(' ↔ ') || 'Independent') +
-              ' · ' +
-              fmt(item.end - item.start) +
-              ' m × ' +
-              fmt(item.thickness * 1000) +
-              ' mm'
-            : item.kind +
-              ' ' +
-              item.id +
-              ' · ' +
-              item.width +
-              ' × ' +
-              item.height +
-              ' m · sill ' +
-              item.sill +
-              ' m'
+      : 'kind' in item && item.kind === 'roof'
+        ? 'Flat roof · ' +
+          fmt(item.area) +
+          ' m² · ' +
+          fmt(item.thickness * 1000) +
+          ' mm · ' +
+          fmt(item.thickness * item.area) +
+          ' m³'
+        : 'steps' in item
+          ? item.id + ' · ' + item.steps + ' steps · ' + item.rise + ' m rise'
+          : 'name' in item
+            ? item.name + ' · ' + item.area + ' m² · ' + fmt(item.perimeter) + ' m perimeter'
+            : 'sides' in item
+              ? item.id +
+                ' · ' +
+                (item.sides.join(' ↔ ') || 'Independent') +
+                ' · ' +
+                fmt(item.end - item.start) +
+                ' m × ' +
+                fmt(item.thickness * 1000) +
+                ' mm'
+              : item.kind +
+                ' ' +
+                item.id +
+                ' · ' +
+                item.width +
+                ' × ' +
+                item.height +
+                ' m · sill ' +
+                item.sill +
+                ' m'
+    if (item && 'sill' in item) {
+      const d = openingDetail(item)
+      $('#info').textContent +=
+        ' · ' +
+        fmt(d.frame * 1000) +
+        ' mm frame · ' +
+        fmt(d.netArea) +
+        ' m² ' +
+        (item.kind === 'window' ? 'glass' : 'leaf') +
+        (item.swing ? ' · swing ' + item.swing : '')
+    }
     if (item && 'assembly' in item && item.assembly) {
       $('#info').textContent += ' · ' + item.assembly + ' · ' + fmt(item.netArea) + ' m² net'
       const bar = document.createElement('div')
@@ -415,7 +502,7 @@ export function mount(
         b = a + o.width,
         lo = o.sill,
         hi = lo + o.height
-      const f = Math.min(0.055, o.width / 5, o.height / 5)
+      const { frame: f, clearWidth, clearHeight } = openingDetail(o)
       const depth = w.thickness * 0.85
       part(a, a + f, lo, hi, frame, o, depth)
       part(b - f, b, lo, hi, frame, o, depth)
@@ -423,7 +510,42 @@ export function mount(
       if (o.kind === 'window') {
         part(a + f, b - f, lo, lo + f, frame, o, depth)
         part((a + b - f) / 2, (a + b + f) / 2, lo + f, hi - f, frame, o, depth)
-        part(a + f, b - f, lo + f, hi - f, 0x68bbcf, o, depth * 0.23, !plan)
+        const mid = (a + b) / 2
+        for (const start of [a + f, mid + f / 2])
+          part(start, start + clearWidth / 2, lo + f, hi - f, 0x68bbcf, o, depth * 0.23, !plan)
+      } else if (o.swing && (!plan || limit < hi)) {
+        const sign = o.swing === 'left' ? 1 : -1
+        const hinge = o.offset + f
+        const hx = x + dx * hinge,
+          hz = -y - dy * hinge
+        const leafHeight = plan ? 0.035 : Math.min(clearHeight, limit)
+        const leaf = box(
+          clearWidth,
+          leafHeight,
+          Math.min(0.04, depth),
+          hx - (sign * dy * clearWidth) / 2,
+          leafHeight / 2,
+          hz - (sign * dx * clearWidth) / 2,
+          plan ? ink : 0xb58252,
+          o,
+        )
+        if (leaf) leaf.rotation.y = angle + (sign * Math.PI) / 2
+        if (plan) {
+          const arc = new T.Mesh(
+            new T.RingGeometry(
+              Math.max(0, clearWidth - 0.018),
+              clearWidth,
+              40,
+              1,
+              angle + Math.min(0, (sign * Math.PI) / 2),
+              Math.PI / 2,
+            ),
+            new T.MeshStandardMaterial({ color: ink }),
+          )
+          arc.rotation.x = -Math.PI / 2
+          arc.position.set(hx, 0.012, hz)
+          register(arc, o)
+        }
       }
     }
   }
@@ -501,6 +623,7 @@ export function mount(
       obj.geometry.dispose()
       obj.material.dispose()
     }
+    roofs.clear()
     group.clear()
     meshes.length = 0
     labels.replaceChildren()
@@ -510,6 +633,9 @@ export function mount(
       !all ||
       !model.floors.some((f) => f.elevation < 0) ||
       !model.floors.some((f) => f.elevation >= 0)
+    $('#roof').disabled = !model.floors.some(
+      (f) => f.roofThickness && (all || f.name === $('#level').value),
+    )
     const focus = Math.max(
       0,
       model.floors.findIndex((f) => f.name === $('#level').value),
@@ -526,6 +652,24 @@ export function mount(
         return
       const base = floor.elevation + (spread ? index * 4 : 0)
       const first = meshes.length
+      const thickness = floor.roofThickness
+      const covered = thickness && $('#roof').checked
+      if (covered && thickness) {
+        const roof: Roof = { kind: 'roof', thickness, area: 0 }
+        roofs.set(floor, roof)
+        for (const r of floor.rooms) {
+          if (r.kind !== 'room') continue
+          roof.area += r.area
+          const shape = new T.Shape(r.boundary.map(([u, v]) => new T.Vector2(u, v)))
+          const panel = new T.Mesh(
+            new T.ExtrudeGeometry(shape, { depth: thickness, bevelEnabled: false }),
+            new T.MeshStandardMaterial({ color: 0x68828a, roughness: 0.85 }),
+          )
+          panel.rotation.x = -Math.PI / 2
+          panel.position.y = floor.height
+          register(panel, roof)
+        }
+      }
       for (const w of floor.walls) drawWall(w, floor)
       floor.rooms.forEach((room, i) => {
         const { x, y, width: w, depth: d } = room,
@@ -546,7 +690,7 @@ export function mount(
           if (finish) paint(mesh, finish)
           else if ($('#ceiling').checked) mesh.material.color.set('#ccd1d0')
         }
-        if (plan) {
+        if (plan && !covered) {
           const label = document.createElement('div') as Label
           label.className = 'tag'
           label.point = new T.Vector3(
@@ -624,6 +768,7 @@ export function mount(
   let valid = false
   let fitted = false
   function show(result: Result, source?: string) {
+    if (report.open) report.close()
     if (source !== undefined) input.value = source
     status.style.color = result.success ? '#9aeac7' : '#ffc69e'
     canvas.dataset.stale = result.success ? 'false' : 'true'
@@ -690,6 +835,10 @@ export function mount(
     select(hit && owners.get(hit.object))
   }
   $('#fit').onclick = fit
+  $('#roof').onchange = () => {
+    draw()
+    fit()
+  }
   $('#cut').onchange = draw
   $('#ceiling').onchange = draw
   $('#plan').onclick = () => {

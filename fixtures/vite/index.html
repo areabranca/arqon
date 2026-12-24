@@ -32,11 +32,12 @@
     table { width: 100%; border-collapse: collapse; }
     #banner { margin-left: auto; color: #9a4b16; font-weight: 600; }
     #banner[hidden] { display: none; }
-  </style>
+  section nav{overflow-x:auto;white-space:nowrap}section nav>*{flex-shrink:0}#details button{color:#15584e;font-weight:600}dialog{overflow-y:auto}#detailsCsv{background:#15584e;color:white}
+</style>
   <header>
-    <strong>◩ Arqon</strong> <span>Vite fixture</span> <small>α 0.4.5</small>
+    <strong>◩ Arqon</strong> <span>Vite fixture</span> <small>α 0.4.6</small>
     <span id="banner" hidden>Stale preview</span>
-    <button style="margin-left: auto" id="takeoff" disabled>Materials</button>
+    <button style="margin-left: auto" id="takeoff" disabled>Takeoff</button>
     <button id="save">Save .arq</button>
     <button id="open">Open</button>
     <input id="file" type="file" hidden accept=".arq" />
@@ -53,7 +54,7 @@
         <button id="plan">Floor plan</button>
         <label><input id="cut" type="checkbox" /> Cutaway</label>
         <label><input id="ceiling" type="checkbox" /> Ceilings</label>
-        <button id="fit">Fit</button>
+        <label><input id="roof" type="checkbox"> Roof</label><button id="fit">Fit</button>
       </nav>
       <div class="levels">
         <select aria-label="Floor" id="level"></select>
@@ -83,6 +84,8 @@
         <tbody id="items"></tbody>
       </table>
     </div>
-  </dialog>
+  <div class="tools"><h2>Architectural details</h2><button id="detailsCsv">Details CSV</button></div>
+<p>Choose an ID to locate it in the current view. Stock length includes the centre mullion. Dimensions are in metres. Details are unpriced.</p>
+<div style="overflow:auto"><table><thead><tr><th>Floor</th><th>ID</th><th>Host</th><th>Kind</th><th>Swing</th><th>Frame mm</th><th>Stock m</th><th>Gross m²</th><th>Glass / leaf m²</th><th>Roof m³</th></tr></thead><tbody id="details"></tbody></table></div></dialog>
   <script type="module" src="/main.ts"></script>
 </html>

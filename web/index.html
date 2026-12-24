@@ -27,15 +27,18 @@ th{font-size:12px;color:#57706a;background:#edf3f0}
 dialog p{line-height:1.55;color:#45605e}
 #sum{font-size:24px;color:#15584e;margin-left:10px}
 @media(max-width:500px){header small{display:none}header{padding:0 6px;gap:4px}header strong{font-size:17px}section nav{padding:0 6px;gap:3px;font-size:12px}}
+section nav{overflow-x:auto;white-space:nowrap}section nav>*{flex-shrink:0}#details button{color:#15584e;font-weight:600}dialog{overflow-y:auto}#detailsCsv{background:#15584e;color:white}
 </style>
-<header><strong>◩ Arqon</strong> <span>Spatial playground</span> <small>α 0.4.5</small><button style="margin-left:auto" id="takeoff" disabled>Materials</button><button id="save">Save .arq</button><button id="open">Open</button><input id="file" type="file" hidden accept=".arq"></header>
+<header><strong>◩ Arqon</strong> <span>Spatial playground</span> <small>α 0.4.6</small><button style="margin-left:auto" id="takeoff" disabled>Takeoff</button><button id="save">Save .arq</button><button id="open">Open</button><input id="file" type="file" hidden accept=".arq"></header>
 <main><aside><nav><small>SOURCE · .ARQ</small><button id="reset">Reset example</button></nav>
 <textarea aria-label="Building source" spellcheck="false"></textarea><output>Loading compiler…</output></aside>
-<section><nav><b></b><button id="plan">Floor plan</button><label><input id="cut" type="checkbox"> Cutaway</label><label><input id="ceiling" type="checkbox"> Ceilings</label><button id="fit">Fit</button></nav><div class="levels"><select aria-label="Floor" id="level"></select><button id="site" aria-pressed="true">Above ground</button><button id="explode">Explode</button><button id="ghost">Transparent</button></div><canvas></canvas><div id="info"></div><footer></footer></section></main>
+<section><nav><b></b><button id="plan">Floor plan</button><label><input id="cut" type="checkbox"> Cutaway</label><label><input id="ceiling" type="checkbox"> Ceilings</label><label><input id="roof" type="checkbox"> Roof</label><button id="fit">Fit</button></nav><div class="levels"><select aria-label="Floor" id="level"></select><button id="site" aria-pressed="true">Above ground</button><button id="explode">Explode</button><button id="ghost">Transparent</button></div><canvas></canvas><div id="info"></div><footer></footer></section></main>
 <dialog id="report">
 <div class="tools"><h2>Material quantities</h2><select id="scope" aria-label="Report scope"></select><button id="csv">Export CSV</button><form method="dialog"><button>Close</button></form></div>
 <p>Priced materials <strong id="sum"></strong></p><p id="coverage"></p>
 <div style="overflow:auto"><table><thead><tr><th>Material</th><th>Use</th><th>m²</th><th>m³</th><th>kg</th><th>Rate</th><th>Subtotal</th></tr></thead><tbody id="items"></tbody></table></div>
-<p>Scope includes hidden levels when Whole building is selected. Wall layers exclude openings. Floors and ceilings use centreline areas less stair voids. Dashes indicate unavailable values. Only assigned materials with rates contribute to the subtotal. Example rates are illustrative. Labour, waste, VAT and unassigned elements are excluded.</p></dialog>
+<p>Scope includes hidden levels when Whole building is selected. Wall layers exclude openings. Floors and ceilings use centreline areas less stair voids. Dashes indicate unavailable values. Only assigned materials with rates contribute to the subtotal. Example rates are illustrative. Labour, waste, VAT and unassigned elements are excluded.</p><div class="tools"><h2>Architectural details</h2><button id="detailsCsv">Details CSV</button></div>
+<p>Choose an ID to locate it in the current view. Stock length includes the centre mullion. Dimensions are in metres. Details are unpriced.</p>
+<div style="overflow:auto"><table><thead><tr><th>Floor</th><th>ID</th><th>Host</th><th>Kind</th><th>Swing</th><th>Frame mm</th><th>Stock m</th><th>Gross m²</th><th>Glass / leaf m²</th><th>Roof m³</th></tr></thead><tbody id="details"></tbody></table></div></dialog>
 <script type="importmap">{"imports":{"three/addons/":"/node_modules/three/examples/jsm/","three":"/node_modules/three/build/three.module.js"}}</script>
 <script type="module" src="/dist/web/main.js"></script></html>

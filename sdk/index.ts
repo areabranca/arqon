@@ -15,3 +15,4 @@ export const compile: (source: string) => Result = await createCompiler(bytes)
 
 export const project = (source: string): Project => new Project(compile(source))
 export const Arqon = Object.freeze({ compile, project })
+export * from './details.js'
