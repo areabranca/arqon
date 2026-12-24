@@ -2,6 +2,15 @@
 
 The [roadmap](ROADMAP.md) covers the longer term. This plan tracks one working milestone and its successor. At each handoff, record what passed, move incomplete work forward explicitly and update both files.
 
+## v0.6 · Reviewable AI changes
+
+**Implemented in alpha.1.** See the [review contract](rfcs/0009-review.md) and [regression tests](tests/review.test.ts).
+
+- Compare a revision-bound proposal in Studio before approving one undoable edit.
+- Exercise the read-only MCP tools and reject stale edits, duplicate targets and invalid geometry.
+- Check Studios for the dependent window change and Courtyard for a partition transfer that preserves the combined area.
+- Keep free-form reasoning with an external client. The built-in examples run locally.
+
 ## v0.5.1 · Direct room editing
 
 **Implemented in alpha.1.** See the [edit contract](rfcs/0008-room-edits.md) and [tests](tests/room-edit.test.ts).
@@ -21,16 +30,9 @@ The [roadmap](ROADMAP.md) covers the longer term. This plan tracks one working m
 - The library inserts an undoable placement. Save and reopen the .arq source to transfer a project. Browser storage restores the active draft.
 - Check keyboard navigation, the local HTML build and the responsive layout alongside the automated checks.
 
-## v0.6 · Reviewable AI changes
+## v0.7 · BIM exchange
 
-**Proposed next milestone.** Allow a tool to propose a change to an identified element, preview its effects and request human approval.
-
-1. Extend the room edit API with typed opening operations and a base revision for each explicit target.
-2. Compile candidate source separately and return diagnostics, changed elements and quantity deltas. Keep the original file untouched.
-3. Compare the original and proposed models in Studio. Allow acceptance, rejection and undo. Reject proposals against stale revisions.
-4. Expose read and proposal methods through an optional MCP adapter. Keep approval in Studio and avoid adding provider dependencies to the core.
-
-**Exit gate.** Propose widening East from 5 to 6 m. Show the area change and window change, preserve West, reject an obsolete proposal and undo an approved one.
+**Proposed next milestone.** Export one storey to IFC with stable IDs. Validate units, room boundaries and hosted openings in an independent viewer before extending to multiple storeys. Add a small IDS check and a BCF issue linked to an exported element.
 
 ## Release checklist
 

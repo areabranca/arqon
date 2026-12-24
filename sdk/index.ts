@@ -14,7 +14,7 @@ const bytes =
 export const compile: (source: string) => Result = await createCompiler(bytes)
 
 export const project = (source: string): Project => new Project(compile(source))
-export const Arqon = Object.freeze({ compile, project, proposeRoomEdit })
+export const Arqon = Object.freeze({ compile, project, proposeRoomEdit, revision, reviewChanges })
 export * from './details.js'
 import { roomTarget, proposeEdit, type RoomValues } from './room-edit.js'
 export type { RoomValues, Dimension, TextEdit } from './room-edit.js'
@@ -24,4 +24,9 @@ export function proposeRoomEdit(source: string, key: string, changes: Partial<Ro
   const target = roomTarget(source, result.model, key)
   if (!target) throw Error('Expected a rectangular room or room instance')
   return proposeEdit(target, changes, compile)
+}
+import { review, revision, type ChangeRequest } from './review.js'
+export { revision, type ChangeRequest, type EditOperation } from './review.js'
+export function reviewChanges(source: string, request: ChangeRequest) {
+  return review(source, request, compile)
 }

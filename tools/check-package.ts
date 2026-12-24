@@ -31,6 +31,9 @@ try {
  if(!sample.success || sample.model.floors[0]?.rooms[0]?.area!==6)throw Error('Unexpected packaged result')
  const edited=Arqon.proposeRoomEdit('building Example { floor Test { height 3 m room Lab { at (0 m,0 m) size (2 m,3 m) } } }','Test.Lab',{width:4})
  if(edited.model.floors[0]?.rooms[0]?.area!==12) throw Error('Packaged edit failed')
+ const src="building B { floor F { height 3 m room Lab { at (0 m,0 m) size (2 m,3 m) } } }"
+ const review=await Arqon.reviewChanges(src,{revision:await Arqon.revision(src),operations:[{kind:"room",target:"F.Lab",changes:{width:4}}]})
+ if(!review.success||review.quantities[0]?.delta!==6)throw Error("Packaged review failed")
  const external:unknown = JSON.parse(JSON.stringify(sample))
  if(!isResult(external) || !external.success) throw Error('Invalid result guard')
  const imported:unknown = external.model

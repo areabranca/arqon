@@ -774,3 +774,96 @@ dialog button {
     grid-template-rows: 48px minmax(0, 1fr) min(56%, 448px);
   }
 }
+.studio aside.reviewing {
+  grid-template-columns: 1fr;
+  grid-template-rows: 48px minmax(0, 1fr);
+}
+.studio .tabs {
+  padding: 0 4px;
+}
+.studio .tabs button:not(.monaco-editor *) {
+  padding: 0 4px;
+  gap: 4px;
+}
+.review {
+  display: grid;
+  gap: 12px;
+  min-width: 0;
+  padding: 4px;
+  overflow-wrap: anywhere;
+}
+.review h3 {
+  color: var(--green);
+  font-size: 15px;
+}
+.review p,
+.review small {
+  color: var(--muted);
+  line-height: 1.55;
+  font-size: 12px;
+}
+.review textarea {
+  width: 100%;
+  box-sizing: border-box;
+  border: 1px solid #bdcdcf;
+  border-radius: 7px;
+  resize: vertical;
+  font: inherit;
+  padding: 10px;
+  line-height: 1.5;
+  color: inherit;
+}
+.review .switch,
+.review .actions {
+  display: flex;
+  gap: 4px;
+}
+.review :is(.switch, .actions) button {
+  flex: 1;
+}
+.review .switch {
+  background: #edf3f3;
+  border-radius: 8px;
+  padding: 3px;
+}
+.studio .review .switch button[aria-pressed='true'] {
+  background: white;
+  color: var(--green);
+  box-shadow: 0 1px 3px #18383824;
+}
+.review h4 {
+  margin: 5px 0 0;
+  padding-top: 12px;
+  border-top: 1px solid var(--line);
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: 1px;
+}
+.review .metric {
+  display: grid;
+  grid-template-columns: 1fr auto;
+}
+.review b,
+.review ins,
+.review summary {
+  color: var(--green);
+}
+.review summary {
+  cursor: pointer;
+  font-weight: 600;
+}
+.review details p {
+  margin: 10px 0;
+}
+.review pre {
+  white-space: pre-wrap;
+}
+.review del,
+.review p[role='alert'] {
+  color: #a03920;
+}
+.review p[role='alert'] {
+  background: #fff3ec;
+  border-radius: 6px;
+  padding: 9px;
+}

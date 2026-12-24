@@ -6,6 +6,7 @@ const files = [
   'dist/sdk/units.js',
   'dist/sdk/details.js',
   'dist/sdk/room-edit.js',
+  'dist/sdk/review.js',
   'dist/sdk/source.js',
   'dist/sdk/runtime.js',
   'dist/sdk/arqon.wasm',

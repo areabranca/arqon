@@ -2,6 +2,10 @@
 
 Run `npm run setup` then `npm run studio` at the repository root. Open the Vite URL printed in your terminal. Node 22.12+ and a browser with WebGL 2 are required. The core npm package remains usable without React, Monaco or a browser.
 
+## Review an AI change
+
+Choose **AI** and preview the sample. Use **Original** and **Proposed** to compare in 3D or plan. Inspect the quantities and source edits before approving. See [the workflow and MCP configuration](../rfcs/0009-review.md) for using an external assistant.
+
 ## Resize and move a room
 
 Select **East** in Explorer or click its floor. Under Properties, set Width to 6 and Depth to 4, then choose **Apply** or press Enter. The combined area changes from 31.5 to 38 m². Undo once to restore both dimensions. Position fields use the south-west corner in metres. Commas and decimal points are accepted.
@@ -10,7 +14,7 @@ Choose **Edit room** in 3D or Floor plan. The outline shows the proposed footpri
 
 Release to commit one edit. Escape cancels a drag. A red outline indicates that the compiler rejected the candidate. Correct it or release to keep the original source. After applying, check dependent rooms and takeoff quantities. A room anchored to the edited room may also move.
 
-A padlock marks values linked to expressions or relative placements. Edit those in source. Instances inherit width and depth until an edit adds a local override. Polygon boundaries, openings and shared component definitions are still edited in source.
+A padlock marks values linked to expressions or relative placements. Edit those in source. Instances inherit width and depth until an edit adds a local override. Polygon boundaries and shared component definitions are still edited in source.
 
 ## Try a source edit
 

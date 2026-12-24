@@ -1,0 +1,109 @@
+#!/usr/bin/env node
+import { createInterface } from 'node:readline'
+import { readFile } from 'node:fs/promises'
+import { compile, revision, reviewChanges, type ChangeRequest } from './index.js'
+
+const file = process.argv[2]
+if (!file || !file.endsWith('.arq')) throw Error('Usage: arqon-mcp project.arq')
+const object = (properties: Record<string, unknown>, required = Object.keys(properties)) => ({
+  type: 'object',
+  properties,
+  required,
+  additionalProperties: false,
+})
+const operation = (kind: string, fields: string[]) =>
+  object({
+    kind: { type: 'string', enum: [kind] },
+    target: { type: 'string', description: 'Floor.Element' },
+    changes: {
+      ...object(Object.fromEntries(fields.map((f) => [f, { type: 'number' }])), []),
+      minProperties: 1,
+    },
+  })
+const tools = [
+  {
+    name: 'read_project',
+    description: 'Read the current revision, rooms and hosted openings. Distances are in metres.',
+    inputSchema: object({}),
+  },
+  {
+    name: 'propose_changes',
+    description:
+      'Validate atomic absolute dimensions in metres. Return request JSON for manual Studio review. Never writes.',
+    inputSchema: object({
+      revision: { type: 'string' },
+      operations: {
+        type: 'array',
+        minItems: 1,
+        maxItems: 32,
+        items: {
+          oneOf: [
+            operation('room', ['x', 'y', 'width', 'depth']),
+            operation('opening', ['width', 'height', 'offset', 'sill', 'frame']),
+          ],
+        },
+      },
+    }),
+  },
+]
+async function call(name: string, args: ChangeRequest) {
+  if (!tools.some((t) => t.name === name)) throw Error('Unknown tool')
+  const source = await readFile(file!, 'utf8')
+  if (name === 'read_project') {
+    if (Object.keys(args).length) throw Error('No arguments expected.')
+    const r = compile(source)
+    if (!r.success) return r
+    return {
+      revision: await revision(source),
+      floors: r.model.floors.map((f) => ({
+        name: f.name,
+        rooms: f.rooms,
+        openings: f.walls.flatMap((w) => w.openings.map((o) => ({ ...o, host: w.id }))),
+      })),
+    }
+  }
+  const result = await reviewChanges(source, args)
+  if (!result.success) return result
+  const { request, changed, quantities } = result
+  return { request, changed, quantities }
+}
+const send = (id: unknown, body: object) =>
+  console.log(JSON.stringify({ jsonrpc: '2.0', id, ...body }))
+for await (const line of createInterface({ input: process.stdin, crlfDelay: Infinity })) {
+  let msg
+  try {
+    msg = JSON.parse(line)
+  } catch {
+    send(null, { error: { code: -32700, message: 'Parse error' } })
+    continue
+  }
+  if (msg?.jsonrpc !== '2.0' || typeof msg.method !== 'string') {
+    send(null, { error: { code: -32600, message: 'Invalid request' } })
+    continue
+  }
+  const { method, id, params } = msg
+  if (id === undefined) continue
+  if (method === 'initialize')
+    send(id, {
+      result: {
+        protocolVersion: '2025-06-18',
+        capabilities: { tools: {} },
+        serverInfo: { name: 'arqon', version: '0.6.0-alpha.1' },
+      },
+    })
+  else if (method === 'ping') send(id, { result: {} })
+  else if (method === 'tools/list') send(id, { result: { tools } })
+  else if (method === 'tools/call') {
+    try {
+      const data = await call(params?.name, params?.arguments ?? {})
+      send(id, {
+        result: {
+          isError: 'success' in data && !data.success,
+          content: [{ type: 'text', text: JSON.stringify(data) }],
+        },
+      })
+    } catch (e) {
+      send(id, { result: { isError: true, content: [{ type: 'text', text: String(e) }] } })
+    }
+  } else send(id, { error: { code: -32601, message: 'Method not found' } })
+}

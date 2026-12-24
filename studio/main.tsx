@@ -1,8 +1,10 @@
+import { Review } from './Review'
 import { RoomTools } from './RoomTools'
 import { roomTarget, type TextEdit } from '../sdk/room-edit.js'
 import { StrictMode, useEffect, useMemo, useRef, useState, type ChangeEvent } from 'react'
 import { createRoot } from 'react-dom/client'
 import {
+  Sparkles,
   ArrowUpRight,
   Boxes,
   Box,
@@ -194,6 +196,15 @@ function Studio() {
   const [undo, setUndo] = useState(false),
     [redo, setRedo] = useState(false)
   const [message, setMessage] = useState('')
+  const [previewing, setPreviewing] = useState(false)
+  function showPreview(model: typeof data.model | null) {
+    const v = viewer.current
+    if (!v) return
+    setPreviewing(!!model)
+    if (!model && invalid.current) v.show(result(doc.current.good))
+    v.show(model ? { success: true, model, diagnostics: [] } : result(doc.current.source))
+    if (model) host.current!.querySelector<HTMLButtonElement>('#takeoff')!.disabled = true
+  }
   const [placing, setPlacing] = useState('')
   const selected = data.entries.find((e) => e.key === key)
   const target = useMemo(
@@ -239,7 +250,7 @@ function Studio() {
       a.ed.setPosition(a.model.getPositionAt(e.source.start))
       changing.current = false
     }
-    if (mode === 'model') setTab('Explorer')
+    if (mode === 'model') setTab((t) => (t === 'AI' ? t : 'Explorer'))
   }
   function navigate(span?: Span) {
     if (!span || invalid.current) return
@@ -501,19 +512,36 @@ function Studio() {
         </section>
         <div className="viewer">
           <Viewport host={host} />
+          {previewing && <div className="stale">Proposal · Source unchanged</div>}
           {issue && <div className="stale">Last valid model · Exports paused</div>}
         </div>
-        <aside>
+        <aside className={tab === 'AI' ? 'reviewing' : ''}>
           <div className="tabs">
-            {['Explorer', 'Library'].map((t) => (
+            {['Explorer', 'Library', 'AI'].map((t) => (
               <button key={t} aria-pressed={tab === t} onClick={() => setTab(t)}>
-                {t === 'Explorer' ? <ListTree /> : <Library />}
+                {t === 'Explorer' ? <ListTree /> : t === 'AI' ? <Sparkles /> : <Library />}
                 {t}
               </button>
             ))}
           </div>
           <div className="panel" inert={!!issue}>
-            {tab === 'Explorer' ? (
+            {tab === 'AI' ? (
+              !issue ? (
+                <Review
+                  key={docName + ':' + doc.current.good}
+                  source={doc.current.good}
+                  sample={doc.current.good === studios || doc.current.good === courtyard}
+                  compile={compile}
+                  show={showPreview}
+                  commit={(source, edits) => {
+                    commit(source, edits)
+                    setMessage('Proposal applied · Undo available')
+                  }}
+                />
+              ) : (
+                <p>Fix source errors to review a proposal.</p>
+              )
+            ) : tab === 'Explorer' ? (
               <Explorer entries={data.entries} choose={(e) => select(e, 'tree')} selected={key} />
             ) : (
               <div className="library">
@@ -549,63 +577,65 @@ function Studio() {
               </div>
             )}
           </div>
-          <section className="properties" inert={!!issue}>
-            <h3>
-              <PanelRight />
-              Properties
-            </h3>
-            {selected ? (
-              <>
-                <div className="title">
-                  <strong>{selected.name}</strong>
-                  <small>{selected.kind}</small>
-                </div>
-                <div className="floor">
-                  <Layers3 />
-                  {selected.floor}
-                </div>
-                {target && (
-                  <RoomTools
-                    key={key}
-                    target={target}
-                    viewer={viewer}
-                    host={host}
-                    commit={commit}
-                    compile={compile}
-                  />
-                )}
-                {selected.kind === 'room' && !target && !issue && (
-                  <p className="locked-room">Polygon · Edit the boundary in source</p>
-                )}
-                <dl>
-                  {Object.entries(selected.facts)
-                    .filter(([k]) => !target || !['Width', 'Depth'].includes(k))
-                    .map(([k, v]) => (
-                      <div key={k}>
-                        <dt>{k}</dt>
-                        <dd>{v}</dd>
-                      </div>
-                    ))}
-                </dl>
-                {selected.source && (
-                  <button onClick={() => navigate(selected.source)}>
-                    <LocateFixed />
-                    {selected.source.kind === 'instance' ? 'Go to instance' : 'Go to source'}
-                  </button>
-                )}
-                {selected.definition && (
-                  <button onClick={() => navigate(selected.definition)}>
-                    <ArrowUpRight />
-                    Shared definition
-                  </button>
-                )}
-              </>
-            ) : (
-              <p>
-                <MousePointer2 /> Select an element
-              </p>
-            )}
-          </section>
+          {tab !== 'AI' && (
+            <section className="properties" inert={!!issue}>
+              <h3>
+                <PanelRight />
+                Properties
+              </h3>
+              {selected ? (
+                <>
+                  <div className="title">
+                    <strong>{selected.name}</strong>
+                    <small>{selected.kind}</small>
+                  </div>
+                  <div className="floor">
+                    <Layers3 />
+                    {selected.floor}
+                  </div>
+                  {target && (
+                    <RoomTools
+                      key={key}
+                      target={target}
+                      viewer={viewer}
+                      host={host}
+                      commit={commit}
+                      compile={compile}
+                    />
+                  )}
+                  {selected.kind === 'room' && !target && !issue && (
+                    <p className="locked-room">Polygon · Edit the boundary in source</p>
+                  )}
+                  <dl>
+                    {Object.entries(selected.facts)
+                      .filter(([k]) => !target || !['Width', 'Depth'].includes(k))
+                      .map(([k, v]) => (
+                        <div key={k}>
+                          <dt>{k}</dt>
+                          <dd>{v}</dd>
+                        </div>
+                      ))}
+                  </dl>
+                  {selected.source && (
+                    <button onClick={() => navigate(selected.source)}>
+                      <LocateFixed />
+                      {selected.source.kind === 'instance' ? 'Go to instance' : 'Go to source'}
+                    </button>
+                  )}
+                  {selected.definition && (
+                    <button onClick={() => navigate(selected.definition)}>
+                      <ArrowUpRight />
+                      Shared definition
+                    </button>
+                  )}
+                </>
+              ) : (
+                <p>
+                  <MousePointer2 /> Select an element
+                </p>
+              )}
+            </section>
+          )}
         </aside>
       </main>
       <div className={'status ' + (issue ? 'bad' : '')} role="status">
@@ -617,7 +647,7 @@ function Studio() {
           </button>
         )}
         <div className="spacer" />
-        <small>ARQON 0.5.1 α</small>
+        <small>ARQON 0.6.0 α</small>
       </div>
     </div>
   )

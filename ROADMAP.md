@@ -2,7 +2,7 @@
 
 Arqon aims to let architects, engineers and AI tools work on the same reviewable building description. The browser should show how a proposed change affects geometry, quantities and other disciplines before anyone accepts it.
 
-See the [implementation plan](PLAN.md) for the next tasks and checks. Versions after v0.5.1 are proposals. Sequence depends on the evidence at each milestone.
+See the [implementation plan](PLAN.md) for the next tasks and checks. Versions after v0.6 are proposals. Sequence depends on the evidence at each milestone.
 
 ## Implemented in the source tree
 
@@ -18,12 +18,12 @@ See the [implementation plan](PLAN.md) for the next tasks and checks. Versions a
 | 0.4.7 alpha | Reuse rectangular rooms with dimension overrides, local openings and typed instance IDs |
 | 0.5.0 alpha | Edit local projects in Studio with linked source, 3D geometry, plans, component placement and undo |
 | 0.5.1 alpha | Move and resize rectangular rooms through validated source edits in Properties, plan and 3D |
+| 0.6 alpha | Review room and opening changes in plan and 3D, compare quantities and approve revisions from SDK or MCP clients |
 
 ## Proposed milestones
 
 | Version | Outcome                 | Demonstration required                                                                                                                                  |
 | ------- | ----------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| 0.6     | Reviewable AI changes   | Through an SDK and MCP tools, propose a partition move, preview the diff and area changes, reject stale edits and require approval before writing       |
 | 0.7     | BIM exchange            | Export a reference building to IFC, check storeys, units and openings in an independent viewer, validate a small IDS and link a BCF issue to an element |
 | 0.8     | Discipline coordination | Overlay structure and services in 3D, detect a beam and duct intersection and route the issue to the responsible discipline                             |
 | 0.9     | Licensing support       | Pilot a Portuguese rule set with dated sources, jurisdiction, inputs, exceptions and a professional review step. Report missing evidence explicitly     |

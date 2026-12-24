@@ -69,11 +69,13 @@ export function roomTarget(source: string, model: Model, key: string) {
     }
     return false
   }
-  let anchor = ''
+  let anchor = '',
+    anchorRoom = ''
   if (value(pos) === '(') {
     if (!pair('x', 'y')) return
   } else {
     anchor = value(pos) ?? ''
+    anchorRoom = value(pos + 1) ?? ''
     pos += 2
   }
   if (span.kind === 'room') {
@@ -108,16 +110,13 @@ export function roomTarget(source: string, model: Model, key: string) {
     values: { x, y, width, depth },
     slots,
     anchor,
+    anchorRoom,
     insert: span.end - 1,
   }
 }
 export type RoomTarget = NonNullable<ReturnType<typeof roomTarget>>
 
-export function proposeEdit(
-  target: RoomTarget,
-  changes: Partial<RoomValues>,
-  compile: (s: string) => Result,
-) {
+export function roomEdits(target: RoomTarget, changes: Partial<RoomValues>) {
   const edits: TextEdit[] = []
   const additions: string[] = []
   const fields = Object.keys(changes)
@@ -157,6 +156,14 @@ export function proposeEdit(
       : (/\s$/.test(prefix) ? '' : ' ') + additions.join(' ') + ' '
     edits.push({ start: pos, end: pos, text })
   }
+  return edits
+}
+export function proposeEdit(
+  target: RoomTarget,
+  changes: Partial<RoomValues>,
+  compile: (s: string) => Result,
+) {
+  const edits = roomEdits(target, changes)
   let source = target.source
   for (const e of edits.sort((a, b) => b.start - a.start))
     source = source.slice(0, e.start) + e.text + source.slice(e.end)

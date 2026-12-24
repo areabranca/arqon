@@ -1,4 +1,4 @@
-# Arqon · 0.5.1-alpha.1
+# Arqon · 0.6.0-alpha.1
 
 Describe a building in text and inspect the compiled rooms in 3D. The Rust compiler runs natively and as WebAssembly. The Three.js playground is a separate consumer of its JSON result.
 
@@ -9,6 +9,12 @@ Describe a building in text and inspect the compiled rooms in 3D. The Rust compi
 Run `npm run setup` and `npm run studio` with Node 22.12+. Open the local Vite URL. Select East_View in the 3D model or Explorer, jump to its instance or shared definition, and edit the source. Save a local .arq file with Ctrl/Cmd+S. The browser handles editing and compilation locally.
 
 Run `npm run build:studio` for the static app and self-contained `studio/dist/Arqon-Studio.html`. See the [Studio guide](studio/README.md) for placement, navigation and draft recovery.
+
+## AI-assisted editing in v0.6
+
+Open **AI** in Studio and preview the example. Compare the original and proposed models, inspect the quantity changes and approve or reject the source edits. Try Courtyard.arq to move a partition. Use your own AI client through the optional read-only MCP server or copy a project prompt and paste back a JSON proposal.
+
+See [review examples, MCP setup and SDK](rfcs/0009-review.md). The two local commands work offline. Free-form requests require an external assistant.
 
 ## Room edits in v0.5.1
 
@@ -208,7 +214,7 @@ Install Node 22.12+ and run `npm run setup`. The checked-in WASM binary supports
 - `npm start` builds and serves the playground locally.
 - `npm run dev:vite` serves the typed Courtyard fixture.
 - `npm run standalone` creates a self-contained Arqon.html.
-- `npm pack` builds the ESM package with generated declarations and WASM. Run `node dist/tools/check-package.js arqon-core-0.5.1-alpha.1.tgz` to validate it from a temporary consumer project.
+- `npm pack` builds the ESM package with generated declarations and WASM. Run `node dist/tools/check-package.js arqon-core-0.6.0-alpha.1.tgz` to validate it from a temporary consumer project.
 
 For changes to the public model, edit src/model.rs. Run `npm run generate` to update sdk/model.ts and schema/\*.json, and `npm run check:generated` to detect drift. Commit those files alongside the regenerated WASM.
 
