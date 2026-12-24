@@ -1,3 +1,4 @@
+import type { Planning, XY } from '../sdk/planning.js'
 import { findClashes, isService } from '../sdk/coordination.js'
 import { detailSchedule, openingDetail } from '../sdk/details.js'
 import * as T from 'three'
@@ -56,6 +57,7 @@ export type Point2 = { x: number; y: number }
 export type Projection = { origin: Point2; east: Point2; north: Point2 }
 export type Layers = { architecture: boolean; structure: boolean; services: boolean }
 export interface ViewerHandle {
+  parcel(report: Planning | null): void
   layers(next: Layers): void
   observeFloor(name: string, listener: (plane: Projection | null) => void): () => void
   show(result: Result, source?: string): void
@@ -143,8 +145,76 @@ export function mount(
   let model: Model,
     plan = false
   const colors = ['#d8b588', '#a0c4bb', '#abc2d7', '#dac7af']
+  // Planning geometry is outside the picking and quantity collections.
+  const siteLayer = new T.Group()
+  scene.add(siteLayer)
+  let site: Planning | null = null
+  function clearSite() {
+    for (const obj of siteLayer.children) {
+      if (obj instanceof T.Line || obj instanceof T.Mesh) {
+        obj.geometry.dispose()
+        obj.material.dispose()
+      }
+    }
+    siteLayer.clear()
+  }
+  function drawSite(spread: boolean) {
+    clearSite()
+    if (!site || spread) return
+    const { parcel, envelope, edges } = site
+    const point = ([x, y]: XY, h: number) => new T.Vector3(x, h, -y)
+    function stroke(points: T.Vector3[], color: number, dashed = false) {
+      const line = new T.Line(
+        new T.BufferGeometry().setFromPoints(points),
+        dashed
+          ? new T.LineDashedMaterial({ color, dashSize: 0.42, gapSize: 0.22 })
+          : new T.LineBasicMaterial({ color }),
+      )
+      line.computeLineDistances()
+      siteLayer.add(line)
+    }
+    function surface(p: XY[], h: number, color: number, opacity: number) {
+      const shape = new T.Shape(p.map(([x, y]) => new T.Vector2(x, y)))
+      const plane = new T.Mesh(
+        new T.ShapeGeometry(shape),
+        new T.MeshBasicMaterial({
+          color,
+          transparent: true,
+          opacity,
+          side: T.DoubleSide,
+          depthWrite: false,
+        }),
+      )
+      plane.rotation.x = -Math.PI / 2
+      plane.position.y = h
+      siteLayer.add(plane)
+    }
+    surface(parcel.boundary, -0.04, 0x829e77, 0.16)
+    parcel.boundary.forEach((v, i) => {
+      const next = parcel.boundary[(i + 1) % parcel.boundary.length]!
+      stroke([point(v, 0), point(next, 0)], edges[i]!.within ? 0x344c51 : 0xdb3c25)
+    })
+    if (!envelope.length) return
+    const teal = 0x007c73,
+      h = parcel.heightM
+    const ring = [...envelope, envelope[0]!]
+    surface(envelope, -0.02, teal, 0.13)
+    stroke(
+      ring.map((q) => point(q, 0.01)),
+      teal,
+      true,
+    )
+    if (!plan && h > 0) {
+      surface(envelope, h, teal, 0.07)
+      stroke(
+        ring.map((q) => point(q, h)),
+        teal,
+      )
+      for (const q of envelope) stroke([point(q, 0), point(q, h)], teal, true)
+    }
+  }
   function fit() {
-    const bounds = new T.Box3().setFromObject(group)
+    const bounds = new T.Box3().setFromObject(group).expandByObject(siteLayer)
     if (bounds.isEmpty()) return
     const center = bounds.getCenter(new T.Vector3())
     const span = bounds.getSize(new T.Vector3()).length()
@@ -760,6 +830,7 @@ export function mount(
     $('#site').disabled = $('#explode').ariaPressed === 'true'
     $('#explode').disabled = $('#ghost').disabled = !all || model.floors.length === 1
     const spread = all && $('#explode').ariaPressed === 'true'
+    drawSite(spread)
     const ghost = all && $('#ghost').ariaPressed === 'true'
     let area = 0,
       count = 0
@@ -1044,6 +1115,12 @@ export function mount(
   $('#reset').click()
   return {
     show,
+    parcel(report) {
+      if (!report && !site) return
+      site = report
+      drawSite(!plan && $('#level').value === '*' && $('#explode').ariaPressed === 'true')
+      fit()
+    },
     layers(next) {
       layers = next
       draw()
@@ -1053,6 +1130,7 @@ export function mount(
     camera: () => ({ x: camera.position.x, y: camera.position.y, z: camera.position.z }),
     dispose() {
       clearTimeout(timer)
+      clearSite()
       listeners.clear()
       resize.disconnect()
       for (const mesh of meshes) {

@@ -1,0 +1,30 @@
+building Lote {
+  floor Piso0 {
+    elevation 0 m
+    height 2.8 m
+    slab 200 mm
+    thickness 200 mm
+    room Sala { at (6.1 m, 5.1 m) size (5.8 m, 7.8 m) }
+    room Cozinha { at east Sala size (3 m, 7.8 m) }
+    wall Sul { side Sala south }
+    wall Frente { side Cozinha south }
+    wall Lado { side Sala west }
+    door Entrada { host Sul offset 0.6 m width 1 m height 2.2 m }
+    window Luz { host Sul offset 2.4 m width 2.8 m height 1.6 m sill 0.7 m }
+    window Copa { host Frente offset 0.4 m width 2.2 m height 1.4 m sill 0.9 m }
+    window Vista { host Lado offset 1.5 m width 4 m height 1.6 m sill 0.7 m }
+  }
+  floor Piso1 {
+    above Piso0
+    height 2.8 m
+    slab 200 mm
+    thickness 200 mm
+    room Quarto { at (6.1 m, 5.1 m) size (7.8 m, 7.8 m) }
+    wall Sul { side Quarto south }
+    window Vista { host Sul offset 1 m width 5 m height 1.6 m sill 0.7 m }
+    roof flat thickness 300 mm
+  }
+}
+
+// Fictional feasibility study. Coordinates in metres, starting at the southwest corner.
+// @parcel {"reference":"Estudo A · limites fictícios","boundary":[[0,0],[20,0],[20,25],[0,25]],"setbacks":[5,5,4,3],"heightM":7,"storeys":2,"coveragePct":20,"far":0.35,"sealedPct":21,"surfaces":[{"name":"Pavimento","areaM2":60,"coefficient":0.5}]}

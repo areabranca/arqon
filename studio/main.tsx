@@ -1,3 +1,7 @@
+import smaller from '../examples/parcel-revised.arq?raw'
+import parcel from '../examples/parcel.arq?raw'
+import { Site } from './Site'
+import { planning } from '../sdk/planning.js'
 import accessibility from '../examples/accessibility.arq?raw'
 import portugal from '../examples/portugal.arq?raw'
 import coordination from '../examples/coordination.arq?raw'
@@ -55,6 +59,8 @@ import './style.css'
 const compile = await createCompiler(new Uint8Array(await (await fetch(wasm)).arrayBuffer()))
 const examples: Record<string, string> = {
   'Studios.arq': studios,
+  'Parcel.arq': parcel,
+  'Parcel-B.arq': smaller,
   'Portugal.arq': portugal,
   'Accessibility.arq': accessibility,
   'Coordination.arq': coordination,
@@ -206,11 +212,13 @@ function Studio() {
     invalid = useRef(false)
   const [line, setLine] = useState(1),
     [tab, setTab] = useState(
-      start.name === 'Coordination.arq'
-        ? 'AI'
-        : ['Portugal.arq', 'Accessibility.arq'].includes(start.name)
-          ? 'PT'
-          : 'Explorer',
+      /^[ \t]*\/\/[ \t]*@parcel\b/m.test(start.good)
+        ? 'Site'
+        : start.name === 'Coordination.arq'
+          ? 'AI'
+          : ['Portugal.arq', 'Accessibility.arq'].includes(start.name)
+            ? 'PT'
+            : 'Explorer',
     ),
     [pane, setPane] = useState('View')
   const [undo, setUndo] = useState(false),
@@ -283,7 +291,7 @@ function Studio() {
       a.ed.setPosition(a.model.getPositionAt(e.source.start))
       changing.current = false
     }
-    if (mode === 'model') setTab((t) => (t === 'AI' || t === 'PT' ? t : 'Explorer'))
+    if (mode === 'model') setTab((t) => (t === 'AI' || t === 'PT' || t === 'Site' ? t : 'Explorer'))
   }
   function navigate(span?: Span) {
     if (!span || invalid.current) return
@@ -381,6 +389,18 @@ function Studio() {
       editor.current = null
     }
   }, [])
+  const [overlay, setOverlay] = useState(true)
+  const site = useMemo(() => {
+    if (tab !== 'Site' || issue || previewing) return null
+    try {
+      return planning(doc.current.good, data.model)
+    } catch {
+      return null
+    }
+  }, [tab, data, issue, previewing])
+  useEffect(() => {
+    viewer.current?.parcel(overlay ? site : null)
+  }, [site, overlay])
   function load(next: DocumentState) {
     const a = editor.current!
     changing.current = true
@@ -388,14 +408,17 @@ function Studio() {
     a.model.setValue(next.source)
     a.ed.setPosition({ lineNumber: 1, column: 1 })
     changing.current = false
+    setOverlay(true)
     setName(next.name)
     updateLayers(allLayers)
     setTab(
-      next.name === 'Coordination.arq'
-        ? 'AI'
-        : ['Portugal.arq', 'Accessibility.arq'].includes(next.name)
-          ? 'PT'
-          : 'Explorer',
+      /^[ \t]*\/\/[ \t]*@parcel\b/m.test(next.good)
+        ? 'Site'
+        : next.name === 'Coordination.arq'
+          ? 'AI'
+          : ['Portugal.arq', 'Accessibility.arq'].includes(next.name)
+            ? 'PT'
+            : 'Explorer',
     )
     setKey('')
     setPlacing('')
@@ -600,11 +623,11 @@ function Studio() {
           {previewing && <div className="stale">Proposal · Source unchanged</div>}
           {issue && <div className="stale">Last valid model · Exports paused</div>}
         </div>
-        <aside className={tab === 'AI' || tab === 'PT' ? 'reviewing' : ''}>
+        <aside className={tab === 'AI' || tab === 'PT' || tab === 'Site' ? 'reviewing' : ''}>
           <div className="tabs">
-            {['Explorer', 'Library', 'AI', 'PT'].map((t) => (
+            {['Explorer', 'Library', 'AI', 'PT', 'Site'].map((t) => (
               <button key={t} aria-pressed={tab === t} onClick={() => setTab(t)}>
-                {t === 'PT' ? null : t === 'Explorer' ? (
+                {t === 'PT' || t === 'Site' ? null : t === 'Explorer' ? (
                   <ListTree />
                 ) : t === 'AI' ? (
                   <Sparkles />
@@ -616,7 +639,22 @@ function Studio() {
             ))}
           </div>
           <div className="panel" inert={!!issue}>
-            {tab === 'AI' || tab === 'PT' ? (
+            {tab === 'Site' ? (
+              issue || previewing ? (
+                <p>Resolve source errors or finish the proposal to inspect the site.</p>
+              ) : (
+                <Site
+                  key={doc.current.good}
+                  source={doc.current.good}
+                  report={site}
+                  model={data.model}
+                  compile={compile}
+                  commit={commit}
+                  overlay={overlay}
+                  toggle={() => setOverlay(!overlay)}
+                />
+              )
+            ) : tab === 'AI' || tab === 'PT' ? (
               !issue ? (
                 <Review
                   key={tab + docName + ':' + doc.current.good}
@@ -677,7 +715,7 @@ function Studio() {
               </div>
             )}
           </div>
-          {tab !== 'AI' && tab !== 'PT' && (
+          {tab !== 'AI' && tab !== 'PT' && tab !== 'Site' && (
             <section className="properties" inert={!!issue}>
               <h3>
                 <PanelRight />
@@ -747,7 +785,7 @@ function Studio() {
           </button>
         )}
         <div className="spacer" />
-        <small>ARQON 0.9.1 α</small>
+        <small>ARQON 0.9.2 α</small>
       </div>
     </div>
   )

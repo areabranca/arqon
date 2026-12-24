@@ -2,6 +2,10 @@
 
 Run `npm run setup` then `npm run studio` at the repository root. Open the Vite URL printed in your terminal. Node 22.12+ and a browser with WebGL 2 are required. The core npm package remains usable without React, Monaco or a browser.
 
+## Site studies
+
+Choose **Parcel.arq** or **Parcel-B.arq**. In **Site → Parcel and limits**, enter the vertices, per-edge setbacks and surface assumptions. Save the parcel, then save the .arq document. Compare floor plan and 3D, and export the Portuguese sheet or JSON. Review [the measurement basis](../rfcs/0014-planning.md) before using the results.
+
 ## Portuguese pre-checks
 
 Open **Accessibility.arq** for a two-storey study. In **PT**, inspect the kitchen gap and upper landing. Use **Element evidence** to record field measurements. See [the accessibility guide](../rfcs/0013-accessibility.md).

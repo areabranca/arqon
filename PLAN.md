@@ -2,11 +2,15 @@
 
 The [roadmap](ROADMAP.md) covers the longer term. This plan tracks one working milestone and its successor. At each handoff, record what passed, move incomplete work forward explicitly and update both files.
 
+## v0.9.2 · Land parcels and planning calculations
+
+**Implemented in alpha.1.** Compare [the hand calculation](rfcs/0014-planning.md) with [regression cases](tests/planning.test.ts). Both studies retain the same declared limits. The second reduces the ground floor by 8 m².
+
+Proposed v0.9.3 pilot for Santa Maria da Feira. Select one dated PDM provision, verify the geographic scope with a designer and test a reviewed parcel. Preserve an unknown result where applicability is uncertain.
+
 ## v0.9.1 · Accessibility in new dwellings
 
 **Implemented in alpha.1.** See [RFC 0013](rfcs/0013-accessibility.md). Exercise the two-storey study, test thresholds and alternative access, and compare the exported evidence with the saved source.
-
-Next proposal for v0.9.2 is to model parcel boundaries, setbacks and planning indices with declared definitions and units. Validate against a hand-calculated parcel before adding local requirements.
 
 ## v0.9 · Portugal licensing pilot
 

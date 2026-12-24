@@ -1051,3 +1051,55 @@ dialog button {
   white-space: normal;
   overflow-wrap: anywhere;
 }
+.studio .tabs button svg.lucide {
+  display: none;
+}
+.studio .tabs button:not(.monaco-editor *) {
+  min-width: 0;
+  flex: 1 1 auto;
+  font-size: 12px;
+}
+.sitePanel {
+  overflow-wrap: anywhere;
+}
+.sitePanel textarea {
+  display: block;
+  width: 100%;
+  box-sizing: border-box;
+  resize: vertical;
+  border: 1px solid var(--line);
+  border-radius: 5px;
+  padding: 7px;
+  font: 12px/1.5 monospace;
+}
+.siteStats {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6px;
+}
+.siteStats div {
+  display: grid;
+  gap: 4px;
+  padding: 8px;
+  background: #edf5f2;
+  border-radius: 6px;
+}
+.siteStats div:last-child {
+  grid-column: span 2;
+}
+.siteStats strong {
+  font-size: 16px;
+  color: #07695e;
+}
+.siteMetric {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 6px;
+  border-bottom: 1px solid var(--line);
+  padding-bottom: 5px;
+  font-variant-numeric: tabular-nums;
+}
+.siteMetric b {
+  white-space: nowrap;
+}

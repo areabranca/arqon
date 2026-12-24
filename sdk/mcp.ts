@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+import { planning } from './planning.js'
 import { screenPortugal } from './portugal.js'
 import { createInterface } from 'node:readline'
 import { readFile } from 'node:fs/promises'
@@ -32,7 +33,7 @@ const tools = [
   {
     name: 'read_project',
     description:
-      'Read the current revision, rooms, structure, services, clashes, PT findings when declared, and hosted openings. Distances are in metres except PT fields ending in Mm, which use millimetres.',
+      'Read the current revision, rooms, structure, services, clashes, planning and PT findings when declared, and hosted openings. Distances are in metres except PT fields ending in Mm, which use millimetres.',
     inputSchema: object({}),
   },
   {
@@ -71,6 +72,13 @@ async function call(name: string, args: ChangeRequest) {
         return { error: String(e) }
       }
     }
+    function siteScreen() {
+      try {
+        return planning(source, model)
+      } catch (e) {
+        return { error: String(e) }
+      }
+    }
     const routes = new Map<string, number | null>()
     function route(service: string) {
       if (!routes.has(service)) routes.set(service, suggestElevation(model, service))
@@ -78,6 +86,7 @@ async function call(name: string, args: ChangeRequest) {
     }
     return {
       revision: await revision(source),
+      ...(/^[ \t]*\/\/[ \t]*@parcel\b/m.test(source) ? { planning: siteScreen() } : {}),
       ...(/^[ \t]*\/\/[ \t]*@pt\b/m.test(source) ? { portugal: ptScreen() } : {}),
       clashes: findClashes(r.model).map((c) => ({ ...c, suggestedElevation: route(c.service) })),
       floors: r.model.floors.map((f) => ({
@@ -115,7 +124,7 @@ for await (const line of createInterface({ input: process.stdin, crlfDelay: Infi
       result: {
         protocolVersion: '2025-06-18',
         capabilities: { tools: {} },
-        serverInfo: { name: 'arqon', version: '0.9.1-alpha.1' },
+        serverInfo: { name: 'arqon', version: '0.9.2-alpha.1' },
       },
     })
   else if (method === 'ping') send(id, { result: {} })
