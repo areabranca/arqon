@@ -2,7 +2,7 @@
 
 Arqon aims to let architects, engineers and AI tools work on the same reviewable building description. The browser should show how a proposed change affects geometry, quantities and other disciplines before anyone accepts it.
 
-See the [implementation plan](PLAN.md) for the next tasks and checks. Versions after v0.9.7 are proposals. Sequence depends on the evidence at each milestone.
+See the [implementation plan](PLAN.md) for the next tasks and checks. Versions after v0.9.8 are proposals. Sequence depends on the evidence at each milestone.
 
 ## Implemented in the source tree
 
@@ -29,12 +29,13 @@ See the [implementation plan](PLAN.md) for the next tasks and checks. Versions a
 | 0.9.5 alpha | Reconcile simulated surveys with a public parcel, screen zoning and compare restrictions |
 | 0.9.6 alpha | Import DXF and DGT CRUS, screen plan editions and record local professional decisions |
 | 0.9.7 alpha | Compare public parcel calculations with a separate GIS implementation and export discrepancies |
+| 0.9.8 alpha | Recheck original evidence, bind local decisions to an assessment and test the packaged release |
 
 ## Proposed milestones
 
 | Version | Outcome                 | Demonstration required                                                                                                                                  |
 | ------- | ----------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| 0.9.8 | Professional field pilot | Compare surveyed control points, official vector constraints and a designer’s assessment |
+| 0.9.9 | Contract stabilization and field pilot | Compare surveyed control points, official vector constraints and a designer’s assessment |
 | 1.0     | Stable public contracts | Publish compatibility guarantees for syntax, IDs, IR and SDK. Run migration fixtures and reproduce a reviewed project from a clean checkout             |
 
 ## How to evaluate progress

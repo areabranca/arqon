@@ -2,9 +2,13 @@
 
 The [roadmap](ROADMAP.md) covers the longer term. This plan tracks one working milestone and its successor. At each handoff, record what passed, move incomplete work forward explicitly and update both files.
 
+## v0.9.8 · Field readiness and release checks
+
+**Public workflow implemented.** [Reproduce the blocked case](rfcs/0020-readiness.md) in Studio and the packaged CLI. Check changed evidence, comparison revisions, decision order and redacted exports. A real survey, current matching municipal extract and independently verified professional declarations are outstanding. Before v1.0, freeze public contracts, document migrations and replay old projects from a clean checkout.
+
 ## v0.9.7 · Independent field calculation checks
 
-**Public-data pilot completed.** [Reproduce the 37 checks](rfcs/0019-validation.md) and run [regressions](tests/validation.test.ts). A simulated discrepancy must return exit 2. A matching calculation must preserve the returned decision. The authorized site survey, current matching municipal extract and independent professional comparison remain open for the proposed v0.9.8 pilot.
+**Public-data pilot completed.** [Reproduce the 37 checks](rfcs/0019-validation.md) and run [regressions](tests/validation.test.ts). A simulated discrepancy must return exit 2. A matching calculation must preserve the returned decision. The authorized site survey, current matching municipal extract and independent professional comparison remain open.
 
 ## v0.9.6 · Geographic evidence and professional review
 

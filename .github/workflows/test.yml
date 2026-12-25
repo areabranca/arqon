@@ -13,15 +13,5 @@ jobs:
       - run: npm run setup
       - run: rustup toolchain install 1.85.0 --profile minimal --target wasm32-unknown-unknown
       - run: rustup override set 1.85.0
-      - run: npm run check:generated
-      - run: cargo test --locked
-      - run: npm run typecheck
-      - run: cargo run -- examples/courtyard.arq
-      - run: npm run build
-      - run: npm test
-      - run: npm run check:arq
-      - run: npm run build:vite
-      - run: npm run build:studio
-      - run: npm run standalone
-      - run: npm pack --ignore-scripts
-      - run: node dist/tools/check-package.js arqon-core-*.tgz
+      - run: cargo run --locked -- examples/courtyard.arq
+      - run: npm run verify:release

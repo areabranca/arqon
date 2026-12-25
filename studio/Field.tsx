@@ -61,8 +61,8 @@ export function FieldReview({
           <details>
             <summary>Record decision</summary>
             <small>
-              Local record only. Identities are self-declared. No digital signature or municipal
-              approval. Reviewer details are saved in the project.
+              For acceptance use Field readiness. Local record only. Identities are self-declared.
+              No digital signature or municipal approval. Reviewer details are saved in the project.
             </small>
             <form onSubmit={save}>
               <label>
@@ -90,9 +90,6 @@ export function FieldReview({
                 <select name="decision">
                   <option value="note">Note</option>
                   <option value="return">Return for changes</option>
-                  <option disabled={!!review.blocked.length} value="approve">
-                    Accept evidence
-                  </option>
                 </select>
               </label>
               <label>

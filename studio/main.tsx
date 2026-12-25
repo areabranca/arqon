@@ -797,7 +797,7 @@ function Studio() {
           </button>
         )}
         <div className="spacer" />
-        <small>ARQON 0.9.7 α</small>
+        <small>ARQON 0.9.8 α</small>
       </div>
     </div>
   )

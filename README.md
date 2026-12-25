@@ -1,4 +1,4 @@
-# Arqon · 0.9.7-alpha.1
+# Arqon · 0.9.8-alpha.1
 
 Describe a building in text and inspect the compiled rooms in 3D. The Rust compiler runs natively and as WebAssembly. The Three.js playground is a separate consumer of its JSON result.
 
@@ -9,6 +9,10 @@ Describe a building in text and inspect the compiled rooms in 3D. The Rust compi
 Run `npm run setup` and `npm run studio` with Node 22.12+. Open the local Vite URL. Select East_View in the 3D model or Explorer, jump to its instance or shared definition, and edit the source. Save a local .arq file with Ctrl/Cmd+S. The browser handles editing and compilation locally.
 
 Run `npm run build:studio` for the static app and self-contained `studio/dist/Arqon-Studio.html`. See the [Studio guide](studio/README.md) for placement, navigation and draft recovery.
+
+## Field readiness in v0.9.8
+
+Choose **Field.arq → Site → Check public case**. Recheck original files and professional declarations, then export a summary without coordinates or names. The public case remains blocked by design. [Readiness protocol and CLI](rfcs/0020-readiness.md). Run `npm run verify:release` to check the software distribution.
 
 ## Independent calculation checks in v0.9.7
 
@@ -247,7 +251,7 @@ Run `npm run setup` for a clean install. It audits the lockfile, including devel
 
 - `npm run audit:deps` reports all severities. High or critical findings, or a failed audit, stop setup.
 - Use setup rather than a bare `npm ci` or `npm install`. Those commands write `node_modules` before any repository script can run, and dependency install scripts still execute unless `--ignore-scripts` is set.
-- Studio production builds repeat the audit. The core build and tests can run offline after setup. If an audit fails, check registry connectivity or update the affected dependency and review the lockfile diff before retrying.
+- Core and Studio production builds and the default npm prepack step repeat the audit. Tests can run offline after setup. If an audit fails, check registry connectivity or update the affected dependency and review the lockfile diff before retrying.
 
 ## Develop
 
@@ -258,7 +262,7 @@ Install Node 22.12+ and run `npm run setup`. The checked-in WASM binary supports
 - `npm start` builds and serves the playground locally.
 - `npm run dev:vite` serves the typed Courtyard fixture.
 - `npm run standalone` creates a self-contained Arqon.html.
-- `npm pack` builds the ESM package with generated declarations and WASM. Run `node dist/tools/check-package.js arqon-core-0.9.7-alpha.1.tgz` to validate it from a temporary consumer project.
+- `npm pack` builds the ESM package with generated declarations and WASM. Run `node dist/tools/check-package.js arqon-core-0.9.8-alpha.1.tgz` to validate it from a temporary consumer project.
 
 For changes to the public model, edit src/model.rs. Run `npm run generate` to update sdk/model.ts and schema/\*.json, and `npm run check:generated` to detect drift. Commit those files alongside the regenerated WASM.
 

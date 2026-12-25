@@ -1,7 +1,7 @@
 // Exercise the tarball from outside the repository so imports cannot
 // accidentally resolve to source files or the project's devDependencies.
-import { execFileSync } from 'node:child_process'
-import { mkdtempSync, writeFileSync, readFileSync, rmSync } from 'node:fs'
+import { execFileSync, spawnSync } from 'node:child_process'
+import { readdirSync, mkdtempSync, writeFileSync, readFileSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join, resolve } from 'node:path'
 import { createRequire } from 'node:module'
@@ -13,14 +13,70 @@ try {
   writeFileSync(join(temp, 'package.json'), JSON.stringify({ private: true, type: 'module' }))
   execFileSync(
     'npm',
-    ['install', '--ignore-scripts', '--offline', '--no-fund', '--no-audit', resolve(file)],
+    [
+      'install',
+      '--package-lock-only',
+      '--ignore-scripts',
+      '--prefer-offline',
+      '--no-fund',
+      '--no-audit',
+      resolve(file),
+    ],
     { cwd: temp, stdio: 'inherit' },
   )
+  execFileSync('npm', ['audit', '--include=dev', '--audit-level=high'], {
+    cwd: temp,
+    stdio: 'inherit',
+  })
+  execFileSync('npm', ['ci', '--ignore-scripts', '--prefer-offline', '--no-fund'], {
+    cwd: temp,
+    stdio: 'inherit',
+  })
+  const installed = join(temp, 'node_modules/@arqon/core')
+  const manifest = JSON.parse(readFileSync(join(installed, 'package.json'), 'utf8'))
+  for (const folder of ['examples', 'validation']) {
+    for (const file of readdirSync(join(installed, folder), {
+      recursive: true,
+      encoding: 'utf8',
+    })) {
+      if (!manifest.files.includes(folder + '/' + file))
+        throw Error('Unexpected packaged evidence file.')
+    }
+  }
+  const check = spawnSync(
+    process.execPath,
+    [
+      'dist/sdk/readiness-cli.js',
+      'examples/field.arq',
+      '--boundary',
+      'examples/field.dxf',
+      '--controls',
+      'examples/survey-controls.geojson',
+      '--zones',
+      'examples/feira-crus-2015.geojson',
+      '--assessment',
+      'examples/field.gis.json',
+    ],
+    { cwd: installed, encoding: 'utf8' },
+  )
+  if (check.status !== 2) throw Error('Packaged public case must remain blocked. ' + check.stderr)
+  const gate = JSON.parse(check.stdout)
+  if (
+    gate.status !== 'blocked' ||
+    gate.comparison?.agreed !== 37 ||
+    gate.checks
+      .filter((c: { ok: boolean }) => c.ok)
+      .map((c: { id: string }) => c.id)
+      .join(',') !== 'originals,replay,comparison'
+  )
+    throw Error('Packaged public evidence regression')
   const types = readFileSync('tests/public.types.ts', 'utf8').replace(
     '../sdk/index.js',
     '@arqon/core',
   )
   const smoke = `
+ import {checkReadiness} from '@arqon/core/readiness'
+ if(typeof checkReadiness!=='function')throw Error('Missing readiness API')
  import {compareAssessment} from '@arqon/core/validation'
  if(typeof compareAssessment!=='function')throw Error('Validation package failed')
  import {fieldReview,readDXF} from '@arqon/core/field'

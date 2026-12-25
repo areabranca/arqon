@@ -4,6 +4,7 @@ import { readSurvey, reconcile, type SurveyReport } from './survey.js'
 import { readParcel } from './planning.js'
 import { editionMatches, date } from './evidence.js'
 export type Decision = {
+  assessmentDigest?: string
   role: 'surveyor' | 'architect'
   reviewer: string
   decision: 'approve' | 'return' | 'note'
@@ -22,7 +23,11 @@ function validate(d: Entry) {
       (x) => typeof x === 'string' && x.trim() && x.length <= 500 && !/[\r\n]/.test(x),
     ) ||
     ![d.basis, d.previous].every((x) => typeof x === 'string' && /^[0-9a-f]{64}$/.test(x)) ||
-    Object.keys(d).length !== 7
+    ('assessmentDigest' in d &&
+      (d.decision !== 'approve' ||
+        typeof d.assessmentDigest !== 'string' ||
+        !/^[a-f0-9]{64}$/.test(d.assessmentDigest))) ||
+    Object.keys(d).length !== ('assessmentDigest' in d ? 8 : 7)
   )
     throw Error('Invalid field decision.')
 }

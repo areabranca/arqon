@@ -1,3 +1,4 @@
+import { ReadinessPanel } from './Readiness'
 import { GeoPanel } from './Geography'
 import { Feira } from './Feira'
 import { useState, type FormEvent } from 'react'
@@ -160,6 +161,9 @@ export function Site({
               {w}
             </strong>
           ))}
+          {report.survey && (
+            <ReadinessPanel key={source} source={source} compile={compile} commit={commit} />
+          )}
           <GeoPanel source={source} report={report} commit={commit} />
           <Feira
             report={report.municipal}
