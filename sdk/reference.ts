@@ -18,7 +18,53 @@ export interface ReferenceSnapshot {
   levels: ReferenceLevel[]
   products: ReferenceProduct[]
 }
+export interface Alignment {
+  x: number
+  y: number
+  z: number
+  rotation: 0 | 90 | 180 | 270
+}
+export const origin: Readonly<Alignment> = Object.freeze({ x: 0, y: 0, z: 0, rotation: 0 })
+export function alignment(value: Alignment = origin): Alignment {
+  if (
+    !value ||
+    ![0, 90, 180, 270].includes(value.rotation) ||
+    ![value.x, value.y, value.z].every((n) => Number.isSafeInteger(n) && Math.abs(n) <= 1e9)
+  )
+    throw Error('Expected whole millimetres and a quarter turn')
+  const { x, y, z, rotation } = value
+  return { x, y, z, rotation }
+}
+export function alignXY(x: number, y: number, a: Alignment): [number, number] {
+  switch (a.rotation) {
+    case 0:
+      return [x + a.x, y + a.y]
+    case 90:
+      return [-y + a.x, x + a.y]
+    case 180:
+      return [-x + a.x, -y + a.y]
+    case 270:
+      return [y + a.x, -x + a.y]
+    default:
+      throw Error('Unsupported rotation')
+  }
+}
+export function alignReference<T extends ReferenceSnapshot & { catalog: IFCWallCandidate[] }>(
+  ref: T,
+  value: Alignment = origin,
+) {
+  const a = alignment(value)
+  if (!a.x && !a.y && !a.z && !a.rotation) return ref
+  const point = (p: number[]) => alignXY(p[0]!, p[1]!, a)
+  return {
+    ...ref,
+    levels: ref.levels.map((l) => ({ ...l, elevationMm: l.elevationMm + a.z })),
+    catalog: ref.catalog.map((w) => ({ ...w, start: point(w.start), end: point(w.end) })),
+    products: ref.products.map((p) => ({ ...p, signature: p.signature + JSON.stringify(a) })),
+  }
+}
 export interface ReferenceLink {
+  alignment?: Alignment
   digest: string
   mapping: string[]
 }
@@ -40,7 +86,11 @@ export function readReference(source: string): ReferenceLink | null {
     new Set(link.mapping).size !== link.mapping.length
   )
     throw Error('Invalid IFC reference link')
-  return { digest: link.digest, mapping: link.mapping }
+  return {
+    digest: link.digest,
+    mapping: link.mapping,
+    ...(link.alignment === undefined ? {} : { alignment: alignment(link.alignment) }),
+  }
 }
 export function attachReference(source: string, link: ReferenceLink) {
   const line = '// @ifcReference ' + JSON.stringify(link)

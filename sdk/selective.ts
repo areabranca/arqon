@@ -44,21 +44,7 @@ function name(id: string) {
   if (!/^[0-3][a-zA-Z0-9_$]{21}$/.test(id)) throw Error('Invalid IFC GlobalId')
   return 'Ifc' + id.replaceAll('_', '_u').replaceAll('$', '_s')
 }
-/** Compile one measured wall and all its fills as an atomic source insertion. */
-export function proposeIFC(source: string, w: IFCWallCandidate, compile: (s: string) => Result) {
-  const original = compile(source)
-  if (!original.success) throw Error('Fix the current project first')
-  const floor = w.floorName ?? 'L' + w.level
-  const f = original.model.floors.find((f) => f.name === floor)
-  if (
-    !Number.isSafeInteger(w.level) ||
-    !f?.construction ||
-    Math.round(f.elevation * 1000) !== (w.elevationMm ?? w.level * 3000)
-  )
-    throw Error('Expected a matching explicit storey')
-  const taken = authoredIds(original.model)
-  const entities = [w, ...w.cuts]
-  if (entities.some((e) => taken.has(e.guid))) throw Error('This host or fill is already authored')
+function wallLines(w: IFCWallCandidate) {
   const id = name(w.guid)
   const lines = [
     'wall ' +
@@ -98,6 +84,25 @@ export function proposeIFC(source: string, w: IFCWallCandidate, compile: (s: str
         '" }',
     )
   }
+  return lines
+}
+/** Compile one measured wall and all its fills as an atomic source insertion. */
+export function proposeIFC(source: string, w: IFCWallCandidate, compile: (s: string) => Result) {
+  const original = compile(source)
+  if (!original.success) throw Error('Fix the current project first')
+  const floor = w.floorName ?? 'L' + w.level
+  const f = original.model.floors.find((f) => f.name === floor)
+  if (
+    !Number.isSafeInteger(w.level) ||
+    !f?.construction ||
+    Math.round(f.elevation * 1000) !== (w.elevationMm ?? w.level * 3000)
+  )
+    throw Error('Expected a matching explicit storey')
+  const taken = authoredIds(original.model)
+  const entities = [w, ...w.cuts]
+  if (entities.some((e) => taken.has(e.guid))) throw Error('This host or fill is already authored')
+  const id = name(w.guid),
+    lines = wallLines(w)
   const spans = declarations(source)
   const target = spans.find((s) => s.kind === 'floor' && s.name === floor)!
   const after = spans
@@ -184,4 +189,121 @@ export function compareAuthored(model: Model, catalog: IFCWallCandidate[]) {
     }),
   )
   return { building: model.building, rows, volumeM3: rows.reduce((s, r) => s + r.volumeM3, 0) }
+}
+
+type Compiler = (s: string) => Result
+
+/** Replace generated dimensions only. Local assemblies, notes and additional fills require manual review. */
+export function resolveIFC(source: string, w: IFCWallCandidate, compile: Compiler) {
+  const before = compile(source)
+  if (!before.success) throw Error('Fix the current project first')
+  const f = before.model.floors[w.level],
+    old = f?.walls.find((v) => v.ifcId === w.guid)
+  if (
+    !f ||
+    !old ||
+    f.name !== w.floorName ||
+    Math.round(f.elevation * 1000) !== w.elevationMm ||
+    old.id !== name(w.guid) ||
+    old.assembly ||
+    old.openings.length !== w.cuts.length ||
+    old.openings.some(
+      (o) =>
+        !o.ifcId ||
+        o.id !== name(o.ifcId) ||
+        o.family ||
+        o.frame != null ||
+        o.swing ||
+        !w.cuts.some((c) => c.guid === o.ifcId && c.kind === o.kind),
+    )
+  )
+    throw Error('Host, fill set or detailing changed. Keep local and review manually.')
+  const spans = declarations(source)
+  const edits = wallLines(w)
+    .map((text, i) => {
+      const guid = i ? w.cuts[i - 1]!.guid : w.guid
+      const span = spans.find(
+        (s) =>
+          s.parent?.kind === 'floor' &&
+          s.parent.name === f.name &&
+          s.name === name(guid) &&
+          s.kind === (i ? w.cuts[i - 1]!.kind : 'wall'),
+      )
+      if (!span) throw Error('Missing generated declaration')
+      const layout = (s: string) => s.replace(/-?\d+ mm/g, '#').replace(/\s+/g, ' ')
+      if (layout(source.slice(span.start, span.end)) !== layout(text))
+        throw Error('Custom declaration requires manual review')
+      return { start: span.start, end: span.end, text }
+    })
+    .sort((a, b) => b.start - a.start)
+  let next = source
+  for (const e of edits) next = next.slice(0, e.start) + e.text + next.slice(e.end)
+  const after = compile(next)
+  if (!after.success) throw Error(after.diagnostics[0]!.message)
+  const walls = after.model.floors[w.level]!.walls,
+    updated = walls.find((v) => v.ifcId === w.guid)!
+  const volumeM3 = updated.netArea * updated.thickness
+  if (
+    !Number.isFinite(w.volume) ||
+    Math.abs(volumeM3 - w.volume) > 1e-6 ||
+    f.walls.some((v, i) => v !== old && JSON.stringify(v) !== JSON.stringify(walls[i]))
+  )
+    throw Error('Revision changes wall junctions or measured volume')
+  return { source, next, volumeM3, model: after.model }
+}
+
+/** Reserve clearance only on generated reference storeys with no dependents. */
+export function proposeClearance(source: string, w: IFCWallCandidate, compile: Compiler) {
+  const before = compile(source)
+  if (!before.success) throw Error('Fix the current project first')
+  const f = before.model.floors[w.level],
+    lower = before.model.floors[w.level - 1]
+  if (!f || !lower || w.base >= 0) throw Error('No lower storey to adjust')
+  const height = Math.round((f.elevation - lower.elevation) * 1000) + w.base
+  const old = Math.round(lower.height * 1000)
+  const span = declarations(source).find((s) => s.kind === 'floor' && s.name === lower.name)!
+  const text = source.slice(span.start, span.end)
+  const token = 'height ' + old + ' mm construction explicit reference'
+  if (
+    height <= 0 ||
+    height >= old ||
+    !text.startsWith(
+      'floor ' + lower.name + ' { elevation ' + Math.round(lower.elevation * 1000) + ' mm ' + token,
+    ) ||
+    lower.rooms.length ||
+    lower.members?.length ||
+    lower.stair ||
+    lower.construction?.boundary.length ||
+    lower.extraSlabs?.length ||
+    lower.roofThickness ||
+    f.stair
+  )
+    throw Error('Review preceding floor manually')
+  const offset = span.start + text.indexOf(token) + 7
+  const adjusted = source.slice(0, offset) + height + source.slice(offset + String(old).length)
+  const result = proposeIFC(adjusted, w, compile)
+  if (JSON.stringify(result.model.floors[w.level - 1]!.walls) !== JSON.stringify(lower.walls))
+    throw Error('Would alter preceding walls')
+  return {
+    ...result,
+    source,
+    wallText: result.edit.text,
+    edit: { start: 0, end: source.length, text: result.next },
+    lower: lower.name,
+    old,
+    height,
+  }
+}
+
+export function proposeBatch(source: string, selection: IFCWallCandidate[], compile: Compiler) {
+  if (!selection.length || selection.length > 20) throw Error('Select 1–20 walls')
+  let next = source,
+    volumeM3 = 0
+  const rows = selection.map((w) => {
+    const change = proposeIFC(next, w, compile)
+    next = change.next
+    volumeM3 += change.volumeM3
+    return { guid: w.guid, key: change.key, text: change.edit.text, volumeM3: change.volumeM3 }
+  })
+  return { source, next, rows, volumeM3 }
 }

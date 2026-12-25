@@ -2,6 +2,8 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import {
   compareAuthored,
   proposeIFC,
+  proposeClearance,
+  proposeBatch,
   authoredIds,
   type IFCWallCandidate,
 } from '../sdk/selective.js'
@@ -70,6 +72,32 @@ export function AuthorIFC({
       return String(e)
     }
   }, [source, w, compile])
+  const [selection, setSelection] = useState<IFCWallCandidate[]>([])
+  const batch = useMemo(() => {
+    if (!selection.length) return null
+    try {
+      return proposeBatch(source, selection, compile)
+    } catch (e) {
+      return String(e)
+    }
+  }, [selection, source, compile])
+  const clearance = useMemo(() => {
+    if (!w?.floorName || typeof preview !== 'string' || !preview.includes('Wall base crosses'))
+      return null
+    try {
+      return proposeClearance(source, w, compile)
+    } catch (e) {
+      return String(e)
+    }
+  }, [w, source, compile, preview])
+  function applyAll(next: string, key: string) {
+    try {
+      commit(source, [{ start: 0, end: source.length, text: next }], key)
+      close()
+    } catch (e) {
+      setError(String(e))
+    }
+  }
   useEffect(() => {
     const el = dialog.current!
     el.showModal()
@@ -200,6 +228,21 @@ export function AuthorIFC({
                   )}
                 </p>
               )}
+              {proposal && w.floorName && (
+                <button
+                  aria-pressed={selection.includes(w)}
+                  disabled={!selection.includes(w) && selection.length >= 20}
+                  onClick={() =>
+                    setSelection(
+                      selection.includes(w) ? selection.filter((c) => c !== w) : [...selection, w],
+                    )
+                  }
+                >
+                  {selection.includes(w)
+                    ? t('Remove from batch', 'Retirar do lote')
+                    : t('Add to batch', 'Adicionar ao lote')}
+                </button>
+              )}
               {proposal && (
                 <>
                   <strong>
@@ -221,6 +264,28 @@ export function AuthorIFC({
                   </button>
                 </>
               )}
+              {clearance && typeof clearance !== 'string' && (
+                <div className="ifc-batch">
+                  <b>
+                    {t('Reduce provisional height', 'Reduzir altura provisória')} ·{' '}
+                    {clearance.lower} · {clearance.old} → {clearance.height} mm
+                  </b>
+                  <p>
+                    {t(
+                      'Keep storey elevations and wall base fixed. Check clear height before applying.',
+                      'Manter cotas dos pisos e base da parede. Confirme o pé-direito antes de aplicar.',
+                    )}
+                  </p>
+                  <pre>{clearance.wallText.trim()}</pre>
+                  <button
+                    className="apply-ifc"
+                    onClick={() => applyAll(clearance.next, clearance.key)}
+                  >
+                    {t('Adjust height and convert', 'Ajustar altura e converter')}
+                  </button>
+                </div>
+              )}
+              {typeof clearance === 'string' && <p role="alert">{clearance}</p>}
               {typeof preview === 'string' && <p role="alert">{preview}</p>}
             </>
           ) : (
@@ -238,6 +303,28 @@ export function AuthorIFC({
           {error && <p role="alert">{error}</p>}
         </div>
       </div>
+      {batch && (
+        <section className="ifc-batch">
+          <b>
+            {t('Batch preview', 'Pré-visualizar lote')} · {selection.length}/20
+          </b>
+          <button onClick={() => setSelection([])}>{t('Clear batch', 'Limpar lote')}</button>
+          {typeof batch === 'string' ? (
+            <p role="alert">{batch}</p>
+          ) : (
+            <>
+              <pre>{batch.rows.map((r) => r.text).join('\n')}</pre>
+              <b>+{batch.volumeM3.toFixed(5)} m³</b>
+              <button
+                className="apply-ifc"
+                onClick={() => applyAll(batch.next, batch.rows[0]!.key)}
+              >
+                {t('Convert batch', 'Converter lote')}
+              </button>
+            </>
+          )}
+        </section>
+      )}
     </dialog>
   )
 }

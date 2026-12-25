@@ -2,6 +2,10 @@
 
 The [roadmap](ROADMAP.md) covers the longer term. This plan tracks one working milestone and its successor. At each handoff, record what passed, move incomplete work forward explicitly and update both files.
 
+## v1.0.0-rc.8 · Model alignment and conflict resolution
+
+[Replay the alignment and clearance checks](rfcs/0030-alignment.md). The single-host screen covered 508 wall candidates. Combined conversions still need junction and clearance review. For RC.9, test one complete storey in batches, report collisions between proposals and reconcile the resulting per-host and total volumes against an independent IFC reader.
+
 ## v1.0.0-rc.7 · User-supplied IFC references
 
 [Replay local import and revision review](rfcs/0029-user-ifc.md). Verify the authored subset independently and check that stale references require reconnection. For RC.8, compare horizontal origins and level offsets, explain blocked wall bases and preview resolution per changed host before applying edits. Keep the existing lower-storey check until tested against reviewed construction details.

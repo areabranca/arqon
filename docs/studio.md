@@ -6,6 +6,10 @@ SketchUp, Archicad and ZWCAD remain production and viewing tools. They receive s
 
 This document specifies that studio use. It separates the intended operating model from what the current release already supports.
 
+## Alignment and revisions / Alinhamento e revisões
+
+Use **Alignment / Alinhamento** to rotate before translating by whole millimetres. Check the overlay and matched storey elevations. In **Author IFC / Editar IFC**, add compatible hosts to a batch. Review provisional height changes individually. When a reference changes, choose **Keep local / Manter local** or **Use IFC geometry / Usar geometria IFC** for each affected host. The update and its reference link share one undo step. [Workflow and limits](../rfcs/0030-alignment.md).
+
 ## Local references / Referências locais
 
 Choose **Open / Abrir** and select a metric .ifc. **Create IFC draft / Criar rascunho IFC** uses the measured storey elevations. **Attach to project / Associar ao projeto** requires matching explicit floors. Review the mapping and the provisional top height. Save both files separately. Reconnect the original before opening a revision. The comparison report flags changes to converted products. Only authored geometry contributes to quantities and export. [RC.7 guide](../rfcs/0029-user-ifc.md).

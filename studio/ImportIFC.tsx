@@ -1,13 +1,24 @@
-import { useEffect, useRef, useState } from 'react'
+import { Placement, HostPreview } from './ReviewIFC'
+import { useMemo, useEffect, useRef, useState } from 'react'
 import Worker from './ifc-worker?worker&inline'
 import wasm from 'web-ifc/web-ifc.wasm?url'
 import type { Imported } from './ifc-reader'
-import type { Model } from '../sdk/model.js'
-import { compareReferences, mapReference, type ReferenceLink } from '../sdk/reference.js'
-import { authoredIds } from '../sdk/selective.js'
+import type { Model, Result } from '../sdk/model.js'
+import {
+  alignReference,
+  alignment,
+  origin,
+  type Alignment,
+  mapCandidates,
+  compareReferences,
+  type ReferenceLink,
+} from '../sdk/reference.js'
+import { resolveIFC, authoredIds, type IFCWallCandidate } from '../sdk/selective.js'
 import { t } from '../web/locale'
 
 export function ImportIFC({
+  source,
+  compile,
   file,
   model,
   link,
@@ -15,18 +26,50 @@ export function ImportIFC({
   apply,
   close,
 }: {
+  source: string
+  compile: (s: string) => Result
   file: File
   model: Model
   link: ReferenceLink | null
   baseline: Imported | undefined
-  apply: (ref: Imported, mapping: string[], fresh: boolean) => void
+  apply: (ref: Imported, mapping: string[], fresh: boolean, a: Alignment, resolved: string) => void
   close: () => void
 }) {
   const dialog = useRef<HTMLDialogElement>(null)
   const [error, setError] = useState('')
-  const [ref, setRef] = useState<Imported>()
+
   const [mapping, setMapping] = useState<string[]>([])
-  const [ack, setAck] = useState(false)
+  const [choices, choose] = useState<Record<string, 'keep' | 'use'>>({})
+  const [position, setPosition] = useState<Alignment>(link?.alignment ?? origin)
+  const reset = (a: Alignment) => {
+    if (raw && a.z !== position.z)
+      setMapping(
+        raw.levels.map(
+          (l) =>
+            model.floors.find(
+              (f) => f.construction && Math.round(f.elevation * 1000) === l.elevationMm + a.z,
+            )?.name ?? '',
+        ),
+      )
+    setPosition(a)
+    choose({})
+    setError('')
+  }
+  const [raw, setRef] = useState<Imported>()
+  const validPosition = Object.values(position).every(
+    (n) => Number.isSafeInteger(n) && Math.abs(n) <= 1e9,
+  )
+  const ref = useMemo(
+    () => (raw && validPosition ? alignReference(raw, position) : raw),
+    [raw, position, validPosition],
+  )
+  const previous = useMemo(
+    () => (baseline ? alignReference(baseline, link?.alignment) : undefined),
+    [baseline, link],
+  )
+  const moved =
+    validPosition &&
+    JSON.stringify(alignment(position)) !== JSON.stringify(alignment(link?.alignment))
   useEffect(() => {
     const d = dialog.current!
     d.showModal()
@@ -64,7 +107,8 @@ export function ImportIFC({
           link?.digest === loaded.digest
             ? (link.mapping[i] ?? '')
             : (model.floors.find(
-                (f) => f.construction && Math.round(f.elevation * 1000) === l.elevationMm,
+                (f) =>
+                  f.construction && Math.round(f.elevation * 1000) === l.elevationMm + position.z,
               )?.name ?? ''),
         ),
       )
@@ -74,19 +118,69 @@ export function ImportIFC({
     return stop
   }, [file])
   const same = ref?.digest === link?.digest
-  const delta =
-    ref && baseline && !same ? compareReferences(baseline, ref, authoredIds(model)) : undefined
-  const detached = !!link && !baseline && !same
-  let valid = false
-  if (ref)
+  const delta = useMemo(
+    () =>
+      ref && previous && (!same || moved)
+        ? compareReferences(previous, ref, authoredIds(model))
+        : undefined,
+    [ref, previous, same, moved, model],
+  )
+  const detached = !!link && !baseline && (!same || moved)
+  const { hosts, valid } = useMemo(() => {
+    let valid = false
+    let catalog: IFCWallCandidate[] = []
+    if (ref && validPosition)
+      try {
+        catalog = mapCandidates(model, ref.levels, mapping, ref.catalog)
+        valid = true
+      } catch {}
+    const affected = new Set(delta?.conflicts)
+    const hosts = model.floors.flatMap((f) =>
+      f.walls
+        .filter((w) => [w, ...w.openings].some((e) => e.ifcId && affected.has(e.ifcId)))
+        .map((w) => {
+          const key = f.name + '.' + w.id
+          const candidate = catalog.find((c) => c.guid === w.ifcId)
+          let reason = ''
+          if (candidate)
+            try {
+              resolveIFC(source, candidate, compile)
+            } catch (e) {
+              reason = String(e)
+            }
+          return { key, w, candidate, reason }
+        }),
+    )
+    return { hosts, valid }
+  }, [ref, validPosition, model, mapping, delta, compile, source])
+  const localAxes = useMemo(
+    () =>
+      model.floors.flatMap((f) =>
+        f.construction
+          ? f.walls.map((w) => ({
+              start: w.from.map((v) => Math.round(v * 1000)),
+              end: w.to.map((v) => Math.round(v * 1000)),
+            }))
+          : [],
+      ),
+    [model],
+  )
+  const unresolved = hosts.some(
+    (h) => !choices[h.key] || (choices[h.key] === 'use' && (!h.candidate || h.reason)),
+  )
+  let resolved = source,
+    conflict = ''
+  if (!unresolved)
     try {
-      mapReference(model, ref.levels, mapping)
-      valid = true
-    } catch {}
+      for (const h of hosts)
+        if (choices[h.key] === 'use') resolved = resolveIFC(resolved, h.candidate!, compile).next
+    } catch (e) {
+      conflict = String(e)
+    }
   function submit(fresh: boolean) {
     if (!ref) return
     try {
-      apply(ref, mapping, fresh)
+      apply(raw!, mapping, fresh, alignment(position), resolved)
       close()
     } catch (e) {
       setError(String(e))
@@ -95,7 +189,22 @@ export function ImportIFC({
   function download() {
     const a = document.createElement('a')
     a.href = URL.createObjectURL(
-      new Blob([JSON.stringify(delta, null, 2)], { type: 'application/json' }),
+      new Blob(
+        [
+          JSON.stringify(
+            {
+              ...delta,
+              previousAlignment: link?.alignment ?? origin,
+              alignment: position,
+              mapping,
+              choices,
+            },
+            null,
+            2,
+          ),
+        ],
+        { type: 'application/json' },
+      ),
     )
     a.download = 'IFC-revision.json'
     a.click()
@@ -143,12 +252,58 @@ export function ImportIFC({
               'Pisos associados por cota. Um novo rascunho cria pisos explícitos vazios. Os elementos de referência ficam fora das quantidades e exportações até à conversão.',
             )}
           </p>
+          <fieldset className="ifc-alignment">
+            <legend>
+              {t('Alignment · rotate then translate', 'Alinhamento · rodar e depois deslocar')}
+            </legend>
+            {(['x', 'y', 'z'] as const).map((axis) => (
+              <label key={axis}>
+                {axis.toUpperCase()} mm
+                <input
+                  type="number"
+                  step="1"
+                  value={Number.isFinite(position[axis]) ? position[axis] : ''}
+                  onChange={(e) => reset({ ...position, [axis]: e.target.valueAsNumber })}
+                />
+              </label>
+            ))}
+            <label>
+              {t('Rotation', 'Rotação')}
+              <select
+                value={position.rotation}
+                onChange={(e) =>
+                  reset({ ...position, rotation: Number(e.target.value) as Alignment['rotation'] })
+                }
+              >
+                {[0, 90, 180, 270].map((n) => (
+                  <option key={n} value={n}>
+                    {n}°
+                  </option>
+                ))}
+              </select>
+            </label>
+            <button onClick={() => reset(origin)}>{t('Reset', 'Repor')}</button>
+          </fieldset>
+          {!validPosition && (
+            <p role="alert">
+              {t(
+                'Enter whole millimetres up to ±1,000,000,000.',
+                'Introduza milímetros inteiros até ±1 000 000 000.',
+              )}
+            </p>
+          )}
+          {validPosition && (
+            <Placement
+              before={previous?.catalog ?? (localAxes.length ? localAxes : raw!.catalog)}
+              after={ref.catalog}
+            />
+          )}
           <div className="study-scroll">
             <table>
               <thead>
                 <tr>
                   <th>IFC</th>
-                  <th>{t('Elevation', 'Cota')}</th>
+                  <th>{t('Aligned elevation', 'Cota alinhada')}</th>
                   <th>{t('New draft', 'Novo rascunho')}</th>
                   <th>{t('Current project', 'Projeto atual')}</th>
                 </tr>
@@ -162,10 +317,19 @@ export function ImportIFC({
                     <td>
                       <select
                         aria-label={l.name}
-                        value={mapping[i]}
-                        onChange={(e) =>
-                          setMapping(mapping.map((v, j) => (i === j ? e.target.value : v)))
+                        value={
+                          model.floors.some(
+                            (f) =>
+                              f.name === mapping[i] &&
+                              Math.round(f.elevation * 1000) === l.elevationMm,
+                          )
+                            ? mapping[i]
+                            : ''
                         }
+                        onChange={(e) => (
+                          choose({}),
+                          setMapping(mapping.map((v, j) => (i === j ? e.target.value : v)))
+                        )}
                       >
                         <option value="">—</option>
                         {model.floors
@@ -204,7 +368,9 @@ export function ImportIFC({
                 {t('removed', 'removidos')} · {delta.changed.length} {t('changed', 'alterados')} ·{' '}
                 {delta.unchanged} {t('unchanged', 'inalterados')}
               </p>
-              <button onClick={download}>{t('Save revision report', 'Guardar revisão')}</button>
+              <button disabled={!validPosition} onClick={download}>
+                {t('Save revision report', 'Guardar revisão')}
+              </button>
               {delta.conflicts.length > 0 && (
                 <>
                   <p role="alert">
@@ -212,17 +378,49 @@ export function ImportIFC({
                     {t('authored products affected', 'elementos editáveis afetados')} ·{' '}
                     {delta.conflicts.slice(0, 5).join(', ')}
                   </p>
-                  <label>
-                    <input
-                      type="checkbox"
-                      checked={ack}
-                      onChange={(e) => setAck(e.target.checked)}
-                    />
-                    {t(
-                      'Keep my .arq geometry and update only the reference',
-                      'Manter a minha geometria .arq e atualizar apenas a referência',
-                    )}
-                  </label>
+                  {hosts.map(({ key, w, candidate, reason }) => (
+                    <article key={key} className="ifc-host">
+                      <strong>{key}</strong>
+                      {candidate ? (
+                        <>
+                          <HostPreview wall={w} next={candidate} />
+                          <p>
+                            {t('Local centreline', 'Eixo local')} ·{' '}
+                            {w.from.map((v) => Math.round(v * 1000)).join(', ')} →{' '}
+                            {w.to.map((v) => Math.round(v * 1000)).join(', ')} mm ·{' '}
+                            {Math.round(w.thickness * 1000)} mm
+                          </p>
+                          <p>
+                            {t('Incoming centreline', 'Eixo recebido')} ·{' '}
+                            {candidate.start.join(', ')} → {candidate.end.join(', ')} mm ·{' '}
+                            {candidate.thickness} mm
+                          </p>
+                        </>
+                      ) : (
+                        <p>
+                          {t(
+                            'No compatible host. Review removal or mapping manually.',
+                            'Sem parede compatível. Reveja a remoção ou o mapeamento.',
+                          )}
+                        </p>
+                      )}
+                      {reason && <p role="alert">{reason}</p>}
+                      <select
+                        aria-label={key}
+                        value={choices[key] ?? ''}
+                        onChange={(e) =>
+                          choose({ ...choices, [key]: e.target.value as 'keep' | 'use' })
+                        }
+                      >
+                        <option value="">{t('Choose resolution', 'Escolher resolução')}</option>
+                        <option value="keep">{t('Keep local', 'Manter local')}</option>
+                        <option value="use" disabled={!candidate || !!reason}>
+                          {t('Use IFC geometry', 'Usar geometria IFC')}
+                        </option>
+                      </select>
+                    </article>
+                  ))}
+                  {conflict && <p role="alert">{conflict}</p>}
                 </>
               )}
             </section>
@@ -235,16 +433,16 @@ export function ImportIFC({
           </p>
           <div className="tools">
             <button
-              disabled={!valid || detached || (!!delta?.conflicts.length && !ack)}
+              disabled={!valid || detached || unresolved || !!conflict}
               onClick={() => submit(false)}
             >
-              {same
+              {same && !moved
                 ? t('Reconnect IFC', 'Religar IFC')
                 : delta
                   ? t('Update reference', 'Atualizar referência')
                   : t('Attach to project', 'Associar ao projeto')}
             </button>
-            <button className="primary" onClick={() => submit(true)}>
+            <button className="primary" disabled={!validPosition} onClick={() => submit(true)}>
               {t('Create IFC draft', 'Criar rascunho IFC')}
             </button>
           </div>

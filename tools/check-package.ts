@@ -75,7 +75,8 @@ try {
     '@arqon/core',
   )
   const smoke = `
- import {referenceDraft,readReference} from '@arqon/core'
+ import {referenceDraft,readReference,alignXY,proposeBatch,resolveIFC,proposeClearance} from '@arqon/core'
+ if(alignXY(10,20,{x:20,y:10,z:0,rotation:90}).join()!=='0,20'||![proposeBatch,resolveIFC,proposeClearance].every(f=>typeof f==='function'))throw Error('IFC resolution API')
  if(readReference(referenceDraft([{id:'storey',name:'Level',elevationMm:0}]))!==null)throw Error('IFC draft')
  import {checkSource as inspect,pinLanguage,versions as contractVersions} from '@arqon/core'
  if(contractVersions.language!==1||!(await inspect(await pinLanguage('building B { floor A { height 3 m room Lab { at (0 m,0 m) size (2 m,3 m) } } }'))).declared)throw Error('Packaged language checks failed')

@@ -1337,3 +1337,13 @@ dialog button {
 .ifc-import .tools {flex-wrap:wrap}
 .ifc-import .tools h2 {margin-right:auto}
 @media (max-width:650px){.ifc-import .ifc-counts{grid-template-columns:repeat(2,1fr)}}
+.ifc-alignment {display:flex;flex-wrap:wrap;gap:12px;border:1px solid #d5e0dc;border-radius:8px;align-items:end;padding:12px}
+.ifc-alignment label {display:grid;gap:5px;font-weight:600;flex:1}
+.ifc-alignment input,.ifc-alignment select,.ifc-host select {max-width:100%;width:100%;min-width:80px;box-sizing:border-box;padding:7px;border-radius:5px;border:1px solid #b9cac5;background:white}
+.ifc-alignment input {width:105px}
+.ifc-preview,.ifc-host,.ifc-batch {background:#f2f6f5;padding:12px;margin:12px 0;border-radius:8px}
+.ifc-preview figcaption {color:#355555;font-size:12px}
+.ifc-pair {display:grid;gap:12px;grid-template-columns:1fr 1fr;margin:10px 0}
+.ifc-pair svg {display:block;margin:10px 0}
+.ifc-batch pre {max-height:160px;overflow:auto;white-space:pre-wrap}
+.ifc-host select {width:auto;max-width:100%}

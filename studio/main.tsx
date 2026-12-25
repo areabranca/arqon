@@ -1,6 +1,6 @@
 import { ImportIFC } from './ImportIFC'
 import type {Imported} from './ifc-reader'
-import { attachReference, readReference, referenceDraft, mapReference, mapCandidates } from '../sdk/reference.js'
+import { alignReference,alignXY,origin,type Alignment,attachReference, readReference, referenceDraft, mapReference, mapCandidates } from '../sdk/reference.js'
 import {AuthorIFC} from './AuthorIFC'
 import {authoredIds} from '../sdk/selective.js'
 import {loadReference,remaining} from './reference'
@@ -285,11 +285,22 @@ function Studio() {
   const mapped = useMemo(() => {
     if (!local || !link) return null
     try {
-      const indexes = mapReference(activeModel, local.levels, link.mapping)
-      const groups = local.groups.map((g) => ({ ...g, level: indexes[g.level]! }))
+      const aligned = alignReference(local, link.alignment)
+      const indexes = mapReference(activeModel, aligned.levels, link.mapping)
+      const groups = local.groups.map((g) => {
+        const a = link.alignment ?? origin
+        if (!a.x && !a.y && !a.rotation) return { ...g, level: indexes[g.level]! }
+        const xyz = g.xyz.slice()
+        for (let i = 0; i < xyz.length; i += 3) {
+          const [x, y] = alignXY(xyz[i]!, -xyz[i + 2]!, a)
+          xyz[i] = x
+          xyz[i + 2] = -y
+        }
+        return { ...g, xyz, level: indexes[g.level]! }
+      })
       return {
         groups,
-        catalog: mapCandidates(activeModel, local.levels, link.mapping, local.catalog),
+        catalog: mapCandidates(activeModel, aligned.levels, link.mapping, aligned.catalog),
       }
     } catch {
       return null
@@ -319,15 +330,23 @@ function Studio() {
       cancelled = true
     }
   }, [isStudy, contextVisible, activeModel, mapped])
-  function applyReference(ref: Imported, mapping: string[], fresh: boolean) {
-    const base = fresh ? referenceDraft(ref.levels) : source
+  function applyReference(
+    ref: Imported,
+    mapping: string[],
+    fresh: boolean,
+    alignment: Alignment,
+    resolved: string,
+  ) {
+    const aligned = alignReference(ref, alignment)
+    const base = fresh ? referenceDraft(aligned.levels) : resolved
     const next = attachReference(base, {
       digest: ref.digest,
+      alignment,
       mapping: fresh ? ref.levels.map((_, i) => 'L' + i) : mapping,
     })
     const r = result(next)
     if (!r.success) throw Error(r.diagnostics[0]?.message)
-    mapReference(r.model, ref.levels, readReference(next)!.mapping)
+    mapReference(r.model, aligned.levels, readReference(next)!.mapping)
     if (fresh) {
       const stem = importFile!.name.replace(/\.ifc$/i, '') || 'IFC'
       let name = stem + '.arq'
@@ -695,7 +714,7 @@ function Studio() {
           {t('Save .arq', 'Guardar .arq')}
         </button>
       </header>
-      {importFile&&<ImportIFC file={importFile} model={data.model} link={link} baseline={local} apply={applyReference} close={()=>setImportFile(null)}/>}
+      {importFile&&<ImportIFC source={source} compile={compile} file={importFile} model={data.model} link={link} baseline={local} apply={applyReference} close={()=>setImportFile(null)}/>}
       <nav className="mobile">
         {(
           [
@@ -970,7 +989,7 @@ function Studio() {
           commit={commit}
           disabled={previewing}
         />
-        <small>ARQON 1.0.0-rc.7</small>
+        <small>ARQON 1.0.0-rc.8</small>
       </div>
     </div>
   )

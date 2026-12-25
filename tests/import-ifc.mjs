@@ -4,6 +4,12 @@ import { readFileSync } from 'node:fs'
 import { readIFC } from '../studio/ifc-reader.ts'
 import {
   compile,
+  alignXY,
+  alignReference,
+  alignment,
+  resolveIFC,
+  proposeBatch,
+  proposeClearance,
   exportIFC,
   referenceDraft,
   attachReference,
@@ -76,4 +82,66 @@ test('compare by GlobalId and surface authored conflicts', async () => {
 test('reject incomplete files and unsupported units', async () => {
   await assert.rejects(readIFC(bytes(step.slice(0, -50))), /complete IFC/)
   await assert.rejects(readIFC(bytes(step.replace('.METRE.', '.SECOND.'))), /metric IFC/)
+})
+const position = { x: 15000, y: 2000, z: 450, rotation: 90 }
+const transformed = alignReference(ref, position)
+const alignedSource = referenceDraft(transformed.levels)
+const mapped = (r) => mapCandidates(compile(alignedSource).model, r.levels, ['L0'], r.catalog)
+const walls = mapped(transformed)
+test('rigid alignment persists, rotates before translation and invalidates authored placements', () => {
+  assert.deepEqual(alignXY(10, 20, position), [14980, 2010])
+  assert.deepEqual(alignXY(10, 20, { ...position, rotation: 270 }), [15020, 1990])
+  assert.equal(transformed.levels[0].elevationMm, 360)
+  assert.equal(ref.levels[0].elevationMm, -90)
+  assert.deepEqual(
+    readReference(
+      attachReference(alignedSource, { mapping: ['L0'], digest: ref.digest, alignment: position }),
+    ).alignment,
+    position,
+  )
+  assert.equal(compareReferences(ref, transformed).changed.length, 4)
+  assert.throws(() => alignment({ ...position, rotation: 45 }))
+  assert.throws(() => alignment({ ...position, z: 0.1 }))
+  assert.throws(() => alignment({ ...position, y: Infinity }))
+})
+test('batch applies once, preserves identities and rejects duplicate selections', async () => {
+  const p = proposeBatch(alignedSource, walls, compile)
+  const round = await readIFC(bytes(await exportIFC(compile(p.next).model)))
+  assert.equal(round.products.length, 4)
+  assert.deepEqual(new Set(round.products.map((o) => o.id)), new Set(ref.products.map((o) => o.id)))
+  assert.equal(round.levels[0].elevationMm, 360)
+  assert.throws(() => proposeBatch(alignedSource, [walls[0], walls[0]], compile))
+  assert.throws(() => proposeBatch(alignedSource, [], compile))
+  assert.throws(() => proposeBatch(alignedSource, Array(21).fill(walls[0]), compile))
+})
+test('host resolution preserves siblings and refuses local annotations, changed fills and volume drift', async () => {
+  const p = proposeBatch(alignedSource, walls, compile)
+  const edited = await readIFC(
+    bytes(await exportIFC(compile(source.replace('1186 mm', '1120 mm')).model)),
+  )
+  const w = mapped(alignReference(edited, position)).find((w) => w.cuts[0]?.kind === 'window')
+  const changed = resolveIFC(p.next, w, compile)
+  assert.equal(changed.next, p.next.replace('width 1186 mm', 'width 1120 mm'))
+  assert.throws(() => resolveIFC(p.next.replace('width 1186', '// Note\nwidth 1186'), w, compile))
+  assert.throws(() => resolveIFC(p.next, { ...w, cuts: [] }, compile))
+  assert.throws(() => resolveIFC(p.next, { ...w, volume: 0 }, compile))
+})
+test('cross-storey proposal reduces only provisional height and never clips existing walls', () => {
+  const s = referenceDraft([{ elevationMm: -3090 }, { elevationMm: -90 }])
+  const w = { ...ref.catalog[0], level: 1, floorName: 'L1', elevationMm: -90, base: -80 }
+  assert.throws(() => proposeIFC(s, w, compile), /preceding storey/)
+  const p = proposeClearance(s, w, compile)
+  assert.equal(p.height, 2920)
+  assert.equal(p.model.floors[1].elevation, -0.09)
+  assert.equal(p.model.floors[1].walls[0].baseOffset, -0.08)
+  assert.throws(() =>
+    proposeClearance(
+      s.replace(
+        'reference',
+        'reference\n wall Existing { from (0 mm,0 mm) to (2000 mm,0 mm) height 2990 mm thickness 100 mm }',
+      ),
+      w,
+      compile,
+    ),
+  )
 })
