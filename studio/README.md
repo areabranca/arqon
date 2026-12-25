@@ -10,6 +10,10 @@ Open **Cadastro.arq → Site**. View the offline parcel outline or select a muni
 
 Choose **Feira.arq → Site → Editar enquadramento**. The example is a simulation. Confirm the legal regime, official map sheet, frontage, threshold and exclusions before using project data. Compare **Feira-B.arq** to see how reducing the upper floor changes the floor area ratio. See [the municipal guide](../rfcs/0015-feira.md).
 
+## Survey studies
+
+Open **Survey.arq** or **Survey-B.arq** and inspect **Site**. Use **Import survey GeoJSON** on a georeferenced parcel, preview the differences and apply to save separate evidence. Simulations stay labelled in reports. [Examples and file formats](../rfcs/0017-survey.md).
+
 ## Site studies
 
 Choose **Parcel.arq** or **Parcel-B.arq**. In **Site → Parcel and limits**, enter the vertices, per-edge setbacks and surface assumptions. Save the parcel, then save the .arq document. Compare floor plan and 3D, and export the Portuguese sheet or JSON. Review [the measurement basis](../rfcs/0014-planning.md) before using the results.

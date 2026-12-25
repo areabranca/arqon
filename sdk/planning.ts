@@ -1,4 +1,6 @@
-import { geographicReport, validateGeo, type Geography } from './geography.js'
+import { concaveSite } from './concave.js'
+import { readSurvey, reconcile, surveyHTML } from './survey.js'
+import { simpleRing, geographicReport, validateGeo, type Geography } from './geography.js'
 import { assessFeira, feiraHTML, readPDM } from './feira.js'
 import type { Model, Result, Floor } from './model.js'
 import { revision } from './review.js'
@@ -62,7 +64,7 @@ function validate(p: unknown): Parcel {
   if (
     !Array.isArray(b) ||
     b.length < 3 ||
-    b.length > 64 ||
+    b.length > 128 ||
     !b.every(
       (q) =>
         Array.isArray(q) &&
@@ -70,15 +72,8 @@ function validate(p: unknown): Parcel {
         q.every((n) => typeof n === 'number' && number(Math.abs(n))),
     )
   )
-    throw Error('Expected 3–64 local [X,Y] vertices in metres.')
-  if (Math.abs(area(b)) < eps) throw Error('Parcel has no area.')
-  for (let i = 0; i < b.length; i++) {
-    const distance = edge(b, i)
-    if (!b.every((q, j) => j === i || j === (i + 1) % b.length || distance(q) > eps))
-      throw Error(
-        'Use a strictly convex parcel in boundary order without repeated or collinear vertices.',
-      )
-  }
+    throw Error('Expected 3–128 local [X,Y] vertices in metres.')
+  simpleRing(b)
   if (
     !Array.isArray(p.setbacks) ||
     p.setbacks.length !== b.length ||
@@ -221,16 +216,25 @@ export function planning(source: string, model: Model) {
   const areaM2 = clean(Math.abs(area(parcel.boundary))),
     footprintM2 = union(all),
     grossM2 = clean(floorAreas.reduce((a, f) => a + f.areaM2, 0))
-  const envelope = inset(parcel),
-    envelopeM2 = clean(Math.abs(area(envelope)))
-  const edges = parcel.setbacks.map((minimumM, i) => {
+  const survey = readSurvey(source)
+  const convex = parcel.boundary.every((_, i) => {
     const d = edge(parcel.boundary, i)
-    let actualM = Infinity
-    for (const [a, b, c, e] of all)
-      actualM = Math.min(actualM, d([a, b]), d([a, e]), d([c, b]), d([c, e]))
-    return { edge: i + 1, minimumM, actualM: clean(actualM), within: actualM + eps >= minimumM }
+    return parcel.boundary.every((q) => d(q) >= -eps)
   })
-  const contained = edges.every((e) => e.actualM >= -eps)
+  const complex = convex ? null : concaveSite(parcel, all)
+  const envelope = complex ? (complex.envelopes[0] ?? []) : inset(parcel),
+    envelopes = complex?.envelopes ?? (envelope.length ? [envelope] : []),
+    envelopeM2 = clean(complex?.envelopeM2 ?? Math.abs(area(envelope)))
+  const edges =
+    complex?.edges ??
+    parcel.setbacks.map((minimumM, i) => {
+      const d = edge(parcel.boundary, i)
+      let actualM = Infinity
+      for (const [a, b, c, e] of all)
+        actualM = Math.min(actualM, d([a, b]), d([a, e]), d([c, b]), d([c, e]))
+      return { edge: i + 1, minimumM, actualM: clean(actualM), within: actualM + eps >= minimumM }
+    })
+  const contained = complex?.contained ?? edges.every((e) => e.actualM >= -eps)
   const remainingM2 = areaM2 - footprintM2 - parcel.surfaces.reduce((a, s) => a + s.areaM2, 0)
   const sealedM2 =
     contained && remainingM2 >= -eps
@@ -252,6 +256,10 @@ export function planning(source: string, model: Model) {
     storeys: check(floors.length, parcel.storeys),
   }
   const warnings: string[] = []
+  if (complex)
+    warnings.push(
+      'Concave site. Inset arcs are conservatively approximated. Clearances use finite segments.',
+    )
   if (!contained) warnings.push('Building crosses the parcel boundary. Site indices withheld.')
   else if (sealedM2 === null)
     warnings.push('Declared surfaces exceed the available land. Check for overlap.')
@@ -260,6 +268,7 @@ export function planning(source: string, model: Model) {
   if (model.floors.some((f) => f.rooms.some((r) => r.kind !== 'room')))
     warnings.push('Declare uncovered pools and terraces separately in surfaces.')
   return {
+    ...(survey ? { survey: reconcile(parcel, survey) } : {}),
     ...(parcel.geo ? { geography: geographicReport(parcel) } : {}),
     ...(pdm
       ? {
@@ -282,6 +291,8 @@ export function planning(source: string, model: Model) {
     parcel,
     areaM2,
     envelope,
+    envelopes,
+    convex,
     envelopeM2,
     edges,
     floorAreas,
@@ -366,6 +377,8 @@ export function planningHTML(r: Awaited<ReturnType<typeof planningReport>>) {
   <p>Confirmar limites, enquadramento e condicionantes. As interseções são independentes. A comparação de áreas não valida a localização.</p></section>`
       : ''
   }
+  ${r.convex ? '' : '<p>Parcela côncava · afastamentos aproximados de forma conservadora nos arcos.</p>'}
+  ${r.survey ? surveyHTML(r.survey) : ''}
   ${r.municipal ? feiraHTML(r.municipal) : ''}
   <small>Revisão SHA-256 · ${esc(r.revision)}</small></html>`
 }

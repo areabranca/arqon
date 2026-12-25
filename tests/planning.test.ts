@@ -130,8 +130,8 @@ test('rejects duplicate declarations, unsafe geometry, unknown fields and incomp
     {
       boundary: [
         [0, 0],
-        [5, 0],
-        [1, 1],
+        [5, 3],
+        [3, 0],
         [0, 5],
       ],
     },

@@ -1,3 +1,5 @@
+import { SurveyPanel } from './Survey'
+import { surveyEdit } from '../sdk/survey.js'
 import { useEffect, useRef, useState, type FormEvent } from 'react'
 import {
   exportParcel,
@@ -218,6 +220,7 @@ export function GeoPanel({ report, source, commit }: Props) {
         JSON.stringify([next.boundary, next.geo?.origin, next.geo?.rotationDeg])
       const edits = [parcelEdit(source, next)]
       if (changed && readPDM(source)) edits.push(pdmEdit(source, null))
+      if (changed && report.survey) edits.push(surveyEdit(source, null))
       commit(source, edits)
     } catch (e) {
       setError(String(e))
@@ -284,6 +287,7 @@ export function GeoPanel({ report, source, commit }: Props) {
           <strong>PT-TM06 / ETRS89 · EPSG:3763</strong>
           <small>{g.reference}</small>
           <MapView data={data} />
+          <SurveyPanel key={source} report={report} source={source} commit={commit} />
           <div className="siteMetric">
             <span>Projected area</span>
             <strong>{data.areaM2.toFixed(3)} m²</strong>
@@ -376,7 +380,7 @@ export function GeoPanel({ report, source, commit }: Props) {
             <MapView data={geographicReport(pending)} />
             <small>
               Recheck the area reference and study limits. A change to the frame or boundary clears
-              municipal evidence. Undo restores it.
+              municipal and survey evidence. Undo restores it.
             </small>
             <button onClick={() => save(pending)}>Apply geography</button>
           </div>

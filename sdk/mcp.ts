@@ -33,7 +33,7 @@ const tools = [
   {
     name: 'read_project',
     description:
-      'Read the current revision, rooms, structure, services, clashes, planning, municipal PDM and PT findings when declared, and hosted openings. Distances are in metres except PT fields ending in Mm, which use millimetres.',
+      'Read the current revision, rooms, structure, services, clashes, planning, survey reconciliation, municipal PDM and PT findings when declared, and hosted openings. Distances are in metres except PT fields ending in Mm, which use millimetres.',
     inputSchema: object({}),
   },
   {
@@ -86,7 +86,9 @@ async function call(name: string, args: ChangeRequest) {
     }
     return {
       revision: await revision(source),
-      ...(/^[ \t]*\/\/[ \t]*@(?:parcel|pdm)\b/m.test(source) ? { planning: siteScreen() } : {}),
+      ...(/^[ \t]*\/\/[ \t]*@(?:parcel|pdm|survey)\b/m.test(source)
+        ? { planning: siteScreen() }
+        : {}),
       ...(/^[ \t]*\/\/[ \t]*@pt\b/m.test(source) ? { portugal: ptScreen() } : {}),
       clashes: findClashes(r.model).map((c) => ({ ...c, suggestedElevation: route(c.service) })),
       floors: r.model.floors.map((f) => ({
@@ -124,7 +126,7 @@ for await (const line of createInterface({ input: process.stdin, crlfDelay: Infi
       result: {
         protocolVersion: '2025-06-18',
         capabilities: { tools: {} },
-        serverInfo: { name: 'arqon', version: '0.9.4-alpha.1' },
+        serverInfo: { name: 'arqon', version: '0.9.5-alpha.1' },
       },
     })
   else if (method === 'ping') send(id, { result: {} })

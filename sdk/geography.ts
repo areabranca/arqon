@@ -53,7 +53,7 @@ export function toGrid(p: XY, f: Frame): XY {
 export function toLocal([x, y]: XY, f: Frame): XY {
   return rotate([x - f.origin[0], y - f.origin[1]], -f.rotationDeg)
 }
-function area(r: XY[]) {
+export function area(r: XY[]) {
   const [x0, y0] = r[0]!
   return (
     r.reduce((a, [x, y], i) => {
@@ -65,23 +65,30 @@ function area(r: XY[]) {
 function cross([x, y]: XY, [a, b]: XY, [u, v]: XY) {
   return (a - x) * (v - y) - (b - y) * (u - x)
 }
-function validRing(r: XY[], convex: boolean) {
+export function validRing(r: XY[], parcel: boolean) {
+  simpleRing(r, parcel ? 128 : 512)
+  r.forEach((p) => toLonLat(p))
+}
+export function simpleRing(r: XY[], limit = 128) {
   if (
     !Array.isArray(r) ||
     r.length < 3 ||
-    r.length > (convex ? 64 : 512) ||
+    r.length > limit ||
     !r.every(point) ||
     Math.abs(area(r)) < 1e-7
   )
-    throw Error('Expected a non-degenerate ring with 3–' + (convex ? 64 : 512) + ' vertices.')
-  const sign = Math.sign(area(r))
+    throw Error('Expected a non-degenerate ring with 3–' + limit + ' vertices.')
+
   for (const [i, a] of r.entries()) {
-    toLonLat(a)
     const next = (i + 1) % r.length,
       b = r[next]!
     if (Math.hypot(a[0] - b[0], a[1] - b[1]) < 1e-6) throw Error('Duplicate vertex.')
-    if (convex && r.some((p, j) => j !== i && j !== next && sign * cross(a, b, p) <= 1e-8))
-      throw Error('Planning requires a strictly convex parcel. No automatic simplification.')
+    const following = r[(i + 2) % r.length]!
+    if (
+      Math.abs(cross(a, b, following)) < 1e-10 &&
+      (a[0] - b[0]) * (following[0] - b[0]) + (a[1] - b[1]) * (following[1] - b[1]) > 0
+    )
+      throw Error('Reversed segment.')
     for (let j = i + 2; j < r.length; j++) {
       if (i === 0 && j === r.length - 1) continue
       const c = r[j]!,
@@ -144,9 +151,9 @@ export function validateGeo(value: unknown): Geography {
   }
   return g
 }
-function geometry(v: unknown, convex: boolean): XY[] {
+export function geometry(v: unknown, parcel: boolean): XY[] {
   if (!obj(v) || 'crs' in v) throw Error('Use RFC 7946 longitude/latitude without a custom CRS.')
-  if (v.type === 'Feature') return geometry(v.geometry, convex)
+  if (v.type === 'Feature') return geometry(v.geometry, parcel)
   let rings = v.coordinates
   if (v.type === 'MultiPolygon' && Array.isArray(rings) && rings.length === 1) rings = rings[0]
   else if (v.type !== 'Polygon') throw Error('Expected one Polygon or single-part MultiPolygon.')
@@ -162,7 +169,7 @@ function geometry(v: unknown, convex: boolean): XY[] {
   )
     throw Error('Expected a closed two-dimensional polygon ring.')
   const grid = ring.slice(0, -1).map(toPT)
-  validRing(grid, convex)
+  validRing(grid, parcel)
   return grid
 }
 function features(v: unknown): unknown[] {

@@ -161,7 +161,7 @@ export function mount(
   function drawSite(spread: boolean) {
     clearSite()
     if (!site || spread) return
-    const { parcel, envelope, edges } = site
+    const { parcel, edges } = site
     const point = ([x, y]: XY, h: number) => new T.Vector3(x, h, -y)
     function stroke(points: T.Vector3[], color: number, dashed = false) {
       const line = new T.Line(
@@ -203,23 +203,32 @@ export function mount(
         )
       }
     }
-    if (!envelope.length) return
-    const teal = 0x007c73,
-      h = parcel.heightM
-    const ring = [...envelope, envelope[0]!]
-    surface(envelope, -0.02, teal, 0.13)
-    stroke(
-      ring.map((q) => point(q, 0.01)),
-      teal,
-      true,
-    )
-    if (!plan && h > 0) {
-      surface(envelope, h, teal, 0.07)
+    if (site.survey) {
+      const s = site.survey.local
       stroke(
-        ring.map((q) => point(q, h)),
-        teal,
+        [...s, s[0]!].map((p) => point(p, 0.05)),
+        0xab1877,
+        true,
       )
-      for (const q of envelope) stroke([point(q, 0), point(q, h)], teal, true)
+    }
+    for (const envelope of site.envelopes) {
+      const teal = 0x007c73,
+        h = parcel.heightM
+      const ring = [...envelope, envelope[0]!]
+      surface(envelope, -0.02, teal, 0.13)
+      stroke(
+        ring.map((q) => point(q, 0.01)),
+        teal,
+        true,
+      )
+      if (!plan && h > 0) {
+        surface(envelope, h, teal, 0.07)
+        stroke(
+          ring.map((q) => point(q, h)),
+          teal,
+        )
+        for (const q of envelope) stroke([point(q, 0), point(q, h)], teal, true)
+      }
     }
   }
   function fit() {

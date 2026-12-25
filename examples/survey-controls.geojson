@@ -1,0 +1,53 @@
+{
+  "type": "FeatureCollection",
+  "features": [
+    {
+      "type": "Feature",
+      "properties": {
+        "simulation": true,
+        "id": "P1",
+        "x": 1,
+        "y": 1
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -8.549899055378784,
+          40.90715590066595
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "simulation": true,
+        "id": "P2",
+        "x": 16,
+        "y": 5
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -8.549721724851093,
+          40.90719238030396
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "simulation": true,
+        "id": "P3",
+        "x": 6,
+        "y": 42
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -8.549837636016667,
+          40.907524957043464
+        ]
+      }
+    }
+  ]
+}

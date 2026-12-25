@@ -1,0 +1,34 @@
+building Cadastro {
+  floor Piso0 {
+    elevation 0 m
+    height 2.8 m
+    slab 200 mm
+    thickness 200 mm
+    room Sala { at (4.1 m, 3.1 m) size (5.8 m, 11.8 m) }
+    room Cozinha { at east Sala size (4 m, 11.8 m) }
+    wall Sul { side Sala south }
+    wall Frente { side Cozinha south }
+    wall Lado { side Sala west }
+    door Entrada { host Sul offset 0.6 m width 1 m height 2.2 m }
+    window Luz { host Sul offset 2.4 m width 2.8 m height 1.6 m sill 0.7 m }
+    window Copa { host Frente offset 0.6 m width 2.8 m height 1.4 m sill 0.9 m }
+    window Vista { host Lado offset 1.5 m width 4 m height 1.6 m sill 0.7 m }
+  }
+  floor Piso1 {
+    above Piso0
+    height 2.8 m
+    slab 200 mm
+    thickness 200 mm
+    room Quarto { at (4.1 m, 3.1 m) size (9.8 m, 11.8 m) }
+    wall Sul { side Quarto south }
+    window Vista { host Sul offset 1 m width 5 m height 1.6 m sill 0.7 m }
+    roof flat thickness 300 mm
+  }
+}
+
+// DGT · Cadastro Predial · CC BY 4.0. Projected and translated for this example.
+// https://dados.gov.pt/pt/datasets/cadastro-predial · https://creativecommons.org/licenses/by/4.0/
+// The building, planning limits and orange strip are fictional. No zoning assigned.
+// @parcel {"reference":"Geometria de ensaio · limites fictícios","boundary":[[0.7388,-30.9829],[-0.5212,62.3971],[18.0988,61.5571],[19.7788,43.3571],[20.6188,12.8371],[20.8988,-7.1829],[19.1865,-16.6502],[12.8283,-23.0982]],"setbacks":[3,3,3,3,3,3,3,3],"heightM":7,"storeys":2,"coveragePct":40,"far":0.8,"sealedPct":55,"surfaces":[],"geo":{"crs":"EPSG:3763","reference":"DGT · Cadastro Predial · AAA001836887 · CC BY 4.0 · 2026-12-25","origin":[-35117,137650],"rotationDeg":0,"expectedM2":1720.0,"toleranceM2":0.5,"restrictions":[{"reference":"Simulação · faixa de ensaio de 9 m","ring":[[-35125,137672],[-35090,137672],[-35090,137681],[-35125,137681]]}]}}
+// Synthetic survey, controls and zoning for testing only.
+// @survey {"mode":"simulation","reference":"Simulação A · 2026-12-25","boundary":[[-35116.0612,137619.0171],[-35116.45,137658],[-35114,137660],[-35116.45,137663],[-35117.3212,137712.3971],[-35098.7012,137711.5571],[-35097.0212,137693.3571],[-35096.1812,137662.8371],[-35095.9012,137642.8171],[-35097.6135,137633.3498],[-35103.9717,137626.9018]],"controls":[{"id":"P1","local":[1,1],"observed":[-35115.97,137651.04]},{"id":"P2","local":[16,5],"observed":[-35101.01,137655.02]},{"id":"P3","local":[6,42],"observed":[-35110.6,137692]}],"positionToleranceM":0.1,"areaToleranceM2":2,"zones":[{"code":"BD","ring":[[-35127,137605],[-35082,137605],[-35082,137675],[-35127,137675]]},{"code":"H3","ring":[[-35127,137675],[-35082,137675],[-35082,137730],[-35127,137730]]}],"zoneReference":"Simulação · sem valor regulamentar"}

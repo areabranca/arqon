@@ -141,7 +141,7 @@ test('invalid inputs never trigger hull approximation or ignored holes', () => {
     [0, 5],
     [0, 0],
   ])
-  assert.throws(() => importParcel(concave, geo), /convex/)
+  assert.equal(importParcel(concave, geo).length, 4)
   assert.equal(importRestrictions(concave, 'R').length, 1)
   assert.throws(() =>
     importRestrictions(

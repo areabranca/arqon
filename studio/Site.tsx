@@ -200,7 +200,7 @@ export function Site({
             />
           </label>
           <small>
-            Convex parcel in boundary order. Each setback applies from that vertex to the next,
+            Simple parcel in boundary order. Each setback applies from that vertex to the next,
             closing at the first.
           </small>
           {keys.map((k) => (
