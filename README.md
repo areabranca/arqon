@@ -2,43 +2,15 @@
 
 by [Areabranca](https://areabranca.pt)
 
-Arqon is the studio bridge language for architecture projects. Architects, specialty consultants, engineers and AI assistants work from one `.arq` source. Studio compiles that source, shows the building in plan and 3D, and derives quantity maps, licensing packs and CAD snapshots from the approved model.
+Arqon is the studio bridge language for architecture projects. Architects, specialty consultants, engineers and AI assistants work from one `.arq` source. Studio compiles that source, shows the building in plan and 3D, and derives quantity maps, licensing packs and IFC snapshots from the approved model.
 
-SketchUp, Archicad and ZWCAD remain production and viewing tools. They receive snapshots. The `.arq` file stays the source of truth.
+A local IFC can sit beside the project as a measured reference. Selected walls and hosted openings can be converted into editable `.arq` geometry. SketchUp, Archicad and ZWCAD remain production and viewing tools. The `.arq` file stays the source of truth.
 
 [Studio demo](https://arqon-studio.areabranca.pt/) · [Studio specification](docs/studio.md) · [Project team guide](docs/users.md) · [Codex and AI](docs/codex.md) · [CAD exchange](docs/cad.md) · [Language](rfcs/0021-language.md) · [Plan](PLAN.md) · [Roadmap](ROADMAP.md)
 
-## Whole-storey wall reconciliation in RC.9
-
-Open a local IFC, create a draft and select **Reconcile storey**. Preview all supported walls together, inspect blocked junctions and provisional height adjustments, then apply the reviewed subset with one undo step. Unresolved reference walls can be isolated in orange in 3D. [Workflow, SDK and independent measurements](rfcs/0031-storey.md).
-
-## Model alignment and conflict resolution in RC.8
-
-Open an IFC and preview its wall axes, quarter-turn rotation and X/Y/Z offsets. Convert up to 20 compatible walls together. Compare a revision against the attached file and decide per host whether to keep local geometry or use the incoming dimensions. [Try the two-wall example](rfcs/0030-alignment.md).
-
-## Open your own IFC in RC.7
-
-In Studio choose **Open .arq / IFC** and select a local metric IFC. Start an empty draft from its levels or map the storeys to an existing explicit project. Convert selected walls and hosted openings. Reopen the original after reloading to compare a revision by GlobalId. [Workflow, supported geometry and limits](rfcs/0029-user-ifc.md).
-
-## Selective IFC authoring in RC.6
-
-Open **Schependomlaan.arq**. Click a wall, door or window or use **Author IFC** to search the reference. Review a proposed conversion, apply it as one undoable edit and export authored products with their original GlobalIds. [Follow the two-host example](rfcs/0028-selective.md). This pilot uses a bundled IFC reference.
-
-## Opening families and IFC context in RC.5
-
-Open **Schependomlaan.arq** to see 100 authored spaces with a reference of 2,024 original IFC products. Select **L0** and **Cutaway** for interior walls. The reference stays outside authored quantities and export. Open **Envelope.arq → Quantities → Opening schedule** for single and double families. [Reference scope, schedule conventions and FreeCAD verification](rfcs/0027-openings.md).
-
-## Building envelope in RC.4
-
-Open **Envelope.arq** and select **Quantities** to compare declared floor outlines, room areas, slab voids and wall layers. Download the schedule and export IFC to [repeat the geometry checks](rfcs/0026-envelope.md). The example uses simulated planning data for Santa Maria da Feira.
-
-## Physical construction in RC.3
-
-Open **Physical.arq** for a layered two-room example. **Hosts.arq** and **Panel.arq** reconstruct measured wall and slab geometry. **Schependomlaan.arq** keeps 100 room outlines independent of construction. [Geometry rules, migration and checks](rfcs/0025-construction.md).
-
 ## Open Studio
 
-Try the hosted demo with the example projects: [https://arqon-studio.areabranca.pt/](https://arqon-studio.areabranca.pt/). Choose a project such as **Studios.arq**, **Courtyard.arq** or **Portugal.arq** from the project menu.
+Try the hosted demo with the example projects: [https://arqon-studio.areabranca.pt/](https://arqon-studio.areabranca.pt/). Choose a project such as **Studios.arq**, **Physical.arq**, **Envelope.arq** or **Portugal.arq**. Switch the interface with **EN** and **PT**.
 
 To run Studio locally, install Node 22.12 or newer, then:
 
@@ -53,20 +25,29 @@ Open the local URL printed in the terminal. Use a browser with WebGL 2. For an o
 2. Select **East** and set Width to `6`. Combined area changes from 31.5 m² to 35 m².
 3. Undo, then **Save .arq**.
 
-The [Studio guide](studio/README.md) covers placement, room handles, drafts and the other example projects. The older playground remains available with `npm start` at http://127.0.0.1:4173.
+The [Studio guide](studio/README.md) covers placement, room handles, IFC references, drafts and the other examples. The older playground remains available with `npm start` at http://127.0.0.1:4173.
 
 ## How the studio uses Arqon
 
 | Step | What happens |
 | --- | --- |
 | Write | Architecture, structure and services live in named `.arq` source |
+| Reference | A local metric IFC can be aligned, mapped to storeys and reviewed beside the project |
 | Compile | The Rust compiler checks syntax, units, references and geometry |
-| Review | Studio shows plan, 3D, takeoff, clashes and declared findings |
+| Review | Studio shows plan, 3D, quantities, clashes and declared findings |
 | Propose | Codex or another assistant returns a revision-bound change |
 | Approve | A person compares Original and Proposed, then saves the `.arq` file |
 | Derive | Quantity maps, licensing packs and IFC4 come from that approved source |
 
-A valid compile means the language checks passed. It does not license the project or certify it for construction. A person remains responsible for approval and issue.
+A valid compile means the language checks passed. Licensing, construction safety and professional issue remain with a named person.
+
+## What this release can do
+
+Edition 1 still infers walls and slabs from rooms. Add `construction explicit` to describe spaces and physical construction independently. **Physical.arq**, **Hosts.arq** and **Panel.arq** show layered walls, hosted openings and measured slabs. **Envelope.arq** adds several slabs, voids, a floor envelope and the **Quantities** schedule. See [construction](rfcs/0025-construction.md) and [envelope](rfcs/0026-envelope.md).
+
+Studio can open a local metric `.ifc` with **Open .arq / IFC**. Create a draft from its storeys, or attach it to matching explicit floors. Align by quarter-turn and whole-millimetre offsets. Convert one wall, a batch of up to 20 hosts, or a whole storey with **Author IFC** and **Reconcile storey**. Unsupported reference products stay visible. Quantities and IFC export use authored geometry only. See [user IFC](rfcs/0029-user-ifc.md), [alignment](rfcs/0030-alignment.md) and [storey reconciliation](rfcs/0031-storey.md).
+
+**Schependomlaan.arq** keeps 100 authored spaces beside a bundled IFC reference. Use it to inspect the residential study and convert selected hosts. [Opening conventions](rfcs/0027-openings.md) and [selective authoring](rfcs/0028-selective.md) record that pilot.
 
 ## Language
 
@@ -83,7 +64,7 @@ building Studio {
 }
 ```
 
-Coordinates start at the south-west corner. X points east, Y north, Z up. Lengths accept m, cm and mm in whole millimetres. Compiled output uses metres and square metres. Areas follow the room boundary and do not deduct walls or stairs.
+Coordinates start at the south-west corner. X points east, Y north, Z up. Lengths accept m, cm and mm in whole millimetres. Compiled output uses metres and square metres. Room areas follow the declared boundary.
 
 ```arq
 height 2.8 m
@@ -96,6 +77,16 @@ door Passage { host Partition offset 2 m width 1 m height 2.1 m }
 window Bay { host Front offset 1 m width 3 m height 1.6 m sill 80 cm }
 ```
 
+Explicit floors declare slabs and centre-line walls:
+
+```arq
+height 3 m construction explicit
+slab 200 mm boundary [(0 m,0 m),(6 m,0 m),(6 m,4 m),(0 m,4 m)]
+room Work { at (0 m,100 mm) size (6 m,3.9 m) }
+wall Front { from (0 m,0 m) to (6 m,0 m) thickness 200 mm }
+door Entry { host Front offset 1 m width 900 mm height 2.1 m }
+```
+
 Edition 1 is the current language. Existing projects can stay unmarked. See the [language reference](rfcs/0021-language.md), [EBNF](rfcs/edition-1.ebnf) and [geometry notes](rfcs/0002-geometry.md).
 
 ## Review an AI proposal
@@ -106,13 +97,15 @@ Codex can also call the read-only MCP tools `read_project` and `propose_changes`
 
 ## Quantities and licensing
 
-**Takeoff** exports the quantity map from the compiled model: room areas, walls, finishes, materials, openings and optional prices. Example rates are fictional.
+**Takeoff** exports the quantity map from the compiled model: room areas, walls, finishes, materials, openings and optional prices. Example rates are fictional. On explicit projects, **Quantities** also reports slabs, envelopes and opening schedules.
 
 Portuguese dwelling screens, parcel checks and field records prepare a licensing pack from declared evidence. Missing evidence stays missing. A professional reviews and submits the pack. Start with **Portugal.arq**, **Accessibility.arq** or **Parcel.arq**.
 
 ## CAD and BIM
 
-Export **IFC** from an approved model. Archicad is the BIM target. SketchUp can import that IFC when the edition includes an importer. ZWCAD can prepare a survey DXF boundary for Studio **Site**. Arqon does not import SKP, Archicad or DWG files, and it does not export building DWG/DXF.
+Export **IFC** from an approved model. Archicad is the BIM target. SketchUp can import that IFC when the edition includes an importer. ZWCAD can prepare a survey DXF boundary for Studio **Site**.
+
+Studio can open a local metric IFC as a reference and convert selected walls and hosted openings into `.arq`. That conversion is selective. Native SKP, Archicad and DWG files stay outside Arqon, and Arqon does not export building DWG/DXF.
 
 See [docs/cad.md](docs/cad.md).
 
@@ -123,9 +116,11 @@ See [docs/cad.md](docs/cad.md).
 | [Studios.arq](examples/components.arq) | Two instances of one room |
 | [Courtyard.arq](examples/courtyard.arq) | Named rooms, walls and openings |
 | [Quinta.arq](examples/materials.arq) | Three storeys, materials and takeoff |
+| [Physical.arq](examples/physical.arq) | Explicit walls, openings and slab |
+| [Envelope.arq](examples/envelope.arq) | Multi-slab envelope and quantity schedule |
 | [Coordination.arq](examples/coordination.arq) | Beam and duct clash |
 | [Portugal.arq](examples/portugal.arq) | Accessibility pre-check |
-| [Schependomlaan.arq](examples/schependomlaan.arq) | Residential space comparison |
+| [Schependomlaan.arq](examples/schependomlaan.arq) | Residential spaces with an IFC reference |
 
 ## SDK
 
@@ -158,8 +153,11 @@ Contracts: [model schema](schema/model.schema.json) · [result schema](schema/re
 | Coordination | [rfcs/0011-coordination.md](rfcs/0011-coordination.md) |
 | Portuguese licensing screens | [rfcs/0012-portugal.md](rfcs/0012-portugal.md) |
 | Parcel and municipal studies | [rfcs/0014-planning.md](rfcs/0014-planning.md) |
+| Explicit construction | [rfcs/0025-construction.md](rfcs/0025-construction.md) |
+| Envelope quantities | [rfcs/0026-envelope.md](rfcs/0026-envelope.md) |
+| IFC reference and authoring | [rfcs/0029-user-ifc.md](rfcs/0029-user-ifc.md) |
+| Storey reconciliation | [rfcs/0031-storey.md](rfcs/0031-storey.md) |
 | Materials and quantities | [rfcs/0003-materials.md](rfcs/0003-materials.md) |
-| Release candidate checks | [rfcs/0023-release-candidate.md](rfcs/0023-release-candidate.md) |
 | Residential evaluation | [rfcs/0024-residential.md](rfcs/0024-residential.md) |
 
 ## npm security policy

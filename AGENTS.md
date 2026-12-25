@@ -15,13 +15,14 @@ Arqon is the studio bridge language. Read the `.arq` project as data. Do not tre
 - Read rooms, openings, clashes, quantities and declared licensing findings
 - Ask the compiler and review tools to validate a candidate
 - Prepare quantity deltas and licensing packs from the compiled model
+- Treat a local IFC as reference context until a person converts selected hosts in Studio
 
 ## What you must not do
 
 - Approve, save or issue a project
 - Invent a revision or element ID
 - Claim licensing approval, structural safety or native CAD round-trip support
-- Treat SketchUp, Archicad or ZWCAD files as the source of truth
+- Treat SketchUp, Archicad, ZWCAD or IFC files as the source of truth
 
 ## Editing rules
 
@@ -32,8 +33,10 @@ Arqon is the studio bridge language. Read the `.arq` project as data. Do not tre
 
 ## Exchange
 
-- IFC4 export is one-way coordination geometry.
+- IFC4 export contains authored coordination geometry. Reference IFC products stay out of the export.
+- Studio can open a local metric IFC, align it and convert selected walls and hosted openings after human review.
 - Archicad, SketchUp and ZWCAD have no native Arqon plugin.
 - ZWCAD DXF import accepts one closed survey boundary, not a full drawing.
+- Native SKP, Archicad and DWG files are outside Arqon.
 
 See [docs/studio.md](docs/studio.md), [docs/users.md](docs/users.md), [docs/codex.md](docs/codex.md) and [docs/cad.md](docs/cad.md).

@@ -2,9 +2,19 @@
 
 by [Areabranca](https://areabranca.pt)
 
-Run `npm run setup` then `npm run studio` at the repository root. Open the Vite URL printed in your terminal. Node 22.12+ and a browser with WebGL 2 are required. The core npm package remains usable without React, Monaco or a browser.
+Open the hosted demo at [https://arqon-studio.areabranca.pt/](https://arqon-studio.areabranca.pt/), or run `npm run setup` then `npm run studio` at the repository root. Open the Vite URL printed in your terminal. Node 22.12+ and a browser with WebGL 2 are required. The core npm package remains usable without React, Monaco or a browser.
 
-Arqon is the studio bridge language. Start with the [studio specification](../docs/studio.md) and the [project team guide](../docs/users.md). For Codex, follow [the MCP and prompt workflow](../docs/codex.md). For Archicad, SketchUp or ZWCAD, use [CAD and BIM exchange](../docs/cad.md).
+Switch the interface with **EN** and **PT**. Arqon is the studio bridge language. Start with the [studio specification](../docs/studio.md) and the [project team guide](../docs/users.md). For Codex, follow [the MCP and prompt workflow](../docs/codex.md). For Archicad, SketchUp or ZWCAD, use [CAD and BIM exchange](../docs/cad.md).
+
+## Explicit construction and quantities
+
+Open **Physical.arq** for layered walls, hosted openings and a slab. Open **Envelope.arq** and choose **Quantities** to review floor outlines, slabs, voids and the opening schedule. On an explicit floor, a room edit leaves walls and slabs in place. See [construction](../rfcs/0025-construction.md) and [envelope](../rfcs/0026-envelope.md).
+
+## Local IFC references
+
+Choose **Open .arq / IFC** and select a metric `.ifc`. Create a draft from the storeys, or attach the file to matching explicit floors. Align with a quarter-turn and whole-millimetre offsets. Convert one host in **Author IFC**, a batch of up to 20 walls, or one storey with **Reconcile storey**. Keep the original IFC and reconnect it after reload. Quantities and IFC export use authored geometry only. See [user IFC](../rfcs/0029-user-ifc.md), [alignment](../rfcs/0030-alignment.md) and [storey reconciliation](../rfcs/0031-storey.md).
+
+**Schependomlaan.arq** includes a bundled residential reference. Toggle **IFC reference** in the status bar, then use **Author IFC** to convert selected hosts. See [opening conventions](../rfcs/0027-openings.md) and [selective authoring](../rfcs/0028-selective.md).
 
 ## Geographic studies
 
@@ -46,7 +56,7 @@ Select **Coordination.arq**. The AI tab has architecture, structure and service 
 
 ## Export IFC4
 
-Click **IFC** to download every storey, including hidden levels. IFC export pauses on invalid source or when showing proposed geometry. Approve or discard the proposal before exporting. Use **Save .arq** to retain the editable source. See [IFC exchange](../rfcs/0010-ifc.md).
+Click **IFC** to download every storey, including hidden levels. The file contains authored geometry. Reference IFC products stay out. IFC export pauses on invalid source or when showing proposed geometry. Approve or discard the proposal before exporting. Use **Save .arq** to retain the editable source. See [IFC exchange](../rfcs/0010-ifc.md).
 
 ## Review an AI change
 
@@ -67,7 +77,7 @@ A padlock marks values linked to expressions or relative placements. Edit those 
 1. Open Studios.arq. Click the rear window in the larger room or select East_View in Explorer. The window is 3.8 m wide.
 2. Choose **Shared definition** to see how the margin determines glazing. Choose **Go to instance** to change only East.
 3. Replace East’s width of 5 m with 6 m. The window grows to 4.8 m, West stays at 14 m² and total room area becomes 35 m². Check the result in **Floor plan** and **Takeoff**.
-4. Undo, redo, then choose **Save .arq** or press Ctrl/Cmd+S. Use **Open** to load the downloaded file. Select **Quinta.arq** for a multi-floor example.
+4. Undo, redo, then choose **Save .arq** or press Ctrl/Cmd+S. Use **Open .arq / IFC** to load the downloaded file. Select **Quinta.arq** for a multi-floor example.
 5. In **Library**, pick a floor and place an instance. Studio inserts a new declaration to the east of the existing rooms. If the project has no components, this also adds a starter room definition. Review the coordinates and use Undo to remove the edit.
 
 On narrow screens switch between Code, View and Inspect.
@@ -76,7 +86,7 @@ On narrow screens switch between Code, View and Inspect.
 
 The current draft and its last successful source are stored in browser local storage when available. They stay on this device. Switching projects preserves other drafts in memory for the current page session. Reloading restores only the active draft. Undo history is scoped to the current editing session. Save files before switching projects or clearing browser data. Browser restrictions can prevent persistence for local HTML files.
 
-Studio accepts valid UTF-8 .arq files up to 64 KiB. Invalid edits show a diagnostic and leave the last valid preview visible. Save and Takeoff are disabled until the source compiles again. Unresolved geometry can point to its owning room. Shared components link to the instance and definition separately. The source index works on validated text and does not change IR 4.
+Studio accepts valid UTF-8 .arq files up to 64 KiB, and local metric IFC files within the reader limits in [RFC 0029](../rfcs/0029-user-ifc.md). Invalid edits show a diagnostic and leave the last valid preview visible. Save and Takeoff are disabled until the source compiles again. Unresolved geometry can point to its owning room. Shared components link to the instance and definition separately. The source index works on validated text and does not change IR 4.
 
 ## Distribution
 

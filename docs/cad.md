@@ -1,19 +1,20 @@
 # Exchange with Archicad, SketchUp and ZWCAD
 
-Arqon is the studio bridge language. Archicad, SketchUp and ZWCAD receive snapshots of an approved `.arq` model. They stay useful for BIM documentation, visualisation and 2D production. They do not replace the Arqon source.
+Arqon is the studio bridge language. Archicad, SketchUp and ZWCAD receive snapshots of an approved `.arq` model. They stay useful for BIM documentation, visualisation and 2D production. A local IFC can also come back into Studio as a measured reference. The `.arq` file remains the editable source.
 
-There is no live plugin for those tools, and Arqon does not import their native files. Keep the `.arq` project for every later change. Re-export after an approved edit. See the [studio specification](studio.md).
+There is no live plugin for those tools. Native SKP, Archicad and DWG files stay outside Arqon. Keep the `.arq` project for every later change. Re-export after an approved edit. See the [studio specification](studio.md).
 
 ## What you can export today
 
 | Output | From | Use |
 | --- | --- | --- |
-| IFC4 | Studio **IFC**, `arqon-ifc`, or `exportIFC` | Coordination model for BIM and IFC-capable viewers |
+| IFC4 | Studio **IFC**, `arqon-ifc`, or `exportIFC` | Coordination model of authored geometry |
 | Takeoff CSV | Studio **Takeoff** | Areas, materials and opening schedules |
+| Quantity report | Studio **Quantities** | Slabs, envelopes and opening families on explicit projects |
 | Details CSV | Takeoff details | Frames, swings and roof measurements |
 | Portuguese HTML / JSON | PT, Site and field reports | Review sheets, not CAD geometry |
 
-IFC export uses metres, local coordinates, Z up. Approve or discard any AI preview first. Hidden floors and cutaways do not change the file.
+IFC export uses metres, local coordinates, Z up. Approve or discard any AI preview first. Hidden floors and cutaways do not change the file. Reference IFC products are excluded.
 
 ```sh
 npm run setup
@@ -22,6 +23,18 @@ node dist/sdk/ifc-cli.js examples/components.arq Studios.ifc
 ```
 
 The output path must not already exist.
+
+## Open a local IFC in Studio
+
+Studio can open a metric `.ifc` as a reference:
+
+1. Choose **Open .arq / IFC**.
+2. Create a draft from the storeys, or attach the file to matching explicit floors.
+3. Align with a quarter-turn and whole-millimetre offsets.
+4. Convert selected walls and hosted openings into `.arq`.
+5. Keep the original IFC. Reconnect it after reload to compare a later revision.
+
+Conversion is selective. Axis-aligned rectangular walls and supported hosted openings can become authored geometry. Other products stay as reference. See [RFC 0029](../rfcs/0029-user-ifc.md), [RFC 0030](../rfcs/0030-alignment.md) and [RFC 0031](../rfcs/0031-storey.md).
 
 ## Shared checks after import
 
@@ -32,10 +45,11 @@ In the receiving tool, confirm:
 3. A known room, such as `Ground.East` in Studios, has the expected width and area.
 4. Doors and windows sit on the intended walls.
 5. The Arqon source IDs in `Arqon_Identity` match the `.arq` names you care about.
+6. Converted products keep the original IFC GlobalId when that identity was stored on the wall or opening.
 
-Expect coordination geometry, not native parametric objects. Wall corners are independent extrusions and can overlap. Frames, swings, slabs and roofs are simplified. Terraces and pools arrive as labelled spaces. Survey coordinates are not written into the IFC site placement.
+Expect coordination geometry. Automatic floors still export independent wall extrusions that can overlap at corners. Explicit construction uses the authored wall solids. Frames, swings, slabs and roofs follow the declared source. Terraces and pools arrive as labelled spaces. Survey coordinates are not written into the IFC site placement.
 
-Arqon does not read the edited IFC, SKP or DWG back into the `.arq` file. If the design changes in the other tool, update the Arqon source and export again.
+If the design changes in the other tool, either update the Arqon source or open the revised IFC in Studio and review each converted host. A CAD edit is issued only after it is written back to `.arq` and approved.
 
 ## Archicad
 
@@ -45,9 +59,9 @@ Archicad is the BIM target for the current IFC4 export.
 2. In Archicad, use the IFC open or merge command for IFC4.
 3. Place the model in the local origin unless your office has a separate survey transform.
 4. Check storeys, spaces, walls, openings and stairs against Studio.
-5. Use Archicad for documentation, schedules and coordination. Keep design edits in Arqon if the `.arq` file remains the source.
+5. Use Archicad for documentation, schedules and coordination. Keep design edits in Arqon while the `.arq` file remains the source.
 
-The Schependomlaan study compared Arqon room outlines with a schedule taken from an Archicad IFC. That comparison checks space footprints. It does not prove a full native Archicad round trip. See [RFC 0024](../rfcs/0024-residential.md) and [RFC 0010](../rfcs/0010-ifc.md).
+The Schependomlaan study compared Arqon room outlines with a schedule taken from an Archicad IFC. Later releases can open that IFC as a reference and convert selected walls. That is a reviewed conversion, not a native Archicad round trip. See [RFC 0024](../rfcs/0024-residential.md), [RFC 0010](../rfcs/0010-ifc.md) and [RFC 0029](../rfcs/0029-user-ifc.md).
 
 ## SketchUp
 
@@ -58,7 +72,7 @@ Arqon does not write `.skp` files.
 3. Confirm units, storey heights and one known room.
 4. Use the imported model as a reference for visualisation or coordination.
 
-If your SketchUp edition cannot import IFC, use the Studio plan and takeoff as a measured reference. Do not treat a screenshot as a coordinated model.
+If your SketchUp edition cannot import IFC, use the Studio plan and takeoff as a measured reference. A screenshot is a picture of the model, not a coordinated file.
 
 ## ZWCAD
 
@@ -81,13 +95,13 @@ See [RFC 0018](../rfcs/0018-field.md) for the exact DXF limits.
 
 1. Export IFC4 if your ZWCAD edition or add-on can import IFC.
 2. Otherwise use the Studio floor plan and Takeoff CSV as a measured reference and redraw in ZWCAD.
-3. Keep the `.arq` file as the editable source. A ZWCAD drawing is not an Arqon project.
+3. Keep the `.arq` file as the editable source. A ZWCAD drawing is a drawing of the project.
 
 ## Suggested office sequence
 
-1. Author or edit the building in Arqon Studio.
-2. Review any Codex proposal in Studio before approval.
-3. Save the `.arq` file.
+1. Author or edit the building in Arqon Studio. Open a local IFC when you need measured context.
+2. Review any Codex proposal, IFC conversion or storey reconciliation in Studio before approval.
+3. Save the `.arq` file. Keep the original IFC if a reference is attached.
 4. Export IFC4 for Archicad, and for SketchUp or ZWCAD when those tools can read IFC.
 5. Prepare survey DXF in ZWCAD only for the Site boundary import.
 6. Record any mismatch as a source correction in Arqon, then export again.

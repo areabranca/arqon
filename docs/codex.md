@@ -1,6 +1,6 @@
 # Use Codex with Arqon
 
-Codex works on Arqon as the studio bridge language. It can generate a draft, read the current model, ask the compiler to validate a change, and prepare a proposal, quantity delta or licensing finding. It cannot approve, save or issue the project. A person reviews the result in Studio and keeps the `.arq` file.
+Codex works on Arqon as the studio bridge language. It can generate a draft, read the current model, ask the compiler to validate a change, and prepare a proposal, quantity delta or licensing finding. Approval, save, IFC conversion and issue stay with a person in Studio. The `.arq` file remains the project.
 
 See the [studio specification](studio.md) for roles. This guide is the Codex setup and proposal path.
 
@@ -117,6 +117,6 @@ The prompt already includes the revision, the allowed operations and the full pr
 
 ## After approval
 
-Save the `.arq` file. Export IFC only from the approved model. See [CAD and BIM exchange](cad.md) before opening that IFC in Archicad, SketchUp or ZWCAD.
+Save the `.arq` file. Export IFC only from the approved model. Opening a local IFC, converting hosts and reconciling a storey are Studio review steps. See [CAD and BIM exchange](cad.md) before opening that IFC in Archicad, SketchUp or ZWCAD.
 
 MCP setup for other clients is also described in [RFC 0009](../rfcs/0009-review.md).
