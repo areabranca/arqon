@@ -18,7 +18,7 @@ floor = "floor", id, "{", [ "elevation", length | "above", id ],
         "height", length, (automatic | physical), { space }, { wall },
         { opening }, [ stair ], { member }, [ "roof", "flat", "thickness", length ], "}" ;
 automatic = [ "slab", length ], [ "thickness", length ], [ "exterior", id ], [ "interior", id ] ;
-physical = "construction", "explicit", { "slab", length, polygon, { "void", polygon } }, [ "envelope", polygon ], [ "thickness", length ] ;
+physical = "construction", "explicit", { "slab", length, polygon, { "void", polygon } }, [ "envelope", polygon ], [ "wrap" ], [ "thickness", length ] ;
 space = "room", id, "{", footprint, [minimum], [finish], [ceiling], "}"
       | ("terrace" | "pool"), id, "{", footprint, [minimum], [finish], "}"
       | "instance", id, "of", id, "{", placement, { ("width" | "depth"), length }, [minimum], "}" ;
@@ -36,8 +36,8 @@ opening = "door", id, "{", "host", id, doorBody, "}"
         | "window", id, "{", "host", id, windowBody, "}" ;
 localOpening = "door", id, "{", "side", direction, doorBody, "}"
              | "window", id, "{", "side", direction, windowBody, "}" ;
-doorBody = dimensions, [ "swing", ("left" | "right") ], [ "frame", length ] ;
-windowBody = dimensions, "sill", length, [ "frame", length ] ;
+doorBody = dimensions, [ "swing", ("left" | "right") ], [ "frame", length, [ "family", ("single" | "double") ] ] ;
+windowBody = dimensions, "sill", length, [ "frame", length, [ "family", ("single" | "double") ] ] ;
 dimensions = "offset", length, "width", length, "height", length ;
 stair = "stair", id, "{", "room", id, "at", pair, "size", pair, "steps", number, "}" ;
 member = ("beam" | "column" | "deck" | "duct"), id, "{", "at", pair, "size", pair,

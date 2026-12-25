@@ -1,6 +1,6 @@
 {
   "name": "@arqon/core",
-  "version": "1.0.0-rc.4",
+  "version": "1.0.0-rc.5",
   "description": "Compile Arqon building descriptions and query the resulting model.",
   "type": "module",
   "license": "Apache-2.0",

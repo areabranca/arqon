@@ -2,6 +2,10 @@
 
 The [roadmap](ROADMAP.md) covers the longer term. This plan tracks one working milestone and its successor. At each handoff, record what passed, move incomplete work forward explicitly and update both files.
 
+## v1.0.0-rc.5 · Opening conventions and authoring exchange
+
+[Reproduce the IFC reference and FreeCAD checks](rfcs/0027-openings.md). Of 84 flagged areas, 82 match the schedule dimensions and two have invalid dimensions. Next, map selected reference elements to editable wall and opening declarations by GlobalId. Check duplicates and prevent double counting before extending the pilot. Confirm measurement conventions with a professional reviewer.
+
 ## v1.0.0-rc.4 · Building envelope and quantity reconciliation
 
 [Replay the envelope checks](rfcs/0026-envelope.md). Compare the authored example with its IFC meshes and screen the public source schedule separately. For RC.5, resolve the 84 flagged opening areas by measurement convention, review excluded meshes and compare a representative floor with an independent authoring application. Professional sign-off remains pending.

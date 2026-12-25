@@ -29,6 +29,7 @@ pub(super) struct LocalOpening {
 struct Opening {
     swing: Option<model::Swing>,
     frame: Option<i64>,
+    family: Option<model::OpeningFamily>,
     id: String,
     kind: String,
     offset: i64,
@@ -112,7 +113,7 @@ fn derive(rooms: &[Room], h: i64, t: i64) -> Vec<Wall> {
 
 // Distances in mm from each design endpoint towards the interior.
 // A negative trim extends the through wall to the far face of its neighbour.
-fn join(u: &mut Wall, v: &mut Wall) -> bool {
+fn join(u: &mut Wall, v: &mut Wall, wrap: bool) -> bool {
     let Some(&(x, _, _)) = u.joints.last().filter(|j| j.1 == v.id) else {
         return true;
     };
@@ -136,7 +137,13 @@ fn join(u: &mut Wall, v: &mut Wall) -> bool {
     };
     let ((dx, dy), (ex, ey)) = (direction(u, a), direction(v, b));
     let dot = dx * ex + dy * ey;
-    if dot != 0. {
+    let continuous = wrap
+        && a.is_some()
+        && b.is_some()
+        && a != b
+        && !u.assembly.is_empty()
+        && u.assembly == v.assembly;
+    if dot != 0. || continuous {
         let (Some(i), Some(j)) = (a, b) else {
             return false;
         };
@@ -292,10 +299,31 @@ impl Parser {
         } else {
             None
         };
+        let mut family = None;
         let frame = if self.peek() == "frame" {
             self.take("frame")?;
             let f = self.length()?;
-            let (across, up) = if kind == "window" { (3, 2) } else { (2, 1) };
+            if self.peek() == "family" {
+                self.take("family")?;
+                family = Some(
+                    model::OpeningFamily::from_token(&self.name()?)
+                        .ok_or_else(|| self.error("D006", "Expected single or double"))?,
+                );
+                if kind == "door"
+                    && matches!(family, Some(model::OpeningFamily::Double))
+                    && swing.is_some()
+                {
+                    return Err(self.error(
+                        "D005",
+                        "Double doors use a closed pair without a swing declaration",
+                    ));
+                }
+            }
+            let mullion = kind == "window" && !matches!(family, Some(model::OpeningFamily::Single));
+            let (across, up) = (
+                if mullion { 3 } else { 2 },
+                if kind == "window" { 2 } else { 1 },
+            );
             if f <= 0 || f * across >= width || f * up >= height {
                 return Err(self.error("D002", "Frame must leave positive clear dimensions"));
             }
@@ -306,6 +334,7 @@ impl Parser {
         Ok(Opening {
             swing,
             frame,
+            family,
             id,
             kind,
             offset,
@@ -363,6 +392,7 @@ impl Parser {
         t: i64,
         pending: Vec<LocalOpening>,
         physical: bool,
+        wrap: bool,
     ) -> Result<Vec<model::Wall>> {
         let mut walls = if physical {
             Vec::new()
@@ -518,7 +548,7 @@ impl Parser {
                 if !link(&mut tail[0], v) {
                     return Err(self.error("W010", "Independent wall overlaps an existing wall"));
                 }
-                if physical && !join(&mut tail[0], v) {
+                if physical && !join(&mut tail[0], v, wrap) {
                     return Err(self.error(
                         "B006",
                         "Use right-angle L/T or equal-width mitred L joins. Split crossings",
@@ -635,6 +665,7 @@ impl Parser {
                     sill: m(o.sill),
                     swing: o.swing,
                     frame: o.frame.map(m),
+                    family: o.family,
                 })
                 .collect();
             data.push(model::Wall {

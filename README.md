@@ -1,4 +1,4 @@
-# Arqon · 1.0.0-rc.4
+# Arqon · 1.0.0-rc.5
 
 by [Areabranca](https://areabranca.pt)
 
@@ -7,6 +7,10 @@ Arqon is the studio bridge language for architecture projects. Architects, speci
 SketchUp, Archicad and ZWCAD remain production and viewing tools. They receive snapshots. The `.arq` file stays the source of truth.
 
 [Studio demo](https://arqon-studio.areabranca.pt/) · [Studio specification](docs/studio.md) · [Project team guide](docs/users.md) · [Codex and AI](docs/codex.md) · [CAD exchange](docs/cad.md) · [Language](rfcs/0021-language.md) · [Plan](PLAN.md) · [Roadmap](ROADMAP.md)
+
+## Opening families and IFC context in RC.5
+
+Open **Schependomlaan.arq** to see 100 authored spaces with a read-only reference of 2,024 original IFC products. Select **L0** and **Cutaway** for interior walls. The reference stays outside authored quantities and export. Open **Envelope.arq → Quantities → Opening schedule** for single and double families. [Reference scope, schedule conventions and FreeCAD verification](rfcs/0027-openings.md).
 
 ## Building envelope in RC.4
 
@@ -159,7 +163,7 @@ Install Node 22.12+ and run `npm run setup`. The checked-in WASM binary supports
 - `npm test` builds TypeScript and runs the regression suite.
 - `npm start` serves the classic playground.
 - `npm run standalone` writes `Arqon.html`.
-- `npm pack` builds the package. Then run `node dist/tools/check-package.js arqon-core-1.0.0-rc.4.tgz`.
+- `npm pack` builds the package. Then run `node dist/tools/check-package.js arqon-core-1.0.0-rc.5.tgz`.
 
 For public model changes, edit `src/model.rs`, run `npm run generate`, and commit the generated contracts with the rebuilt WASM. Rust changes need Rust 1.85.0 and the `wasm32-unknown-unknown` target.
 

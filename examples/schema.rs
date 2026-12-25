@@ -17,6 +17,7 @@ fn normalize(v: &mut Value) {
                             k.as_str(),
                             "swing"
                                 | "frame"
+                                | "family"
                                 | "roofThickness"
                                 | "members"
                                 | "construction"

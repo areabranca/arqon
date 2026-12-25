@@ -290,7 +290,7 @@ export async function exportIFC(model: Model, options: IfcOptions = {}): Promise
             h = o.height
           const piece = (x: number, z: number, b: number, height: number, depth = d) =>
             solid(rectangle(x, -depth / 2, b, depth), height, z)
-          if (!floor.construction || !o.frame) return shape(piece(0, 0, width, h))
+          if ((!floor.construction && !o.family) || !o.frame) return shape(piece(0, 0, width, h))
           const { frame: r, clearWidth: c, clearHeight: y } = openingDetail(o)
           const parts = [
             piece(0, 0, r, h),
@@ -298,8 +298,14 @@ export async function exportIFC(model: Model, options: IfcOptions = {}): Promise
             piece(r, h - r, width - 2 * r, r),
           ]
           if (o.kind === 'window') {
-            parts.push(piece(r, 0, width - 2 * r, r), piece((width - r) / 2, r, r, y))
-            for (const x of [r, (width + r) / 2]) parts.push(piece(x, r, c / 2, y, d * 0.23))
+            parts.push(piece(r, 0, width - 2 * r, r))
+            if (o.family === 'single') parts.push(piece(r, r, c, y, d * 0.23))
+            else {
+              parts.push(piece((width - r) / 2, r, r, y))
+              for (const x of [r, (width + r) / 2]) parts.push(piece(x, r, c / 2, y, d * 0.23))
+            }
+          } else if (o.family === 'double') {
+            for (const x of [r, width / 2]) parts.push(piece(x, 0, c / 2, y, Math.min(d, 0.04)))
           } else parts.push(piece(r, 0, c, y, Math.min(d, 0.04)))
           return shape(...parts)
         }
@@ -317,6 +323,9 @@ export async function exportIFC(model: Model, options: IfcOptions = {}): Promise
           Offset: o.offset,
           Frame: o.frame,
           Swing: o.swing,
+          Family: o.family,
+          RoughArea: o.width * o.height,
+          ClearArea: openingDetail(o).netArea,
         })
       }
     }

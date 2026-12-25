@@ -59,7 +59,15 @@ type UI = Elements & Record<Button, HTMLButtonElement>
 export type Point2 = { x: number; y: number }
 export type Projection = { origin: Point2; east: Point2; north: Point2 }
 export type Layers = { architecture: boolean; structure: boolean; services: boolean }
+export interface ReferenceGroup {
+  level: number
+  kind: string
+  ids: string[]
+  xyz: number[]
+  indices: number[]
+}
 export interface ViewerHandle {
+  reference(groups: ReferenceGroup[]): void
   parcel(report: Planning | null): void
   layers(next: Layers): void
   observeFloor(name: string, listener: (plane: Projection | null) => void): () => void
@@ -101,6 +109,7 @@ export function mount(
   scene.add(light, new T.HemisphereLight(0xffffff, 0xc0cfdd, 1.8))
   const group = new T.Group()
   let layers: Layers = { architecture: true, structure: true, services: true }
+  let reference: ReferenceGroup[] = []
   const meshes: Mesh[] = []
   const owners = new WeakMap<T.Object3D, Entity>()
   function register(mesh: Mesh, item: Entity) {
@@ -197,7 +206,11 @@ export function mount(
     }
     for (const f of model.floors) {
       if (!f.envelope?.length || f.elevation < 0) continue
-      stroke([...f.envelope, f.envelope[0]!].map((p) => point(p, f.elevation + 0.02)), 0x00746a, true)
+      stroke(
+        [...f.envelope, f.envelope[0]!].map((p) => point(p, f.elevation + 0.02)),
+        0x00746a,
+        true,
+      )
     }
     surface(parcel.boundary, -0.04, 0x829e77, 0.16)
     parcel.boundary.forEach((v, i) => {
@@ -758,10 +771,27 @@ export function mount(
       part(a + f, b - f, hi - f, hi, frame, o, depth)
       if (o.kind === 'window') {
         part(a + f, b - f, lo, lo + f, frame, o, depth)
+        if (o.family === 'single') {
+          part(a + f, b - f, lo + f, hi - f, 0x68bbcf, o, depth * 0.23, !plan)
+          continue
+        }
         part((a + b - f) / 2, (a + b + f) / 2, lo + f, hi - f, frame, o, depth)
         const mid = (a + b) / 2
         for (const start of [a + f, mid + f / 2])
           part(start, start + clearWidth / 2, lo + f, hi - f, 0x68bbcf, o, depth * 0.23, !plan)
+      } else if (o.family && !o.swing) {
+        const mid = (a + b) / 2
+        const cuts = o.family === 'double' ? [a + f, mid, b - f] : [a + f, b - f]
+        for (let j = 1; j < cuts.length; j++)
+          part(
+            cuts[j - 1]!,
+            cuts[j]!,
+            lo,
+            hi - f,
+            j === 1 ? 0xb58252 : 0xa87647,
+            o,
+            Math.min(0.04, depth),
+          )
       } else if (o.swing && (!plan || limit < hi)) {
         const sign = o.swing === 'left' ? 1 : -1
         const hinge = o.offset + f
@@ -834,6 +864,7 @@ export function mount(
           }),
         )
         mesh.rotation.x = -Math.PI / 2
+        if (reference.length) mesh.position.y = 0.012
         register(mesh, room)
       }
       return
@@ -917,6 +948,88 @@ export function mount(
     pipe.position.set(x, y, z)
     register(pipe, m)
   }
+  const sections: T.LineSegments<T.BufferGeometry, T.LineBasicMaterial>[] = []
+  function clearSections() {
+    for (const line of sections) {
+      line.geometry.dispose()
+      line.material.dispose()
+      group.remove(line)
+    }
+    sections.length = 0
+  }
+  // Intersect triangles with the view plane. Half-open intervals avoid duplicate
+  // hits at vertices. These strokes are presentation only, never wall solids.
+  function sectionOutline(g: ReferenceGroup, base: number, cutMm: number) {
+    const points: number[] = []
+    const { indices, xyz } = g
+    for (let i = 0; i < indices.length; i += 3) {
+      for (let j = 0; j < 3; j++) {
+        const a = 3 * indices[i + j]!,
+          b = 3 * indices[i + ((j + 1) % 3)]!
+        const y = xyz[a + 1]!,
+          end = xyz[b + 1]!
+        if (y < cutMm === end < cutMm) continue
+        const t = (cutMm - y) / (end - y)
+        const coordinate = (n: number) => (xyz[a + n]! + t * (xyz[b + n]! - xyz[a + n]!)) * 0.001
+        points.push(coordinate(0), cutMm * 0.001 + 0.001, coordinate(2))
+      }
+    }
+    if (!points.length) return
+    const geometry = new T.BufferGeometry()
+    geometry.setAttribute('position', new T.Float32BufferAttribute(points, 3))
+    const line = new T.LineSegments(geometry, new T.LineBasicMaterial({ color: 0x263e43 }))
+    line.position.y = base
+    sections.push(line)
+    group.add(line)
+  }
+  // IFC context is display-only. Keep its meshes out of authoring and picking.
+  function context(index: number, base: number) {
+    const colors: Record<string, number> = {
+      Wall: 0xeee9db,
+      Slab: 0xbab9b2,
+      Door: 0xa9704a,
+      Window: 0x4d909e,
+      Beam: 0x777e84,
+      Column: 0x767e83,
+      Stair: 0xa3a59f,
+      FlowSegment: 0x3679ad,
+      Railing: 0x435760,
+    }
+    let count = 0
+    for (const g of reference) {
+      const visible =
+        g.kind === 'FlowSegment'
+          ? layers.services
+          : ['Beam', 'Column', 'Member'].includes(g.kind)
+            ? layers.structure
+            : layers.architecture
+      if (!visible || g.level !== index) continue
+      const geometry = new T.BufferGeometry()
+      geometry.setAttribute('position', new T.Float32BufferAttribute(g.xyz, 3))
+      geometry.scale(0.001, 0.001, 0.001)
+      geometry.setIndex(g.indices)
+      const glass = g.kind === 'Window'
+      const material = new T.MeshStandardMaterial({
+        color: colors[g.kind] ?? 0xb0a899,
+        side: T.DoubleSide,
+        flatShading: true,
+        transparent: glass,
+        opacity: glass ? 0.62 : 1,
+      })
+      if (plan || $('#cut').checked) {
+        renderer.localClippingEnabled = true
+        const cutMm = 1200
+        material.clippingPlanes = [new T.Plane(new T.Vector3(0, -1, 0), base + cutMm / 1000)]
+        if (['Wall', 'Column', 'Door', 'Window'].includes(g.kind)) sectionOutline(g, base, cutMm)
+      }
+      const mesh = new T.Mesh(geometry, material)
+      mesh.raycast = () => {}
+      meshes.push(mesh)
+      group.add(mesh)
+      count += g.ids.length
+    }
+    return count
+  }
   function draw() {
     for (const obj of meshes) {
       obj.geometry.dispose()
@@ -925,6 +1038,7 @@ export function mount(
     planes.clear()
     roofs.clear()
     plates.clear()
+    clearSections()
     group.clear()
     meshes.length = 0
     labels.replaceChildren()
@@ -946,6 +1060,7 @@ export function mount(
     const spread = all && $('#explode').ariaPressed === 'true'
     drawSite(spread)
     const ghost = all && $('#ghost').ariaPressed === 'true'
+    let referenced = 0
     let slabArea = 0,
       area = 0,
       count = 0
@@ -956,6 +1071,7 @@ export function mount(
         return
       const base = floor.elevation + (spread ? index * 4 : 0)
       const first = meshes.length
+      referenced += context(index, base)
       const thickness = floor.roofThickness
       const covered = thickness && $('#roof').checked
       if (!covered) planes.set(floor.name, base)
@@ -1096,6 +1212,7 @@ export function mount(
         t(' rooms · ', ' compartimentos · ') +
         Number(area.toFixed(6)) +
         t(' m² combined', ' m² no total') +
+        (referenced ? ' · IFC ' + referenced : '') +
         (slabArea ? t(' · Slab ', ' · Laje ') + Number(slabArea.toFixed(5)) + ' m²' : '')
     highlight(selected)
   }
@@ -1140,6 +1257,7 @@ export function mount(
       $('#takeoff').disabled = true
       return
     }
+    reference = []
     model = result.model
     materials = new Map(model.materials.map((m) => [m.id, m]))
     assemblies = new Map(model.assemblies.map((a) => [a.id, a]))
@@ -1260,6 +1378,11 @@ export function mount(
   $('#reset').click()
   return {
     show,
+    reference(groups) {
+      reference = groups
+      draw()
+      fit()
+    },
     parcel(report) {
       if (!report && !site) return
       site = report
@@ -1283,6 +1406,7 @@ export function mount(
         mesh.material.dispose()
       }
       textures.forEach((texture) => texture.dispose())
+      clearSections()
       group.clear()
       canvas.onclick = null
       canvas.onpointerdown = null

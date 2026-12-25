@@ -1,4 +1,4 @@
-import { slabs } from '../sdk/details.js'
+import { openingDetail, slabs } from '../sdk/details.js'
 import type { Model } from '../sdk/model.js'
 
 import { declarations, type Span } from '../sdk/source.js'
@@ -68,6 +68,9 @@ export function indexProject(text: string, model: Model) {
           o.kind,
           {
             Host: w.id,
+            ...(o.family ? { Family: o.family } : {}),
+            'Rough area': number(o.width * o.height, 'm²'),
+            'Clear area': number(openingDetail(o).netArea, 'm²'),
             Width: number(o.width),
             Height: number(o.height),
             Offset: number(o.offset),

@@ -15,6 +15,7 @@ export type Result =
     }
 export type MemberKind = 'beam' | 'column' | 'deck' | 'duct' | 'pipe'
 export type SpaceKind = 'room' | 'terrace' | 'pool'
+export type OpeningFamily = 'single' | 'double'
 export type OpeningKind = 'window' | 'door'
 export type Swing = 'left' | 'right'
 export type Texture = 'plain' | 'wood' | 'stone' | 'tile'
@@ -136,6 +137,7 @@ export interface Joint {
   wall: string
 }
 export interface Opening {
+  family?: OpeningFamily | null
   frame?: number | null
   height: number
   id: string

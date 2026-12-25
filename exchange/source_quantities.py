@@ -49,6 +49,19 @@ def audit(path):
                     delta = actual - expected
                     row.update(measured=actual, delta=delta)
                     status = 'matched' if abs(delta) <= max(.0001, .001*expected) else 'review'
+            if not hosts and status == 'review':
+                width, height = quantities.get('Width'), quantities.get('Height')
+                row.update(overallWidthMm=item.OverallWidth, overallHeightMm=item.OverallHeight,
+                           scheduleWidthMm=width, scheduleHeightMm=height)
+                if not width or not height or not expected:
+                    basis = 'invalidDimensions'
+                elif abs(width * height / 1e6 - expected) <= max(.0001, .001 * expected):
+                    basis = 'scheduleDimensions'
+                else:
+                    basis = 'unexplained'
+                row['basis'] = basis
+                stats.setdefault('reviewBasis', {}).setdefault(basis, 0)
+                stats['reviewBasis'][basis] += 1
             stats[status] += 1
             row['status'] = status
     return dict(sourceSHA256=DIGEST, summary=summary, rows=rows)

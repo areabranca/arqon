@@ -1,3 +1,4 @@
+import {loadReference} from './reference'
 import envelope from '../examples/envelope.arq?raw'
 import { EnvelopeStudy } from './EnvelopeStudy'
 import clip from 'polygon-clipping'
@@ -263,6 +264,16 @@ function Studio() {
   const [proposal, setProposal] = useState<typeof data.model | null>(null)
   const previewing = !!proposal
   const activeModel = proposal ?? data.model
+  const [contextVisible,setContextVisible]=useState(true)
+  const isStudy=doc.current.good.trim()===schependomlaan.trim()&&!previewing
+  useEffect(()=>{
+    let cancelled=false
+    if(isStudy && contextVisible)loadReference().then(groups=>{
+      if(!cancelled)viewer.current?.reference(groups)
+    }).catch(()=>{if(!cancelled)setMessage(t('IFC reference unavailable','Referência IFC indisponível'))})
+    else if(isStudy)viewer.current?.reference([])
+    return ()=>{cancelled=true}
+  },[isStudy,contextVisible,activeModel])
   const coordinated = activeModel.floors.some((f) => f.members?.length)
   const clashes = useMemo(() => findClashes(activeModel), [activeModel])
   useEffect(() => {
@@ -499,6 +510,7 @@ function Studio() {
       link.href = URL.createObjectURL(new Blob([step], { type: 'application/x-step' }))
       link.download = docName.replace(/\.arq$/i, '') + '.ifc'
       link.click()
+      if(isStudy)setMessage(t('Exported spaces only. IFC reference excluded.','Apenas espaços exportados. Referência IFC excluída.'))
       setTimeout(() => URL.revokeObjectURL(link.href), 1000)
       setMessage(t('IFC4 exported · ', 'IFC4 exportado · ') + current.model.floors.length + t(' storey(s)', ' piso(s)'))
     } catch (e) {
@@ -812,7 +824,7 @@ function Studio() {
                       .filter(([k]) => !target || !['Width', 'Depth'].includes(k))
                       .map(([k, v]) => (
                         <div key={k}>
-                          <dt>{({Volume:t('Volume','Volume'),Voids:t('Voids','Aberturas'),Thickness:t('Thickness','Espessura'),'Net area':t('Net area','Área líquida')} as Record<string,string>)[k] ?? k}</dt>
+                          <dt>{({Family:t('Family','Família'),'Rough area':t('Rough area','Área bruta do vão'),'Clear area':t('Clear area','Área livre'),Volume:t('Volume','Volume'),Voids:t('Voids','Aberturas'),Thickness:t('Thickness','Espessura'),'Net area':t('Net area','Área líquida')} as Record<string,string>)[k] ?? k}</dt>
                           <dd>{v}</dd>
                         </div>
                       ))}
@@ -848,7 +860,12 @@ function Studio() {
           </button>
         )}
         <div className="spacer" />
-        {data.model.floors.every((f) => f.construction) && (
+        {isStudy && <button className="space-check" aria-pressed={contextVisible}
+          title={t('Read-only geometry. IFC export contains spaces only.','Geometria só de leitura. A exportação IFC contém apenas espaços.')}
+          onClick={()=>setContextVisible(!contextVisible)}>
+          {contextVisible?t('IFC reference on','Referência IFC ativa'):t('IFC reference off','Referência IFC inativa')}
+        </button>}
+        {!isStudy && data.model.floors.every((f) => f.construction) && (
           <EnvelopeStudy model={data.model} disabled={!!issue || previewing} />
         )}
         {data.model.building === 'Schependomlaan' && (
@@ -870,7 +887,7 @@ function Studio() {
           commit={commit}
           disabled={previewing}
         />
-        <small>ARQON 1.0.0-rc.4</small>
+        <small>ARQON 1.0.0-rc.5</small>
       </div>
     </div>
   )

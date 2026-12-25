@@ -6,6 +6,10 @@ SketchUp, Archicad and ZWCAD remain production and viewing tools. They receive s
 
 This document specifies that studio use. It separates the intended operating model from what the current release already supports.
 
+## Inspecting Schependomlaan
+
+Use **IFC reference on / Referência IFC ativa** in the status bar to switch the physical reference off. The four levels show original geometry alongside the 100 room outlines. The reference disappears when you edit the example. Exports include only authored spaces. See [the RC.5 guide](../rfcs/0027-openings.md) for limitations, opening schedules and FreeCAD checks.
+
 ## Reconciling an envelope
 
 In **Envelope.arq**, open **Quantities / Quantidades** and save the detailed JSON. Export the same revision to IFC. The [RC.4 guide](../rfcs/0026-envelope.md) describes the two-storey example, planning assumptions, mesh checks and public dataset exceptions.

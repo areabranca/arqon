@@ -75,7 +75,10 @@ def compare(path, report):
                 require(cut.VoidsElements[0].RelatingBuildingElement == wall, name)
                 require(fill.FillsVoids[0].RelatingOpeningElement == cut, name)
                 parts = fill.Representation.Representations[0].Items
-                require(len(parts) == (7 if fill.is_a('IfcWindow') else 4), name)
+                schedule, = [s for s in report['openingSchedule'] if s['id'] == name]
+                count = (5 if schedule['family'] == 'single' else 7) if fill.is_a('IfcWindow') else (4 if schedule['family'] == 'single' else 5)
+                require(len(parts) == count, name)
+                match(name+'.fill', measure(fill), schedule['fillM3'])
                 face = fill.OverallWidth * fill.OverallHeight
                 match(name+'.area', face, opening['areaM2'])
                 totals['openingM2'] += face

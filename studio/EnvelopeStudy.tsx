@@ -95,6 +95,46 @@ export function EnvelopeStudy({ model, disabled }: { model: Model; disabled: boo
                 </tbody>
               </table>
             </div>
+            {report.openingSchedule.length > 0 && (
+              <details>
+                <summary>
+                  {t('Opening schedule', 'Mapa de vãos')} · {report.openingSchedule.length}
+                </summary>
+                <table>
+                  <thead>
+                    <tr>
+                      <th>{t('Opening', 'Vão')}</th>
+                      <th>{t('Family', 'Família')}</th>
+                      <th>{t('Rough', 'Bruta')} m²</th>
+                      <th>{t('Clear', 'Livre')} m²</th>
+                      <th>{t('Frame', 'Aro')} m²</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {report.openingSchedule.map((o) => (
+                      <tr key={o.id}>
+                        <td>{o.id}</td>
+                        <td>
+                          {o.family === 'single' ? t('Single', 'Simples') : t('Double', 'Duplo')}
+                          {!o.detailed ? ' *' : ''}
+                        </td>
+                        <td>{fmt(o.roughM2)}</td>
+                        <td>{fmt(o.clearM2)}</td>
+                        <td>{fmt(o.frameM2)}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+                {report.openingSchedule.some((o) => !o.detailed) && (
+                  <p>
+                    {t(
+                      '* Assumed frame. Proxy IFC fill.',
+                      '* Aro estimado. Preenchimento IFC simplificado.',
+                    )}
+                  </p>
+                )}
+              </details>
+            )}
             <p>
               {t('Priced wall layers', 'Camadas de parede com preço')} ·{' '}
               {fmt(report.pricedWallLayersEUR)} €<br />

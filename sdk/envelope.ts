@@ -1,5 +1,5 @@
 import clip from 'polygon-clipping'
-import { slabs, wallProfile, openingDetail } from './details.js'
+import { slabs, wallProfile, openingDetail, openingSchedule } from './details.js'
 import { measure } from './survey.js'
 import type { Floor, Model, Wall } from './model.js'
 import type { XY } from './planning.js'
@@ -159,6 +159,7 @@ export function reconcileEnvelope(model: Model) {
   for (const key of byHost.keys()) issues.push(key + '.unknownHost')
   return {
     building: model.building,
+    openingSchedule: openingSchedule(model),
     tolerance,
     issues,
     balanced: !issues.length,

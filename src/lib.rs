@@ -191,6 +191,10 @@ impl Parser {
             } else {
                 None
             };
+            let wrap = physical && self.peek() == "wrap";
+            if wrap {
+                self.take("wrap")?;
+            }
             let elevation = explicit.unwrap_or(ceiling + depth);
             if !floors.is_empty() && elevation - depth < ceiling {
                 return Err(self.error("F004", "Slab overlaps the preceding storey"));
@@ -344,7 +348,7 @@ impl Parser {
             if rooms.is_empty() && self.peek() != "wall" && !(physical && has_slab) {
                 return Err(self.error("A010", "Expected a space or independent wall"));
             }
-            let walls = self.walls(&rooms, h, t, pending, physical)?;
+            let walls = self.walls(&rooms, h, t, pending, physical, wrap)?;
             let stair = self.stair(
                 &previous,
                 &lower,

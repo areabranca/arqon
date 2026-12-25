@@ -23,6 +23,7 @@ macro_rules! choices {
  };
 }
 choices!(SpaceKind{Room=>"room",Terrace=>"terrace",Pool=>"pool"});
+choices!(OpeningFamily{Single=>"single",Double=>"double"});
 choices!(OpeningKind{Window=>"window",Door=>"door"});
 choices!(Texture{Plain=>"plain",Wood=>"wood",Stone=>"stone",Tile=>"tile"});
 choices!(Usage{Wall=>"wall",Finish=>"finish",Ceiling=>"ceiling"});
@@ -61,6 +62,7 @@ record!(Stair {
 });
 choices!(Swing{Left=>"left",Right=>"right"});
 record!(Opening {
+    #[serde(skip_serializing_if="Option::is_none")] family: Option<OpeningFamily>,
     #[serde(skip_serializing_if="Option::is_none")] swing: Option<Swing>,
     #[serde(skip_serializing_if="Option::is_none")] frame: Option<f64>,
     id: String,

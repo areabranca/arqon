@@ -117,3 +117,40 @@ test('overhanging storeys contribute only their uncovered projection', () => {
   assert.equal(planning(text, m).footprintM2, r.footprintM2)
   assert.equal(r.slabM2, 84.625)
 })
+test('opening families reconcile frame, clear and wall cut areas', async () => {
+  const m = build(),
+    r = reconcileEnvelope(m)
+  assert.equal(r.openingSchedule.length, 8)
+  const entry = r.openingSchedule.find((o) => o.id === 'Ground.Entry')!
+  assert.equal(entry.family, 'double')
+  assert.equal(entry.panelWidth, 0.44)
+  const view = r.openingSchedule.find((o) => o.id === 'Ground.View')!
+  assert.equal(view.panelWidth, 1.9)
+  assert.ok(Math.abs(view.clearM2 - 1.9 * 1.4) < 1e-8)
+  for (const o of r.openingSchedule) assert.ok(Math.abs(o.frameM2 + o.clearM2 - o.roughM2) < 1e-8)
+  const ifc = await exportIFC(m)
+  assert.match(ifc, /IFCLABEL\('double'\)/)
+  assert.match(ifc, /ClearArea/)
+  assert.equal(
+    compile(source.replace('family double', 'family triple')).diagnostics[0]?.code,
+    'D006',
+  )
+  assert.equal(
+    compile(
+      source.replace(
+        'swing right frame 50 mm family single',
+        'swing right frame 50 mm family double',
+      ),
+    ).diagnostics[0]?.code,
+    'D005',
+  )
+})
+test('continuous corners preserve the volume of each host pair and extend outer layers', () => {
+  const wrapped = build(),
+    simple = build(source.replaceAll('    wrap', ''))
+  const wall = wrapped.floors[0]!.walls.find((w) => w.id === 'South')!
+  assert.deepEqual(wall.mitre, [1, -1])
+  assert.equal(simple.floors[0]!.walls.find((w) => w.id === 'South')!.mitre, undefined)
+  assert.ok(Math.abs(reconcileEnvelope(wrapped).wallM3 - reconcileEnvelope(simple).wallM3) < 1e-8)
+  assert.equal(reconcileEnvelope(wrapped).balanced, true)
+})

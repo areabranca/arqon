@@ -166,3 +166,8 @@ RC.3 removes the former illustrative walls and slabs from this space study. No e
 RC.3 also includes measured Schependomlaan panel and wall studies under
 the same CC BY 4.0 attribution above. Dimensions are rounded to millimetres.
 Door and window proxies represent cuts. Original fill details are omitted.
+
+RC.5 adds an embedded read-only Schependomlaan mesh reference in Studio and
+a source schedule comparison under the same CC BY 4.0 attribution above.
+Selected geometry was triangulated, grouped by display level and category,
+rounded to millimetres, and recoloured. See exchange/reference.py.

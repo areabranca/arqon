@@ -404,6 +404,16 @@
     "Opening": {
       "additionalProperties": false,
       "properties": {
+        "family": {
+          "anyOf": [
+            {
+              "$ref": "#/definitions/OpeningFamily"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
         "frame": {
           "type": [
             "number",
@@ -448,6 +458,13 @@
         "width"
       ],
       "type": "object"
+    },
+    "OpeningFamily": {
+      "enum": [
+        "single",
+        "double"
+      ],
+      "type": "string"
     },
     "OpeningKind": {
       "enum": [

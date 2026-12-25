@@ -3,10 +3,11 @@ import type { Model, Opening } from './model.js'
 export function openingDetail(o: Opening) {
   const frame = o.frame ?? Math.min(0.055, o.width / 5, o.height / 5)
   const window = o.kind === 'window'
-  const clearWidth = o.width - frame * (window ? 3 : 2)
+  const mullion = window && o.family !== 'single'
+  const clearWidth = o.width - frame * (mullion ? 3 : 2)
   const clearHeight = o.height - frame * (window ? 2 : 1)
   const frameLength =
-    2 * o.height + (window ? 2 : 1) * (o.width - 2 * frame) + (window ? clearHeight : 0)
+    2 * o.height + (window ? 2 : 1) * (o.width - 2 * frame) + (mullion ? clearHeight : 0)
   return { frame, clearWidth, clearHeight, frameLength, netArea: clearWidth * clearHeight }
 }
 
@@ -18,6 +19,7 @@ export function detailSchedule(model: Model) {
         id: o.id,
         host: w.id,
         kind: o.kind,
+        family: o.family ?? null,
         swing: o.swing ?? null,
         width: o.width,
         height: o.height,
@@ -63,4 +65,38 @@ export function wallProfile(w: Model['floors'][number]['walls'][number]): [numbe
     [b + v * r, r],
     [a + u * r, r],
   ]
+}
+
+// Width and height describe the wall cut. Clear area excludes frame and mullion.
+export function openingSchedule(model: Model) {
+  return model.floors.flatMap((f) =>
+    f.walls.flatMap((w) =>
+      w.openings.map((o) => {
+        const detail = openingDetail(o)
+        const family = o.family ?? (o.kind === 'window' ? 'double' : 'single')
+        const count = family === 'double' ? 2 : 1
+        const roughM2 = o.width * o.height
+        const clearM2 = detail.netArea
+        const frameM2 = roughM2 - clearM2
+        const depth = w.thickness * 0.85
+        const panelDepth = o.kind === 'window' ? depth * 0.23 : Math.min(depth, 0.04)
+        const detailed = !!o.frame && (!!f.construction || !!o.family)
+        return {
+          id: f.name + '.' + o.id,
+          host: f.name + '.' + w.id,
+          kind: o.kind,
+          family,
+          detailed,
+          width: o.width,
+          height: o.height,
+          roughM2,
+          clearM2,
+          frameM2,
+          panelWidth: detail.clearWidth / count,
+          panelHeight: detail.clearHeight,
+          fillM3: detailed ? frameM2 * depth + clearM2 * panelDepth : roughM2 * depth,
+        }
+      }),
+    ),
+  )
 }
