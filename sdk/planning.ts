@@ -1,3 +1,4 @@
+import { fieldReview, reviewHTML } from './field-review.js'
 import { concaveSite } from './concave.js'
 import { readSurvey, reconcile, surveyHTML } from './survey.js'
 import { simpleRing, geographicReport, validateGeo, type Geography } from './geography.js'
@@ -310,7 +311,14 @@ export type Planning = ReturnType<typeof planning>
 export async function planningReport(source: string, compile: (s: string) => Result) {
   const r = compile(source)
   if (!r.success) throw Error(r.diagnostics[0]?.message ?? 'Invalid project')
-  return { ...planning(source, r.model), revision: await revision(source) }
+  const plan = planning(source, r.model)
+  return {
+    ...plan,
+    ...(plan.survey || source.includes('@fieldReview')
+      ? { fieldReview: await fieldReview(source) }
+      : {}),
+    revision: await revision(source),
+  }
 }
 
 export function planningHTML(r: Awaited<ReturnType<typeof planningReport>>) {
@@ -379,6 +387,7 @@ export function planningHTML(r: Awaited<ReturnType<typeof planningReport>>) {
   }
   ${r.convex ? '' : '<p>Parcela côncava · afastamentos aproximados de forma conservadora nos arcos.</p>'}
   ${r.survey ? surveyHTML(r.survey) : ''}
+  ${r.fieldReview ? reviewHTML(r.fieldReview, r.survey) : ''}
   ${r.municipal ? feiraHTML(r.municipal) : ''}
   <small>Revisão SHA-256 · ${esc(r.revision)}</small></html>`
 }

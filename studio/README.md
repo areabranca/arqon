@@ -10,6 +10,10 @@ Open **Cadastro.arq → Site**. View the offline parcel outline or select a muni
 
 Choose **Feira.arq → Site → Editar enquadramento**. The example is a simulation. Confirm the legal regime, official map sheet, frontage, threshold and exclusions before using project data. Compare **Feira-B.arq** to see how reducing the upper floor changes the floor area ratio. See [the municipal guide](../rfcs/0015-feira.md).
 
+## Field review
+
+Open **Field.arq → Site** to inspect the returned case. **Fetch DGT CRUS** sends the bounding box to DGT only on request. For local use, select an archived GeoJSON alongside the DXF. [Formats, privacy and approval sequence](../rfcs/0018-field.md).
+
 ## Survey studies
 
 Open **Survey.arq** or **Survey-B.arq** and inspect **Site**. Use **Import survey GeoJSON** on a georeferenced parcel, preview the differences and apply to save separate evidence. Simulations stay labelled in reports. [Examples and file formats](../rfcs/0017-survey.md).

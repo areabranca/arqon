@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+import { fieldReview } from './field-review.js'
 import { planning } from './planning.js'
 import { screenPortugal } from './portugal.js'
 import { createInterface } from 'node:readline'
@@ -72,9 +73,12 @@ async function call(name: string, args: ChangeRequest) {
         return { error: String(e) }
       }
     }
-    function siteScreen() {
+    async function siteScreen() {
       try {
-        return planning(source, model)
+        const plan = planning(source, model)
+        return plan.survey || source.includes('@fieldReview')
+          ? { ...plan, fieldReview: await fieldReview(source) }
+          : plan
       } catch (e) {
         return { error: String(e) }
       }
@@ -87,7 +91,7 @@ async function call(name: string, args: ChangeRequest) {
     return {
       revision: await revision(source),
       ...(/^[ \t]*\/\/[ \t]*@(?:parcel|pdm|survey)\b/m.test(source)
-        ? { planning: siteScreen() }
+        ? { planning: await siteScreen() }
         : {}),
       ...(/^[ \t]*\/\/[ \t]*@pt\b/m.test(source) ? { portugal: ptScreen() } : {}),
       clashes: findClashes(r.model).map((c) => ({ ...c, suggestedElevation: route(c.service) })),
@@ -126,7 +130,7 @@ for await (const line of createInterface({ input: process.stdin, crlfDelay: Infi
       result: {
         protocolVersion: '2025-06-18',
         capabilities: { tools: {} },
-        serverInfo: { name: 'arqon', version: '0.9.5-alpha.1' },
+        serverInfo: { name: 'arqon', version: '0.9.6-alpha.1' },
       },
     })
   else if (method === 'ping') send(id, { result: {} })

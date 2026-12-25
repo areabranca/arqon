@@ -21,6 +21,8 @@ try {
     '@arqon/core',
   )
   const smoke = `
+ import {fieldReview,readDXF} from '@arqon/core/field'
+ if(typeof readDXF!=='function'||(await fieldReview('')).status!=='blocked')throw Error('Field package failed')
  import {readSurvey} from '@arqon/core/survey'
  if(readSurvey('')!==null)throw Error('Survey import failed')
  import {toPT} from '@arqon/core/geography'

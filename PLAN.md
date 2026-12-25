@@ -2,9 +2,13 @@
 
 The [roadmap](ROADMAP.md) covers the longer term. This plan tracks one working milestone and its successor. At each handoff, record what passed, move incomplete work forward explicitly and update both files.
 
+## v0.9.6 · Geographic evidence and professional review
+
+**Implemented in alpha.1 with public vectors and a simulated survey.** Reproduce the [historical edition conflict](rfcs/0018-field.md) and [review tests](tests/field.test.ts). For v0.9.7, pilot an authorized survey, verify a current vector against the municipality and compare results with independent professional findings. Keep these open until real evidence is supplied.
+
 ## v0.9.5 · Survey reconciliation
 
-**Implemented in alpha.1 with simulated evidence.** [Reproduce both studies](rfcs/0017-survey.md) and run [survey regressions](tests/survey.test.ts). For v0.9.6, obtain a permitted real survey and dated vector extract, version their provenance and record an independent professional review. Field verification remains outstanding.
+**Implemented in alpha.1 with simulated evidence.** [Reproduce both studies](rfcs/0017-survey.md) and run [survey regressions](tests/survey.test.ts). Field verification remains outstanding.
 
 ## v0.9.4 · Geographic evidence
 

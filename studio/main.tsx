@@ -1,3 +1,4 @@
+import field from '../examples/field.arq?raw'
 import survey from '../examples/survey.arq?raw'
 import surveyB from '../examples/survey-b.arq?raw'
 import cadastro from '../examples/cadastro.arq?raw'
@@ -65,6 +66,7 @@ const compile = await createCompiler(new Uint8Array(await (await fetch(wasm)).ar
 const examples: Record<string, string> = {
   'Studios.arq': studios,
   'Cadastro.arq': cadastro,
+  'Field.arq': field,
   'Survey.arq': survey,
   'Survey-B.arq': surveyB,
   'Feira.arq': feira,
@@ -795,7 +797,7 @@ function Studio() {
           </button>
         )}
         <div className="spacer" />
-        <small>ARQON 0.9.5 α</small>
+        <small>ARQON 0.9.6 α</small>
       </div>
     </div>
   )

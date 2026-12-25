@@ -1,3 +1,5 @@
+import { codeFor, editionMatches, validateEvidence, type Evidence } from './evidence.js'
+import { feiraPack } from './feira.js'
 import clip from 'polygon-clipping'
 import { feiraZones } from './feira.js'
 import {
@@ -23,6 +25,7 @@ export type Survey = {
   positionToleranceM: number
   areaToleranceM2: number
   zones: Zone[]
+  record?: Evidence
   zoneReference?: string
 }
 const round = (v: number) => Number(v.toFixed(6))
@@ -46,6 +49,7 @@ function validate(input: unknown): Survey {
           'areaToleranceM2',
           'zones',
           'zoneReference',
+          'record',
         ].includes(k),
     ) ||
     !text(input.reference) ||
@@ -88,6 +92,7 @@ function validate(input: unknown): Survey {
       throw Error('Unknown Feira zone code.')
     validRing(z.ring, false)
   }
+  if ('record' in s) validateEvidence(s.record!)
   return s
 }
 const tag = /^[ \t]*\/\/[ \t]*@survey\b([^\r\n]*)/gm
@@ -283,6 +288,20 @@ export function reconcile(parcel: Parcel, s: Survey) {
     flags.push('At least two distinct controls required for a proposal.')
   if (controls.some((c) => !c.within)) flags.push('Control residual exceeds tolerance.')
   if (!candidate) flags.push('Zoning is missing, partial, split or inconsistent.')
+  const context = (s.record?.context ?? []).map(({ id, label, date, ring }) => ({
+    id,
+    label,
+    date,
+    cadastreM2: round(measure(clip.intersection([cad], [ring]))),
+    surveyM2: round(measure(clip.intersection([sur], [ring]))),
+  }))
+  if ((s.mode === 'documented' || s.record?.context.length) && !editionMatches(s.record))
+    flags.push('Unverified or incompatible Feira plan edition.')
+  if (context.some((c) => (c.cadastreM2 > 0 || c.surveyM2 > 0) && !codeFor(c.label)))
+    flags.push('Unmapped CRUS designation intersects the site.')
+  const provisions = [
+    ...new Set([...cadastralZones.pieces, ...surveyZones.pieces].map((p) => p.code)),
+  ].map((code) => ({ code, ...feiraZones[code], source: feiraPack.source }))
   const restrictions = g.restrictions.map((r) => ({
     reference: r.reference,
     cadastreM2: round(measure(clip.intersection([cad], [r.ring]))),
@@ -290,6 +309,8 @@ export function reconcile(parcel: Parcel, s: Survey) {
   }))
   return {
     evidence: s,
+    context,
+    provisions,
     local: sur.map((p) => toLocal(p, g)),
     cadastreM2: round(Math.abs(area(cad))),
     surveyM2: round(Math.abs(area(sur))),
