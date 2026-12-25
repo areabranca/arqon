@@ -145,3 +145,11 @@ CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION
 OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR
 IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 DEALINGS IN THE SOFTWARE.
+
+Public cadastral data in examples/feira-dgt.geojson and examples/cadastro.arq
+Direção-Geral do Território (DGT), Cadastro Predial, AAA001836887, retrieved 2026-12-25
+https://dados.gov.pt/pt/datasets/cadastro-predial
+CC BY 4.0 · https://creativecommons.org/licenses/by/4.0/
+One feature selected, attributes reduced and geometry projected and translated
+for the .arq study. The fictional building, limits and restriction are independent.
+The municipal sheets remain on the publisher's server.

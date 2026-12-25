@@ -21,6 +21,8 @@ try {
     '@arqon/core',
   )
   const smoke = `
+ import {toPT} from '@arqon/core/geography'
+ if(Math.abs(toPT([-8.55,40.93])[0]+35112.38445)>0.001)throw Error('Packaged PT-TM06 conversion failed')
  import {feiraPack,feiraZones,readPDM} from '@arqon/core/rules/pt/feira'
  import {planningReport} from '@arqon/core/planning'
  import {portugalReport} from '@arqon/core/rules/pt'

@@ -1,9 +1,11 @@
+import { geographicReport, validateGeo, type Geography } from './geography.js'
 import { assessFeira, feiraHTML, readPDM } from './feira.js'
 import type { Model, Result, Floor } from './model.js'
 import { revision } from './review.js'
 export type XY = [number, number]
 type Surface = { name: string; areaM2: number; coefficient: number }
 export interface Parcel {
+  geo?: Geography
   reference: string
   boundary: XY[]
   setbacks: number[]
@@ -45,11 +47,17 @@ function fields(o: unknown, keys: string): o is Record<string, unknown> {
 }
 function validate(p: unknown): Parcel {
   if (
-    !fields(p, 'boundary coveragePct far heightM reference sealedPct setbacks storeys surfaces') ||
+    !fields(
+      p,
+      'boundary coveragePct far ' +
+        (p && typeof p === 'object' && 'geo' in p ? 'geo ' : '') +
+        'heightM reference sealedPct setbacks storeys surfaces',
+    ) ||
     typeof p.reference !== 'string' ||
     !p.reference.trim()
   )
     throw Error('Supply a reference and all parcel fields.')
+  if ('geo' in p) validateGeo(p.geo)
   const b = p.boundary
   if (
     !Array.isArray(b) ||
@@ -252,6 +260,7 @@ export function planning(source: string, model: Model) {
   if (model.floors.some((f) => f.rooms.some((r) => r.kind !== 'room')))
     warnings.push('Declare uncovered pools and terraces separately in surfaces.')
   return {
+    ...(parcel.geo ? { geography: geographicReport(parcel) } : {}),
     ...(pdm
       ? {
           municipal: assessFeira(pdm, {
@@ -347,6 +356,16 @@ export function planningHTML(r: Awaited<ReturnType<typeof planningReport>>) {
   ${r.warnings.map((w) => '<p class="warn">' + esc(messages.get(w) ?? w) + '</p>').join('')}
   <p>Estimativa a partir dos compartimentos e das paredes dos pisos à cota zero ou superior. A implantação considera a projeção conjunta dos pisos. A altura inclui a cobertura plana. Coeficiente 1 para a implantação e 0 para o solo livre sem indicação.</p>
   <p><b>Limites declarados pelo utilizador. Rever áreas, critérios e instrumentos municipais com o técnico responsável.</b> O estudo não certifica a conformidade urbanística.</p>
+  ${
+    r.geography && r.parcel.geo
+      ? `<section><h2>Georreferenciação · PT-TM06 / ETRS89</h2>
+  <p>${esc(r.parcel.geo.reference)} · EPSG:3763 · Origem ${r.parcel.geo.origin.map(fmt).join(' / ')} m · Rotação ${fmt(r.parcel.geo.rotationDeg)}°</p>
+  <p>Referência ${fmt(r.parcel.geo.expectedM2 ?? null)} m² · Diferença ${fmt(r.geography.deltaM2)} m² · Tolerância ${fmt(r.parcel.geo.toleranceM2 ?? null)} m² · ${r.geography.withinTolerance === null ? 'Sem comparação' : r.geography.withinTolerance ? 'Dentro da tolerância' : 'Fora da tolerância'}</p>
+  <p>Coordenadas E / N (m) · ${r.geography.boundary.map(([x, y], i) => i + 1 + ' (' + fmt(x) + ' / ' + fmt(y) + ')').join(' · ')}</p>
+  ${r.geography.intersections.map((c) => '<p>' + esc(c.reference) + ' · ' + fmt(c.areaM2) + ' m² (' + fmt(c.percent) + '%)</p>').join('')}
+  <p>Confirmar limites, enquadramento e condicionantes. As interseções são independentes. A comparação de áreas não valida a localização.</p></section>`
+      : ''
+  }
   ${r.municipal ? feiraHTML(r.municipal) : ''}
   <small>Revisão SHA-256 · ${esc(r.revision)}</small></html>`
 }

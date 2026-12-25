@@ -1149,3 +1149,36 @@ dialog button {
 .pdmRow > small {
   grid-column: span 2;
 }
+.geoPanel,
+.geoPreview {
+  display: grid;
+  min-width: 0;
+  gap: 8px;
+  overflow-wrap: anywhere;
+}
+.geoPanel canvas {
+  display: block;
+  width: 100%;
+  height: auto;
+  border-radius: 6px;
+  min-width: 0;
+}
+.geoPanel input,
+.geoPanel form,
+.geoPanel details,
+.geoPanel select {
+  min-width: 0;
+  max-width: 100%;
+}
+.geoPanel input[type='file'] {
+  font-size: 11px;
+}
+.geoPanel summary {
+  color: #086257;
+  cursor: pointer;
+  font-weight: 600;
+}
+.geoPreview {
+  padding: 10px;
+  background: #edf5f2;
+}

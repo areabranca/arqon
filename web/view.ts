@@ -194,6 +194,15 @@ export function mount(
       const next = parcel.boundary[(i + 1) % parcel.boundary.length]!
       stroke([point(v, 0), point(next, 0)], edges[i]!.within ? 0x344c51 : 0xdb3c25)
     })
+    for (const overlap of site.geography?.intersections ?? []) {
+      for (const polygon of overlap.local) {
+        surface(polygon[0]!, 0.015, 0xea731e, 0.48)
+        stroke(
+          polygon[0]!.map((p) => point(p, 0.025)),
+          0xb65012,
+        )
+      }
+    }
     if (!envelope.length) return
     const teal = 0x007c73,
       h = parcel.heightM

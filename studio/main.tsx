@@ -1,3 +1,4 @@
+import cadastro from '../examples/cadastro.arq?raw'
 import feira from '../examples/feira.arq?raw'
 import feiraB from '../examples/feira-revised.arq?raw'
 import smaller from '../examples/parcel-revised.arq?raw'
@@ -61,6 +62,7 @@ import './style.css'
 const compile = await createCompiler(new Uint8Array(await (await fetch(wasm)).arrayBuffer()))
 const examples: Record<string, string> = {
   'Studios.arq': studios,
+  'Cadastro.arq': cadastro,
   'Feira.arq': feira,
   'Feira-B.arq': feiraB,
   'Parcel.arq': parcel,
@@ -789,7 +791,7 @@ function Studio() {
           </button>
         )}
         <div className="spacer" />
-        <small>ARQON 0.9.3 α</small>
+        <small>ARQON 0.9.4 α</small>
       </div>
     </div>
   )

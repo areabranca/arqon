@@ -1,3 +1,4 @@
+import { GeoPanel } from './Geography'
 import { Feira } from './Feira'
 import { useState, type FormEvent } from 'react'
 import {
@@ -77,6 +78,7 @@ export function Site({
             })
         : []
       const parcel: Parcel = {
+        ...(p?.geo ? { geo: p.geo } : {}),
         reference: field('reference'),
         boundary: vertices.map((v) => [v[0]!, v[1]!]),
         setbacks: vertices.map((v) => v[2]!),
@@ -87,6 +89,8 @@ export function Site({
         heightM: +field('heightM'),
         storeys: +field('storeys'),
       }
+      if (p?.geo && JSON.stringify(p.boundary) !== JSON.stringify(parcel.boundary))
+        throw Error('Use the georeference form to replace mapped boundaries.')
       const edit = parcelEdit(source, parcel)
       setError('')
       commit(source, [edit])
@@ -156,6 +160,7 @@ export function Site({
               {w}
             </strong>
           ))}
+          <GeoPanel source={source} report={report} commit={commit} />
           <Feira
             report={report.municipal}
             source={source}

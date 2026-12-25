@@ -2,11 +2,15 @@
 
 The [roadmap](ROADMAP.md) covers the longer term. This plan tracks one working milestone and its successor. At each handoff, record what passed, move incomplete work forward explicitly and update both files.
 
+## v0.9.4 · Geographic evidence
+
+**Implemented in alpha.1.** The [DGT study](rfcs/0016-geography.md) compares a public cadastral record against independently projected geometry. Verify [coordinate, clipping and exchange regressions](tests/geography.test.ts). The municipality's sheet 153-2 provides visual context only.
+
+Next proposal for v0.9.5 is to reconcile an authorized survey and an official vector extract with a designer. Record control-point residuals, split zones, data vintage and unresolved boundaries before proposing a zoning selection.
+
 ## v0.9.3 · Santa Maria da Feira municipal pilot
 
 **Implemented in alpha.1 with simulated parcels.** See [the pilot](rfcs/0015-feira.md) and [regressions](tests/feira.test.ts). Keep user targets separate from the dated municipal package. Preserve scope gaps in both report formats.
-
-Next proposal for v0.9.4 is to compare one anonymized surveyed parcel with a designer's map extracts and calculations. Record the source, coordinate system and boundary uncertainties before attempting geographic zoning lookup.
 
 ## v0.9.2 · Land parcels and planning calculations
 

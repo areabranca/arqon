@@ -18,6 +18,19 @@ const notices = [
   ...['three', 'react', 'react-dom', 'scheduler', 'monaco-editor', 'lucide-react', 'dompurify'].map(
     (name) => '../node_modules/' + name + '/LICENSE',
   ),
+  ...['proj4', 'mgrs', 'wkt-parser', 'polygon-clipping', 'robust-predicates', 'splaytree'].map(
+    (name) =>
+      '../node_modules/' +
+      name +
+      '/' +
+      (name === 'mgrs'
+        ? 'license.md'
+        : name === 'splaytree'
+          ? 'Readme.md'
+          : name === 'robust-predicates'
+            ? 'LICENSE'
+            : 'LICENSE.md'),
+  ),
   '../node_modules/marked/LICENSE.md',
   '../node_modules/monaco-editor/ThirdPartyNotices.txt',
 ]
