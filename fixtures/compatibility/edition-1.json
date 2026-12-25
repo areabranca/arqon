@@ -95,11 +95,13 @@
     ".": [
       "Arqon",
       "ProjectError",
+      "attachReference",
       "authoredIds",
       "centimeters",
       "changeRequestSchema",
       "checkSource",
       "compareAuthored",
+      "compareReferences",
       "compile",
       "cubicMeters",
       "detailSchedule",
@@ -107,6 +109,8 @@
       "findClashes",
       "isChangeRequest",
       "isService",
+      "mapCandidates",
+      "mapReference",
       "meters",
       "millimeters",
       "multiply",
@@ -117,6 +121,8 @@
       "project",
       "proposeIFC",
       "proposeRoomEdit",
+      "readReference",
+      "referenceDraft",
       "reviewChanges",
       "revision",
       "slabs",
@@ -228,9 +234,10 @@
     "./result.schema.json": "555a0438e57931dbff08b9b8ebf723b1635e495956ee8d5af97dd77ad9948aab"
   },
   "declarations": {
-    "dist/sdk/index.d.ts": "32a24e13f93d4266eda99a4f958ba2258fe5f3612b34c65a659c4eb28075de8e",
-    "dist/sdk/selective.d.ts": "2733f8b182773f6c09d6bc7ff701759a68b45dbcea8ea4d51dafcbdc29d4ef77",
+    "dist/sdk/index.d.ts": "900f540da52098fb821c79890fd4200ba81f5a1e6d63747c18fffa245ad2e100",
+    "dist/sdk/reference.d.ts": "977c3c15562bb4683475e51bffcd4325f08931f52611f6f752b155ba9fe9e094",
     "dist/sdk/model.d.ts": "88df95f8b582fddc6ca564e0a726657136204a738d9f62412433921b632ea46f",
+    "dist/sdk/selective.d.ts": "1d048bdba7efbaaa78cf656057703a1a7d2bdfd0b61f5058f204f3244ba2760b",
     "dist/sdk/contracts.d.ts": "d92179bd9da9f5e449fba301d4c58c4fbc86dc0ca440122991c545f2edb4dfc1",
     "dist/sdk/review.d.ts": "307da2ba95fb325bd1785d2905bd29700a7a48eb99e2661a3f431133dbcd27e8",
     "dist/sdk/room-edit.d.ts": "077fa70f75b735a565baf210d093a086e37c824d5c5f194592bc69b4191f005c",
@@ -256,5 +263,5 @@
     "dist/sdk/vite.d.ts": "4bca8b411515b00255b389733a741a68a74edc71983aadba5820050cc8f9a127",
     "dist/sdk/arq.d.ts": "b8d0bb1f9ae3eb877095ab4b177232d5f23d9105b7a71e30de27d29180757051"
   },
-  "grammar": "24121e5363d32677ae778adcfa9bd3f72a14a547dc99cf63b2e018deb3a30fc5"
+  "grammar": "116bfb8b149a3b79315f793dc6209d3daa5d925c8c9c68e5d7091dec89df0a8f"
 }

@@ -175,3 +175,11 @@ rounded to millimetres, and recoloured. See exchange/reference.py.
 RC.6 adds product index ranges and an authoring catalog derived from the same
 Schependomlaan model under CC BY 4.0. The catalog uses rounded dimensions,
 projected cut outlines and inferred wall-to-fill associations. Review matches.
+
+Studio IFC reader
+web-ifc 0.0.81, That Open Company and contributors (MPL-2.0).
+Studio includes the WebAssembly parser and JavaScript bindings. The core
+npm package does not require web-ifc. Source and corresponding distribution
+are available at https://github.com/ThatOpen/engine_web-ifc and
+https://www.npmjs.com/package/web-ifc/v/0.0.81 .
+The standalone HTML includes the Mozilla Public License 2.0 text.

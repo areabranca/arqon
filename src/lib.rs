@@ -150,6 +150,10 @@ impl Parser {
                 self.take("construction")?;
                 self.take("explicit")?;
             }
+            let reference_floor = physical && self.peek() == "reference";
+            if reference_floor {
+                self.take("reference")?;
+            }
             let has_slab = self.peek() == "slab";
             let slab = if has_slab {
                 self.take("slab")?;
@@ -352,7 +356,11 @@ impl Parser {
                     d,
                 });
             }
-            if rooms.is_empty() && self.peek() != "wall" && !(physical && has_slab) {
+            if rooms.is_empty()
+                && self.peek() != "wall"
+                && !(physical && has_slab)
+                && !reference_floor
+            {
                 return Err(self.error("A010", "Expected a space or independent wall"));
             }
             let walls = self.walls(&rooms, h, t, pending, physical, wrap)?;

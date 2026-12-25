@@ -6,6 +6,10 @@ SketchUp, Archicad and ZWCAD remain production and viewing tools. They receive s
 
 This document specifies that studio use. It separates the intended operating model from what the current release already supports.
 
+## Local references / Referências locais
+
+Choose **Open / Abrir** and select a metric .ifc. **Create IFC draft / Criar rascunho IFC** uses the measured storey elevations. **Attach to project / Associar ao projeto** requires matching explicit floors. Review the mapping and the provisional top height. Save both files separately. Reconnect the original before opening a revision. The comparison report flags changes to converted products. Only authored geometry contributes to quantities and export. [RC.7 guide](../rfcs/0029-user-ifc.md).
+
 ## Author IFC / Editar IFC
 
 Pick a reference wall, door or window, or search for a GlobalId in **Author IFC**. Review the geometric match and proposed source. **Convert to .arq** inserts the wall and matched fills. Undo restores reference geometry. Reopen the dialog to compare volumes. See the [RC.6 pilot](../rfcs/0028-selective.md).

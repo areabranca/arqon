@@ -1,4 +1,4 @@
-# Arqon · 1.0.0-rc.6
+# Arqon · 1.0.0-rc.7
 
 by [Areabranca](https://areabranca.pt)
 
@@ -7,6 +7,10 @@ Arqon is the studio bridge language for architecture projects. Architects, speci
 SketchUp, Archicad and ZWCAD remain production and viewing tools. They receive snapshots. The `.arq` file stays the source of truth.
 
 [Studio demo](https://arqon-studio.areabranca.pt/) · [Studio specification](docs/studio.md) · [Project team guide](docs/users.md) · [Codex and AI](docs/codex.md) · [CAD exchange](docs/cad.md) · [Language](rfcs/0021-language.md) · [Plan](PLAN.md) · [Roadmap](ROADMAP.md)
+
+## Open your own IFC in RC.7
+
+In Studio choose **Open .arq / IFC** and select a local metric IFC. Start an empty draft from its levels or map the storeys to an existing explicit project. Convert selected walls and hosted openings. Reopen the original after reloading to compare a revision by GlobalId. [Workflow, supported geometry and limits](rfcs/0029-user-ifc.md).
 
 ## Selective IFC authoring in RC.6
 
@@ -167,7 +171,7 @@ Install Node 22.12+ and run `npm run setup`. The checked-in WASM binary supports
 - `npm test` builds TypeScript and runs the regression suite.
 - `npm start` serves the classic playground.
 - `npm run standalone` writes `Arqon.html`.
-- `npm pack` builds the package. Then run `node dist/tools/check-package.js arqon-core-1.0.0-rc.6.tgz`.
+- `npm pack` builds the package. Then run `node dist/tools/check-package.js arqon-core-1.0.0-rc.7.tgz`.
 
 For public model changes, edit `src/model.rs`, run `npm run generate`, and commit the generated contracts with the rebuilt WASM. Rust changes need Rust 1.85.0 and the `wasm32-unknown-unknown` target.
 

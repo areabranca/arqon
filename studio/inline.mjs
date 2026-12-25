@@ -13,6 +13,7 @@ const page = read('index.html')
 if (!page.includes('<style>') || !page.includes('<script type="module">'))
   throw Error('Missing Studio assets')
 const notices = [
+  '../node_modules/web-ifc/LICENSE.md',
   '../LICENSE',
   '../THIRD-PARTY-NOTICES.txt',
   ...['three', 'react', 'react-dom', 'scheduler', 'monaco-editor', 'lucide-react', 'dompurify'].map(

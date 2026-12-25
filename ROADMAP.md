@@ -2,7 +2,7 @@
 
 Arqon aims to let architects, engineers and AI tools work on the same reviewable building description. The browser should show how a proposed change affects geometry, quantities and other disciplines before anyone accepts it.
 
-See the [implementation plan](PLAN.md) for the next tasks and checks. Versions after v1.0.0-rc.6 are proposals. Sequence depends on the evidence at each milestone.
+See the [implementation plan](PLAN.md) for the next tasks and checks. Versions after v1.0.0-rc.7 are proposals. Sequence depends on the evidence at each milestone.
 
 ## Implemented in the source tree
 
@@ -37,12 +37,13 @@ See the [implementation plan](PLAN.md) for the next tasks and checks. Versions a
 | 1.0.0-rc.4 | Reconcile explicit envelopes, slabs, hosted fills and layered wall quantities with IFC meshes and screen the public source schedule |
 | 1.0.0-rc.5 | Opening families, wrapped corners, residential IFC context and saved FreeCAD geometry checks |
 | 1.0.0-rc.6 | Selective authoring for the pinned residential IFC, source identities and per-host volume comparisons |
+| 1.0.0-rc.7 | Local IFC references, explicit storey mapping and revision reports with authored conflicts |
 
 ## Proposed milestones
 
 | Version | Outcome                 | Demonstration required                                                                                                                                  |
 | ------- | ----------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| 1.0.0-rc.7 | User-supplied IFC references | Load a second source, map storeys and detect changes against the original revision |
+| 1.0.0-rc.8 | Model alignment and conflict resolution | Review offsets and resolve changed hosts individually with undo and geometry checks |
 | Pre-stable | Independent pilot | Replay external projects, measure browser performance and compare survey, official constraints and professional findings |
 | 1.0     | Stable public contracts | Publish compatibility guarantees for syntax, IDs, IR and SDK. Run migration fixtures and reproduce a reviewed project from a clean checkout             |
 

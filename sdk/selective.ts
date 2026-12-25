@@ -4,6 +4,8 @@ import type { Model, Result } from './model.js'
 export interface IFCWallCandidate {
   guid: string
   level: number
+  floorName?: string
+  elevationMm?: number
   start: number[]
   end: number[]
   thickness: number
@@ -46,9 +48,13 @@ function name(id: string) {
 export function proposeIFC(source: string, w: IFCWallCandidate, compile: (s: string) => Result) {
   const original = compile(source)
   if (!original.success) throw Error('Fix the current project first')
-  const floor = 'L' + w.level
+  const floor = w.floorName ?? 'L' + w.level
   const f = original.model.floors.find((f) => f.name === floor)
-  if (!Number.isSafeInteger(w.level) || !f?.construction || f.elevation !== w.level * 3)
+  if (
+    !Number.isSafeInteger(w.level) ||
+    !f?.construction ||
+    Math.round(f.elevation * 1000) !== (w.elevationMm ?? w.level * 3000)
+  )
     throw Error('Expected a matching explicit storey')
   const taken = authoredIds(original.model)
   const entities = [w, ...w.cuts]
@@ -100,9 +106,19 @@ export function proposeIFC(source: string, w: IFCWallCandidate, compile: (s: str
         s.parent === target && ['room', 'pool', 'terrace', 'instance', 'wall'].includes(s.kind),
     )
     .at(-1)
-  if (!after) throw Error('Expected a space or wall in the target floor')
-  const start = after.end,
-    text = '\n    ' + lines.join('\n    ')
+  const anchor =
+      after?.end ??
+      spans.find(
+        (s) =>
+          s.parent === target &&
+          ['stair', 'roof', 'beam', 'column', 'deck', 'pipe', 'duct'].includes(s.kind),
+      )?.start ??
+      target.end - 1,
+    start = after ? anchor : source.slice(0, anchor).trimEnd().length,
+    text =
+      '\n    ' +
+      lines.join('\n    ') +
+      (!after && !source.slice(start, anchor).includes('\n') ? '\n  ' : '')
   const next = source.slice(0, start) + text + source.slice(start)
   const result = compile(next)
   if (!result.success) throw Error(result.diagnostics[0]!.message)

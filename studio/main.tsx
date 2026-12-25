@@ -1,3 +1,6 @@
+import { ImportIFC } from './ImportIFC'
+import type {Imported} from './ifc-reader'
+import { attachReference, readReference, referenceDraft, mapReference, mapCandidates } from '../sdk/reference.js'
 import {AuthorIFC} from './AuthorIFC'
 import {authoredIds} from '../sdk/selective.js'
 import {loadReference,remaining} from './reference'
@@ -266,20 +269,83 @@ function Studio() {
   const [proposal, setProposal] = useState<typeof data.model | null>(null)
   const previewing = !!proposal
   const activeModel = proposal ?? data.model
-  const [contextVisible,setContextVisible]=useState(true)
-  const [picked,setPicked]=useState<string|null>(null)
-  const isStudy=data.model.building==='Schependomlaan'&&data.model.floors.length===4&&
-    data.model.floors.every((f,i)=>f.name==='L'+i && f.elevation===3*i && !!f.construction)&&
-    doc.current.good.includes('DataSetSchependomlaan')&&!previewing
-  useEffect(()=>{
-    let cancelled=false
-    if(isStudy && contextVisible)loadReference().then(groups=>{
-      if(!cancelled)viewer.current?.reference(remaining(groups,authoredIds(activeModel)))
-    }).catch(()=>{if(!cancelled)setMessage(t('IFC reference unavailable','Referência IFC indisponível'))})
-    else if(isStudy)viewer.current?.reference([])
-    return ()=>{cancelled=true}
-  },[isStudy,contextVisible,activeModel])
-  const coordinated = activeModel.floors.some((f) => f.members?.length)
+  const [contextVisible, setContextVisible] = useState(true)
+  const [picked, setPicked] = useState<string | null>(null)
+  const [importFile, setImportFile] = useState<File | null>(null)
+  const [sources, setSources] = useState(new Map<string, Imported>())
+  const source = doc.current.good
+  const link = useMemo(() => {
+    try {
+      return readReference(source)
+    } catch {
+      return null
+    }
+  }, [source])
+  const local = link ? sources.get(link.digest) : undefined
+  const mapped = useMemo(() => {
+    if (!local || !link) return null
+    try {
+      const indexes = mapReference(activeModel, local.levels, link.mapping)
+      const groups = local.groups.map((g) => ({ ...g, level: indexes[g.level]! }))
+      return {
+        groups,
+        catalog: mapCandidates(activeModel, local.levels, link.mapping, local.catalog),
+      }
+    } catch {
+      return null
+    }
+  }, [activeModel, local, link])
+  const bundled =
+    !link &&
+    data.model.building === 'Schependomlaan' &&
+    data.model.floors.length === 4 &&
+    data.model.floors.every(
+      (f, i) => f.name === 'L' + i && f.elevation === 3 * i && !!f.construction,
+    ) &&
+    source.includes('DataSetSchependomlaan')
+  const isStudy = (bundled || !!mapped) && !previewing
+  useEffect(() => {
+    let cancelled = false
+    if (isStudy && contextVisible)
+      (mapped ? Promise.resolve(mapped.groups) : loadReference())
+        .then((groups) => {
+          if (!cancelled) viewer.current?.reference(remaining(groups, authoredIds(activeModel)))
+        })
+        .catch(() => {
+          if (!cancelled) setMessage(t('IFC reference unavailable', 'Referência IFC indisponível'))
+        })
+    else if (isStudy) viewer.current?.reference([])
+    return () => {
+      cancelled = true
+    }
+  }, [isStudy, contextVisible, activeModel, mapped])
+  function applyReference(ref: Imported, mapping: string[], fresh: boolean) {
+    const base = fresh ? referenceDraft(ref.levels) : source
+    const next = attachReference(base, {
+      digest: ref.digest,
+      mapping: fresh ? ref.levels.map((_, i) => 'L' + i) : mapping,
+    })
+    const r = result(next)
+    if (!r.success) throw Error(r.diagnostics[0]?.message)
+    mapReference(r.model, ref.levels, readReference(next)!.mapping)
+    if (fresh) {
+      const stem = importFile!.name.replace(/\.ifc$/i, '') || 'IFC'
+      let name = stem + '.arq'
+      for (let n = 2; drafts.current.has(name) || Object.hasOwn(examples, name); n++)
+        name = stem + '-' + n + '.arq'
+      load({ name, source: next, good: next })
+    } else if (next !== source) commit(source, [{ start: 0, end: source.length, text: next }])
+    setSources((old) => {
+      const copy = new Map(old)
+      copy.delete(ref.digest)
+      copy.set(ref.digest, ref)
+      if (copy.size > 2) copy.delete(copy.keys().next().value!)
+      return copy
+    })
+    setContextVisible(true)
+    setMessage('')
+  }
+  const coordinated = !!mapped || activeModel.floors.some((f) => f.members?.length)
   const clashes = useMemo(() => findClashes(activeModel), [activeModel])
   useEffect(() => {
     if (!coordinated) updateLayers(allLayers)
@@ -484,6 +550,7 @@ function Studio() {
     const f = event.target.files?.[0]
     event.target.value = ''
     if (!f) return
+    if(/\.ifc$/i.test(f.name)){setImportFile(f);return}
     if (f.size > 65536) {
       setMessage(t('Choose a file up to 64 KiB.', 'Escolha um ficheiro até 64 KiB.'))
       return
@@ -608,16 +675,16 @@ function Studio() {
             PT
           </button>
         </div>
-        <input hidden ref={file} type="file" accept=".arq" onChange={open} />
-        <button className="open" onClick={() => file.current?.click()}>
+        <input hidden ref={file} type="file" accept=".arq,.ifc" onChange={open} />
+        <button className="open" disabled={previewing} title={t("Open .arq or .ifc","Abrir .arq ou .ifc")} onClick={() => file.current?.click()}>
           <FolderOpen />
-          {t('Open', 'Abrir')}
+          {t('Open', 'Abrir')}<span> .arq / IFC</span>
         </button>
         <button
           className="ifc-export"
           aria-label={t('Export IFC', 'Exportar IFC')}
-          title={t('Export approved model · IFC4 · All storeys', 'Exportar modelo aprovado · IFC4 · Todos os pisos')}
-          disabled={!!issue || previewing || exporting}
+          title={t('Only authored geometry is exported. IFC references are excluded.', 'Só é exportada a geometria editável. As referências IFC ficam excluídas.') + ' ' + t('Export approved model · IFC4 · All storeys', 'Exportar modelo aprovado · IFC4 · Todos os pisos')}
+          disabled={!!issue || previewing || exporting || (!!link && data.model.floors.every(f=>!f.walls.length && !f.rooms.length && !f.extraSlabs?.length && !f.stair && !f.members?.length && !f.construction?.boundary.length))}
           onClick={exchange}
         >
           <Boxes />
@@ -628,6 +695,7 @@ function Studio() {
           {t('Save .arq', 'Guardar .arq')}
         </button>
       </header>
+      {importFile&&<ImportIFC file={importFile} model={data.model} link={link} baseline={local} apply={applyReference} close={()=>setImportFile(null)}/>}
       <nav className="mobile">
         {(
           [
@@ -866,8 +934,10 @@ function Studio() {
           </button>
         )}
         <div className="spacer" />
+        {link&&!local&&<button className="space-check" onClick={()=>file.current?.click()}>{t('Reconnect IFC','Religar IFC')}</button>}
+        {link&&local&&!mapped&&<span>{t('Check IFC level mapping','Verificar pisos IFC')}</span>}
         {isStudy&&<button className="space-check" disabled={!!issue} onClick={()=>setPicked('')}>{t('Author IFC','Editar IFC')}</button>}
-        {isStudy&&!issue&&picked!==null&&<AuthorIFC pick={picked} model={data.model} source={doc.current.good} compile={compile}
+        {isStudy&&!issue&&picked!==null&&<AuthorIFC {...(mapped?{catalog:mapped.catalog}:{})} pick={picked} model={data.model} source={doc.current.good} compile={compile}
           close={()=>setPicked(null)} commit={(source,edits,key)=>{
             commit(source,edits)
             setTab('Explorer')
@@ -900,7 +970,7 @@ function Studio() {
           commit={commit}
           disabled={previewing}
         />
-        <small>ARQON 1.0.0-rc.6</small>
+        <small>ARQON 1.0.0-rc.7</small>
       </div>
     </div>
   )

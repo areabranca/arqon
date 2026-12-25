@@ -8,12 +8,10 @@ import {
 import type { Model, Result } from '../sdk/model.js'
 import type { TextEdit } from '../sdk/room-edit.js'
 import { t } from '../web/locale'
-import catalog from '../exchange/authoring.json'
-
-const lookup = new Map<string, IFCWallCandidate>()
-for (const w of catalog) for (const e of [w, ...w.cuts]) lookup.set(e.guid, w)
+import bundled from '../exchange/authoring.json'
 
 export function AuthorIFC({
+  catalog = bundled,
   source,
   model,
   compile,
@@ -21,6 +19,7 @@ export function AuthorIFC({
   pick,
   close,
 }: {
+  catalog?: IFCWallCandidate[]
   source: string
   model: Model
   compile: (s: string) => Result
@@ -28,12 +27,17 @@ export function AuthorIFC({
   pick: string
   close: () => void
 }) {
+  const lookup = useMemo(() => {
+    const map = new Map<string, IFCWallCandidate>()
+    for (const w of catalog) for (const e of [w, ...w.cuts]) map.set(e.guid, w)
+    return map
+  }, [catalog])
   const dialog = useRef<HTMLDialogElement>(null)
   const [filter, setFilter] = useState('')
   const [chosen, setChosen] = useState(pick)
   const [error, setError] = useState('')
   const taken = useMemo(() => authoredIds(model), [model])
-  const report = useMemo(() => compareAuthored(model, catalog), [model])
+  const report = useMemo(() => compareAuthored(model, catalog), [model, catalog])
   function download() {
     const a = document.createElement('a')
     a.href = URL.createObjectURL(
@@ -45,11 +49,11 @@ export function AuthorIFC({
   }
   const available = useMemo(
     () => catalog.filter((w) => ![w, ...w.cuts].some((e) => taken.has(e.guid))),
-    [taken],
+    [taken, catalog],
   )
   const matches = available.filter((w) =>
     [
-      'L' + w.level,
+      w.floorName ?? 'L' + w.level,
       w.guid,
       ...w.cuts.flatMap((o) => [o.guid, o.kind, o.kind === 'window' ? 'janela' : 'porta']),
     ]
@@ -140,7 +144,13 @@ export function AuthorIFC({
       <div className="ifc-grid">
         <div className="ifc-list">
           <strong>
-            {matches.length} {t('available hosts', 'paredes disponíveis')}
+            {matches.length}{' '}
+            {catalog === bundled
+              ? t('available hosts', 'paredes disponíveis')
+              : t(
+                  'wall candidates · check preview',
+                  'paredes candidatas · verificar pré-visualização',
+                )}
           </strong>
           {matches.map((row) => (
             <button
@@ -151,7 +161,7 @@ export function AuthorIFC({
                 setError('')
               }}
             >
-              L{row.level} ·{' '}
+              {row.floorName ?? 'L' + row.level} ·{' '}
               {row.cuts.length
                 ? row.cuts
                     .map((o) => (o.kind === 'door' ? t('Door', 'Porta') : t('Window', 'Janela')))
@@ -165,7 +175,7 @@ export function AuthorIFC({
           {w ? (
             <>
               <strong>
-                L{w.level} · {t('Wall', 'Parede')} · {w.thickness} mm
+                {w.floorName ?? 'L' + w.level} · {t('Wall', 'Parede')} · {w.thickness} mm
               </strong>
               <p>
                 <code>{w.guid}</code>
@@ -182,7 +192,7 @@ export function AuthorIFC({
                   {t('Maximum edge difference', 'Diferença máxima entre arestas')} {o.drift} mm
                 </p>
               ))}
-              {w.cuts.length > 0 && (
+              {w.cuts.length > 0 && !w.floorName && (
                 <p>
                   {t(
                     'Inferred from geometry. Check the match. The opening uses the wall cut and a simplified fill.',

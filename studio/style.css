@@ -1325,3 +1325,15 @@ dialog button {
   .author-ifc .ifc-grid { grid-template-columns: 1fr; }
   .author-ifc .ifc-list { max-height: 20vh; }
 }
+.ifc-import { max-height: 90vh; overflow:auto; overflow-wrap:anywhere; }
+.ifc-import .study-scroll { max-height: 24vh; }
+.ifc-import .ifc-counts {display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+.ifc-import .ifc-counts div {background:#e8f4f1;padding:12px;border-radius:6px;color:#355555}
+.ifc-import .ifc-counts strong {display:block;font-size:19px;color:#056451}
+.ifc-import input[type="checkbox"] {width:auto;margin-right:8px}
+.ifc-import [role="alert"] {color:#963820;background:#fff0e8;padding:8px}
+.ifc-import select {max-width:180px;padding:5px}
+.ifc-import .primary {background:#007969;color:white}
+.ifc-import .tools {flex-wrap:wrap}
+.ifc-import .tools h2 {margin-right:auto}
+@media (max-width:650px){.ifc-import .ifc-counts{grid-template-columns:repeat(2,1fr)}}
