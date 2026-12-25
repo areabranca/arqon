@@ -2,6 +2,10 @@
 
 The [roadmap](ROADMAP.md) covers the longer term. This plan tracks one working milestone and its successor. At each handoff, record what passed, move incomplete work forward explicitly and update both files.
 
+## v1.0.0-rc.9 · Whole-storey reconciliation
+
+[Replay the six storey trials](rfcs/0031-storey.md). Of 879 displayed walls, 504 converted, four collided and 371 remained outside the candidate catalog. Next, classify unsupported shapes, test adjacent floors together and identify competing height proposals before applying them. Verify combined quantities with an independent reader and retain unresolved items in the report.
+
 ## v1.0.0-rc.8 · Model alignment and conflict resolution
 
 [Replay the alignment and clearance checks](rfcs/0030-alignment.md). The single-host screen covered 508 wall candidates. Combined conversions still need junction and clearance review. For RC.9, test one complete storey in batches, report collisions between proposals and reconcile the resulting per-host and total volumes against an independent IFC reader.

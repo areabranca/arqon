@@ -145,3 +145,17 @@ test('cross-storey proposal reduces only provisional height and never clips exis
     ),
   )
 })
+
+test('paired half-mm IFC faces retain odd thickness on the original integer wall axis', async () => {
+  const input =
+    'building Pilot { floor F { height 3000 mm construction explicit wall Leaf { from (8428 mm,1214 mm) to (8428 mm,370 mm) base -90 mm height 2710 mm thickness 175 mm } } }'
+  const original = compile(input)
+  assert.ok(original.success)
+  const step = await exportIFC(original.model)
+  const x = await readIFC(bytes(step))
+  const w = x.catalog[0]
+  assert.equal(w.thickness, 175)
+  assert.deepEqual(w.start, [8428, 1214])
+  assert.deepEqual(w.end, [8428, 370])
+  assert.equal(w.volume, 0.400267)
+})

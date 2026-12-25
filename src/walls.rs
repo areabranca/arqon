@@ -116,6 +116,12 @@ fn derive(rooms: &[Room], h: i64, t: i64) -> Vec<Wall> {
         .collect()
 }
 
+// Only intersecting vertical interiors can form a physical junction.
+// Stacked segments may share a face, including along coincident axes.
+fn common_height(a: &Wall, b: &Wall) -> bool {
+    a.base < b.base + b.h && b.base < a.base + a.h
+}
+
 // Distances in mm from each design endpoint towards the interior.
 // A negative trim extends the through wall to the far face of its neighbour.
 fn join(u: &mut Wall, v: &mut Wall, wrap: bool) -> bool {
@@ -584,6 +590,9 @@ impl Parser {
         for i in 0..walls.len() {
             let (before, tail) = walls.split_at_mut(i);
             for v in before {
+                if physical && !common_height(&tail[0], v) {
+                    continue;
+                }
                 if !link(&mut tail[0], v) {
                     return Err(self.error("W010", "Independent wall overlaps an existing wall"));
                 }
@@ -602,7 +611,10 @@ impl Parser {
                 {
                     return Err(self.error("B007", "Junctions consume the wall"));
                 }
-                if walls[..i].iter().any(|v| penetrates(w, v)) {
+                if walls[..i]
+                    .iter()
+                    .any(|v| common_height(w, v) && penetrates(w, v))
+                {
                     return Err(self.error(
                         "B008",
                         "Wall solids overlap. Align centre lines or adjust thickness",

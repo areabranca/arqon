@@ -128,6 +128,7 @@
       "proposeIFC",
       "proposeRoomEdit",
       "readReference",
+      "reconcileStorey",
       "referenceDraft",
       "resolveIFC",
       "reviewChanges",
@@ -241,10 +242,11 @@
     "./result.schema.json": "555a0438e57931dbff08b9b8ebf723b1635e495956ee8d5af97dd77ad9948aab"
   },
   "declarations": {
-    "dist/sdk/index.d.ts": "900f540da52098fb821c79890fd4200ba81f5a1e6d63747c18fffa245ad2e100",
-    "dist/sdk/reference.d.ts": "a7cae07c7ce9d72a2281c5494ef48f7e35cceb8ded4c65e2d6d15632a77fbaf9",
+    "dist/sdk/index.d.ts": "1db0766d129fed63121326a03e46eaeff624963a01a98ae709a3e1c9d30d1e44",
+    "dist/sdk/storey.d.ts": "db79c0eb28e457169da606deb2991bb09e485f6b55bbbe7667726fa1435ce1b0",
     "dist/sdk/model.d.ts": "88df95f8b582fddc6ca564e0a726657136204a738d9f62412433921b632ea46f",
     "dist/sdk/selective.d.ts": "bc69ab1eef6ce5bfa8c22f663d9c317233c188c808b5347183a949f7c57f7f7a",
+    "dist/sdk/reference.d.ts": "a7cae07c7ce9d72a2281c5494ef48f7e35cceb8ded4c65e2d6d15632a77fbaf9",
     "dist/sdk/contracts.d.ts": "d92179bd9da9f5e449fba301d4c58c4fbc86dc0ca440122991c545f2edb4dfc1",
     "dist/sdk/review.d.ts": "307da2ba95fb325bd1785d2905bd29700a7a48eb99e2661a3f431133dbcd27e8",
     "dist/sdk/room-edit.d.ts": "077fa70f75b735a565baf210d093a086e37c824d5c5f194592bc69b4191f005c",

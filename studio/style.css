@@ -1347,3 +1347,19 @@ dialog button {
 .ifc-pair svg {display:block;margin:10px 0}
 .ifc-batch pre {max-height:160px;overflow:auto;white-space:pre-wrap}
 .ifc-host select {width:auto;max-width:100%}
+.studio .status {overflow-x:auto}
+.studio .status .end-review {background:#ffe5d4;color:#9e3f12}
+.storey-review .tools {flex-wrap:wrap;margin:10px 0}
+.storey-review h2 {margin:0 auto 0 0}
+.storey-review .tools input {flex:1;min-width:120px}
+.storey-review input[type=checkbox] {width:auto;margin:0 6px 0 0}
+.storey-review select {background:white;border:1px solid var(--line);border-radius:5px;padding:7px}
+.storey-review .study-scroll {max-height:34vh}
+.storey-review table {width:100%;font-size:12px}
+.storey-review pre {overflow:auto;max-height:22vh}
+.storey-review .height-note,.storey-review [role=alert] {background:#fff0df;color:#8b3c18;padding:8px}
+.storey-stats {display:grid;grid-template-columns:repeat(auto-fit,minmax(100px,1fr));gap:7px;margin:12px 0}
+.storey-stats div {border-radius:6px;background:#e8f4f1;padding:11px;color:#355555}
+.storey-stats strong {display:block;font-size:20px;color:#056451}
+.storey-stats div:last-child {background:#f8efe2}
+.storey-review .primary {margin-left:auto}

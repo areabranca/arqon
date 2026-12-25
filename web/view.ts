@@ -1015,7 +1015,8 @@ export function mount(
       geometry.setIndex(g.indices)
       const glass = g.kind === 'Window'
       const material = new T.MeshStandardMaterial({
-        color: colors[g.kind] ?? 0xb0a899,
+        color: g.kind==='ReviewWall'?0xff6026:colors[g.kind] ?? 0xb0a899,
+        emissive:g.kind==='ReviewWall'?0x661900:0,
         side: T.DoubleSide,
         flatShading: true,
         transparent: glass,
@@ -1028,7 +1029,7 @@ export function mount(
         if (['Wall', 'Column', 'Door', 'Window'].includes(g.kind)) sectionOutline(g, base, cutMm)
       }
       const mesh = new T.Mesh(geometry, material)
-      if (options.onReferencePick && ['Wall', 'Door', 'Window'].includes(g.kind))
+      if (options.onReferencePick && ['Wall', 'ReviewWall','Door', 'Window'].includes(g.kind))
         references.set(mesh, g)
       else mesh.raycast = () => {}
       meshes.push(mesh)
@@ -1404,6 +1405,13 @@ export function mount(
   return {
     show,
     reference(groups) {
+      const review=groups.find(g=>g.kind==='ReviewWall')
+      if(review&&model.floors[review.level]){
+        if(plan) $('#plan').click()
+        $('#level').value=model.floors[review.level]!.name
+        $('#cut').checked=false
+        $('#roof').checked=false
+      }
       reference = groups
       draw()
       fit()

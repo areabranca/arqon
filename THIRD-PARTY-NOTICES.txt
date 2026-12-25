@@ -183,3 +183,8 @@ npm package does not require web-ifc. Source and corresponding distribution
 are available at https://github.com/ThatOpen/engine_web-ifc and
 https://www.npmjs.com/package/web-ifc/v/0.0.81 .
 The standalone HTML includes the Mozilla Public License 2.0 text.
+
+RC.9 evaluates the same CC BY 4.0 Schependomlaan design IFC. The evaluation
+archive includes the unmodified public design source as schep.ifc. Floor
+extracts, rounded wall geometry and reconciliation reports are adaptations.
+See the source and credits under Schependomlaan space study above.

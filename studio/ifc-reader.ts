@@ -177,7 +177,7 @@ export async function readIFC(bytes: Uint8Array<ArrayBuffer>, wasm?: string): Pr
       if (!parents.has(fill)) parents.set(fill, hole)
     }
     let remaining = 4000000
-    function shape(id: number): Shape | null {
+    function shape(id: number, preserveThickness = false): Shape | null {
       const mesh = api.GetFlatMesh(m, id)
       const xyz: number[] = [],
         indices: number[] = [],
@@ -196,14 +196,13 @@ export async function readIFC(bytes: Uint8Array<ArrayBuffer>, wasm?: string): Pr
             const offset = xyz.length / 3
             for (let i = 0; i < vertices.length; i += 6)
               for (let j = 0; j < 3; j++) {
-                const n = Math.round(
+                const n =
                   1000 *
-                    (matrix[j]! * vertices[i]! +
-                      matrix[j + 4]! * vertices[i + 1]! +
-                      matrix[j + 8]! * vertices[i + 2]! +
-                      matrix[j + 12]!),
-                )
-                if (!Number.isSafeInteger(n)) throw Error('Invalid IFC geometry')
+                  (matrix[j]! * vertices[i]! +
+                    matrix[j + 4]! * vertices[i + 1]! +
+                    matrix[j + 8]! * vertices[i + 2]! +
+                    matrix[j + 12]!)
+                if (!Number.isSafeInteger(Math.round(n))) throw Error('Invalid IFC geometry')
                 xyz.push(n)
                 lo[j] = Math.min(lo[j]!, n)
                 hi[j] = Math.max(hi[j]!, n)
@@ -217,6 +216,25 @@ export async function readIFC(bytes: Uint8Array<ArrayBuffer>, wasm?: string): Pr
         mesh.delete?.()
       }
       if (!indices.length) return null
+      // Two half-mm faces can encode an odd whole-mm thickness around an
+      // integer axis. Snap both together before measuring the triangulation.
+      const across = hi[0]! - lo[0]! >= hi[2]! - lo[2]! ? 2 : 0
+      const half = (n: number) => Math.abs(n - Math.floor(n) - 0.5) < 0.001
+      const paired =
+        preserveThickness &&
+        half(lo[across]!) &&
+        half(hi[across]!) &&
+        Math.round(hi[across]! - lo[across]!) % 2 === 1
+      lo.fill(Infinity)
+      hi.fill(-Infinity)
+      for (let i = 0; i < xyz.length; i++) {
+        const j = i % 3,
+          raw = xyz[i]!
+        const n = paired && j === across && half(raw) ? Math.floor(raw) + 0.5 : Math.round(raw)
+        xyz[i] = n
+        lo[j] = Math.min(lo[j]!, n)
+        hi[j] = Math.max(hi[j]!, n)
+      }
       let v = 0
       for (let i = 0; i < indices.length; i += 3) {
         const a = indices[i]! * 3,
@@ -275,7 +293,7 @@ export async function readIFC(bytes: Uint8Array<ArrayBuffer>, wasm?: string): Pr
         if (!guid.test(id) || seen.has(id)) throw Error('Invalid or duplicate IFC product GlobalId')
         seen.add(id)
         if (products.size >= 20000) throw Error('Maximum 20,000 reference products')
-        const s = shape(express)
+        const s = shape(express, kind === 'Wall')
         if (!s) {
           skipped++
           continue
@@ -308,7 +326,7 @@ export async function readIFC(bytes: Uint8Array<ArrayBuffer>, wasm?: string): Pr
       const holes = new Map<number, Shape>()
       if (kind === 'Wall') {
         for (const h of voids.get(p.express) ?? []) {
-          const s = shape(h)
+          const s = shape(h, true)
           if (s) holes.set(h, s)
         }
         const w = candidate(

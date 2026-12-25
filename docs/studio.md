@@ -6,6 +6,10 @@ SketchUp, Archicad and ZWCAD remain production and viewing tools. They receive s
 
 This document specifies that studio use. It separates the intended operating model from what the current release already supports.
 
+## Reconcile storey / Reconciliar piso
+
+With a local IFC connected, choose a floor. Review the proposed walls, filter by status or GlobalId and exclude individual candidates to compare alternatives. Lower floor height changes require an opt-in preview. Save the report before applying. **Show unresolved in 3D / Ver pendentes em 3D** isolates unresolved references in orange alongside authored geometry. [RC.9 scope and checks](../rfcs/0031-storey.md).
+
 ## Alignment and revisions / Alinhamento e revisões
 
 Use **Alignment / Alinhamento** to rotate before translating by whole millimetres. Check the overlay and matched storey elevations. In **Author IFC / Editar IFC**, add compatible hosts to a batch. Review provisional height changes individually. When a reference changes, choose **Keep local / Manter local** or **Use IFC geometry / Usar geometria IFC** for each affected host. The update and its reference link share one undo step. [Workflow and limits](../rfcs/0030-alignment.md).

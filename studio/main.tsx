@@ -1,9 +1,10 @@
+import {Storey} from './Storey'
 import { ImportIFC } from './ImportIFC'
 import type {Imported} from './ifc-reader'
 import { alignReference,alignXY,origin,type Alignment,attachReference, readReference, referenceDraft, mapReference, mapCandidates } from '../sdk/reference.js'
 import {AuthorIFC} from './AuthorIFC'
 import {authoredIds} from '../sdk/selective.js'
-import {loadReference,remaining} from './reference'
+import {loadReference,remaining,reviewWalls} from './reference'
 import envelope from '../examples/envelope.arq?raw'
 import { EnvelopeStudy } from './EnvelopeStudy'
 import clip from 'polygon-clipping'
@@ -270,6 +271,8 @@ function Studio() {
   const previewing = !!proposal
   const activeModel = proposal ?? data.model
   const [contextVisible, setContextVisible] = useState(true)
+  const [storey,setStorey]=useState<string|null>(null)
+  const [focusWalls,focusOn]=useState<Set<string>|null>(null)
   const [picked, setPicked] = useState<string | null>(null)
   const [importFile, setImportFile] = useState<File | null>(null)
   const [sources, setSources] = useState(new Map<string, Imported>())
@@ -299,13 +302,14 @@ function Studio() {
         return { ...g, xyz, level: indexes[g.level]! }
       })
       return {
-        groups,
+        groups,names:activeModel.floors.map(f=>f.name),
         catalog: mapCandidates(activeModel, aligned.levels, link.mapping, aligned.catalog),
       }
     } catch {
       return null
     }
   }, [activeModel, local, link])
+  useEffect(()=>{focusOn(null);setStorey(null)},[source])
   const bundled =
     !link &&
     data.model.building === 'Schependomlaan' &&
@@ -320,7 +324,7 @@ function Studio() {
     if (isStudy && contextVisible)
       (mapped ? Promise.resolve(mapped.groups) : loadReference())
         .then((groups) => {
-          if (!cancelled) viewer.current?.reference(remaining(groups, authoredIds(activeModel)))
+          if (!cancelled) viewer.current?.reference(focusWalls&&mapped?reviewWalls(groups,focusWalls):remaining(groups, authoredIds(activeModel)))
         })
         .catch(() => {
           if (!cancelled) setMessage(t('IFC reference unavailable', 'Referência IFC indisponível'))
@@ -329,7 +333,7 @@ function Studio() {
     return () => {
       cancelled = true
     }
-  }, [isStudy, contextVisible, activeModel, mapped])
+  }, [isStudy, contextVisible, activeModel, mapped,focusWalls])
   function applyReference(
     ref: Imported,
     mapping: string[],
@@ -955,6 +959,45 @@ function Studio() {
         <div className="spacer" />
         {link&&!local&&<button className="space-check" onClick={()=>file.current?.click()}>{t('Reconnect IFC','Religar IFC')}</button>}
         {link&&local&&!mapped&&<span>{t('Check IFC level mapping','Verificar pisos IFC')}</span>}
+        {isStudy && mapped && (
+          <button className="space-check" disabled={!!issue}
+            onClick={() => setStorey(host.current?.querySelector<HTMLSelectElement>('#level')?.value ?? '*')}>
+            {t('Reconcile storey', 'Reconciliar piso')}
+          </button>
+        )}
+        {isStudy && mapped && storey !== null && !issue && (
+          <Storey
+            source={source}
+            initial={storey}
+            groups={mapped.groups}
+            catalog={mapped.catalog}
+            names={mapped.names}
+            close={() => setStorey(null)}
+            apply={(p) => {
+              commit(p.source, [{ start: 0, end: p.source.length, text: p.next }])
+              setStorey(null)
+              focusOn(null)
+              const level = host.current!.querySelector<HTMLSelectElement>('#level')!
+              level.value = p.report.floor
+              level.dispatchEvent(new Event('change'))
+              setMessage(
+                t('Applied walls · ', 'Paredes aplicadas · ') + p.report.proposed +
+                t(' · Review · ', ' · Rever · ') + p.report.unresolved,
+              )
+            }}
+            inspect={(_, ids) => {
+              setContextVisible(true)
+              updateLayers({ ...layers, architecture: true })
+              focusOn(new Set(ids))
+              setStorey(null)
+            }}
+          />
+        )}
+        {isStudy && focusWalls && (
+          <button className="space-check end-review" onClick={() => focusOn(null)}>
+            {t('Exit review', 'Sair da revisão')} · {focusWalls.size}
+          </button>
+        )}
         {isStudy&&<button className="space-check" disabled={!!issue} onClick={()=>setPicked('')}>{t('Author IFC','Editar IFC')}</button>}
         {isStudy&&!issue&&picked!==null&&<AuthorIFC {...(mapped?{catalog:mapped.catalog}:{})} pick={picked} model={data.model} source={doc.current.good} compile={compile}
           close={()=>setPicked(null)} commit={(source,edits,key)=>{
@@ -964,7 +1007,7 @@ function Studio() {
           }}/>}
         {isStudy && <button className="space-check" aria-pressed={contextVisible}
           title={t('IFC export excludes reference geometry.','A exportação IFC exclui a referência.')}
-          onClick={()=>setContextVisible(!contextVisible)}>
+          onClick={()=>{focusOn(null);setContextVisible(!contextVisible)}}>
           {contextVisible?t('IFC reference on','Referência IFC ativa'):t('IFC reference off','Referência IFC inativa')}
         </button>}
         {!isStudy && data.model.floors.every((f) => f.construction) && (
@@ -989,7 +1032,7 @@ function Studio() {
           commit={commit}
           disabled={previewing}
         />
-        <small>ARQON 1.0.0-rc.8</small>
+        <small>ARQON 1.0.0-rc.9</small>
       </div>
     </div>
   )

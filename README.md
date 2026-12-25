@@ -1,4 +1,4 @@
-# Arqon · 1.0.0-rc.8
+# Arqon · 1.0.0-rc.9
 
 by [Areabranca](https://areabranca.pt)
 
@@ -7,6 +7,10 @@ Arqon is the studio bridge language for architecture projects. Architects, speci
 SketchUp, Archicad and ZWCAD remain production and viewing tools. They receive snapshots. The `.arq` file stays the source of truth.
 
 [Studio demo](https://arqon-studio.areabranca.pt/) · [Studio specification](docs/studio.md) · [Project team guide](docs/users.md) · [Codex and AI](docs/codex.md) · [CAD exchange](docs/cad.md) · [Language](rfcs/0021-language.md) · [Plan](PLAN.md) · [Roadmap](ROADMAP.md)
+
+## Whole-storey wall reconciliation in RC.9
+
+Open a local IFC, create a draft and select **Reconcile storey**. Preview all supported walls together, inspect blocked junctions and provisional height adjustments, then apply the reviewed subset with one undo step. Unresolved reference walls can be isolated in orange in 3D. [Workflow, SDK and independent measurements](rfcs/0031-storey.md).
 
 ## Model alignment and conflict resolution in RC.8
 
@@ -175,7 +179,7 @@ Install Node 22.12+ and run `npm run setup`. The checked-in WASM binary supports
 - `npm test` builds TypeScript and runs the regression suite.
 - `npm start` serves the classic playground.
 - `npm run standalone` writes `Arqon.html`.
-- `npm pack` builds the package. Then run `node dist/tools/check-package.js arqon-core-1.0.0-rc.8.tgz`.
+- `npm pack` builds the package. Then run `node dist/tools/check-package.js arqon-core-1.0.0-rc.9.tgz`.
 
 For public model changes, edit `src/model.rs`, run `npm run generate`, and commit the generated contracts with the rebuilt WASM. Rust changes need Rust 1.85.0 and the `wasm32-unknown-unknown` target.
 

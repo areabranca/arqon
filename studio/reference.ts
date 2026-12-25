@@ -31,3 +31,10 @@ export function remaining(groups: ReferenceGroup[], taken: Set<string>) {
     return ids.length ? [{ ...g, ids, indices, ends }] : []
   })
 }
+
+// Isolate the original triangles of the requested identities, including local divergences.
+export function reviewWalls(groups: ReferenceGroup[], ids: Set<string>) {
+  const walls = groups.filter((g) => g.kind === 'Wall' && g.ids.some((id) => ids.has(id)))
+  const hide = new Set(walls.flatMap((g) => g.ids.filter((id) => !ids.has(id))))
+  return remaining(walls, hide).map((g) => ({ ...g, kind: 'ReviewWall' }))
+}

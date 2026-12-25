@@ -2,7 +2,7 @@
 
 Arqon aims to let architects, engineers and AI tools work on the same reviewable building description. The browser should show how a proposed change affects geometry, quantities and other disciplines before anyone accepts it.
 
-See the [implementation plan](PLAN.md) for the next tasks and checks. Versions after v1.0.0-rc.8 are proposals. Sequence depends on the evidence at each milestone.
+See the [implementation plan](PLAN.md) for the next tasks and checks. Versions after v1.0.0-rc.9 are proposals. Sequence depends on the evidence at each milestone.
 
 ## Implemented in the source tree
 
@@ -39,12 +39,13 @@ See the [implementation plan](PLAN.md) for the next tasks and checks. Versions a
 | 1.0.0-rc.6 | Selective authoring for the pinned residential IFC, source identities and per-host volume comparisons |
 | 1.0.0-rc.7 | Local IFC references, explicit storey mapping and revision reports with authored conflicts |
 | 1.0.0-rc.8 | Rigid placement, batch conversion, provisional floor clearance and per-host revision choices |
+| 1.0.0-rc.9 | Whole-storey wall proposals, vertical junction checks, 3D review and six independent IFC4 reimports |
 
 ## Proposed milestones
 
 | Version | Outcome                 | Demonstration required                                                                                                                                  |
 | ------- | ----------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| 1.0.0-rc.9 | Whole-storey reconciliation | Review interacting wall junctions and clearances, then verify combined geometry and quantities independently |
+| 1.0.0-rc.10 | Adjacent storeys and coverage | Classify unsupported wall geometry, resolve competing heights and verify combined volumes across adjacent floors |
 | Pre-stable | Independent pilot | Replay external projects, measure browser performance and compare survey, official constraints and professional findings |
 | 1.0     | Stable public contracts | Publish compatibility guarantees for syntax, IDs, IR and SDK. Run migration fixtures and reproduce a reviewed project from a clean checkout             |
 

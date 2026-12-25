@@ -1,0 +1,307 @@
+import { useEffect, useRef, useState } from 'react'
+import type { StoreyProposal, StoreyRow } from '../sdk/storey.js'
+import type { IFCWallCandidate } from '../sdk/selective.js'
+import type { ReferenceGroup } from '../web/view.js'
+import { t } from '../web/locale'
+import Worker from './storey-worker?worker&inline'
+import wasm from '../arqon.wasm?url'
+
+const label = (s: StoreyRow['status']) =>
+  ({
+    proposed: t('Proposed', 'Proposta'),
+    blocked: t('Blocked', 'Bloqueada'),
+    diverged: t('Local difference', 'Diferença local'),
+    unsupported: t('Reference only', 'Só referência'),
+    excluded: t('Excluded', 'Excluída'),
+    matched: t('Matched', 'Verificada'),
+  })[s]
+const unresolved = (r: StoreyRow) => r.status !== 'proposed' && r.status !== 'matched'
+export function Storey({
+  source,
+  groups,
+  catalog,
+  names,
+  initial,
+  close,
+  apply,
+  inspect,
+}: {
+  source: string
+  groups: ReferenceGroup[]
+  catalog: IFCWallCandidate[]
+  names: string[]
+  initial: string
+  close: () => void
+  apply: (proposal: StoreyProposal) => void
+  inspect: (floor: string, ids: string[]) => void
+}) {
+  const dialog = useRef<HTMLDialogElement>(null)
+  const levels = names.filter((_, i) => groups.some((g) => g.kind === 'Wall' && g.level === i))
+  const [floor, setFloor] = useState(levels.includes(initial) ? initial : (levels[0] ?? ''))
+  const [allow, setAllow] = useState(false)
+  const [exclude, setExclude] = useState<string[]>([])
+  const [error, setError] = useState('')
+  const [query, filter] = useState('')
+  const [scope, setScope] = useState('all')
+  const [proposal, setProposal] = useState<StoreyProposal>()
+  useEffect(() => {
+    const d = dialog.current!
+    d.showModal()
+    return () => d.close()
+  }, [])
+  useEffect(() => {
+    if (!floor) return
+    const level = names.indexOf(floor)
+    const request = {
+      floor,
+      wallIds: groups.filter((g) => g.level === level && g.kind === 'Wall').flatMap((g) => g.ids),
+      catalog: catalog.filter((c) => c.level === level),
+      allowClearance: allow,
+      exclude,
+    }
+    const worker = new Worker()
+    const timer = setTimeout(() => {
+      worker.terminate()
+      setError(t('Timed out. Try a smaller IFC.', 'Tempo esgotado. Tente um IFC menor.'))
+    }, 120000)
+    function stop() {
+      clearTimeout(timer)
+      worker.terminate()
+    }
+    worker.onerror = () => {
+      stop()
+      setError(t('Storey analysis failed', 'Falha na análise do piso'))
+    }
+    worker.onmessage = ({ data }: { data: { result?: StoreyProposal; error?: string } }) => {
+      stop()
+      if (data.result) setProposal(data.result)
+      else setError(data.error ?? 'IFC error')
+    }
+    worker.postMessage({ source, request, wasm: new URL(wasm, document.baseURI).href })
+    return stop
+  }, [source, groups, catalog, floor, allow, exclude])
+  function reset() {
+    setProposal(undefined)
+    setError('')
+  }
+  const report = proposal?.report
+  const pending = report?.rows.filter(unresolved) ?? []
+  const rows =
+    report?.rows
+      .filter(
+        (r) =>
+          (scope === 'all' || (scope === 'review' ? unresolved(r) : r.status === scope)) &&
+          r.guid.toLowerCase().includes(query.trim().toLowerCase()),
+      )
+      .sort((a, b) => Number(b.status === 'blocked') - Number(a.status === 'blocked')) ?? []
+  function save() {
+    const a = document.createElement('a')
+    a.href = URL.createObjectURL(
+      new Blob([JSON.stringify(report, null, 2)], { type: 'application/json' }),
+    )
+    a.download = floor + '-review.json'
+    a.click()
+    setTimeout(() => URL.revokeObjectURL(a.href), 1000)
+  }
+  return (
+    <dialog
+      ref={dialog}
+      onCancel={close}
+      className="space-study storey-review"
+      aria-label={t('Reconcile storey', 'Reconciliar piso')}
+    >
+      <div className="tools">
+        <h2>{t('Reconcile storey', 'Reconciliar piso')}</h2>
+        <select
+          aria-label={t('Storey', 'Piso')}
+          value={floor}
+          onChange={(e) => {
+            reset()
+            setFloor(e.target.value)
+            setExclude([])
+            filter('')
+            setScope('all')
+            setAllow(false)
+          }}
+        >
+          {levels.map((name) => (
+            <option key={name}>{name}</option>
+          ))}
+        </select>
+        <button onClick={close}>{t('Close', 'Fechar')}</button>
+      </div>
+      {!floor ? (
+        <p>{t('No reference walls', 'Sem paredes de referência')}</p>
+      ) : (
+        <>
+          <p>
+            {t(
+              'Walls are tested together, largest net volume first. Exclude a conflicting neighbour to try a different combination. Existing walls stay in place.',
+              'Paredes verificadas em conjunto, por volume líquido decrescente. Exclua uma parede vizinha para testar outra combinação. As paredes existentes são mantidas.',
+            )}
+          </p>
+          <label>
+            <input
+              type="checkbox"
+              checked={allow}
+              onChange={(e) => {
+                reset()
+                setAllow(e.target.checked)
+              }}
+            />
+            {t(
+              'Preview lower floor height adjustment',
+              'Pré-visualizar ajuste da altura do piso inferior',
+            )}
+          </label>
+          {error && <p role="alert">{error}</p>}
+          {!proposal && !error && <progress />}
+          {proposal && report && (
+            <>
+              <div className="storey-stats">
+                {[
+                  [report.inventory, t('IFC walls', 'Paredes IFC')],
+                  [report.candidates, t('Candidates', 'Candidatas')],
+                  [report.proposed, t('Proposed', 'Propostas')],
+                  [report.matched, t('Matched', 'Verificadas')],
+                  [report.unresolved, t('Review', 'Rever')],
+                ].map(([n, k]) => (
+                  <div key={k}>
+                    <strong>{n}</strong>
+                    {k}
+                  </div>
+                ))}
+              </div>
+              {report.clearance && (
+                <p className="height-note">
+                  {t(
+                    'Applying also changes provisional height',
+                    'Aplicar também altera a altura provisória',
+                  )}{' '}
+                  · {report.clearance.floor} · {report.clearance.fromMm} → {report.clearance.toMm}{' '}
+                  mm
+                </p>
+              )}
+              <p>
+                {t('Matched and proposed only', 'Apenas verificadas e propostas')} · IFC{' '}
+                {report.referenceM3.toFixed(5)} m³ · Arqon {report.authoredM3.toFixed(5)} m³ · Δ{' '}
+                {report.deltaM3} m³
+              </p>
+              <div className="tools">
+                <select
+                  aria-label={t('Status', 'Estado')}
+                  value={scope}
+                  onChange={(e) => setScope(e.target.value)}
+                >
+                  <option value="all">{t('All walls', 'Todas')}</option>
+                  <option value="review">{t('Unresolved', 'Por resolver')}</option>
+                  {(
+                    [
+                      'blocked',
+                      'proposed',
+                      'matched',
+                      'diverged',
+                      'excluded',
+                      'unsupported',
+                    ] as const
+                  ).map((s) => (
+                    <option key={s} value={s}>
+                      {label(s)}
+                    </option>
+                  ))}
+                </select>
+                <input
+                  aria-label="GlobalId"
+                  placeholder="GlobalId"
+                  value={query}
+                  onChange={(e) => filter(e.target.value)}
+                />
+                <button onClick={save}>{t('Save storey report', 'Guardar análise')}</button>
+              </div>
+              <div className="study-scroll">
+                <table>
+                  <thead>
+                    <tr>
+                      <th>GlobalId</th>
+                      <th>{t('Status', 'Estado')}</th>
+                      <th>IFC m³</th>
+                      <th>{t('Review', 'Rever')}</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {rows.map((r) => (
+                      <tr key={r.guid}>
+                        <td>
+                          <code>{r.guid}</code>
+                        </td>
+                        <td>{label(r.status)}</td>
+                        <td>{r.referenceM3?.toFixed(5) ?? '—'}</td>
+                        <td>
+                          {r.reason}
+                          {r.neighbours?.map((id) => (
+                            <div key={id}>
+                              {t('Nearby', 'Próxima')} · <code>{id}</code>
+                            </div>
+                          ))}
+                          {['proposed', 'blocked', 'excluded'].includes(r.status) && (
+                            <button
+                              onClick={() => {
+                                reset()
+                                setExclude(
+                                  exclude.includes(r.guid)
+                                    ? exclude.filter((id) => id !== r.guid)
+                                    : [...exclude, r.guid],
+                                )
+                              }}
+                            >
+                              {r.status === 'excluded'
+                                ? t('Include', 'Incluir')
+                                : t('Exclude', 'Excluir')}
+                            </button>
+                          )}
+                          {unresolved(r) && (
+                            <button onClick={() => inspect(floor, [r.guid])}>3D</button>
+                          )}
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+              <details>
+                <summary>{t('Preview .arq', 'Pré-visualizar .arq')}</summary>
+                <pre>{proposal.next}</pre>
+              </details>
+              <div className="tools">
+                <button
+                  disabled={!pending.length}
+                  onClick={() =>
+                    inspect(
+                      floor,
+                      pending.map((r) => r.guid),
+                    )
+                  }
+                >
+                  {t('Show unresolved in 3D', 'Ver pendentes em 3D')}
+                </button>
+                <button
+                  className="primary"
+                  disabled={!report.proposed}
+                  onClick={() => {
+                    try {
+                      apply(proposal)
+                    } catch (e) {
+                      setError(String(e))
+                    }
+                  }}
+                >
+                  {t('Apply proposed walls', 'Aplicar paredes propostas')} · {report.proposed}
+                </button>
+              </div>
+            </>
+          )}
+        </>
+      )}
+    </dialog>
+  )
+}
