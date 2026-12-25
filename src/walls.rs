@@ -3,6 +3,8 @@ use crate::model;
 use std::collections::{BTreeMap, BTreeSet};
 
 struct Wall {
+    ifc_id: Option<String>,
+    base: i64,
     slope: [f64; 2],
     trim: [f64; 2],
     assembly: String,
@@ -27,6 +29,7 @@ pub(super) struct LocalOpening {
     opening: Opening,
 }
 struct Opening {
+    ifc_id: Option<String>,
     swing: Option<model::Swing>,
     frame: Option<i64>,
     family: Option<model::OpeningFamily>,
@@ -52,6 +55,8 @@ fn segment(a: Point, b: Point, h: i64, t: i64) -> Wall {
         (0, 0)
     };
     Wall {
+        ifc_id: None,
+        base: 0,
         slope: [0.; 2],
         trim: [0.; 2],
         assembly: String::new(),
@@ -238,6 +243,32 @@ fn link(u: &mut Wall, v: &mut Wall) -> bool {
     true
 }
 impl Parser {
+    fn source_ifc(&mut self) -> Result<Option<String>> {
+        if self.peek() != "ifc" {
+            return Ok(None);
+        }
+        self.take("ifc")?;
+        let id = self
+            .peek()
+            .strip_prefix('"')
+            .and_then(|s| s.strip_suffix('"'))
+            .unwrap_or("")
+            .to_string();
+        if id.len() != 22
+            || !matches!(id.as_bytes()[0], b'0'..=b'3')
+            || !id
+                .bytes()
+                .all(|c| c.is_ascii_alphanumeric() || matches!(c, b'_' | b'$'))
+        {
+            return Err(self.error("I001", "Expected a quoted IFC GlobalId"));
+        }
+        if !self.ifc_ids.insert(id.clone()) {
+            return Err(self.error("I002", "Duplicate IFC GlobalId"));
+        }
+        self.pos += 1;
+        Ok(Some(id))
+    }
+
     fn at_line(&self, line: usize, code: &str, message: &str) -> model::Diagnostic {
         model::Diagnostic {
             line,
@@ -332,6 +363,7 @@ impl Parser {
             None
         };
         Ok(Opening {
+            ifc_id: None,
             swing,
             frame,
             family,
@@ -422,6 +454,10 @@ impl Parser {
                 self.take("to")?;
                 let b = self.pair()?;
                 let mut wall = segment(a, b, h, t);
+                if physical && self.peek() == "base" {
+                    self.take("base")?;
+                    wall.base = self.length()?;
+                }
                 if self.peek() == "height" {
                     self.take("height")?;
                     wall.h = self.length()?
@@ -433,11 +469,14 @@ impl Parser {
                     self.take("thickness")?;
                     wall.t = self.length()?
                 }
-                if a == b || wall.h <= 0 || wall.h > h || wall.t <= 0 {
+                if a == b || wall.h <= 0 || wall.h + wall.base > h || wall.t <= 0 {
                     return Err(self.error(
                         "W009",
                         "Invalid independent wall dimensions or height exceeds floor",
                     ));
+                }
+                if physical {
+                    wall.ifc_id = self.source_ifc()?;
                 }
                 wall.named = true;
                 wall.id = id;
@@ -592,7 +631,10 @@ impl Parser {
                 .iter_mut()
                 .find(|w| w.id == host)
                 .ok_or_else(|| self.error("W004", "Unknown host wall"))?;
-            let opening = self.read_opening(id, kind)?;
+            let mut opening = self.read_opening(id, kind)?;
+            if physical {
+                opening.ifc_id = self.source_ifc()?;
+            }
             self.place_opening(w, opening)?;
             self.take("}")?;
         }
@@ -657,6 +699,7 @@ impl Parser {
                 .openings
                 .into_iter()
                 .map(|o| model::Opening {
+                    ifc_id: o.ifc_id,
                     id: o.id,
                     kind: model::OpeningKind::from_token(&o.kind).expect("parsed opening kind"),
                     offset: m(o.offset),
@@ -669,6 +712,8 @@ impl Parser {
                 })
                 .collect();
             data.push(model::Wall {
+                ifc_id: w.ifc_id,
+                base_offset: (w.base != 0).then_some(m(w.base)),
                 id: w.id,
                 assembly,
                 net_area: net,

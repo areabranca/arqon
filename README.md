@@ -1,4 +1,4 @@
-# Arqon · 1.0.0-rc.5
+# Arqon · 1.0.0-rc.6
 
 by [Areabranca](https://areabranca.pt)
 
@@ -8,9 +8,13 @@ SketchUp, Archicad and ZWCAD remain production and viewing tools. They receive s
 
 [Studio demo](https://arqon-studio.areabranca.pt/) · [Studio specification](docs/studio.md) · [Project team guide](docs/users.md) · [Codex and AI](docs/codex.md) · [CAD exchange](docs/cad.md) · [Language](rfcs/0021-language.md) · [Plan](PLAN.md) · [Roadmap](ROADMAP.md)
 
+## Selective IFC authoring in RC.6
+
+Open **Schependomlaan.arq**. Click a wall, door or window or use **Author IFC** to search the reference. Review a proposed conversion, apply it as one undoable edit and export authored products with their original GlobalIds. [Follow the two-host example](rfcs/0028-selective.md). This pilot uses a bundled IFC reference.
+
 ## Opening families and IFC context in RC.5
 
-Open **Schependomlaan.arq** to see 100 authored spaces with a read-only reference of 2,024 original IFC products. Select **L0** and **Cutaway** for interior walls. The reference stays outside authored quantities and export. Open **Envelope.arq → Quantities → Opening schedule** for single and double families. [Reference scope, schedule conventions and FreeCAD verification](rfcs/0027-openings.md).
+Open **Schependomlaan.arq** to see 100 authored spaces with a reference of 2,024 original IFC products. Select **L0** and **Cutaway** for interior walls. The reference stays outside authored quantities and export. Open **Envelope.arq → Quantities → Opening schedule** for single and double families. [Reference scope, schedule conventions and FreeCAD verification](rfcs/0027-openings.md).
 
 ## Building envelope in RC.4
 
@@ -163,7 +167,7 @@ Install Node 22.12+ and run `npm run setup`. The checked-in WASM binary supports
 - `npm test` builds TypeScript and runs the regression suite.
 - `npm start` serves the classic playground.
 - `npm run standalone` writes `Arqon.html`.
-- `npm pack` builds the package. Then run `node dist/tools/check-package.js arqon-core-1.0.0-rc.5.tgz`.
+- `npm pack` builds the package. Then run `node dist/tools/check-package.js arqon-core-1.0.0-rc.6.tgz`.
 
 For public model changes, edit `src/model.rs`, run `npm run generate`, and commit the generated contracts with the rebuilt WASM. Rust changes need Rust 1.85.0 and the `wasm32-unknown-unknown` target.
 

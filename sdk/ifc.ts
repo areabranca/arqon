@@ -60,6 +60,16 @@ export async function exportIFC(model: Model, options: IfcOptions = {}): Promise
   const rows: string[] = [],
     ids: Promise<void>[] = [],
     keys = new Set<string>()
+  const preserved = new Map<string, string>()
+  const assigned = new Set<string>()
+  for (const floor of model.floors)
+    for (const wall of floor.walls)
+      for (const item of [wall, ...wall.openings]) {
+        if (item.ifcId != null) {
+          if (!/^[0-3][a-zA-Z0-9_$]{21}$/.test(item.ifcId)) throw Error('Invalid IFC GlobalId')
+          preserved.set(floor.name + '.' + item.id, item.ifcId)
+        }
+      }
   function add(type: string, args: string) {
     const ref = '#' + (rows.length + 1)
     rows.push(ref + '=IFC' + type + '(' + args + ');')
@@ -72,7 +82,12 @@ export async function exportIFC(model: Model, options: IfcOptions = {}): Promise
     const i = rows.length
     const ref = add(type, "'@',$," + (name === null ? '$' : text(name)) + ',$,' + attrs)
     ids.push(
-      globalId(identity).then((id) => {
+      Promise.resolve(
+        (['WALL', 'WINDOW', 'DOOR'].includes(type) ? preserved.get(key) : undefined) ??
+          globalId(identity),
+      ).then((id) => {
+        if (assigned.has(id)) throw Error('Duplicate IFC GlobalId ' + id)
+        assigned.add(id)
         rows[i] = rows[i]!.replace("'@'", () => text(id))
       }),
     )
@@ -264,7 +279,7 @@ export async function exportIFC(model: Model, options: IfcOptions = {}): Promise
       const dx = w.to[0] - w.from[0],
         dy = w.to[1] - w.from[1],
         len = Math.hypot(dx, dy)
-      const pos = place(base, ...w.from, 0, direction(dx / len, dy / len, 0))
+      const pos = place(base, ...w.from, w.baseOffset ?? 0, direction(dx / len, dy / len, 0))
       const wall = product('WALL', key, pos, shape(solid(wallProfile(w), w.height)), '.NOTDEFINED.')
       properties(key, wall, { Thickness: t, NetArea: w.netArea, Assembly: w.assembly })
       if (w.assembly) {

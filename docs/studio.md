@@ -6,9 +6,13 @@ SketchUp, Archicad and ZWCAD remain production and viewing tools. They receive s
 
 This document specifies that studio use. It separates the intended operating model from what the current release already supports.
 
+## Author IFC / Editar IFC
+
+Pick a reference wall, door or window, or search for a GlobalId in **Author IFC**. Review the geometric match and proposed source. **Convert to .arq** inserts the wall and matched fills. Undo restores reference geometry. Reopen the dialog to compare volumes. See the [RC.6 pilot](../rfcs/0028-selective.md).
+
 ## Inspecting Schependomlaan
 
-Use **IFC reference on / Referência IFC ativa** in the status bar to switch the physical reference off. The four levels show original geometry alongside the 100 room outlines. The reference disappears when you edit the example. Exports include only authored spaces. See [the RC.5 guide](../rfcs/0027-openings.md) for limitations, opening schedules and FreeCAD checks.
+Use **IFC reference on / Referência IFC ativa** in the status bar to switch the physical reference off. The four levels show original geometry alongside the 100 room outlines. Converted products leave the reference. Exports include authored spaces and converted products. See [the RC.5 guide](../rfcs/0027-openings.md) for limitations, opening schedules and FreeCAD checks.
 
 ## Reconciling an envelope
 

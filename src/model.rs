@@ -62,6 +62,7 @@ record!(Stair {
 });
 choices!(Swing{Left=>"left",Right=>"right"});
 record!(Opening {
+    #[serde(skip_serializing_if="Option::is_none")] ifc_id: Option<String>,
     #[serde(skip_serializing_if="Option::is_none")] family: Option<OpeningFamily>,
     #[serde(skip_serializing_if="Option::is_none")] swing: Option<Swing>,
     #[serde(skip_serializing_if="Option::is_none")] frame: Option<f64>,
@@ -83,6 +84,8 @@ record!(Solid {
     top: f64
 });
 record!(Wall {
+    #[serde(skip_serializing_if="Option::is_none")] base_offset: Option<f64>,
+    #[serde(skip_serializing_if="Option::is_none")] ifc_id: Option<String>,
     #[serde(skip_serializing_if="Option::is_none")] mitre: Option<[f64;2]>,
     id: String,
     assembly: Option<String>,

@@ -54,6 +54,8 @@ export function indexProject(text: string, model: Model) {
         w.id,
         'wall',
         {
+          ...(w.ifcId ? { GlobalId: w.ifcId } : {}),
+          ...(w.baseOffset ? { Base: number(w.baseOffset) } : {}),
           Length: number(w.end - w.start),
           Height: number(w.height),
           Thickness: number(w.thickness * 1000, 'mm'),
@@ -67,6 +69,7 @@ export function indexProject(text: string, model: Model) {
           o.id,
           o.kind,
           {
+            ...(o.ifcId ? { GlobalId: o.ifcId } : {}),
             Host: w.id,
             ...(o.family ? { Family: o.family } : {}),
             'Rough area': number(o.width * o.height, 'm²'),

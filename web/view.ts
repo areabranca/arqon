@@ -63,6 +63,7 @@ export interface ReferenceGroup {
   level: number
   kind: string
   ids: string[]
+  ends: number[]
   xyz: number[]
   indices: number[]
 }
@@ -84,6 +85,7 @@ export function mount(
     quinta?: string
     root?: HTMLElement
     clipRooms?: (a: XY[][], b: XY[][]) => XY[][][]
+    onReferencePick?: (guid: string) => void
     onPick?: (id: string | null) => void
   } = {},
 ): ViewerHandle {
@@ -110,6 +112,7 @@ export function mount(
   const group = new T.Group()
   let layers: Layers = { architecture: true, structure: true, services: true }
   let reference: ReferenceGroup[] = []
+  const references = new WeakMap<T.Object3D, ReferenceGroup>()
   const meshes: Mesh[] = []
   const owners = new WeakMap<T.Object3D, Entity>()
   function register(mesh: Mesh, item: Entity) {
@@ -669,11 +672,13 @@ export function mount(
     return obj
   }
   function drawWall(w: Wall, floor: Floor) {
-    const limit = plan
-      ? Math.min(1.2, floor.height * 0.7)
-      : $('#cut').checked
-        ? floor.height * 0.4
-        : floor.height
+    const limit =
+      (plan
+        ? Math.min(1.2, floor.height * 0.7)
+        : $('#cut').checked
+          ? floor.height * 0.4
+          : floor.height) - (w.baseOffset ?? 0)
+    if (limit <= 0) return
     const [x, y] = w.from
     const angle = Math.atan2(w.to[1] - y, w.to[0] - x)
     const dx = Math.cos(angle),
@@ -1023,7 +1028,9 @@ export function mount(
         if (['Wall', 'Column', 'Door', 'Window'].includes(g.kind)) sectionOutline(g, base, cutMm)
       }
       const mesh = new T.Mesh(geometry, material)
-      mesh.raycast = () => {}
+      if (options.onReferencePick && ['Wall', 'Door', 'Window'].includes(g.kind))
+        references.set(mesh, g)
+      else mesh.raycast = () => {}
       meshes.push(mesh)
       group.add(mesh)
       count += g.ids.length
@@ -1107,7 +1114,11 @@ export function mount(
           mesh.position.y = -thickness
           register(mesh, plate)
         }
-        for (const w of floor.walls) drawWall(w, floor)
+        for (const w of floor.walls) {
+          const start = meshes.length
+          drawWall(w, floor)
+          if (w.baseOffset) for (const mesh of meshes.slice(start)) mesh.position.y += w.baseOffset
+        }
         floor.rooms.forEach((room, i) => {
           const { x, y, width: w, depth: d } = room,
             color =
@@ -1309,8 +1320,22 @@ export function mount(
       ),
       camera,
     )
-    const hit = ray.intersectObjects(meshes)[0]
-    select(hit && owners.get(hit.object))
+    for (const hit of ray.intersectObjects(meshes)) {
+      const g = references.get(hit.object)
+      if (!g) {
+        select(owners.get(hit.object))
+        return
+      }
+      if (hit.faceIndex == null) continue
+      const planes = (hit.object as Mesh).material.clippingPlanes
+      if (planes?.some((p) => p.distanceToPoint(hit.point) < 0)) continue
+      const guid = g.ids[g.ends.findIndex((end) => end > hit.faceIndex! * 3)]
+      if (guid) {
+        options.onReferencePick?.(guid)
+        return
+      }
+    }
+    select(undefined)
   }
   $('#fit').onclick = fit
   $('#roof').onchange = () => {

@@ -42,6 +42,7 @@ def extract(path):
             vertices[:, 2] -= level*3000
             vertices[:, 1] *= -1
             g = groups.setdefault((level, kind), dict(level=level, kind=kind, ids=[], xyz=[], indices=[]))
+            g.setdefault('ends', []).append(len(g['indices'])+faces.size)
             g['ids'].append(product.GlobalId)
             g['indices'].extend((faces.ravel()+len(g['xyz'])//3).tolist())
             g['xyz'].extend(vertices[:, [0,2,1]].ravel().tolist())

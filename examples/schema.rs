@@ -18,6 +18,8 @@ fn normalize(v: &mut Value) {
                             "swing"
                                 | "frame"
                                 | "family"
+                                | "ifcId"
+                                | "baseOffset"
                                 | "roofThickness"
                                 | "members"
                                 | "construction"

@@ -86,6 +86,8 @@ try {
  import {reconcileEnvelope} from '@arqon/core/envelope'
  const explicit=compile(${JSON.stringify(readFileSync('examples/envelope.arq','utf8'))})
  if(!explicit.success||!reconcileEnvelope(explicit.model).balanced||reconcileEnvelope(explicit.model).grossM2!==86.625)throw Error('Packaged envelope failed')
+ import {proposeIFC,authoredIds} from '@arqon/core'
+ if(typeof proposeIFC!=='function'||authoredIds(explicit.model).size)throw Error('Missing selective IFC authoring')
  import {readSurvey} from '@arqon/core/survey'
  if(readSurvey('')!==null)throw Error('Survey import failed')
  import {toPT} from '@arqon/core/geography'

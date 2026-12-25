@@ -1301,3 +1301,27 @@ dialog button {
     overflow: auto;
   }
 }
+
+.author-ifc .ifc-grid {
+  display: grid;
+  grid-template-columns: minmax(210px, 36%) 1fr;
+  gap: 18px;
+  margin-top: 14px;
+}
+.author-ifc .ifc-list { overflow: auto; max-height: 46vh; }
+.author-ifc .ifc-list button {
+  display: block;
+  width: 100%;
+  padding: 9px;
+  text-align: left;
+  height: auto;
+  margin-top: 5px;
+}
+.author-ifc .ifc-list code { display: block; font-size: 11px; }
+.author-ifc .ifc-list button[aria-pressed=true] { background: #d7eee9; color: #15574e; }
+.author-ifc pre { white-space: pre-wrap; overflow-wrap: anywhere; font-size: 12px; padding: 12px; background: #edf3f2; }
+.author-ifc .apply-ifc { background: #007969; color: white; padding: 9px 16px; }
+@media(max-width:700px){
+  .author-ifc .ifc-grid { grid-template-columns: 1fr; }
+  .author-ifc .ifc-list { max-height: 20vh; }
+}

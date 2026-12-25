@@ -1,4 +1,6 @@
-import {loadReference} from './reference'
+import {AuthorIFC} from './AuthorIFC'
+import {authoredIds} from '../sdk/selective.js'
+import {loadReference,remaining} from './reference'
 import envelope from '../examples/envelope.arq?raw'
 import { EnvelopeStudy } from './EnvelopeStudy'
 import clip from 'polygon-clipping'
@@ -265,11 +267,14 @@ function Studio() {
   const previewing = !!proposal
   const activeModel = proposal ?? data.model
   const [contextVisible,setContextVisible]=useState(true)
-  const isStudy=doc.current.good.trim()===schependomlaan.trim()&&!previewing
+  const [picked,setPicked]=useState<string|null>(null)
+  const isStudy=data.model.building==='Schependomlaan'&&data.model.floors.length===4&&
+    data.model.floors.every((f,i)=>f.name==='L'+i && f.elevation===3*i && !!f.construction)&&
+    doc.current.good.includes('DataSetSchependomlaan')&&!previewing
   useEffect(()=>{
     let cancelled=false
     if(isStudy && contextVisible)loadReference().then(groups=>{
-      if(!cancelled)viewer.current?.reference(groups)
+      if(!cancelled)viewer.current?.reference(remaining(groups,authoredIds(activeModel)))
     }).catch(()=>{if(!cancelled)setMessage(t('IFC reference unavailable','Referência IFC indisponível'))})
     else if(isStudy)viewer.current?.reference([])
     return ()=>{cancelled=true}
@@ -394,6 +399,7 @@ function Studio() {
       root: host.current!,
       preserveView: true,
       clipRooms: clip.intersection,
+      onReferencePick:(id)=>{if(!invalid.current)setPicked(id)},
       onPick: (id) =>
         select(
           live.current.entries.find((e) => e.key === id),
@@ -510,7 +516,7 @@ function Studio() {
       link.href = URL.createObjectURL(new Blob([step], { type: 'application/x-step' }))
       link.download = docName.replace(/\.arq$/i, '') + '.ifc'
       link.click()
-      if(isStudy)setMessage(t('Exported spaces only. IFC reference excluded.','Apenas espaços exportados. Referência IFC excluída.'))
+      if(isStudy)setMessage(t('Authored elements exported. Reference excluded.','Elementos editáveis exportados. Referência excluída.'))
       setTimeout(() => URL.revokeObjectURL(link.href), 1000)
       setMessage(t('IFC4 exported · ', 'IFC4 exportado · ') + current.model.floors.length + t(' storey(s)', ' piso(s)'))
     } catch (e) {
@@ -860,8 +866,15 @@ function Studio() {
           </button>
         )}
         <div className="spacer" />
+        {isStudy&&<button className="space-check" disabled={!!issue} onClick={()=>setPicked('')}>{t('Author IFC','Editar IFC')}</button>}
+        {isStudy&&!issue&&picked!==null&&<AuthorIFC pick={picked} model={data.model} source={doc.current.good} compile={compile}
+          close={()=>setPicked(null)} commit={(source,edits,key)=>{
+            commit(source,edits)
+            setTab('Explorer')
+            select(live.current.entries.find(e=>e.key===key),'tree')
+          }}/>}
         {isStudy && <button className="space-check" aria-pressed={contextVisible}
-          title={t('Read-only geometry. IFC export contains spaces only.','Geometria só de leitura. A exportação IFC contém apenas espaços.')}
+          title={t('IFC export excludes reference geometry.','A exportação IFC exclui a referência.')}
           onClick={()=>setContextVisible(!contextVisible)}>
           {contextVisible?t('IFC reference on','Referência IFC ativa'):t('IFC reference off','Referência IFC inativa')}
         </button>}
@@ -887,7 +900,7 @@ function Studio() {
           commit={commit}
           disabled={previewing}
         />
-        <small>ARQON 1.0.0-rc.5</small>
+        <small>ARQON 1.0.0-rc.6</small>
       </div>
     </div>
   )

@@ -2,6 +2,10 @@
 
 The [roadmap](ROADMAP.md) covers the longer term. This plan tracks one working milestone and its successor. At each handoff, record what passed, move incomplete work forward explicitly and update both files.
 
+## v1.0.0-rc.6 · Selective IFC authoring
+
+[Replay the two-host pilot](rfcs/0028-selective.md). Test 468 hosts individually, inspect inferred opening matches, check geometry after a reviewed window change and reopen both revisions in FreeCAD. The next milestone should decouple the reference from this dataset, let users map storeys explicitly and check stale references before conversion.
+
 ## v1.0.0-rc.5 · Opening conventions and authoring exchange
 
 [Reproduce the IFC reference and FreeCAD checks](rfcs/0027-openings.md). Of 84 flagged areas, 82 match the schedule dimensions and two have invalid dimensions. Next, map selected reference elements to editable wall and opening declarations by GlobalId. Check duplicates and prevent double counting before extending the pilot. Confirm measurement conventions with a professional reviewer.

@@ -13,6 +13,7 @@ use materials::reference;
 use std::collections::BTreeMap;
 type Result<T> = std::result::Result<T, model::Diagnostic>;
 struct Parser {
+    ifc_ids: std::collections::BTreeSet<String>,
     catalog: materials::Catalog,
     tokens: Vec<(usize, String)>,
     pos: usize,
@@ -48,6 +49,7 @@ impl Parser {
         }
         tokens.push((source.lines().count().max(1), String::new()));
         Self {
+            ifc_ids: Default::default(),
             catalog: Default::default(),
             tokens,
             pos: 0,
@@ -199,6 +201,11 @@ impl Parser {
             if !floors.is_empty() && elevation - depth < ceiling {
                 return Err(self.error("F004", "Slab overlaps the preceding storey"));
             }
+            let min_base = if floors.is_empty() {
+                i64::MIN
+            } else {
+                ceiling - elevation
+            };
             ceiling = elevation + h;
             self.catalog.floor = floor.clone();
             let t = if self.peek() == "thickness" {
@@ -349,6 +356,12 @@ impl Parser {
                 return Err(self.error("A010", "Expected a space or independent wall"));
             }
             let walls = self.walls(&rooms, h, t, pending, physical, wrap)?;
+            if walls.iter().any(|w| {
+                w.base_offset
+                    .is_some_and(|z| ((z * 1000.).round() as i64) < min_base)
+            }) {
+                return Err(self.error("B011", "Wall base crosses preceding storey"));
+            }
             let stair = self.stair(
                 &previous,
                 &lower,

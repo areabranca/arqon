@@ -29,11 +29,13 @@ direction = "east" | "west" | "north" | "south" ;
 minimum = "min_area", number, area ;
 finish = "finish", id ;
 ceiling = "ceiling", id ;
-wall = "wall", id, "{", ("from", pair, "to", pair, [ "height", length ]
+wall = "wall", id, "{", ("from", pair, "to", pair, [ "base", length ], [ "height", length ]
      | "side", id, (direction | edge), [ "at", length ]),
-       [ "assembly", id | "thickness", length ], "}" ;
-opening = "door", id, "{", "host", id, doorBody, "}"
-        | "window", id, "{", "host", id, windowBody, "}" ;
+       [ "assembly", id | "thickness", length ], [ provenance ], "}" ;
+opening = "door", id, "{", "host", id, doorBody, [ provenance ], "}"
+        | "window", id, "{", "host", id, windowBody, [ provenance ], "}" ;
+(* Explicit independent walls and floor openings only. *)
+provenance = "ifc", ? quoted 22-character IFC GlobalId ? ;
 localOpening = "door", id, "{", "side", direction, doorBody, "}"
              | "window", id, "{", "side", direction, windowBody, "}" ;
 doorBody = dimensions, [ "swing", ("left" | "right") ], [ "frame", length, [ "family", ("single" | "double") ] ] ;

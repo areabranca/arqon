@@ -71,8 +71,8 @@ export function SpaceStudy({
             </p>
             <p>
               {t(
-                'Original space outlines rounded to 1 mm, with a 0.01 m² area tolerance per room. Heights and levels checked. The 3D reference is read-only. This comparison and IFC export cover spaces only.',
-                'Contornos originais arredondados a 1 mm, com tolerância de 0,01 m² por compartimento. Alturas e cotas verificadas. A referência 3D é só de leitura. A comparação e a exportação IFC incluem apenas compartimentos.',
+                'Original space outlines rounded to 1 mm, with a 0.01 m² area tolerance per room. Heights and levels checked. This comparison covers spaces only. IFC export includes authored elements.',
+                'Contornos originais arredondados a 1 mm, com tolerância de 0,01 m² por compartimento. Alturas e cotas verificadas. A comparação abrange apenas compartimentos. A exportação inclui os elementos editáveis.',
               )}
             </p>
             <input

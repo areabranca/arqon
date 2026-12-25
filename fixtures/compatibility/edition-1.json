@@ -95,9 +95,11 @@
     ".": [
       "Arqon",
       "ProjectError",
+      "authoredIds",
       "centimeters",
       "changeRequestSchema",
       "checkSource",
+      "compareAuthored",
       "compile",
       "cubicMeters",
       "detailSchedule",
@@ -113,6 +115,7 @@
       "parseChangeRequest",
       "pinLanguage",
       "project",
+      "proposeIFC",
       "proposeRoomEdit",
       "reviewChanges",
       "revision",
@@ -221,14 +224,15 @@
   },
   "schemas": {
     "./changes.schema.json": "8ac3c5fb8badb927c026154fbdd9cf77dfa2207af790a7260ea219e4adbc2590",
-    "./model.schema.json": "485bd053a9ae2fa8f2e1c60685cf411efba617eab433767448cc63230c8e8e86",
-    "./result.schema.json": "32ab586f197ebfd48d9b71f8a107924255342295fb0b79694fd3f8ccff8c7f02"
+    "./model.schema.json": "68616c3c053d3186e32722ae67fd8750c8dcfe7f423bb5016bc3a62689cfd0ce",
+    "./result.schema.json": "555a0438e57931dbff08b9b8ebf723b1635e495956ee8d5af97dd77ad9948aab"
   },
   "declarations": {
-    "dist/sdk/index.d.ts": "df1b9d61c87eabc10e8ecdbf0dd5385545031b50b3935adedc49f56b78124174",
+    "dist/sdk/index.d.ts": "32a24e13f93d4266eda99a4f958ba2258fe5f3612b34c65a659c4eb28075de8e",
+    "dist/sdk/selective.d.ts": "2733f8b182773f6c09d6bc7ff701759a68b45dbcea8ea4d51dafcbdc29d4ef77",
+    "dist/sdk/model.d.ts": "88df95f8b582fddc6ca564e0a726657136204a738d9f62412433921b632ea46f",
     "dist/sdk/contracts.d.ts": "d92179bd9da9f5e449fba301d4c58c4fbc86dc0ca440122991c545f2edb4dfc1",
-    "dist/sdk/review.d.ts": "68146725fd2d2c97b65e7ce828634719395bf5fb854e9a69c7e3eda41be556ae",
-    "dist/sdk/model.d.ts": "82f267201dcd37f74e0fd301fbd421a89a9a624d1de93bf3c3651e9b1d7b7de4",
+    "dist/sdk/review.d.ts": "307da2ba95fb325bd1785d2905bd29700a7a48eb99e2661a3f431133dbcd27e8",
     "dist/sdk/room-edit.d.ts": "077fa70f75b735a565baf210d093a086e37c824d5c5f194592bc69b4191f005c",
     "dist/sdk/coordination.d.ts": "991b9bbbe48e9e168431609bf62edd9634fa4440fa33612ba3aab5ff414cee33",
     "dist/sdk/ifc.d.ts": "533b2f424dc5d2ac2cf57c553c76dfe917756daf049a1087f069b491f92643d3",
@@ -252,5 +256,5 @@
     "dist/sdk/vite.d.ts": "4bca8b411515b00255b389733a741a68a74edc71983aadba5820050cc8f9a127",
     "dist/sdk/arq.d.ts": "b8d0bb1f9ae3eb877095ab4b177232d5f23d9105b7a71e30de27d29180757051"
   },
-  "grammar": "ef1bdcf344b17533d79b88813f53fd01a68946dc78674a8f00b1468d54d2b01d"
+  "grammar": "24121e5363d32677ae778adcfa9bd3f72a14a547dc99cf63b2e018deb3a30fc5"
 }

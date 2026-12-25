@@ -314,6 +314,12 @@
         "id": {
           "type": "string"
         },
+        "ifcId": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
         "kind": {
           "$ref": "#/definitions/OpeningKind"
         },
@@ -620,6 +626,12 @@
         "axis": {
           "type": "number"
         },
+        "baseOffset": {
+          "type": [
+            "number",
+            "null"
+          ]
+        },
         "end": {
           "type": "number"
         },
@@ -636,6 +648,12 @@
         },
         "id": {
           "type": "string"
+        },
+        "ifcId": {
+          "type": [
+            "string",
+            "null"
+          ]
         },
         "joints": {
           "items": {

@@ -53,7 +53,7 @@ function elements(m: Model) {
 function index(m: Model) {
   return new Map(elements(m).map((e) => [e.kind + ':' + e.target, e]))
 }
-function totals(m: Model) {
+function totals(m: Model): Record<string, number> {
   const area = m.floors
     .flatMap((f) => f.rooms)
     .reduce((a, r) => a + (r.kind === 'room' ? r.area : 0), 0)
@@ -63,6 +63,13 @@ function totals(m: Model) {
     'Wall area (m²)': m.floors.flatMap((f) => f.walls).reduce((a, w) => a + w.netArea, 0),
     'Listed volume (m³)': q.reduce((a, t) => a + (t.volume ?? 0), 0),
     'Priced items (EUR)': q.reduce((a, t) => a + (t.cost ?? 0), 0),
+    ...(m.floors.some((f) => f.walls.some((w) => w.ifcId))
+      ? {
+          'IFC wall volume (m³)': m.floors
+            .flatMap((f) => f.walls)
+            .reduce((a, w) => a + (w.ifcId ? w.netArea * w.thickness : 0), 0),
+        }
+      : {}),
     'Structural clashes': findClashes(m).length,
   }
 }
@@ -80,9 +87,9 @@ function compare(before: Model, after: Model) {
     y = totals(after)
   const quantities = (Object.keys(x) as (keyof typeof x)[]).map((label) => ({
     label,
-    before: x[label],
-    after: y[label],
-    delta: Number((y[label] - x[label]).toFixed(6)),
+    before: x[label]!,
+    after: y[label]!,
+    delta: Number((y[label]! - x[label]!).toFixed(6)),
   }))
   return { changed, quantities }
 }
@@ -106,7 +113,7 @@ function openingEdits(source: string, target: string, values: Record<string, num
         new RegExp(
           '\\b' +
             field +
-            '\\s+(-?\\d+(?:\\.\\d+)?)(\\s+)(mm|cm|m)(?=\\s*(?:width\\b|height\\b|sill\\b|swing\\b|frame\\b|offset\\b|}))',
+            '\\s+(-?\\d+(?:\\.\\d+)?)(\\s+)(mm|cm|m)(?=\\s*(?:width\\b|height\\b|sill\\b|swing\\b|frame\\b|offset\\b|ifc\\b|family\\b|}))',
           'g',
         ),
       ),

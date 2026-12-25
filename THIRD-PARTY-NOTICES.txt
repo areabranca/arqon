@@ -171,3 +171,7 @@ RC.5 adds an embedded read-only Schependomlaan mesh reference in Studio and
 a source schedule comparison under the same CC BY 4.0 attribution above.
 Selected geometry was triangulated, grouped by display level and category,
 rounded to millimetres, and recoloured. See exchange/reference.py.
+
+RC.6 adds product index ranges and an authoring catalog derived from the same
+Schependomlaan model under CC BY 4.0. The catalog uses rounded dimensions,
+projected cut outlines and inferred wall-to-fill associations. Review matches.

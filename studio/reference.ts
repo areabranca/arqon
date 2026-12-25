@@ -10,3 +10,24 @@ async function decode() {
 export function loadReference() {
   return (pending ??= decode())
 }
+
+// Keep the decoded reference immutable so Undo can reveal the original products.
+export function remaining(groups: ReferenceGroup[], taken: Set<string>) {
+  return groups.flatMap((g) => {
+    if (!g.ids.some((id) => taken.has(id))) return [g]
+    const ids: string[] = [],
+      indices: number[] = [],
+      ends: number[] = []
+    let from = 0
+    g.ids.forEach((id, i) => {
+      const to = g.ends[i]!
+      if (!taken.has(id)) {
+        ids.push(id)
+        for (let j = from; j < to; j++) indices.push(g.indices[j]!)
+        ends.push(indices.length)
+      }
+      from = to
+    })
+    return ids.length ? [{ ...g, ids, indices, ends }] : []
+  })
+}

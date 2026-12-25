@@ -104,6 +104,7 @@ export interface Wall {
   alongX: boolean
   assembly: string | null
   axis: number
+  baseOffset?: number | null
   end: number
   /**
    * @minItems 2
@@ -112,6 +113,7 @@ export interface Wall {
   from: [number, number]
   height: number
   id: string
+  ifcId?: string | null
   joints: Joint[]
   /**
    * @minItems 2
@@ -141,6 +143,7 @@ export interface Opening {
   frame?: number | null
   height: number
   id: string
+  ifcId?: string | null
   kind: OpeningKind
   offset: number
   sill: number
