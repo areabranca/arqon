@@ -1,0 +1,22 @@
+name: Prepare release candidate
+on: workflow_dispatch
+permissions:
+  contents: read
+jobs:
+  candidate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22.12.0
+      - run: npm run setup
+      - run: rustup toolchain install 1.85.0 --profile minimal --target wasm32-unknown-unknown
+      - run: rustup override set 1.85.0
+      - run: npm run release:bundle
+      - run: cd dist/release/* && sha256sum --check SHA256SUMS
+      - uses: actions/upload-artifact@v4
+        with:
+          name: arqon-candidate
+          if-no-files-found: error
+          path: dist/release/

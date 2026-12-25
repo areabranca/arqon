@@ -2,15 +2,19 @@
 
 The [roadmap](ROADMAP.md) covers the longer term. This plan tracks one working milestone and its successor. At each handoff, record what passed, move incomplete work forward explicitly and update both files.
 
+## v1.0.0-rc.1 · Release candidate
+
+**Implemented.** [Reproduce the candidate](rfcs/0023-release-candidate.md). Contract checks, project replay and an AI edit through IFC export run during release verification. Browser measurements cover synthetic grids up to 1,000 rooms.
+
+## Before stable 1.0
+
+- Run an external project on target hardware and compare native and browser behavior. Record rendering, editing and exchange issues.
+- Reconcile independent survey, current municipal evidence, drawings, quantities and IFC with professional reviewers. The public simulation is still blocked.
+- Review package contents, release notes and checksums. Decide on publication separately.
+
 ## v0.9.9 · Language stabilization
 
 **Implemented in alpha.** Check [edition 1](rfcs/0021-language.md), [migration fixtures and compilation timings](rfcs/0022-migration.md). Run `npm run verify:release` for native and WASM replay, generated types, Studio and installed-package checks.
-
-## Next · v1.0.0-rc.1
-
-- Freeze the documented syntax, generated IDs, JSON model, TypeScript exports and AI request schema. Replay existing projects from a clean checkout and a separate package consumer.
-- Test larger external projects in the browser, including startup, editing and 3D rendering.
-- Keep the professional pilot open. Reconcile survey, current municipal evidence, drawings, quantities and IFC with independent reviewers before claiming field readiness.
 
 ## v0.9.8 · Field readiness and release checks
 

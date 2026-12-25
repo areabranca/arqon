@@ -1,6 +1,6 @@
 {
   "name": "@arqon/core",
-  "version": "0.9.9-alpha.1",
+  "version": "1.0.0-rc.1",
   "description": "Compile Arqon building descriptions and query the resulting model.",
   "type": "module",
   "license": "Apache-2.0",
@@ -115,6 +115,7 @@
     "rfcs",
     "exchange",
     "PLAN.md",
+    "fixtures/compatibility/edition-1.json",
     "studio/README.md",
     "ROADMAP.md",
     "schema",
@@ -131,7 +132,7 @@
     "standalone": "npm run build:ts && node dist/tools/standalone.js",
     "benchmark": "node tools/benchmark.mjs",
     "check:compat": "cargo build --locked && node tools/compatibility.mjs",
-    "verify:release": "npm run check:generated && cargo test --locked && npm run typecheck && npm run build && npm test && npm run check:compat && npm run check:arq && npm run build:vite && npm run build:studio && npm run standalone && node tools/verify-release.mjs",
+    "verify:release": "npm run check:generated && cargo test --locked && npm run typecheck && npm run build && npm test && npm run check:contracts && npm run check:compat && npm run check:arq && npm run build:vite && npm run build:studio && npm run standalone && node tools/verify-release.mjs",
     "prepack": "npm run audit:deps && npm run build:ts",
     "generate": "tsc codegen/generate.ts --outDir dist/tools --module NodeNext --target ES2022 --strict && node dist/tools/generate.js",
     "check:generated": "npm run generate -- --check",
@@ -140,7 +141,9 @@
     "dev:vite": "npm run build:ts && vite --config fixtures/vite/vite.config.ts",
     "build:vite": "npm run build:ts && vite build --config fixtures/vite/vite.config.ts",
     "studio": "vite --config studio/vite.config.ts",
-    "build:studio": "npm run audit:deps && tsc -p studio && vite build --config studio/vite.config.ts && node studio/inline.mjs"
+    "build:studio": "npm run audit:deps && tsc -p studio && vite build --config studio/vite.config.ts && node studio/inline.mjs",
+    "check:contracts": "node tools/contracts.mjs",
+    "release:bundle": "npm run verify:release -- --bundle"
   },
   "peerDependencies": {
     "vite": "^8.4.5"
@@ -184,5 +187,9 @@
   "dependencies": {
     "polygon-clipping": "0.15.7",
     "proj4": "2.23.0"
+  },
+  "publishConfig": {
+    "access": "public",
+    "tag": "rc"
   }
 }

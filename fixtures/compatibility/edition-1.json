@@ -1,0 +1,240 @@
+{
+  "versions": {
+    "language": 1,
+    "model": 4,
+    "changes": 1,
+    "mcp": "2025-06-18",
+    "maxBytes": 65536,
+    "maxOperations": 32
+  },
+  "exports": {
+    ".": {
+      "types": "./dist/sdk/index.d.ts",
+      "import": "./dist/sdk/index.js",
+      "default": "./dist/sdk/index.js"
+    },
+    "./rules/pt/feira": {
+      "types": "./dist/sdk/feira.d.ts",
+      "import": "./dist/sdk/feira.js",
+      "default": "./dist/sdk/feira.js"
+    },
+    "./geography": {
+      "types": "./dist/sdk/geography.d.ts",
+      "import": "./dist/sdk/geography.js",
+      "default": "./dist/sdk/geography.js"
+    },
+    "./survey": {
+      "types": "./dist/sdk/survey.d.ts",
+      "import": "./dist/sdk/survey.js",
+      "default": "./dist/sdk/survey.js"
+    },
+    "./field": {
+      "types": "./dist/sdk/field.d.ts",
+      "import": "./dist/sdk/field.js",
+      "default": "./dist/sdk/field.js"
+    },
+    "./validation": {
+      "types": "./dist/sdk/validation.d.ts",
+      "import": "./dist/sdk/validation.js",
+      "default": "./dist/sdk/validation.js"
+    },
+    "./readiness": {
+      "types": "./dist/sdk/readiness.d.ts",
+      "import": "./dist/sdk/readiness.js",
+      "default": "./dist/sdk/readiness.js"
+    },
+    "./planning": {
+      "types": "./dist/sdk/planning.d.ts",
+      "import": "./dist/sdk/planning.js",
+      "default": "./dist/sdk/planning.js"
+    },
+    "./rules/pt": {
+      "types": "./dist/sdk/portugal.d.ts",
+      "import": "./dist/sdk/portugal.js",
+      "default": "./dist/sdk/portugal.js"
+    },
+    "./units": {
+      "types": "./dist/sdk/units.d.ts",
+      "import": "./dist/sdk/units.js",
+      "default": "./dist/sdk/units.js"
+    },
+    "./validate": {
+      "types": "./dist/sdk/validate.d.ts",
+      "import": "./dist/sdk/validate.js",
+      "default": "./dist/sdk/validate.js"
+    },
+    "./project": {
+      "types": "./dist/sdk/query.d.ts",
+      "import": "./dist/sdk/query.js",
+      "default": "./dist/sdk/query.js"
+    },
+    "./vite": {
+      "types": "./dist/sdk/vite.d.ts",
+      "import": "./dist/sdk/vite.js",
+      "default": "./dist/sdk/vite.js"
+    },
+    "./changes.schema.json": "./schema/changes.schema.json",
+    "./model.schema.json": "./schema/model.schema.json",
+    "./result.schema.json": "./schema/result.schema.json"
+  },
+  "bin": {
+    "arqon-check": "dist/sdk/language-cli.js",
+    "arqon-readiness": "dist/sdk/readiness-cli.js",
+    "arqon-validate-field": "dist/sdk/validation-cli.js",
+    "arqon-planning": "dist/sdk/planning-cli.js",
+    "arqon-pt": "dist/sdk/pt-cli.js",
+    "arqon-ifc": "dist/sdk/ifc-cli.js",
+    "arqon-mcp": "dist/sdk/mcp.js"
+  },
+  "runtime": {
+    ".": [
+      "Arqon",
+      "ProjectError",
+      "centimeters",
+      "changeRequestSchema",
+      "checkSource",
+      "compile",
+      "cubicMeters",
+      "detailSchedule",
+      "exportIFC",
+      "findClashes",
+      "isChangeRequest",
+      "isService",
+      "meters",
+      "millimeters",
+      "multiply",
+      "openingDetail",
+      "parseChangeRequest",
+      "pinLanguage",
+      "project",
+      "proposeRoomEdit",
+      "reviewChanges",
+      "revision",
+      "squareMeters",
+      "suggestElevation",
+      "versions"
+    ],
+    "./rules/pt/feira": [
+      "assessFeira",
+      "feiraHTML",
+      "feiraPack",
+      "feiraZones",
+      "pdmEdit",
+      "pdmLabels",
+      "readPDM"
+    ],
+    "./geography": [
+      "area",
+      "exportParcel",
+      "geographicReport",
+      "geometry",
+      "importParcel",
+      "importRestrictions",
+      "simpleRing",
+      "toGrid",
+      "toLocal",
+      "toLonLat",
+      "toPT",
+      "validRing",
+      "validateGeo"
+    ],
+    "./survey": [
+      "distanceToSegment",
+      "importSurvey",
+      "measure",
+      "readSurvey",
+      "reconcile",
+      "surveyEdit",
+      "surveyHTML"
+    ],
+    "./field": [
+      "crusURL",
+      "decisionEdit",
+      "fieldReview",
+      "fingerprint",
+      "importField",
+      "readDXF"
+    ],
+    "./validation": [
+      "blankAssessment",
+      "compareAssessment",
+      "comparisonHTML",
+      "discrepancyGeoJSON"
+    ],
+    "./readiness": [
+      "acceptanceEdit",
+      "checkReadiness",
+      "readinessHTML"
+    ],
+    "./planning": [
+      "parcelEdit",
+      "planning",
+      "planningHTML",
+      "planningReport",
+      "readParcel"
+    ],
+    "./rules/pt": [
+      "evidenceEdit",
+      "portugalHTML",
+      "portugalPack",
+      "portugalReport",
+      "readPT",
+      "screenPortugal"
+    ],
+    "./units": [
+      "centimeters",
+      "cubicMeters",
+      "meters",
+      "millimeters",
+      "multiply",
+      "squareMeters"
+    ],
+    "./validate": [
+      "isModel",
+      "isResult"
+    ],
+    "./project": [
+      "Project",
+      "ProjectError",
+      "detailSchedule",
+      "fromResult",
+      "openingDetail"
+    ],
+    "./vite": [
+      "arqon"
+    ]
+  },
+  "schemas": {
+    "./changes.schema.json": "8ac3c5fb8badb927c026154fbdd9cf77dfa2207af790a7260ea219e4adbc2590",
+    "./model.schema.json": "5ecdd5968b8304ab4ee8c267174bf32e84e87eee4ab370524397c57c9f9a54a3",
+    "./result.schema.json": "19df74bc32af6b170af193f1734abd99a4b18810ddcf73eb9ff8d457ca206f4b"
+  },
+  "declarations": {
+    "dist/sdk/index.d.ts": "c1d31cb744c92a9df3619e383c3292e57982eba2f11d071dfd972a9886226389",
+    "dist/sdk/contracts.d.ts": "d92179bd9da9f5e449fba301d4c58c4fbc86dc0ca440122991c545f2edb4dfc1",
+    "dist/sdk/review.d.ts": "42fe81205b56cab8b3d412a71f76f03e29cbc11b38fe9af1900033344b4d9b43",
+    "dist/sdk/model.d.ts": "160eb179e48572f1db3d78499d4b4fbcdc6280d5cae006cdacdbc1bfe0d6e9df",
+    "dist/sdk/room-edit.d.ts": "077fa70f75b735a565baf210d093a086e37c824d5c5f194592bc69b4191f005c",
+    "dist/sdk/coordination.d.ts": "991b9bbbe48e9e168431609bf62edd9634fa4440fa33612ba3aab5ff414cee33",
+    "dist/sdk/ifc.d.ts": "533b2f424dc5d2ac2cf57c553c76dfe917756daf049a1087f069b491f92643d3",
+    "dist/sdk/project.d.ts": "162490fc28ce80fcc06f3fc9ae5be8cbd54425984033bf2ac15560dcd61db13f",
+    "dist/sdk/units.d.ts": "aae7dfa14eb3610f34489e3913f873537229db5dcfdad0a9bb59639ebdfaceba",
+    "dist/sdk/details.d.ts": "6a652e57d913e6fb35e779593a8d500098ad35ff70c3cbfd9f8d31637bdfe5ab",
+    "dist/sdk/feira.d.ts": "e2b1cb6ab5435d851257f006a051bf77eb1ec5a3c6b97576cda8a7fcab716716",
+    "dist/sdk/planning.d.ts": "65033b9dedb6248b4c55acf422af971da285288d09d39d861b1d57f4638bb802",
+    "dist/sdk/geography.d.ts": "abf05be24d1f3a4e07b9d2f4bc8ea01bd4e1313e034ccf079a27c3c3f379f14d",
+    "dist/sdk/survey.d.ts": "1c7c2333cc01bdd67e6d983d61356bdb778c7e7f582f09ebd513e5fa14d2a348",
+    "dist/sdk/evidence.d.ts": "1d3ea790cb38675296b7eaae55ec897fe2863e40e6d7a8c4900ad24cf03ea495",
+    "dist/sdk/field-review.d.ts": "e5421078faecdd3bd0ce77dd5b897b90de2806712bbae7cbfc18a75fe7056513",
+    "dist/sdk/field.d.ts": "7da9007c5bce8cdf15cab6e826ce8f964e1c2972469e7524274a5989ac4a212f",
+    "dist/sdk/dxf.d.ts": "0c501d362348de955f4f2ec66d429e102ff87292f84391a474b9a316435df9e1",
+    "dist/sdk/validation.d.ts": "286b723de396d039bd30874f796832b6b855560dacedd6ab9ce6df654c9e766a",
+    "dist/sdk/readiness.d.ts": "19361e84c4d7c6381addc9a2114ee8dc5acc71b8d87a3f98fdc35addd7cddea7",
+    "dist/sdk/portugal.d.ts": "e11a76077e132b8739e15760dfb19e37a67b291631079805d973b5a433ac08f5",
+    "dist/sdk/validate.d.ts": "aa9a8311daa176ef80c6b1c66c397952a9fc497280b1ded1efde78e1094304f1",
+    "dist/sdk/query.d.ts": "047ade98d6f8f0b52ad96baa9ab41d2e0a1bad204f1ecc7a99e90973d136720c",
+    "dist/sdk/vite.d.ts": "4bca8b411515b00255b389733a741a68a74edc71983aadba5820050cc8f9a127",
+    "dist/sdk/arq.d.ts": "b8d0bb1f9ae3eb877095ab4b177232d5f23d9105b7a71e30de27d29180757051"
+  },
+  "grammar": "9d88673b7afb4028de510d8201c0af83a170f9b587d2df2eb27ec3fc78910750"
+}

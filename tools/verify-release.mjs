@@ -1,5 +1,5 @@
 import { execFileSync } from 'node:child_process'
-import { readFileSync, mkdtempSync, rmSync } from 'node:fs'
+import { mkdirSync, copyFileSync, writeFileSync, readFileSync, mkdtempSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { createHash } from 'node:crypto'
@@ -16,6 +16,9 @@ for (const [bin, path] of Object.entries(pkg.bin)) {
 }
 const dir = mkdtempSync(join(tmpdir(), 'arqon-verify-'))
 try {
+  execFileSync(process.execPath, ['tools/example-review.mjs', join(dir, 'review')], {
+    stdio: 'inherit',
+  })
   const name = execFileSync(
     'npm',
     ['pack', '--silent', '--ignore-scripts', '--pack-destination', dir],
@@ -23,8 +26,21 @@ try {
   ).trim()
   const path = join(dir, name)
   execFileSync(process.execPath, ['dist/tools/check-package.js', path], { stdio: 'inherit' })
-  for (const f of [path, 'studio/dist/Arqon-Studio.html', 'arqon.wasm']) {
-    console.log(createHash('sha256').update(readFileSync(f)).digest('hex'), f === path ? name : f)
+  const files = new Map([
+    [name, path],
+    [`Arqon-Studio-v${pkg.version}.html`, 'studio/dist/Arqon-Studio.html'],
+    ['arqon.wasm', 'arqon.wasm'],
+  ])
+  const sums = []
+  for (const [label, source] of files) {
+    sums.push(createHash('sha256').update(readFileSync(source)).digest('hex') + '  ' + label)
+  }
+  console.log(sums.join('\n'))
+  if (process.argv[2] === '--bundle') {
+    const out = join('dist', 'release', pkg.version)
+    mkdirSync(out, { recursive: true })
+    for (const [label, source] of files) copyFileSync(source, join(out, label))
+    writeFileSync(join(out, 'SHA256SUMS'), sums.join('\n') + '\n')
   }
 } finally {
   rmSync(dir, { recursive: true, force: true })
