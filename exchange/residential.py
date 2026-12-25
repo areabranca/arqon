@@ -56,14 +56,14 @@ def extract(path):
 
 
 def write_case(rows, dest, counts):
-    lines = ['// @arqon 1', '// Schependomlaan · space footprints only. 5 mm wall outlines and default slabs are synthetic.',
+    lines = ['// @arqon 1', '// Schependomlaan · space footprints only. No inferred walls or slabs.',
              '// ROOT bv / Hendriks Bouw en Ontwikkeling · Stijn van Schaijk · CC BY 4.0',
              '// https://github.com/semantecture/DataSetSchependomlaan',
              '// https://creativecommons.org/licenses/by/4.0/', 'building Schependomlaan {']
     for i, z in enumerate(sorted(set(r['z'] for r in rows))):
         level = [r for r in rows if r['z'] == z]
         height, = set(r['height'] for r in level)
-        lines.append(f'  floor L{i} {{ elevation {z} mm height {height} mm thickness 5 mm')
+        lines.append(f'  floor L{i} {{ elevation {z} mm height {height} mm construction explicit')
         for r in level:
             name = 'S' + str(rows.index(r) + 1).zfill(3)
             r['key'] = f'L{i}.{name}'

@@ -1,5 +1,6 @@
 //! Arqon alpha. Geometry uses integer millimetres until JSON export.
 mod components;
+mod construction;
 mod coordination;
 mod expressions;
 mod geometry;
@@ -142,13 +143,26 @@ impl Parser {
             if h <= 0 {
                 return Err(self.error("A006", "Height must be positive"));
             }
-            let slab = if self.peek() == "slab" {
+            let physical = self.peek() == "construction";
+            if physical {
+                self.take("construction")?;
+                self.take("explicit")?;
+            }
+            let has_slab = self.peek() == "slab";
+            let slab = if has_slab {
                 self.take("slab")?;
                 self.length()?
+            } else if physical {
+                0
             } else {
                 120
             };
-            if slab <= 0 {
+            let plate = if physical {
+                Some(self.plate(has_slab)?)
+            } else {
+                None
+            };
+            if has_slab && slab <= 0 {
                 return Err(self.error("F003", "Slab thickness must be positive"));
             }
             let elevation = explicit.unwrap_or(ceiling + slab);
@@ -165,6 +179,9 @@ impl Parser {
             };
             if t <= 0 {
                 return Err(self.error("W007", "Thickness must be positive"));
+            }
+            if physical && matches!(self.peek(), "exterior" | "interior") {
+                return Err(self.error("B004", "Assign assemblies to individual explicit walls"));
             }
             self.catalog.defaults = [self.assembly("exterior")?, self.assembly("interior")?];
             let mut rooms: Vec<Room> = vec![];
@@ -298,10 +315,10 @@ impl Parser {
                     d,
                 });
             }
-            if rooms.is_empty() && self.peek() != "wall" {
+            if rooms.is_empty() && self.peek() != "wall" && !(physical && has_slab) {
                 return Err(self.error("A010", "Expected a space or independent wall"));
             }
-            let walls = self.walls(&rooms, h, t, pending)?;
+            let walls = self.walls(&rooms, h, t, pending, physical)?;
             let stair = self.stair(
                 &previous,
                 &lower,
@@ -309,6 +326,7 @@ impl Parser {
                 elevation - lower_z,
                 (t.max(lower_t) + 1) / 2,
             )?;
+            let construction = plate.map(|p| p.finish(self, stair.as_ref())).transpose()?;
             let members = self.members(&rooms, &walls, stair.as_ref(), h)?;
             let roof_thickness = if self.peek() == "roof" {
                 self.take("roof")?;
@@ -351,6 +369,7 @@ impl Parser {
                 })
                 .collect();
             floors.push(model::Floor {
+                construction,
                 members: (!members.is_empty()).then_some(members),
                 roof_thickness,
                 name: floor.clone(),

@@ -1,0 +1,21 @@
+// @arqon 1
+// Schependomlaan · two wall solids from the design model, in world coordinates.
+// ROOT bv / Hendriks Bouw en Ontwikkeling · Stijn van Schaijk · CC BY 4.0
+// https://github.com/semantecture/DataSetSchependomlaan
+// https://creativecommons.org/licenses/by/4.0/
+// Fills are proxies for measured cuts. Frame and leaf geometry is not imported.
+building WallStudy {
+  material Masonry { color "#D6C1A3" }
+  material Lightweight { color "#E7E1D2" }
+  assembly InnerLeaf { layers { Masonry 214 mm } }
+  assembly Partition { layers { Lightweight 100 mm } }
+  floor Ground {
+    elevation -90 mm height 2710 mm construction explicit
+    // IFC #27645
+    wall Inner { from (0 mm,12957 mm) to (3150 mm,12957 mm) assembly InnerLeaf }
+    // IFC #210395
+    wall Divider { from (9060 mm,6545 mm) to (9060 mm,10350 mm) assembly Partition }
+    window WindowCut { host Inner offset 1592 mm width 1186 mm height 1850 mm sill 860 mm }
+    door DoorCut { host Divider offset 980 mm width 975 mm height 2710 mm }
+  }
+}

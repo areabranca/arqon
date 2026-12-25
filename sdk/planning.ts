@@ -207,6 +207,8 @@ export function planning(source: string, model: Model) {
   const pdm = readPDM(source)
   const parcel = readParcel(source)
   if (!parcel) throw Error('Declare a parcel first.')
+  if (model.floors.some((f) => f.construction))
+    throw Error('Explicit construction requires a separate planning footprint review.')
   const floors = model.floors.filter(
     (f) => f.elevation >= 0 && f.rooms.some((r) => r.kind === 'room'),
   )

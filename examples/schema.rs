@@ -12,7 +12,12 @@ fn normalize(v: &mut Value) {
             if let Some(fields) = map.get("properties").and_then(Value::as_object) {
                 let keys = fields
                     .keys()
-                    .filter(|k| !matches!(k.as_str(), "swing" | "frame" | "roofThickness" | "members"))
+                    .filter(|k| {
+                        !matches!(
+                            k.as_str(),
+                            "swing" | "frame" | "roofThickness" | "members" | "construction"
+                        )
+                    })
                     .cloned()
                     .collect::<Vec<_>>();
                 map.insert("required".into(), json!(keys));

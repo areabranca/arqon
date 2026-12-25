@@ -15,13 +15,15 @@ assembly = "assembly", id, "{", "layers", "{", layer, { layer }, "}", "}" ;
 layer = id, length ;
 component = "component", id, "{", "size", pair, [finish], [ceiling], { localOpening }, "}" ;
 floor = "floor", id, "{", [ "elevation", length | "above", id ],
-        "height", length, [ "slab", length ], [ "thickness", length ],
-        [ "exterior", id ], [ "interior", id ], { space }, { wall },
+        "height", length, (automatic | physical), { space }, { wall },
         { opening }, [ stair ], { member }, [ "roof", "flat", "thickness", length ], "}" ;
+automatic = [ "slab", length ], [ "thickness", length ], [ "exterior", id ], [ "interior", id ] ;
+physical = "construction", "explicit", [ "slab", length, polygon, { "void", polygon } ], [ "thickness", length ] ;
 space = "room", id, "{", footprint, [minimum], [finish], [ceiling], "}"
       | ("terrace" | "pool"), id, "{", footprint, [minimum], [finish], "}"
       | "instance", id, "of", id, "{", placement, { ("width" | "depth"), length }, [minimum], "}" ;
-footprint = placement, "size", pair | "boundary", "[", pair, ",", pair, ",", pair, { ",", pair }, "]" ;
+footprint = placement, "size", pair | polygon ;
+polygon = "boundary", "[", pair, ",", pair, ",", pair, { ",", pair }, "]" ;
 placement = "at", (pair | direction, id) ;
 direction = "east" | "west" | "north" | "south" ;
 minimum = "min_area", number, area ;

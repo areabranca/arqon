@@ -3,6 +3,7 @@ use crate::model;
 use std::collections::{BTreeMap, BTreeSet};
 
 struct Wall {
+    trim: [f64; 2],
     assembly: String,
     a: Point,
     b: Point,
@@ -49,6 +50,7 @@ fn segment(a: Point, b: Point, h: i64, t: i64) -> Wall {
         (0, 0)
     };
     Wall {
+        trim: [0.; 2],
         assembly: String::new(),
         a,
         b,
@@ -104,6 +106,85 @@ fn derive(rooms: &[Room], h: i64, t: i64) -> Vec<Wall> {
             w
         })
         .collect()
+}
+
+// Distances in mm from each design endpoint towards the interior.
+// A negative trim extends the through wall to the far face of its neighbour.
+fn join(u: &mut Wall, v: &mut Wall) -> bool {
+    let Some(&(x, _, _)) = u.joints.last().filter(|j| j.1 == v.id) else {
+        return true;
+    };
+    let y = v.joints.last().unwrap().0;
+    let endpoint = |w: &Wall, d: f64| {
+        if d.abs() < 1e-6 {
+            Some(0)
+        } else if (dist(w.a, w.b) - d).abs() < 1e-6 {
+            Some(1)
+        } else {
+            None
+        }
+    };
+    if (u.b.0 - u.a.0) as i128 * (v.b.0 - v.a.0) as i128
+        + (u.b.1 - u.a.1) as i128 * (v.b.1 - v.a.1) as i128
+        != 0
+    {
+        return false;
+    }
+    let (a, b) = (endpoint(u, x), endpoint(v, y));
+    let (tu, tv) = (u.t as f64 / 2., v.t as f64 / 2.);
+    match (a, b) {
+        (Some(i), Some(j)) => {
+            if u.trim[i] != 0. || v.trim[j] != 0. {
+                return false;
+            }
+            // Prefer the thicker wall. On ties choose the axis closest to X
+            // (positive slope first at 45 degrees), independent of naming.
+            let priority = |w: &Wall| {
+                let x = w.b.0 - w.a.0;
+                let y = w.b.1 - w.a.1;
+                (w.t, x.abs() > y.abs(), x.signum() * y.signum())
+            };
+            let first = priority(u) > priority(v);
+            u.trim[i] = if first { -tv } else { tv };
+            v.trim[j] = if first { tu } else { -tu };
+        }
+        (Some(i), None) if u.trim[i] == 0. => u.trim[i] = tv,
+        (None, Some(j)) if v.trim[j] == 0. => v.trim[j] = tu,
+        _ => return false,
+    }
+    true
+}
+
+// Separating-axis test for the trimmed wall footprints, including near misses
+// where the centre lines never intersect. Face contact is allowed.
+fn penetrates(a: &Wall, b: &Wall) -> bool {
+    fn corners(w: &Wall) -> [(f64, f64); 4] {
+        let l = dist(w.a, w.b);
+        let (x, y) = ((w.b.0 - w.a.0) as f64 / l, (w.b.1 - w.a.1) as f64 / l);
+        let (lo, hi, r) = (w.trim[0], l - w.trim[1], w.t as f64 / 2.);
+        [(lo, r), (hi, r), (hi, -r), (lo, -r)]
+            .map(|(s, t)| (w.a.0 as f64 + x * s - y * t, w.a.1 as f64 + y * s + x * t))
+    }
+    let (p, q) = (corners(a), corners(b));
+    for w in [a, b] {
+        let l = dist(w.a, w.b);
+        let (x, y) = ((w.b.0 - w.a.0) as f64 / l, (w.b.1 - w.a.1) as f64 / l);
+        for (u, v) in [(x, y), (-y, x)] {
+            let range = |points: &[(f64, f64)]| {
+                points
+                    .iter()
+                    .fold((f64::INFINITY, f64::NEG_INFINITY), |(lo, hi), (a, b)| {
+                        let d = a * u + b * v;
+                        (lo.min(d), hi.max(d))
+                    })
+            };
+            let ((s, t), (m, n)) = (range(&p), range(&q));
+            if t.min(n) - s.max(m) <= 1e-6 {
+                return false;
+            }
+        }
+    }
+    true
 }
 
 // Centre-line intersections are recorded in each host's own coordinate system.
@@ -254,8 +335,13 @@ impl Parser {
         h: i64,
         t: i64,
         pending: Vec<LocalOpening>,
+        physical: bool,
     ) -> Result<Vec<model::Wall>> {
-        let mut walls = derive(rooms, h, t);
+        let mut walls = if physical {
+            Vec::new()
+        } else {
+            derive(rooms, h, t)
+        };
         for wall in &mut walls {
             wall.assembly = self.catalog.defaults[usize::from(wall.sides.len() == 2)].clone();
             if !wall.assembly.is_empty() {
@@ -301,6 +387,9 @@ impl Parser {
                 walls.push(wall);
                 self.take("}")?;
                 continue;
+            }
+            if physical {
+                return Err(self.error("B005", "Explicit walls need from and to coordinates"));
             }
             self.take("side")?;
             let room = self.name()?;
@@ -402,6 +491,25 @@ impl Parser {
                 if !link(&mut tail[0], v) {
                     return Err(self.error("W010", "Independent wall overlaps an existing wall"));
                 }
+                if physical && !join(&mut tail[0], v) {
+                    return Err(self.error(
+                        "B006",
+                        "Use simple right-angle L or T joins. Split crossing walls",
+                    ));
+                }
+            }
+        }
+        if physical {
+            for (i, w) in walls.iter().enumerate() {
+                if w.trim[0] + w.trim[1] >= dist(w.a, w.b) {
+                    return Err(self.error("B007", "Junctions consume the wall"));
+                }
+                if walls[..i].iter().any(|v| penetrates(w, v)) {
+                    return Err(self.error(
+                        "B008",
+                        "Wall solids overlap. Align centre lines or adjust thickness",
+                    ));
+                }
             }
         }
         for (index, line, side, opening) in placements {
@@ -435,8 +543,14 @@ impl Parser {
             let h = w.h;
             let a = m(w.start);
             let b = a + dist(w.a, w.b) / 1000.;
-            let lo = a;
-            let hi = b;
+            let lo = a + w.trim[0] / 1000.;
+            let hi = b - w.trim[1] / 1000.;
+            if w.openings.iter().any(|o| {
+                (o.offset as f64) < w.trim[0]
+                    || ((o.offset + o.width) as f64) > dist(w.a, w.b) - w.trim[1]
+            }) {
+                return Err(self.error("B009", "Opening crosses a trimmed wall end"));
+            }
             let joints = w
                 .joints
                 .into_iter()
@@ -471,7 +585,7 @@ impl Parser {
                 cursor = end;
             }
             block(cursor, hi, 0., m(h));
-            let net = (b - a) * m(h)
+            let net = (hi - lo) * m(h)
                 - w.openings
                     .iter()
                     .map(|o| m(o.width) * m(o.height))

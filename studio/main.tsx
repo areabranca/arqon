@@ -1,3 +1,7 @@
+import clip from 'polygon-clipping'
+import physical from '../examples/physical.arq?raw'
+import panel from '../examples/panel.arq?raw'
+import hosts from '../examples/hosts.arq?raw'
 import { SpaceStudy } from './SpaceStudy'
 import schependomlaan from '../examples/schependomlaan.arq?raw'
 import { Language } from './Language'
@@ -72,6 +76,9 @@ applyLocale()
 const compile = await createCompiler(new Uint8Array(await (await fetch(wasm)).arrayBuffer()))
 const examples: Record<string, string> = {
   'Studios.arq': studios,
+  'Physical.arq': physical,
+  'Panel.arq': panel,
+  'Hosts.arq': hosts,
   'Schependomlaan.arq': schependomlaan,
   'Cadastro.arq': cadastro,
   'Field.arq': field,
@@ -137,6 +144,7 @@ function Explorer({
   const category = (e: Entry) =>
     ['beam', 'column', 'deck'].includes(e.kind)
       ? t('Structure', 'Estrutura')
+      : e.kind === 'slab' ? t('Slabs', 'Lajes')
       : ['duct', 'pipe'].includes(e.kind)
         ? t('Services', 'Instalações')
         : e.kind === 'wall'
@@ -371,6 +379,7 @@ function Studio() {
     const v = mount(compile, doc.current.good, {
       root: host.current!,
       preserveView: true,
+      clipRooms: clip.intersection,
       onPick: (id) =>
         select(
           live.current.entries.find((e) => e.key === id),
@@ -800,7 +809,7 @@ function Studio() {
                       .filter(([k]) => !target || !['Width', 'Depth'].includes(k))
                       .map(([k, v]) => (
                         <div key={k}>
-                          <dt>{k}</dt>
+                          <dt>{({Volume:t('Volume','Volume'),Voids:t('Voids','Aberturas'),Thickness:t('Thickness','Espessura'),'Net area':t('Net area','Área líquida')} as Record<string,string>)[k] ?? k}</dt>
                           <dd>{v}</dd>
                         </div>
                       ))}
@@ -855,7 +864,7 @@ function Studio() {
           commit={commit}
           disabled={previewing}
         />
-        <small>ARQON 1.0.0-rc.2</small>
+        <small>ARQON 1.0.0-rc.3</small>
       </div>
     </div>
   )

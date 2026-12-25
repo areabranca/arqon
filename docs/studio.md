@@ -6,6 +6,10 @@ SketchUp, Archicad and ZWCAD remain production and viewing tools. They receive s
 
 This document specifies that studio use. It separates the intended operating model from what the current release already supports.
 
+## Reviewing physical geometry
+
+Choose **Physical.arq** to inspect layered walls and hosted openings. Select **Slabs / Lajes → @slab** to see net slab area, volume and void count. In an explicit floor a room edit leaves the walls and slab in place. Compare each revised space with its enclosure before accepting a change. The parcel calculator withholds results for this mode. See [construction rules](../rfcs/0025-construction.md).
+
 ## Purpose
 
 Use Arqon so that:

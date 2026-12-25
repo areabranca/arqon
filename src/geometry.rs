@@ -20,7 +20,7 @@ fn proper(a: Point, b: Point, c: Point, d: Point) -> bool {
         && cross(c, d, a).signum() * cross(c, d, b).signum() < 0
 }
 // Test a midpoint in doubled coordinates without rounding to a millimetre.
-fn inside(mid: Point, p: &[Point]) -> bool {
+pub(super) fn inside(mid: Point, p: &[Point]) -> bool {
     let mut yes = false;
     for (a, b) in edges(p) {
         let (a, b) = ((a.0 * 2, a.1 * 2), (b.0 * 2, b.1 * 2));

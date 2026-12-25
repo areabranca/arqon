@@ -18,7 +18,9 @@ import type {
   Takeoff,
 } from '../sdk/model.js'
 
-type Roof = { kind: 'roof'; area: number; thickness: number }
+type Roof =
+  | { kind: 'roof'; area: number; thickness: number }
+  | { kind: 'slab'; area: number; thickness: number }
 type Entity = Member | Roof | Room | Wall | Opening | Stair
 type Mesh = T.Mesh<T.BufferGeometry, T.MeshStandardMaterial>
 type Label = HTMLDivElement & { point: T.Vector3; span: number }
@@ -73,6 +75,7 @@ export function mount(
     preserveView?: boolean
     quinta?: string
     root?: HTMLElement
+    clipRooms?: (a: XY[][], b: XY[][]) => XY[][][]
     onPick?: (id: string | null) => void
   } = {},
 ): ViewerHandle {
@@ -320,10 +323,13 @@ export function mount(
     mat.bumpMap = mat.map
     mat.bumpScale = 0.002
   }
-  const euro = new Intl.NumberFormat(document.documentElement.lang.startsWith('pt') ? 'pt-PT' : 'en-IE', {
-    style: 'currency',
-    currency: 'EUR',
-  })
+  const euro = new Intl.NumberFormat(
+    document.documentElement.lang.startsWith('pt') ? 'pt-PT' : 'en-IE',
+    {
+      style: 'currency',
+      currency: 'EUR',
+    },
+  )
   const fmt = (n: number | null) =>
     n === null ? '—' : Number(n.toFixed(3)).toLocaleString('en-IE')
   let materials: Map<string, Material>, assemblies: Map<string, Assembly>
@@ -332,6 +338,7 @@ export function mount(
     const scope = $('#scope').value
     return model.quantities.filter((r) => scope === '*' || scope === r.floor)
   }
+  const plates = new Map<Floor, Roof>()
   const roofs = new Map<Floor, Roof>()
   const details = () =>
     detailSchedule(model).filter((r) => $('#scope').value === '*' || r.floor === $('#scope').value)
@@ -429,7 +436,9 @@ export function mount(
       tr.cells[0]!.style.borderLeft = '6px solid ' + m.color
       body.append(tr)
     }
-    $('#sum').textContent = rows.length ? euro.format(subtotal) : t('No assignments', 'Sem atribuições')
+    $('#sum').textContent = rows.length
+      ? euro.format(subtotal)
+      : t('No assignments', 'Sem atribuições')
     const floors = model.floors.filter(
       (f) => $('#scope').value === '*' || f.name === $('#scope').value,
     )
@@ -483,6 +492,7 @@ export function mount(
   function keyOf(item: Entity | undefined | null) {
     if (item)
       for (const f of model.floors) {
+        if (plates.get(f) === item) return f.name + '.@slab'
         if (roofs.get(f) === item) return f.name + '.@roof'
         if ('name' in item && f.rooms.includes(item)) return f.name + '.' + item.name
         if (
@@ -517,13 +527,15 @@ export function mount(
       }
     }
     const item =
-      local === '@roof'
-        ? roofs.get(floor)
-        : (floor.rooms.find((r) => r.name === local) ??
-          floor.walls.find((w) => w.id === local) ??
-          floor.walls.flatMap((w) => w.openings).find((o) => o.id === local) ??
-          floor.members?.find((m) => m.id === local) ??
-          (floor.stair?.id === local ? floor.stair : null))
+      local === '@slab'
+        ? plates.get(floor)
+        : local === '@roof'
+          ? roofs.get(floor)
+          : (floor.rooms.find((r) => r.name === local) ??
+            floor.walls.find((w) => w.id === local) ??
+            floor.walls.flatMap((w) => w.openings).find((o) => o.id === local) ??
+            floor.members?.find((m) => m.id === local) ??
+            (floor.stair?.id === local ? floor.stair : null))
     select(item, false)
   }
   function select(item: Entity | null | undefined, notify = true) {
@@ -537,8 +549,8 @@ export function mount(
     const fmt = (n: number) => +n.toFixed(3)
     $('#info').textContent = !item
       ? ''
-      : 'kind' in item && item.kind === 'roof'
-        ? t('Flat roof', 'Cobertura plana') +
+      : 'kind' in item && (item.kind === 'roof' || item.kind === 'slab')
+        ? (item.kind === 'slab' ? t('Slab', 'Laje') : t('Flat roof', 'Cobertura plana')) +
           ' · ' +
           fmt(item.area) +
           ' m² · ' +
@@ -547,11 +559,26 @@ export function mount(
           fmt(item.thickness * item.area) +
           ' m³'
         : 'alongX' in item && 'elevation' in item
-          ? item.kind + ' ' + item.id + ' · ' + item.elevation + t(' m above floor', ' m acima do piso')
+          ? item.kind +
+            ' ' +
+            item.id +
+            ' · ' +
+            item.elevation +
+            t(' m above floor', ' m acima do piso')
           : 'steps' in item
-            ? item.id + ' · ' + item.steps + t(' steps · ', ' degraus · ') + item.rise + t(' m rise', ' m de altura')
+            ? item.id +
+              ' · ' +
+              item.steps +
+              t(' steps · ', ' degraus · ') +
+              item.rise +
+              t(' m rise', ' m de altura')
             : 'name' in item
-              ? item.name + ' · ' + item.area + ' m² · ' + fmt(item.perimeter) + t(' m perimeter', ' m de perímetro')
+              ? item.name +
+                ' · ' +
+                item.area +
+                ' m² · ' +
+                fmt(item.perimeter) +
+                t(' m perimeter', ' m de perímetro')
               : 'sides' in item
                 ? item.id +
                   ' · ' +
@@ -583,7 +610,8 @@ export function mount(
         (item.swing ? t(' · swing ', ' · abertura ') + item.swing : '')
     }
     if (item && 'assembly' in item && item.assembly) {
-      $('#info').textContent += ' · ' + item.assembly + ' · ' + fmt(item.netArea) + t(' m² net', ' m² líquidos')
+      $('#info').textContent +=
+        ' · ' + item.assembly + ' · ' + fmt(item.netArea) + t(' m² net', ' m² líquidos')
       const bar = document.createElement('div')
       bar.className = 'layers'
       const legend = []
@@ -598,7 +626,10 @@ export function mount(
     }
     if (item && 'name' in item)
       $('#info').textContent +=
-        t(' · Floor ', ' · Pavimento ') + (item.finish || '—') + t(' · Ceiling ', ' · Teto ') + (item.ceiling || '—')
+        t(' · Floor ', ' · Pavimento ') +
+        (item.finish || '—') +
+        t(' · Ceiling ', ' · Teto ') +
+        (item.ceiling || '—')
     render()
   }
   function box(
@@ -664,7 +695,7 @@ export function mount(
     }
     const layers = assemblies.get(w.assembly ?? '')?.layers
     // Round end caps close arbitrary-angle joins without projecting square corners.
-    if (!plan || w.height >= limit) {
+    if (!floor.construction && (!plan || w.height >= limit)) {
       const high = Math.min(limit, w.height)
       for (const [a, b] of [w.from, w.to]) {
         const cap = new T.Mesh(
@@ -685,7 +716,7 @@ export function mount(
       for (const layer of layers) {
         const mesh = part(s.start, s.end, s.bottom, s.top, ink, w, layer.thickness)
         if (mesh) {
-          mesh.translateZ(offset + layer.thickness / 2)
+          mesh.translateZ((floor.construction ? -1 : 1) * (offset + layer.thickness / 2))
           paint(mesh, layer.material)
         }
         offset += layer.thickness
@@ -743,6 +774,12 @@ export function mount(
       }
     }
   }
+  function outline(outer: XY[], holes: XY[][]) {
+    const vectors = (ring: XY[]) => ring.map(([x, y]) => new T.Vector2(x, y))
+    const shape = new T.Shape(vectors(outer))
+    for (const ring of holes) shape.holes.push(new T.Path(vectors(ring)))
+    return shape
+  }
   function slab(
     room: Room,
     floor: Floor,
@@ -750,6 +787,30 @@ export function mount(
     ceilingView: boolean,
     above: Floor | undefined,
   ) {
+    const c = floor.construction
+    if (c) {
+      // Spatial overlays are pickable surfaces only. A void stays open even when
+      // it cuts across a room perimeter. The standalone viewer can omit overlays.
+      const regions = c.boundary.length
+        ? (options.clipRooms?.([room.boundary], [c.boundary, ...c.voids]) ?? [])
+        : [[room.boundary]]
+      for (const [outer, ...holes] of regions) {
+        if (!outer) continue
+        const mesh = new T.Mesh(
+          new T.ShapeGeometry(outline(outer, holes)),
+          new T.MeshStandardMaterial({
+            color,
+            side: T.DoubleSide,
+            polygonOffset: true,
+            polygonOffsetFactor: -1,
+            polygonOffsetUnits: -1,
+          }),
+        )
+        mesh.rotation.x = -Math.PI / 2
+        register(mesh, room)
+      }
+      return
+    }
     const s = ceilingView ? above?.stair : floor.stair
     const { x, y, width: w, depth: d } = room
     if (!s || room.name !== s.room) {
@@ -836,6 +897,7 @@ export function mount(
     }
     planes.clear()
     roofs.clear()
+    plates.clear()
     group.clear()
     meshes.length = 0
     labels.replaceChildren()
@@ -857,7 +919,8 @@ export function mount(
     const spread = all && $('#explode').ariaPressed === 'true'
     drawSite(spread)
     const ghost = all && $('#ghost').ariaPressed === 'true'
-    let area = 0,
+    let slabArea = 0,
+      area = 0,
       count = 0
     const clashes = findClashes(model)
     model.floors.forEach((floor, index) => {
@@ -885,6 +948,22 @@ export function mount(
             panel.position.y = floor.height
             register(panel, roof)
           }
+        }
+        const c = floor.construction
+        if (c?.boundary.length) {
+          slabArea += c.netArea
+          const plate: Roof = { kind: 'slab', area: c.netArea, thickness: floor.slab }
+          plates.set(floor, plate)
+          const mesh = new T.Mesh(
+            new T.ExtrudeGeometry(outline(c.boundary, c.voids), {
+              depth: floor.slab,
+              bevelEnabled: false,
+            }),
+            new T.MeshStandardMaterial({ color: 0xb8b8b2, roughness: 0.9 }),
+          )
+          mesh.rotation.x = -Math.PI / 2
+          mesh.position.y = -floor.slab
+          register(mesh, plate)
         }
         for (const w of floor.walls) drawWall(w, floor)
         floor.rooms.forEach((room, i) => {
@@ -986,7 +1065,12 @@ export function mount(
       (all ? model.floors.length + t(' levels', ' pisos') : model.floors[focus]!.name)
     if (valid)
       status.textContent =
-        '✓ ' + count + t(' rooms · ', ' compartimentos · ') + Number(area.toFixed(6)) + t(' m² combined', ' m² no total')
+        '✓ ' +
+        count +
+        t(' rooms · ', ' compartimentos · ') +
+        Number(area.toFixed(6)) +
+        t(' m² combined', ' m² no total') +
+        (slabArea ? t(' · Slab ', ' · Laje ') + Number(slabArea.toFixed(5)) + ' m²' : '')
     highlight(selected)
   }
   $('#site').onclick = () => {

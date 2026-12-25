@@ -1,10 +1,10 @@
 // @arqon 1
-// Schependomlaan · space footprints only. 5 mm wall outlines and default slabs are synthetic.
+// Schependomlaan · space footprints only. No inferred walls or slabs.
 // ROOT bv / Hendriks Bouw en Ontwikkeling · Stijn van Schaijk · CC BY 4.0
 // https://github.com/semantecture/DataSetSchependomlaan
 // https://creativecommons.org/licenses/by/4.0/
 building Schependomlaan {
-  floor L0 { elevation 0 mm height 2620 mm thickness 5 mm
+  floor L0 { elevation 0 mm height 2620 mm construction explicit
     // A0.01 · instal. ruimte
     room S001 { boundary [(9222 mm,11136 mm), (9222 mm,10650 mm), (7736 mm,10650 mm), (7736 mm,11136 mm)] }
     // A0.00 · entree
@@ -70,7 +70,7 @@ building Schependomlaan {
     // 1.03 · woonkamer
     room S032 { boundary [(5514 mm,4055 mm), (5300 mm,4055 mm), (5300 mm,4040 mm), (4579 mm,4040 mm), (4000 mm,4682 mm), (4000 mm,5818 mm), (4579 mm,6460 mm), (5300 mm,6460 mm), (5300 mm,6445 mm), (9109 mm,6445 mm), (9109 mm,7212 mm), (11145 mm,7212 mm), (11145 mm,4392 mm), (13450 mm,4392 mm), (13450 mm,1214 mm), (12235 mm,1214 mm), (12235 mm,345 mm), (8515 mm,345 mm), (8515 mm,1214 mm), (5514 mm,1214 mm)] }
   }
-  floor L1 { elevation 3000 mm height 2620 mm thickness 5 mm
+  floor L1 { elevation 3000 mm height 2620 mm construction explicit
     // 4.06 · slaapkamer 2
     room S033 { boundary [(5734 mm,12446 mm), (8634 mm,12446 mm), (8634 mm,10420 mm), (5734 mm,10420 mm)] }
     // 6.07 · badkamer
@@ -130,7 +130,7 @@ building Schependomlaan {
     // A1.01 · overloop
     room S061 { boundary [(8934 mm,12746 mm), (8759 mm,12746 mm), (8759 mm,13960 mm), (9019 mm,13960 mm), (9019 mm,14076 mm), (8984 mm,14076 mm), (8984 mm,15286 mm), (11593 mm,15286 mm), (11593 mm,14236 mm), (11493 mm,14236 mm), (11493 mm,13950 mm), (10566 mm,13950 mm), (10566 mm,12022 mm), (8934 mm,12022 mm)] }
   }
-  floor L2 { elevation 6000 mm height 2620 mm thickness 5 mm
+  floor L2 { elevation 6000 mm height 2620 mm construction explicit
     // 7.06 · slaapkamer 2
     room S062 { boundary [(5734 mm,12446 mm), (8634 mm,12446 mm), (8634 mm,10420 mm), (5734 mm,10420 mm)] }
     // 8.09 · kast
@@ -172,7 +172,7 @@ building Schependomlaan {
     // A2.01 · overloop
     room S081 { boundary [(8934 mm,12746 mm), (8759 mm,12746 mm), (8759 mm,13960 mm), (9019 mm,13960 mm), (9019 mm,14076 mm), (8984 mm,14076 mm), (8984 mm,15286 mm), (12073 mm,15286 mm), (12073 mm,14236 mm), (11973 mm,14236 mm), (11973 mm,13950 mm), (10566 mm,13950 mm), (10566 mm,12022 mm), (8934 mm,12022 mm)] }
   }
-  floor L3 { elevation 9000 mm height 2620 mm thickness 5 mm
+  floor L3 { elevation 9000 mm height 2620 mm construction explicit
     // 9.06 · slaapkamer 2
     room S082 { boundary [(5890 mm,11719 mm), (5950 mm,11719 mm), (5950 mm,12446 mm), (8634 mm,12446 mm), (8634 mm,10420 mm), (5950 mm,10420 mm), (5950 mm,10811 mm), (5890 mm,10811 mm)] }
     // 10.07 · badkamer

@@ -111,7 +111,13 @@ record!(Member {
     height: f64,
     elevation: f64
 });
+record!(Construction {
+    boundary: Vec<[f64;2]>,
+    voids: Vec<Vec<[f64;2]>>,
+    net_area: f64
+});
 record!(Floor {
+    #[serde(skip_serializing_if="Option::is_none")] construction: Option<Construction>,
     #[serde(skip_serializing_if="Option::is_none")] members: Option<Vec<Member>>,
     #[serde(skip_serializing_if="Option::is_none")] roof_thickness: Option<f64>,
     name: String,

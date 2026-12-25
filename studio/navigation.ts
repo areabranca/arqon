@@ -88,6 +88,13 @@ export function indexProject(text: string, model: Model) {
         Rise: number(floor.stair.rise),
         Width: number(floor.stair.width),
       })
+    if (floor.construction?.boundary.length)
+      add('@slab', 'slab', {
+        Thickness: number(floor.slab * 1000, 'mm'),
+        'Net area': number(floor.construction.netArea, 'm²'),
+        Volume: number(floor.construction.netArea * floor.slab, 'm³'),
+        Voids: String(floor.construction.voids.length),
+      })
     if (floor.roofThickness)
       add('@roof', 'roof', {
         Thickness: number(floor.roofThickness * 1000, 'mm'),

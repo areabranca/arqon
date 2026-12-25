@@ -161,4 +161,8 @@ https://github.com/semantecture/DataSetSchependomlaan/tree/bf8af38030697bfe3b087
 Source license https://creativecommons.org/licenses/by/4.0/
 The space schedule, Arqon example and embedded Studio study are adaptations.
 Spaces were extracted, assigned local keys and rounded to millimetres.
-Generated wall outlines and slabs are illustrative. No endorsement is implied.
+RC.3 removes the former illustrative walls and slabs from this space study. No endorsement is implied.
+
+RC.3 also includes measured Schependomlaan panel and wall studies under
+the same CC BY 4.0 attribution above. Dimensions are rounded to millimetres.
+Door and window proxies represent cuts. Original fill details are omitted.

@@ -188,6 +188,21 @@ export async function exportIFC(model: Model, options: IfcOptions = {}): Promise
       root('RELVOIDSELEMENT', key, null, host + ',' + opening)
       return opening
     }
+    const plate = floor.construction
+    if (plate?.boundary.length) {
+      const key = f + '.@slab'
+      const pos = place(base, 0, 0, -floor.slab)
+      const slab = product('SLAB', key, pos, shape(solid(plate.boundary, floor.slab)), '.FLOOR.')
+      properties(key, slab, { Thickness: floor.slab, NetArea: plate.netArea })
+      plate.voids.forEach((ring, index) =>
+        voidHost(
+          slab,
+          key + '.void' + (index + 1),
+          place(pos, 0, 0, -0.01),
+          shape(solid(ring, floor.slab + 0.02)),
+        ),
+      )
+    }
     for (const r of floor.rooms) {
       const key = f + '.' + r.name
       const space = root(
@@ -211,23 +226,25 @@ export async function exportIFC(model: Model, options: IfcOptions = {}): Promise
         Finish: r.finish,
         Ceiling: r.ceiling,
       })
-      const slabPos = place(base, 0, 0, -floor.slab - (r.kind === 'pool' ? 0.06 : 0))
-      const slab = product(
-        'SLAB',
-        key + '.slab',
-        slabPos,
-        shape(solid(r.boundary, floor.slab)),
-        '.FLOOR.',
-      )
-      properties(key + '.slab', slab, { Thickness: floor.slab, Finish: r.finish })
-      const s = floor.stair
-      if (s && s.room === r.name)
-        voidHost(
-          slab,
-          key + '.well',
-          place(slabPos, s.x, s.y, -0.01),
-          shape(solid(rectangle(0, 0, s.width, s.depth), floor.slab + 0.02)),
+      if (!plate) {
+        const slabPos = place(base, 0, 0, -floor.slab - (r.kind === 'pool' ? 0.06 : 0))
+        const slab = product(
+          'SLAB',
+          key + '.slab',
+          slabPos,
+          shape(solid(r.boundary, floor.slab)),
+          '.FLOOR.',
         )
+        properties(key + '.slab', slab, { Thickness: floor.slab, Finish: r.finish })
+        const s = floor.stair
+        if (s && s.room === r.name)
+          voidHost(
+            slab,
+            key + '.well',
+            place(slabPos, s.x, s.y, -0.01),
+            shape(solid(rectangle(0, 0, s.width, s.depth), floor.slab + 0.02)),
+          )
+      }
       if (r.kind === 'room' && floor.roofThickness) {
         const t = floor.roofThickness
         const roof = product(

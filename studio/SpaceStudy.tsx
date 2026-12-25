@@ -71,8 +71,8 @@ export function SpaceStudy({
             </p>
             <p>
               {t(
-                'Original space outlines rounded to 1 mm, with a 0.01 m² area tolerance per room. Heights and levels checked. Synthetic 5 mm wall outlines and default slabs are for display only. Exclude them from takeoffs.',
-                'Contornos originais arredondados a 1 mm, com tolerância de 0,01 m² por compartimento. Alturas e cotas verificadas. Contornos sintéticos de parede de 5 mm e lajes por omissão servem só para visualização. Exclua-os das medições.',
+                'Original space outlines rounded to 1 mm, with a 0.01 m² area tolerance per room. Heights and levels checked. The reference contains spaces only. Physical walls and slabs are outside this comparison.',
+                'Contornos originais arredondados a 1 mm, com tolerância de 0,01 m² por compartimento. Alturas e cotas verificadas. A referência inclui apenas compartimentos. As paredes e lajes ficam fora desta comparação.',
               )}
             </p>
             <input

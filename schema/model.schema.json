@@ -21,9 +21,58 @@
       ],
       "type": "object"
     },
+    "Construction": {
+      "additionalProperties": false,
+      "properties": {
+        "boundary": {
+          "items": {
+            "items": {
+              "type": "number"
+            },
+            "maxItems": 2,
+            "minItems": 2,
+            "type": "array"
+          },
+          "type": "array"
+        },
+        "netArea": {
+          "type": "number"
+        },
+        "voids": {
+          "items": {
+            "items": {
+              "items": {
+                "type": "number"
+              },
+              "maxItems": 2,
+              "minItems": 2,
+              "type": "array"
+            },
+            "type": "array"
+          },
+          "type": "array"
+        }
+      },
+      "required": [
+        "boundary",
+        "netArea",
+        "voids"
+      ],
+      "type": "object"
+    },
     "Floor": {
       "additionalProperties": false,
       "properties": {
+        "construction": {
+          "anyOf": [
+            {
+              "$ref": "#/definitions/Construction"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
         "elevation": {
           "type": "number"
         },

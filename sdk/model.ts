@@ -38,6 +38,7 @@ export interface Layer {
   thickness: number
 }
 export interface Floor {
+  construction?: Construction | null
   elevation: number
   height: number
   members?: Member[] | null
@@ -47,6 +48,11 @@ export interface Floor {
   slab: number
   stair: Stair | null
   walls: Wall[]
+}
+export interface Construction {
+  boundary: [number, number][]
+  netArea: number
+  voids: [number, number][][]
 }
 export interface Member {
   alongX: boolean

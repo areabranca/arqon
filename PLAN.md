@@ -2,6 +2,10 @@
 
 The [roadmap](ROADMAP.md) covers the longer term. This plan tracks one working milestone and its successor. At each handoff, record what passed, move incomplete work forward explicitly and update both files.
 
+## v1.0.0-rc.3 · Explicit construction
+
+[Replay the physical checks](rfcs/0025-construction.md). RC.3 removes artificial geometry from the space study and checks separate source-derived wall and panel fixtures. The illustrative office covers junctions, hosted openings and material volumes. Next, reconcile the complete envelope, multiple slabs, detailed fills and parcel calculations with an independent reviewer.
+
 ## v1.0.0-rc.2 · Public residential evaluation
 
 [Replay the Schependomlaan comparison](rfcs/0024-residential.md). Studio and the reopened IFC matched all 100 space footprints within the study criteria. A separate simulation checks an AI-proposed duct adjustment. Next, separate space boundaries from automatic walls, map actual partitions and openings, and verify exchange in an independent authoring application. The professional pilot remains open.

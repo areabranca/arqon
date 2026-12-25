@@ -1,0 +1,13 @@
+// @arqon 1
+// Schependomlaan · slab #605031 and void #2yG6PjMsJCSw$wWoUwaY4R.
+// ROOT bv / Hendriks Bouw en Ontwikkeling · Stijn van Schaijk · CC BY 4.0
+// https://github.com/semantecture/DataSetSchependomlaan
+// https://creativecommons.org/licenses/by/4.0/
+// Coordinates rounded to millimetres. Level is the slab top.
+building Panel {
+  floor Level {
+    elevation 5680 mm height 2620 mm construction explicit
+    slab 60 mm boundary [(21070 mm,9750 mm),(21070 mm,9490 mm),(21290 mm,9490 mm),(21290 mm,6750 mm),(13640 mm,6750 mm),(13640 mm,9750 mm)]
+    void boundary [(17086 mm,9097 mm),(18511 mm,9097 mm),(18511 mm,9567 mm),(17086 mm,9567 mm)]
+  }
+}

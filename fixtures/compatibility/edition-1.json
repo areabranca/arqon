@@ -206,14 +206,14 @@
   },
   "schemas": {
     "./changes.schema.json": "8ac3c5fb8badb927c026154fbdd9cf77dfa2207af790a7260ea219e4adbc2590",
-    "./model.schema.json": "5ecdd5968b8304ab4ee8c267174bf32e84e87eee4ab370524397c57c9f9a54a3",
-    "./result.schema.json": "19df74bc32af6b170af193f1734abd99a4b18810ddcf73eb9ff8d457ca206f4b"
+    "./model.schema.json": "732296bf80b313fd1d8b817c18654f0a45c9235e781cba0bfce1b7e336550489",
+    "./result.schema.json": "9e77a99dcdf2aec0f0a33ab1f0961eb1d16cbd88e0fef468a9abf6397b4dd614"
   },
   "declarations": {
     "dist/sdk/index.d.ts": "c1d31cb744c92a9df3619e383c3292e57982eba2f11d071dfd972a9886226389",
     "dist/sdk/contracts.d.ts": "d92179bd9da9f5e449fba301d4c58c4fbc86dc0ca440122991c545f2edb4dfc1",
     "dist/sdk/review.d.ts": "42fe81205b56cab8b3d412a71f76f03e29cbc11b38fe9af1900033344b4d9b43",
-    "dist/sdk/model.d.ts": "160eb179e48572f1db3d78499d4b4fbcdc6280d5cae006cdacdbc1bfe0d6e9df",
+    "dist/sdk/model.d.ts": "526a993a84f4ab831510c62b95db0f852c7a6c103ff731fb20cb5b22f1c78c07",
     "dist/sdk/room-edit.d.ts": "077fa70f75b735a565baf210d093a086e37c824d5c5f194592bc69b4191f005c",
     "dist/sdk/coordination.d.ts": "991b9bbbe48e9e168431609bf62edd9634fa4440fa33612ba3aab5ff414cee33",
     "dist/sdk/ifc.d.ts": "533b2f424dc5d2ac2cf57c553c76dfe917756daf049a1087f069b491f92643d3",
@@ -236,5 +236,5 @@
     "dist/sdk/vite.d.ts": "4bca8b411515b00255b389733a741a68a74edc71983aadba5820050cc8f9a127",
     "dist/sdk/arq.d.ts": "b8d0bb1f9ae3eb877095ab4b177232d5f23d9105b7a71e30de27d29180757051"
   },
-  "grammar": "9d88673b7afb4028de510d8201c0af83a170f9b587d2df2eb27ec3fc78910750"
+  "grammar": "9ca65f5589fc710e237ff70cc8aed295667eedafe715bd28934bde82d944632e"
 }

@@ -1,5 +1,7 @@
 # RC.2 · Schependomlaan residential evaluation
 
+> RC.2 measurements below are historical. From RC.3 the space study exports zero walls and zero slabs. See [explicit construction](0025-construction.md) for the separate measured wall and slab studies.
+
 ## Try it in Studio
 
 Select **Schependomlaan.arq** and **Compare IFC spaces** in the status bar. The comparison uses a bundled schedule extracted from the original IFC. Search for a number, Dutch usage or mismatch, then click a key to select its geometry. Save the JSON report to preserve the original IFC GlobalId alongside the local key. Try translating the four x coordinates of S001 by 1 mm together. Its area stays constant but its outline fails. Undo restores the original.
