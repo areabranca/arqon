@@ -1,8 +1,8 @@
 # Exchange with Archicad, SketchUp and ZWCAD
 
-Arqon edits `.arq` source. Other tools receive a snapshot. There is no live plugin for Archicad, SketchUp or ZWCAD, and Arqon does not import those native files.
+Arqon is the studio bridge language. Archicad, SketchUp and ZWCAD receive snapshots of an approved `.arq` model. They stay useful for BIM documentation, visualisation and 2D production. They do not replace the Arqon source.
 
-Keep the `.arq` project for every later change. Re-export after an approved edit.
+There is no live plugin for those tools, and Arqon does not import their native files. Keep the `.arq` project for every later change. Re-export after an approved edit. See the [studio specification](studio.md).
 
 ## What you can export today
 

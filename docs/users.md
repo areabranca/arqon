@@ -1,8 +1,8 @@
 # Arqon for project teams
 
-Arqon keeps one editable building description in a `.arq` text file. Studio compiles that file locally, shows the rooms in 3D and plan, and exports quantities or IFC4. The compiler stays on your machine. No account is required.
+Arqon is the studio bridge language. Architects, specialty consultants, engineers and AI assistants work from one `.arq` source. Studio compiles that file locally, shows the rooms in 3D and plan, and derives quantity maps, licensing packs and IFC4 snapshots. The compiler stays on your machine. No account is required.
 
-This guide is for architects, engineers and reviewers. Language details live in the [language reference](../rfcs/0021-language.md). Developer setup lives in the [README](../README.md).
+Read the [studio specification](studio.md) for roles and tool boundaries. This guide is the day-to-day path. Language details live in the [language reference](../rfcs/0021-language.md). Developer setup lives in the [README](../README.md).
 
 ## Open Studio
 

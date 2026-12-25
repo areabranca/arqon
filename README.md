@@ -8,11 +8,14 @@ Describe a building in text and inspect the compiled rooms in 3D. The Rust compi
 
 ## Start here
 
+Arqon is the studio bridge language. Architecture, specialties, engineering and AI work from one `.arq` source. Studio validates that source. Quantity maps, licensing packs and CAD snapshots are derived from the approved model.
+
+- [Studio bridge language](docs/studio.md): roles, source of truth, AI, quantities, licensing and tool boundaries.
 - [Project team guide](docs/users.md): open Studio, edit a room, review a proposal and save the `.arq` file.
 - [Codex and AI](docs/codex.md): connect the read-only MCP server, or paste a Studio prompt and review the JSON reply.
 - [Archicad, SketchUp and ZWCAD](docs/cad.md): export IFC4, import a ZWCAD survey DXF, and see what does not round-trip.
 
-Arqon has no native plugin for those CAD tools. A person approves every AI proposal in Studio before the file is saved.
+A person approves every AI proposal in Studio before the file is saved.
 
 ## Residential evaluation
 

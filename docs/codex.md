@@ -1,6 +1,8 @@
 # Use Codex with Arqon
 
-Codex can read an Arqon project and propose a change. It cannot approve or save that change. A person reviews the proposal in Studio and keeps the `.arq` file.
+Codex works on Arqon as the studio bridge language. It can generate a draft, read the current model, ask the compiler to validate a change, and prepare a proposal, quantity delta or licensing finding. It cannot approve, save or issue the project. A person reviews the result in Studio and keeps the `.arq` file.
+
+See the [studio specification](studio.md) for roles. This guide is the Codex setup and proposal path.
 
 Studio itself makes no AI network calls. Codex may send project text, comments and prices to its provider. Share only projects you are allowed to disclose.
 
