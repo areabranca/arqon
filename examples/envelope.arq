@@ -1,0 +1,57 @@
+// @arqon 1
+// Illustrative wall assemblies and rates. Coordinates are wall centre lines.
+building CourtyardStudy {
+  material Render { color "#EFE5D0" density 1700 kg/m3 price 120 EUR/m3 }
+  material Block { color "#BC8061" density 880 kg/m3 price 185 EUR/m3 }
+  material Cork { color "#CEAB7C" density 130 kg/m3 price 210 EUR/m3 }
+  material Finish { color "#F5F1E8" density 850 kg/m3 price 175 EUR/m3 }
+  assembly Envelope { layers { Render 20 mm Cork 60 mm Block 150 mm Finish 20 mm } }
+  assembly Partition { layers { Finish 15 mm Block 90 mm Finish 15 mm } }
+
+  floor Ground {
+    height 3 m construction explicit
+    slab 220 mm boundary [(-125 mm,-125 mm),(4000 mm,-125 mm),(4000 mm,5125 mm),(-125 mm,5125 mm)]
+    slab 180 mm boundary [(4000 mm,-125 mm),(8125 mm,-125 mm),(8125 mm,5125 mm),(4000 mm,5125 mm)]
+    void boundary [(6 m,3 m),(7 m,3 m),(7 m,4 m),(6 m,4 m)]
+
+    envelope boundary [(-125 mm,-125 mm),(8125 mm,-125 mm),(8125 mm,5125 mm),(-125 mm,5125 mm)]
+    room Office { at (125 mm,125 mm) size (3815 mm,4750 mm) }
+    room Studio { at (4060 mm,125 mm) size (3815 mm,4750 mm) }
+
+    wall South { from (0 m,0 m) to (8 m,0 m) assembly Envelope }
+    wall East { from (8 m,0 m) to (8 m,5 m) assembly Envelope }
+    wall North { from (8 m,5 m) to (0 m,5 m) assembly Envelope }
+    wall West { from (0 m,5 m) to (0 m,0 m) assembly Envelope }
+    wall Divider { from (4 m,0 m) to (4 m,5 m) assembly Partition }
+
+    door Entry { host South offset 1 m width 1 m height 2.2 m swing left frame 60 mm }
+    door Link { host Divider offset 1.4 m width 900 mm height 2.1 m swing right frame 50 mm }
+    window View { host North offset 1 m width 2 m height 1.5 m sill 800 mm frame 50 mm }
+    window Garden { host East offset 1 m width 2.6 m height 1.5 m sill 800 mm frame 50 mm }
+  }
+  floor Upper {
+    height 3 m construction explicit
+    slab 240 mm boundary [(-125 mm,-125 mm),(4000 mm,-125 mm),(4000 mm,5125 mm),(-125 mm,5125 mm)]
+    slab 180 mm boundary [(4000 mm,-125 mm),(8125 mm,-125 mm),(8125 mm,5125 mm),(4000 mm,5125 mm)]
+    void boundary [(6 m,3 m),(7 m,3 m),(7 m,4 m),(6 m,4 m)]
+
+    envelope boundary [(-125 mm,-125 mm),(8125 mm,-125 mm),(8125 mm,5125 mm),(-125 mm,5125 mm)]
+    room Office { at (125 mm,125 mm) size (3815 mm,4750 mm) }
+    room Studio { at (4060 mm,125 mm) size (3815 mm,4750 mm) }
+
+    wall South { from (0 m,0 m) to (8 m,0 m) assembly Envelope }
+    wall East { from (8 m,0 m) to (8 m,5 m) assembly Envelope }
+    wall North { from (8 m,5 m) to (0 m,5 m) assembly Envelope }
+    wall West { from (0 m,5 m) to (0 m,0 m) assembly Envelope }
+    wall Divider { from (4 m,0 m) to (4 m,5 m) assembly Partition }
+
+    door Entry { host South offset 1 m width 1 m height 2.2 m swing left frame 60 mm }
+    door Link { host Divider offset 1.4 m width 900 mm height 2.1 m swing right frame 50 mm }
+    window View { host North offset 1 m width 2 m height 1.5 m sill 800 mm frame 50 mm }
+    window Garden { host East offset 1 m width 2.6 m height 1.5 m sill 800 mm frame 50 mm }
+  }
+}
+
+// Simulation only. No cadastral survey or zoning lookup.
+// @parcel {"reference":"Hipótese de projeto","boundary":[[-5,-5],[13,-5],[13,13],[-5,13]],"setbacks":[3,3,3,3],"heightM":7,"storeys":2,"coveragePct":40,"far":0.8,"sealedPct":55,"surfaces":[{"name":"Pavimento","areaM2":60,"coefficient":0.5}]}
+// @pdm {"pack":"PT.SMF.2026","mode":"simulation","mapReference":"Exemplo fictício BD · sem localização real","zone":"BD","context":"standard","land":"lot","form":"detached","publicEdge":1,"facadeM":8.25,"datumZero":true,"excludedM2":0}

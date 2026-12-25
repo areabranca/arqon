@@ -1,3 +1,5 @@
+import envelope from '../examples/envelope.arq?raw'
+import { EnvelopeStudy } from './EnvelopeStudy'
 import clip from 'polygon-clipping'
 import physical from '../examples/physical.arq?raw'
 import panel from '../examples/panel.arq?raw'
@@ -76,6 +78,7 @@ applyLocale()
 const compile = await createCompiler(new Uint8Array(await (await fetch(wasm)).arrayBuffer()))
 const examples: Record<string, string> = {
   'Studios.arq': studios,
+  'Envelope.arq': envelope,
   'Physical.arq': physical,
   'Panel.arq': panel,
   'Hosts.arq': hosts,
@@ -845,6 +848,9 @@ function Studio() {
           </button>
         )}
         <div className="spacer" />
+        {data.model.floors.every((f) => f.construction) && (
+          <EnvelopeStudy model={data.model} disabled={!!issue || previewing} />
+        )}
         {data.model.building === 'Schependomlaan' && (
           <SpaceStudy
             model={data.model}
@@ -864,7 +870,7 @@ function Studio() {
           commit={commit}
           disabled={previewing}
         />
-        <small>ARQON 1.0.0-rc.3</small>
+        <small>ARQON 1.0.0-rc.4</small>
       </div>
     </div>
   )

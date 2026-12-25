@@ -6,6 +6,10 @@ SketchUp, Archicad and ZWCAD remain production and viewing tools. They receive s
 
 This document specifies that studio use. It separates the intended operating model from what the current release already supports.
 
+## Reconciling an envelope
+
+In **Envelope.arq**, open **Quantities / Quantidades** and save the detailed JSON. Export the same revision to IFC. The [RC.4 guide](../rfcs/0026-envelope.md) describes the two-storey example, planning assumptions, mesh checks and public dataset exceptions.
+
 ## Reviewing physical geometry
 
 Choose **Physical.arq** to inspect layered walls and hosted openings. Select **Slabs / Lajes → @slab** to see net slab area, volume and void count. In an explicit floor a room edit leaves the walls and slab in place. Compare each revised space with its enclosure before accepting a change. The parcel calculator withholds results for this mode. See [construction rules](../rfcs/0025-construction.md).

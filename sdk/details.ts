@@ -44,3 +44,23 @@ export function detailSchedule(model: Model) {
     ]
   })
 }
+
+export function slabs(f: Model['floors'][number]) {
+  if (!f.construction?.boundary.length) return []
+  return [{ geometry: f.construction, thickness: f.slab }, ...(f.extraSlabs ?? [])].map(
+    (plate, i) => ({ ...plate, id: '@slab' + (i ? i + 1 : '') }),
+  )
+}
+
+export function wallProfile(w: Model['floors'][number]['walls'][number]): [number, number][] {
+  const a = w.solidStart - w.start,
+    b = w.solidEnd - w.start,
+    r = w.thickness / 2
+  const [u, v] = w.mitre ?? [0, 0]
+  return [
+    [a - u * r, -r],
+    [b - v * r, -r],
+    [b + v * r, r],
+    [a + u * r, r],
+  ]
+}

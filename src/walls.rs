@@ -3,6 +3,7 @@ use crate::model;
 use std::collections::{BTreeMap, BTreeSet};
 
 struct Wall {
+    slope: [f64; 2],
     trim: [f64; 2],
     assembly: String,
     a: Point,
@@ -50,6 +51,7 @@ fn segment(a: Point, b: Point, h: i64, t: i64) -> Wall {
         (0, 0)
     };
     Wall {
+        slope: [0.; 2],
         trim: [0.; 2],
         assembly: String::new(),
         a,
@@ -124,13 +126,32 @@ fn join(u: &mut Wall, v: &mut Wall) -> bool {
             None
         }
     };
-    if (u.b.0 - u.a.0) as i128 * (v.b.0 - v.a.0) as i128
-        + (u.b.1 - u.a.1) as i128 * (v.b.1 - v.a.1) as i128
-        != 0
-    {
+    let (a, b) = (endpoint(u, x), endpoint(v, y));
+    if a.is_some_and(|i| u.slope[i] != 0.) || b.is_some_and(|i| v.slope[i] != 0.) {
         return false;
     }
-    let (a, b) = (endpoint(u, x), endpoint(v, y));
+    let direction = |w: &Wall, i: Option<usize>| {
+        let sign = if i == Some(1) { -1. } else { 1. };
+        ((w.b.0 - w.a.0) as f64 * sign, (w.b.1 - w.a.1) as f64 * sign)
+    };
+    let ((dx, dy), (ex, ey)) = (direction(u, a), direction(v, b));
+    let dot = dx * ex + dy * ey;
+    if dot != 0. {
+        let (Some(i), Some(j)) = (a, b) else {
+            return false;
+        };
+        if u.t != v.t || u.trim[i] != 0. || v.trim[j] != 0. {
+            return false;
+        }
+        // Bisector in each host's local frame. Both local axes flip at the end.
+        let k = (dist(u.a, u.b) * dist(v.a, v.b) + dot) / (dx * ey - dy * ex);
+        if !k.is_finite() || k.abs() > 10. {
+            return false;
+        }
+        u.slope[i] = k;
+        v.slope[j] = -k;
+        return true;
+    }
     let (tu, tv) = (u.t as f64 / 2., v.t as f64 / 2.);
     match (a, b) {
         (Some(i), Some(j)) => {
@@ -162,14 +183,20 @@ fn penetrates(a: &Wall, b: &Wall) -> bool {
         let l = dist(w.a, w.b);
         let (x, y) = ((w.b.0 - w.a.0) as f64 / l, (w.b.1 - w.a.1) as f64 / l);
         let (lo, hi, r) = (w.trim[0], l - w.trim[1], w.t as f64 / 2.);
-        [(lo, r), (hi, r), (hi, -r), (lo, -r)]
-            .map(|(s, t)| (w.a.0 as f64 + x * s - y * t, w.a.1 as f64 + y * s + x * t))
+        [
+            (lo + w.slope[0] * r, r),
+            (hi + w.slope[1] * r, r),
+            (hi - w.slope[1] * r, -r),
+            (lo - w.slope[0] * r, -r),
+        ]
+        .map(|(s, t)| (w.a.0 as f64 + x * s - y * t, w.a.1 as f64 + y * s + x * t))
     }
     let (p, q) = (corners(a), corners(b));
-    for w in [a, b] {
-        let l = dist(w.a, w.b);
-        let (x, y) = ((w.b.0 - w.a.0) as f64 / l, (w.b.1 - w.a.1) as f64 / l);
-        for (u, v) in [(x, y), (-y, x)] {
+    for polygon in [p, q] {
+        for i in 0..4 {
+            let ((x, y), (xx, yy)) = (polygon[i], polygon[(i + 1) % 4]);
+            let len = (xx - x).hypot(yy - y);
+            let (u, v) = ((y - yy) / len, (xx - x) / len);
             let range = |points: &[(f64, f64)]| {
                 points
                     .iter()
@@ -494,14 +521,16 @@ impl Parser {
                 if physical && !join(&mut tail[0], v) {
                     return Err(self.error(
                         "B006",
-                        "Use simple right-angle L or T joins. Split crossing walls",
+                        "Use right-angle L/T or equal-width mitred L joins. Split crossings",
                     ));
                 }
             }
         }
         if physical {
             for (i, w) in walls.iter().enumerate() {
-                if w.trim[0] + w.trim[1] >= dist(w.a, w.b) {
+                if w.trim[0] + w.trim[1] + (w.slope[1] - w.slope[0]).abs() * w.t as f64 / 2.
+                    >= dist(w.a, w.b)
+                {
                     return Err(self.error("B007", "Junctions consume the wall"));
                 }
                 if walls[..i].iter().any(|v| penetrates(w, v)) {
@@ -546,8 +575,9 @@ impl Parser {
             let lo = a + w.trim[0] / 1000.;
             let hi = b - w.trim[1] / 1000.;
             if w.openings.iter().any(|o| {
-                (o.offset as f64) < w.trim[0]
-                    || ((o.offset + o.width) as f64) > dist(w.a, w.b) - w.trim[1]
+                (o.offset as f64) < w.trim[0] + w.slope[0].abs() * w.t as f64 / 2.
+                    || ((o.offset + o.width) as f64)
+                        > dist(w.a, w.b) - w.trim[1] - w.slope[1].abs() * w.t as f64 / 2.
             }) {
                 return Err(self.error("B009", "Opening crosses a trimmed wall end"));
             }
@@ -590,7 +620,8 @@ impl Parser {
                     .iter()
                     .map(|o| m(o.width) * m(o.height))
                     .sum::<f64>();
-            self.catalog.wall(&w.id, &w.assembly, net);
+            self.catalog
+                .wall(&w.id, &w.assembly, net, (w.slope[1] - w.slope[0]) * m(h));
             let assembly = super::reference(&w.assembly);
             let openings = w
                 .openings
@@ -619,6 +650,7 @@ impl Parser {
                 axis: m(w.axis),
                 start: a,
                 end: b,
+                mitre: (w.slope != [0.; 2]).then_some(w.slope),
                 solid_start: lo,
                 solid_end: hi,
                 thickness: m(t),

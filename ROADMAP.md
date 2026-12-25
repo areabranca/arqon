@@ -2,7 +2,7 @@
 
 Arqon aims to let architects, engineers and AI tools work on the same reviewable building description. The browser should show how a proposed change affects geometry, quantities and other disciplines before anyone accepts it.
 
-See the [implementation plan](PLAN.md) for the next tasks and checks. Versions after v1.0.0-rc.3 are proposals. Sequence depends on the evidence at each milestone.
+See the [implementation plan](PLAN.md) for the next tasks and checks. Versions after v1.0.0-rc.4 are proposals. Sequence depends on the evidence at each milestone.
 
 ## Implemented in the source tree
 
@@ -34,12 +34,13 @@ See the [implementation plan](PLAN.md) for the next tasks and checks. Versions a
 | 1.0.0-rc.1 | Freeze edition 1 contracts, exercise large synthetic models, replay AI edits and prepare checksummed artifacts |
 | 1.0.0-rc.2 | Compare 100 residential spaces with an external Archicad IFC schedule and verify exported room meshes |
 | 1.0.0-rc.3 | Separate spaces and solids, trim L and T joins, validate two measured wall cuts and a slab opening |
+| 1.0.0-rc.4 | Reconcile explicit envelopes, slabs, hosted fills and layered wall quantities with IFC meshes and screen the public source schedule |
 
 ## Proposed milestones
 
 | Version | Outcome                 | Demonstration required                                                                                                                                  |
 | ------- | ----------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| 1.0.0-rc.4 | Envelope and quantity reconciliation | Test multiple slabs, real fills and an explicit planning footprint against independent schedules |
+| 1.0.0-rc.5 | Opening conventions and authoring exchange | Resolve flagged source quantities and compare an independently reopened floor schedule |
 | Pre-stable | Independent pilot | Replay external projects, measure browser performance and compare survey, official constraints and professional findings |
 | 1.0     | Stable public contracts | Publish compatibility guarantees for syntax, IDs, IR and SDK. Run migration fixtures and reproduce a reviewed project from a clean checkout             |
 

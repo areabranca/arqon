@@ -1,3 +1,4 @@
+import { slabs, wallProfile, openingDetail } from './details.js'
 import type { Model } from './model.js'
 
 type XY = [number, number]
@@ -188,18 +189,17 @@ export async function exportIFC(model: Model, options: IfcOptions = {}): Promise
       root('RELVOIDSELEMENT', key, null, host + ',' + opening)
       return opening
     }
-    const plate = floor.construction
-    if (plate?.boundary.length) {
-      const key = f + '.@slab'
-      const pos = place(base, 0, 0, -floor.slab)
-      const slab = product('SLAB', key, pos, shape(solid(plate.boundary, floor.slab)), '.FLOOR.')
-      properties(key, slab, { Thickness: floor.slab, NetArea: plate.netArea })
+    for (const { geometry: plate, thickness, id } of slabs(floor)) {
+      const key = f + '.' + id
+      const pos = place(base, 0, 0, -thickness)
+      const slab = product('SLAB', key, pos, shape(solid(plate.boundary, thickness)), '.FLOOR.')
+      properties(key, slab, { Thickness: thickness, NetArea: plate.netArea })
       plate.voids.forEach((ring, index) =>
         voidHost(
           slab,
           key + '.void' + (index + 1),
           place(pos, 0, 0, -0.01),
-          shape(solid(ring, floor.slab + 0.02)),
+          shape(solid(ring, thickness + 0.02)),
         ),
       )
     }
@@ -226,7 +226,7 @@ export async function exportIFC(model: Model, options: IfcOptions = {}): Promise
         Finish: r.finish,
         Ceiling: r.ceiling,
       })
-      if (!plate) {
+      if (!floor.construction) {
         const slabPos = place(base, 0, 0, -floor.slab - (r.kind === 'pool' ? 0.06 : 0))
         const slab = product(
           'SLAB',
@@ -265,15 +265,7 @@ export async function exportIFC(model: Model, options: IfcOptions = {}): Promise
         dy = w.to[1] - w.from[1],
         len = Math.hypot(dx, dy)
       const pos = place(base, ...w.from, 0, direction(dx / len, dy / len, 0))
-      const wall = product(
-        'WALL',
-        key,
-        pos,
-        shape(
-          solid(rectangle(w.solidStart - w.start, -t / 2, w.solidEnd - w.solidStart, t), w.height),
-        ),
-        '.NOTDEFINED.',
-      )
+      const wall = product('WALL', key, pos, shape(solid(wallProfile(w), w.height)), '.NOTDEFINED.')
       properties(key, wall, { Thickness: t, NetArea: w.netArea, Assembly: w.assembly })
       if (w.assembly) {
         const usage = add(
@@ -292,11 +284,30 @@ export async function exportIFC(model: Model, options: IfcOptions = {}): Promise
           shape(solid(rectangle(0, -t / 2 - 0.01, o.width, t + 0.02), o.height)),
         )
         const type = o.kind.toUpperCase()
+        const fillShape = () => {
+          const d = t * 0.85,
+            width = o.width,
+            h = o.height
+          const piece = (x: number, z: number, b: number, height: number, depth = d) =>
+            solid(rectangle(x, -depth / 2, b, depth), height, z)
+          if (!floor.construction || !o.frame) return shape(piece(0, 0, width, h))
+          const { frame: r, clearWidth: c, clearHeight: y } = openingDetail(o)
+          const parts = [
+            piece(0, 0, r, h),
+            piece(width - r, 0, r, h),
+            piece(r, h - r, width - 2 * r, r),
+          ]
+          if (o.kind === 'window') {
+            parts.push(piece(r, 0, width - 2 * r, r), piece((width - r) / 2, r, r, y))
+            for (const x of [r, (width + r) / 2]) parts.push(piece(x, r, c / 2, y, d * 0.23))
+          } else parts.push(piece(r, 0, c, y, Math.min(d, 0.04)))
+          return shape(...parts)
+        }
         const fill = product(
           type,
           id,
           place(op),
-          shape(solid(rectangle(0, -t * 0.425, o.width, t * 0.85), o.height)),
+          fillShape(),
           real(o.height) + ',' + real(o.width) + ',.' + type + '.,.NOTDEFINED.,$',
         )
         root('RELFILLSELEMENT', id, null, hole + ',' + fill)

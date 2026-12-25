@@ -40,6 +40,8 @@ export interface Layer {
 export interface Floor {
   construction?: Construction | null
   elevation: number
+  envelope?: [number, number][] | null
+  extraSlabs?: Slab[] | null
   height: number
   members?: Member[] | null
   name: string
@@ -53,6 +55,10 @@ export interface Construction {
   boundary: [number, number][]
   netArea: number
   voids: [number, number][][]
+}
+export interface Slab {
+  geometry: Construction
+  thickness: number
 }
 export interface Member {
   alongX: boolean
@@ -106,6 +112,11 @@ export interface Wall {
   height: number
   id: string
   joints: Joint[]
+  /**
+   * @minItems 2
+   * @maxItems 2
+   */
+  mitre?: [number, number] | null
   netArea: number
   openings: Opening[]
   sides: string[]

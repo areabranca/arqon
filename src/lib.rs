@@ -165,8 +165,34 @@ impl Parser {
             if has_slab && slab <= 0 {
                 return Err(self.error("F003", "Slab thickness must be positive"));
             }
-            let elevation = explicit.unwrap_or(ceiling + slab);
-            if !floors.is_empty() && elevation - slab < ceiling {
+            let mut plates = Vec::new();
+            let mut depth = slab;
+            if let Some(first) = plate.as_ref() {
+                while self.peek() == "slab" {
+                    self.take("slab")?;
+                    let thickness = self.length()?;
+                    if thickness <= 0 {
+                        return Err(self.error("F003", "Slab thickness must be positive"));
+                    }
+                    depth = depth.max(thickness);
+                    let next = self.plate(true)?;
+                    if std::iter::once(first)
+                        .chain(plates.iter().map(|(_, p)| p))
+                        .any(|p| geometry::overlap(&p.outer, &next.outer))
+                    {
+                        return Err(self.error("B010", "Slab outlines must not overlap"));
+                    }
+                    plates.push((thickness, next));
+                }
+            }
+            let envelope = if physical && self.peek() == "envelope" {
+                self.take("envelope")?;
+                Some(geometry::metrics(&self.polygon()?).0)
+            } else {
+                None
+            };
+            let elevation = explicit.unwrap_or(ceiling + depth);
+            if !floors.is_empty() && elevation - depth < ceiling {
                 return Err(self.error("F004", "Slab overlaps the preceding storey"));
             }
             ceiling = elevation + h;
@@ -326,7 +352,20 @@ impl Parser {
                 elevation - lower_z,
                 (t.max(lower_t) + 1) / 2,
             )?;
-            let construction = plate.map(|p| p.finish(self, stair.as_ref())).transpose()?;
+            let mut extras = Vec::new();
+            let mut well = stair.as_ref();
+            for (thickness, p) in plates {
+                let cut = if well.is_some_and(|s| p.holds(s)) {
+                    well.take()
+                } else {
+                    None
+                };
+                extras.push(model::Slab {
+                    thickness: thickness as f64 / 1000.,
+                    geometry: p.finish(self, cut)?,
+                });
+            }
+            let construction = plate.map(|p| p.finish(self, well)).transpose()?;
             let members = self.members(&rooms, &walls, stair.as_ref(), h)?;
             let roof_thickness = if self.peek() == "roof" {
                 self.take("roof")?;
@@ -370,6 +409,8 @@ impl Parser {
                 .collect();
             floors.push(model::Floor {
                 construction,
+                envelope,
+                extra_slabs: (!extras.is_empty()).then_some(extras),
                 members: (!members.is_empty()).then_some(members),
                 roof_thickness,
                 name: floor.clone(),

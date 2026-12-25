@@ -23,6 +23,11 @@
       "import": "./dist/sdk/geography.js",
       "default": "./dist/sdk/geography.js"
     },
+    "./envelope": {
+      "types": "./dist/sdk/envelope.d.ts",
+      "import": "./dist/sdk/envelope.js",
+      "default": "./dist/sdk/envelope.js"
+    },
     "./survey": {
       "types": "./dist/sdk/survey.d.ts",
       "import": "./dist/sdk/survey.js",
@@ -110,9 +115,11 @@
       "proposeRoomEdit",
       "reviewChanges",
       "revision",
+      "slabs",
       "squareMeters",
       "suggestElevation",
-      "versions"
+      "versions",
+      "wallProfile"
     ],
     "./rules/pt/feira": [
       "assessFeira",
@@ -137,6 +144,10 @@
       "toPT",
       "validRing",
       "validateGeo"
+    ],
+    "./envelope": [
+      "outsideEnvelope",
+      "reconcileEnvelope"
     ],
     "./survey": [
       "distanceToSegment",
@@ -198,7 +209,9 @@
       "ProjectError",
       "detailSchedule",
       "fromResult",
-      "openingDetail"
+      "openingDetail",
+      "slabs",
+      "wallProfile"
     ],
     "./vite": [
       "arqon"
@@ -206,26 +219,27 @@
   },
   "schemas": {
     "./changes.schema.json": "8ac3c5fb8badb927c026154fbdd9cf77dfa2207af790a7260ea219e4adbc2590",
-    "./model.schema.json": "732296bf80b313fd1d8b817c18654f0a45c9235e781cba0bfce1b7e336550489",
-    "./result.schema.json": "9e77a99dcdf2aec0f0a33ab1f0961eb1d16cbd88e0fef468a9abf6397b4dd614"
+    "./model.schema.json": "cf30cd1ee7c22c5bfcd2e736425d0feee6e0df19aa6fd7784b3bc86eeca8784c",
+    "./result.schema.json": "babb4ce319564e565dc26084ecd75e1deed5f5a8de56057b5c2c6374a78752f5"
   },
   "declarations": {
     "dist/sdk/index.d.ts": "c1d31cb744c92a9df3619e383c3292e57982eba2f11d071dfd972a9886226389",
     "dist/sdk/contracts.d.ts": "d92179bd9da9f5e449fba301d4c58c4fbc86dc0ca440122991c545f2edb4dfc1",
     "dist/sdk/review.d.ts": "42fe81205b56cab8b3d412a71f76f03e29cbc11b38fe9af1900033344b4d9b43",
-    "dist/sdk/model.d.ts": "526a993a84f4ab831510c62b95db0f852c7a6c103ff731fb20cb5b22f1c78c07",
+    "dist/sdk/model.d.ts": "4b25aec21ba2c1cc217c3e87ae1ce90b1ac90be6f7b0af2708a58f29b71b50d6",
     "dist/sdk/room-edit.d.ts": "077fa70f75b735a565baf210d093a086e37c824d5c5f194592bc69b4191f005c",
     "dist/sdk/coordination.d.ts": "991b9bbbe48e9e168431609bf62edd9634fa4440fa33612ba3aab5ff414cee33",
     "dist/sdk/ifc.d.ts": "533b2f424dc5d2ac2cf57c553c76dfe917756daf049a1087f069b491f92643d3",
     "dist/sdk/project.d.ts": "162490fc28ce80fcc06f3fc9ae5be8cbd54425984033bf2ac15560dcd61db13f",
     "dist/sdk/units.d.ts": "aae7dfa14eb3610f34489e3913f873537229db5dcfdad0a9bb59639ebdfaceba",
-    "dist/sdk/details.d.ts": "6a652e57d913e6fb35e779593a8d500098ad35ff70c3cbfd9f8d31637bdfe5ab",
+    "dist/sdk/details.d.ts": "ae85b8a074e58be8410874e463522247c6e0ab0f1721fe8b9c08882cea524fe5",
     "dist/sdk/feira.d.ts": "e2b1cb6ab5435d851257f006a051bf77eb1ec5a3c6b97576cda8a7fcab716716",
-    "dist/sdk/planning.d.ts": "65033b9dedb6248b4c55acf422af971da285288d09d39d861b1d57f4638bb802",
+    "dist/sdk/planning.d.ts": "eacc8e0c27e47705e543d59a8accd072f59bd810daa82bd2de59ac7bfc3c9ab7",
     "dist/sdk/geography.d.ts": "abf05be24d1f3a4e07b9d2f4bc8ea01bd4e1313e034ccf079a27c3c3f379f14d",
     "dist/sdk/survey.d.ts": "1c7c2333cc01bdd67e6d983d61356bdb778c7e7f582f09ebd513e5fa14d2a348",
     "dist/sdk/evidence.d.ts": "1d3ea790cb38675296b7eaae55ec897fe2863e40e6d7a8c4900ad24cf03ea495",
     "dist/sdk/field-review.d.ts": "e5421078faecdd3bd0ce77dd5b897b90de2806712bbae7cbfc18a75fe7056513",
+    "dist/sdk/envelope.d.ts": "401fb10f0d28c7a0928d1e6d2075cc51681dfabcd0524d5268b262415ba45fa5",
     "dist/sdk/field.d.ts": "7da9007c5bce8cdf15cab6e826ce8f964e1c2972469e7524274a5989ac4a212f",
     "dist/sdk/dxf.d.ts": "0c501d362348de955f4f2ec66d429e102ff87292f84391a474b9a316435df9e1",
     "dist/sdk/validation.d.ts": "286b723de396d039bd30874f796832b6b855560dacedd6ab9ce6df654c9e766a",
@@ -236,5 +250,5 @@
     "dist/sdk/vite.d.ts": "4bca8b411515b00255b389733a741a68a74edc71983aadba5820050cc8f9a127",
     "dist/sdk/arq.d.ts": "b8d0bb1f9ae3eb877095ab4b177232d5f23d9105b7a71e30de27d29180757051"
   },
-  "grammar": "9ca65f5589fc710e237ff70cc8aed295667eedafe715bd28934bde82d944632e"
+  "grammar": "1e73c8ce0a253472ae13c4eeab6ed33361f5f4f4da0ba87b78d1ee1735d5c858"
 }

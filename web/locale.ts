@@ -126,6 +126,7 @@ export function planningText(text: string) {
     'Declared surfaces exceed the available land. Check for overlap.':
       'As superfícies declaradas excedem o terreno disponível. Verifique sobreposições.',
     'Setbacks leave no buildable area.': 'Os recuos não deixam área edificável.',
+    'Declared gross envelopes include voids and require professional review.': 'Os contornos brutos declarados incluem vazios e exigem revisão profissional.',
     'Below-datum floors excluded.': 'Pisos abaixo da cota excluídos.',
     'Declare uncovered pools and terraces separately in surfaces.':
       'Declare piscinas e terraços descobertos em separado nas superfícies.',

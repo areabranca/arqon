@@ -83,6 +83,9 @@ try {
  if(typeof compareAssessment!=='function')throw Error('Validation package failed')
  import {fieldReview,readDXF} from '@arqon/core/field'
  if(typeof readDXF!=='function'||(await fieldReview('')).status!=='blocked')throw Error('Field package failed')
+ import {reconcileEnvelope} from '@arqon/core/envelope'
+ const explicit=compile(${JSON.stringify(readFileSync('examples/envelope.arq','utf8'))})
+ if(!explicit.success||!reconcileEnvelope(explicit.model).balanced||reconcileEnvelope(explicit.model).grossM2!==86.625)throw Error('Packaged envelope failed')
  import {readSurvey} from '@arqon/core/survey'
  if(readSurvey('')!==null)throw Error('Survey import failed')
  import {toPT} from '@arqon/core/geography'

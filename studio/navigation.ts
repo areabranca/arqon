@@ -1,3 +1,4 @@
+import { slabs } from '../sdk/details.js'
 import type { Model } from '../sdk/model.js'
 
 import { declarations, type Span } from '../sdk/source.js'
@@ -88,12 +89,12 @@ export function indexProject(text: string, model: Model) {
         Rise: number(floor.stair.rise),
         Width: number(floor.stair.width),
       })
-    if (floor.construction?.boundary.length)
-      add('@slab', 'slab', {
-        Thickness: number(floor.slab * 1000, 'mm'),
-        'Net area': number(floor.construction.netArea, 'm²'),
-        Volume: number(floor.construction.netArea * floor.slab, 'm³'),
-        Voids: String(floor.construction.voids.length),
+    for (const { geometry, thickness, id } of slabs(floor))
+      add(id, 'slab', {
+        Thickness: number(thickness * 1000, 'mm'),
+        'Net area': number(geometry.netArea, 'm²'),
+        Volume: number(geometry.netArea * thickness, 'm³'),
+        Voids: String(geometry.voids.length),
       })
     if (floor.roofThickness)
       add('@roof', 'roof', {

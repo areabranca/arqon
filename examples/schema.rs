@@ -15,7 +15,14 @@ fn normalize(v: &mut Value) {
                     .filter(|k| {
                         !matches!(
                             k.as_str(),
-                            "swing" | "frame" | "roofThickness" | "members" | "construction"
+                            "swing"
+                                | "frame"
+                                | "roofThickness"
+                                | "members"
+                                | "construction"
+                                | "envelope"
+                                | "extraSlabs"
+                                | "mitre"
                         )
                     })
                     .cloned()

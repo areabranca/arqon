@@ -31,7 +31,7 @@ monaco.languages.setMonarchTokensProvider('arq', {
         'keyword',
       ],
       [
-        /\b(construction|explicit|void|slab|elevation|along|diameter|length|width|depth|height|at|size|offset|side|sill|host|frame|of|swing|finish|ceiling|thickness|boundary|color|price|texture|layers|exterior|interior)\b/,
+        /\b(construction|explicit|envelope|void|slab|elevation|along|diameter|length|width|depth|height|at|size|offset|side|sill|host|frame|of|swing|finish|ceiling|thickness|boundary|color|price|texture|layers|exterior|interior)\b/,
         'attribute',
       ],
       [/\b\d+(\.\d+)?\b/, 'number'],

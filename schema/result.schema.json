@@ -142,6 +142,29 @@
         "elevation": {
           "type": "number"
         },
+        "envelope": {
+          "items": {
+            "items": {
+              "type": "number"
+            },
+            "maxItems": 2,
+            "minItems": 2,
+            "type": "array"
+          },
+          "type": [
+            "array",
+            "null"
+          ]
+        },
+        "extraSlabs": {
+          "items": {
+            "$ref": "#/definitions/Slab"
+          },
+          "type": [
+            "array",
+            "null"
+          ]
+        },
         "height": {
           "type": "number"
         },
@@ -508,6 +531,22 @@
       ],
       "type": "object"
     },
+    "Slab": {
+      "additionalProperties": false,
+      "properties": {
+        "geometry": {
+          "$ref": "#/definitions/Construction"
+        },
+        "thickness": {
+          "type": "number"
+        }
+      },
+      "required": [
+        "geometry",
+        "thickness"
+      ],
+      "type": "object"
+    },
     "Solid": {
       "additionalProperties": false,
       "properties": {
@@ -698,6 +737,17 @@
             "$ref": "#/definitions/Joint"
           },
           "type": "array"
+        },
+        "mitre": {
+          "items": {
+            "type": "number"
+          },
+          "maxItems": 2,
+          "minItems": 2,
+          "type": [
+            "array",
+            "null"
+          ]
         },
         "netArea": {
           "type": "number"

@@ -81,6 +81,7 @@ record!(Solid {
     top: f64
 });
 record!(Wall {
+    #[serde(skip_serializing_if="Option::is_none")] mitre: Option<[f64;2]>,
     id: String,
     assembly: Option<String>,
     net_area: f64,
@@ -116,7 +117,13 @@ record!(Construction {
     voids: Vec<Vec<[f64;2]>>,
     net_area: f64
 });
+record!(Slab {
+    thickness: f64,
+    geometry: Construction
+});
 record!(Floor {
+    #[serde(skip_serializing_if="Option::is_none")] extra_slabs: Option<Vec<Slab>>,
+    #[serde(skip_serializing_if="Option::is_none")] envelope: Option<Vec<[f64;2]>>,
     #[serde(skip_serializing_if="Option::is_none")] construction: Option<Construction>,
     #[serde(skip_serializing_if="Option::is_none")] members: Option<Vec<Member>>,
     #[serde(skip_serializing_if="Option::is_none")] roof_thickness: Option<f64>,

@@ -1,6 +1,6 @@
 import type { Planning, XY } from '../sdk/planning.js'
 import { findClashes, isService } from '../sdk/coordination.js'
-import { detailSchedule, openingDetail } from '../sdk/details.js'
+import { slabs, detailSchedule, openingDetail } from '../sdk/details.js'
 import { applyLocale, localizeReport, t } from './locale.js'
 import * as T from 'three'
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js'
@@ -195,6 +195,10 @@ export function mount(
       plane.position.y = h
       siteLayer.add(plane)
     }
+    for (const f of model.floors) {
+      if (!f.envelope?.length || f.elevation < 0) continue
+      stroke([...f.envelope, f.envelope[0]!].map((p) => point(p, f.elevation + 0.02)), 0x00746a, true)
+    }
     surface(parcel.boundary, -0.04, 0x829e77, 0.16)
     parcel.boundary.forEach((v, i) => {
       const next = parcel.boundary[(i + 1) % parcel.boundary.length]!
@@ -338,7 +342,7 @@ export function mount(
     const scope = $('#scope').value
     return model.quantities.filter((r) => scope === '*' || scope === r.floor)
   }
-  const plates = new Map<Floor, Roof>()
+  const plates = new Map<string, Roof>()
   const roofs = new Map<Floor, Roof>()
   const details = () =>
     detailSchedule(model).filter((r) => $('#scope').value === '*' || r.floor === $('#scope').value)
@@ -492,7 +496,7 @@ export function mount(
   function keyOf(item: Entity | undefined | null) {
     if (item)
       for (const f of model.floors) {
-        if (plates.get(f) === item) return f.name + '.@slab'
+        for (const [key, p] of plates) if (p === item) return key
         if (roofs.get(f) === item) return f.name + '.@roof'
         if ('name' in item && f.rooms.includes(item)) return f.name + '.' + item.name
         if (
@@ -526,16 +530,15 @@ export function mount(
         if (switchFloor) fit()
       }
     }
-    const item =
-      local === '@slab'
-        ? plates.get(floor)
-        : local === '@roof'
-          ? roofs.get(floor)
-          : (floor.rooms.find((r) => r.name === local) ??
-            floor.walls.find((w) => w.id === local) ??
-            floor.walls.flatMap((w) => w.openings).find((o) => o.id === local) ??
-            floor.members?.find((m) => m.id === local) ??
-            (floor.stair?.id === local ? floor.stair : null))
+    const item = local.startsWith('@slab')
+      ? plates.get(floor.name + '.' + local)
+      : local === '@roof'
+        ? roofs.get(floor)
+        : (floor.rooms.find((r) => r.name === local) ??
+          floor.walls.find((w) => w.id === local) ??
+          floor.walls.flatMap((w) => w.openings).find((o) => o.id === local) ??
+          floor.members?.find((m) => m.id === local) ??
+          (floor.stair?.id === local ? floor.stair : null))
     select(item, false)
   }
   function select(item: Entity | null | undefined, notify = true) {
@@ -673,6 +676,7 @@ export function mount(
       item: Entity = w,
       depth = w.thickness,
       glass = false,
+      centre = 0,
     ) {
       const high = Math.min(top, limit)
       if (base >= high || (plan && top < limit)) return
@@ -690,6 +694,16 @@ export function mount(
         item,
         glass,
       )
+      if (mesh && item === w && w.mitre) {
+        const p = mesh.geometry.getAttribute('position')
+        for (let i = 0; i < p.count; i++) {
+          const x = p.getX(i)
+          const k =
+            x < 0 ? (a === w.solidStart ? w.mitre[0] : 0) : b === w.solidEnd ? w.mitre[1] : 0
+          p.setX(i, x + k * (centre - p.getZ(i)))
+        }
+        mesh.geometry.computeVertexNormals()
+      }
       if (mesh) mesh.rotation.y = angle
       return mesh
     }
@@ -714,7 +728,17 @@ export function mount(
       }
       let offset = -w.thickness / 2
       for (const layer of layers) {
-        const mesh = part(s.start, s.end, s.bottom, s.top, ink, w, layer.thickness)
+        const mesh = part(
+          s.start,
+          s.end,
+          s.bottom,
+          s.top,
+          ink,
+          w,
+          layer.thickness,
+          false,
+          offset + layer.thickness / 2,
+        )
         if (mesh) {
           mesh.translateZ((floor.construction ? -1 : 1) * (offset + layer.thickness / 2))
           paint(mesh, layer.material)
@@ -792,7 +816,10 @@ export function mount(
       // Spatial overlays are pickable surfaces only. A void stays open even when
       // it cuts across a room perimeter. The standalone viewer can omit overlays.
       const regions = c.boundary.length
-        ? (options.clipRooms?.([room.boundary], [c.boundary, ...c.voids]) ?? [])
+        ? slabs(floor).flatMap(
+            ({ geometry: g }) =>
+              options.clipRooms?.([room.boundary], [g.boundary, ...g.voids]) ?? [],
+          )
         : [[room.boundary]]
       for (const [outer, ...holes] of regions) {
         if (!outer) continue
@@ -949,20 +976,19 @@ export function mount(
             register(panel, roof)
           }
         }
-        const c = floor.construction
-        if (c?.boundary.length) {
+        for (const { geometry: c, thickness, id } of slabs(floor)) {
           slabArea += c.netArea
-          const plate: Roof = { kind: 'slab', area: c.netArea, thickness: floor.slab }
-          plates.set(floor, plate)
+          const plate: Roof = { kind: 'slab', area: c.netArea, thickness: thickness }
+          plates.set(floor.name + '.' + id, plate)
           const mesh = new T.Mesh(
             new T.ExtrudeGeometry(outline(c.boundary, c.voids), {
-              depth: floor.slab,
+              depth: thickness,
               bevelEnabled: false,
             }),
             new T.MeshStandardMaterial({ color: 0xb8b8b2, roughness: 0.9 }),
           )
           mesh.rotation.x = -Math.PI / 2
-          mesh.position.y = -floor.slab
+          mesh.position.y = -thickness
           register(mesh, plate)
         }
         for (const w of floor.walls) drawWall(w, floor)

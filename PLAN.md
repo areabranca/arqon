@@ -2,6 +2,10 @@
 
 The [roadmap](ROADMAP.md) covers the longer term. This plan tracks one working milestone and its successor. At each handoff, record what passed, move incomplete work forward explicitly and update both files.
 
+## v1.0.0-rc.4 · Building envelope and quantity reconciliation
+
+[Replay the envelope checks](rfcs/0026-envelope.md). Compare the authored example with its IFC meshes and screen the public source schedule separately. For RC.5, resolve the 84 flagged opening areas by measurement convention, review excluded meshes and compare a representative floor with an independent authoring application. Professional sign-off remains pending.
+
 ## v1.0.0-rc.3 · Explicit construction
 
 [Replay the physical checks](rfcs/0025-construction.md). RC.3 removes artificial geometry from the space study and checks separate source-derived wall and panel fixtures. The illustrative office covers junctions, hosted openings and material volumes. Next, reconcile the complete envelope, multiple slabs, detailed fills and parcel calculations with an independent reviewer.

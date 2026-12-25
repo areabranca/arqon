@@ -33,15 +33,22 @@ impl Plate {
                 .iter()
                 .all(|other| !intersects(other, hole) && !overlap(other, hole))
     }
+    fn well(s: &model::Stair) -> Vec<Point> {
+        let mm = |x: f64| (x * 1000.).round() as i64;
+        let (x, y, w, d) = (mm(s.x), mm(s.y), mm(s.width), mm(s.depth));
+        let well = vec![(x, y), (x + w, y), (x + w, y + d), (x, y + d)];
+        well
+    }
+    pub fn holds(&self, s: &model::Stair) -> bool {
+        self.accepts(&Self::well(s))
+    }
     pub fn finish(
         mut self,
         parser: &Parser,
         stair: Option<&model::Stair>,
     ) -> Result<model::Construction> {
         if let Some(s) = stair.filter(|_| !self.outer.is_empty()) {
-            let mm = |x: f64| (x * 1000.).round() as i64;
-            let (x, y, w, d) = (mm(s.x), mm(s.y), mm(s.width), mm(s.depth));
-            let well = vec![(x, y), (x + w, y), (x + w, y + d), (x, y + d)];
+            let well = Self::well(s);
             if !self.accepts(&well) {
                 return Err(
                     parser.error("B003", "Stair well must fit the slab and avoid other voids")

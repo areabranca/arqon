@@ -1,3 +1,6 @@
+import { outsideEnvelope } from './envelope.js'
+import clip from 'polygon-clipping'
+import { measure } from './survey.js'
 import { fieldReview, reviewHTML } from './field-review.js'
 import { concaveSite } from './concave.js'
 import { readSurvey, reconcile, surveyHTML } from './survey.js'
@@ -207,24 +210,43 @@ export function planning(source: string, model: Model) {
   const pdm = readPDM(source)
   const parcel = readParcel(source)
   if (!parcel) throw Error('Declare a parcel first.')
-  if (model.floors.some((f) => f.construction))
+  const physical = model.floors.some((f) => f.construction)
+  if (
+    physical &&
+    model.floors.some(
+      (f) => !f.construction || !f.envelope || (outsideEnvelope(f) ?? Infinity) > 1e-6,
+    )
+  )
     throw Error('Explicit construction requires a separate planning footprint review.')
   const floors = model.floors.filter(
-    (f) => f.elevation >= 0 && f.rooms.some((r) => r.kind === 'room'),
+    (f) => f.elevation >= 0 && (physical || f.rooms.some((r) => r.kind === 'room')),
   )
   if (!floors.length) throw Error('Expected an enclosed floor at or above datum zero.')
-  const parts = floors.map(rectangles)
+  const parts = physical ? [] : floors.map(rectangles)
   const all = parts.flat()
-  const floorAreas = floors.map((f, i) => ({ floor: f.name, areaM2: union(parts[i]!) }))
+  const rings: XY[][] = physical
+    ? floors.map((f) => f.envelope!)
+    : all.map(([x, y, u, v]) => [
+        [x, y],
+        [u, y],
+        [u, v],
+        [x, v],
+      ])
+  const floorAreas = floors.map((f, i) => ({
+    floor: f.name,
+    areaM2: physical ? clean(Math.abs(area(f.envelope!))) : union(parts[i]!),
+  }))
   const areaM2 = clean(Math.abs(area(parcel.boundary))),
-    footprintM2 = union(all),
+    footprintM2 = physical
+      ? clean(measure(clip.union([rings[0]!], ...rings.slice(1).map((r) => [r]))))
+      : union(all),
     grossM2 = clean(floorAreas.reduce((a, f) => a + f.areaM2, 0))
   const survey = readSurvey(source)
   const convex = parcel.boundary.every((_, i) => {
     const d = edge(parcel.boundary, i)
     return parcel.boundary.every((q) => d(q) >= -eps)
   })
-  const complex = convex ? null : concaveSite(parcel, all)
+  const complex = convex ? null : concaveSite(parcel, rings)
   const envelope = complex ? (complex.envelopes[0] ?? []) : inset(parcel),
     envelopes = complex?.envelopes ?? (envelope.length ? [envelope] : []),
     envelopeM2 = clean(complex?.envelopeM2 ?? Math.abs(area(envelope)))
@@ -233,8 +255,7 @@ export function planning(source: string, model: Model) {
     parcel.setbacks.map((minimumM, i) => {
       const d = edge(parcel.boundary, i)
       let actualM = Infinity
-      for (const [a, b, c, e] of all)
-        actualM = Math.min(actualM, d([a, b]), d([a, e]), d([c, b]), d([c, e]))
+      for (const ring of rings) for (const p of ring) actualM = Math.min(actualM, d(p))
       return { edge: i + 1, minimumM, actualM: clean(actualM), within: actualM + eps >= minimumM }
     })
   const contained = complex?.contained ?? edges.every((e) => e.actualM >= -eps)
@@ -259,6 +280,8 @@ export function planning(source: string, model: Model) {
     storeys: check(floors.length, parcel.storeys),
   }
   const warnings: string[] = []
+  if (physical)
+    warnings.push('Declared gross envelopes include voids and require professional review.')
   if (complex)
     warnings.push(
       'Concave site. Inset arcs are conservatively approximated. Clearances use finite segments.',
@@ -285,7 +308,10 @@ export function planning(source: string, model: Model) {
               grossM2 +
                 model.floors
                   .filter((f) => f.elevation < 0)
-                  .reduce((a, f) => a + union(rectangles(f)), 0),
+                  .reduce(
+                    (a, f) => a + (physical ? Math.abs(area(f.envelope!)) : union(rectangles(f))),
+                    0,
+                  ),
             ),
           }),
         }
@@ -357,6 +383,10 @@ export function planningHTML(r: Awaited<ReturnType<typeof planningReport>>) {
       'A área declarada excede o solo disponível. Rever sobreposições.',
     ],
     ['Setbacks leave no buildable area.', 'Os afastamentos não deixam área edificável.'],
+    [
+      'Declared gross envelopes include voids and require professional review.',
+      'Os contornos brutos declarados incluem vazios e exigem revisão profissional.',
+    ],
     ['Below-datum floors excluded.', 'Pisos abaixo da cota zero excluídos.'],
     [
       'Declare uncovered pools and terraces separately in surfaces.',
@@ -375,7 +405,7 @@ export function planningHTML(r: Awaited<ReturnType<typeof planningReport>>) {
   <p>Vértices em metros · ${r.parcel.boundary.map(([x, y], i) => i + 1 + ' (' + fmt(x) + ' / ' + fmt(y) + ')').join(' · ')}</p>
   <p>${r.parcel.surfaces.map((s) => esc(s.name) + ' ' + fmt(s.areaM2) + ' m² × ' + fmt(s.coefficient)).join(' · ')}</p>
   ${r.warnings.map((w) => '<p class="warn">' + esc(messages.get(w) ?? w) + '</p>').join('')}
-  <p>Estimativa a partir dos compartimentos e das paredes dos pisos à cota zero ou superior. A implantação considera a projeção conjunta dos pisos. A altura inclui a cobertura plana. Coeficiente 1 para a implantação e 0 para o solo livre sem indicação.</p>
+  <p>Estimativa a partir dos contornos declarados ou dos compartimentos e paredes dos pisos à cota zero ou superior. A implantação considera a projeção conjunta dos pisos. A altura inclui a cobertura plana. Coeficiente 1 para a implantação e 0 para o solo livre sem indicação.</p>
   <p><b>Limites declarados pelo utilizador. Rever áreas, critérios e instrumentos municipais com o técnico responsável.</b> O estudo não certifica a conformidade urbanística.</p>
   ${
     r.geography && r.parcel.geo
