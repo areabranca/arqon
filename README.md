@@ -6,11 +6,13 @@ Arqon is the studio bridge language for architecture projects. Architects, speci
 
 SketchUp, Archicad and ZWCAD remain production and viewing tools. They receive snapshots. The `.arq` file stays the source of truth.
 
-[Studio specification](docs/studio.md) · [Project team guide](docs/users.md) · [Codex and AI](docs/codex.md) · [CAD exchange](docs/cad.md) · [Language](rfcs/0021-language.md) · [Plan](PLAN.md) · [Roadmap](ROADMAP.md)
+[Studio demo](https://arqon-studio.areabranca.pt/) · [Studio specification](docs/studio.md) · [Project team guide](docs/users.md) · [Codex and AI](docs/codex.md) · [CAD exchange](docs/cad.md) · [Language](rfcs/0021-language.md) · [Plan](PLAN.md) · [Roadmap](ROADMAP.md)
 
 ## Open Studio
 
-Install Node 22.12 or newer, then:
+Try the hosted demo with the example projects: [https://arqon-studio.areabranca.pt/](https://arqon-studio.areabranca.pt/). Choose a project such as **Studios.arq**, **Courtyard.arq** or **Portugal.arq** from the project menu.
+
+To run Studio locally, install Node 22.12 or newer, then:
 
 ```sh
 npm run setup
