@@ -21,6 +21,8 @@ try {
     '@arqon/core',
   )
   const smoke = `
+ import {compareAssessment} from '@arqon/core/validation'
+ if(typeof compareAssessment!=='function')throw Error('Validation package failed')
  import {fieldReview,readDXF} from '@arqon/core/field'
  if(typeof readDXF!=='function'||(await fieldReview('')).status!=='blocked')throw Error('Field package failed')
  import {readSurvey} from '@arqon/core/survey'

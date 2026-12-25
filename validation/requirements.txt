@@ -1,0 +1,3 @@
+ezdxf==1.4.5
+pyproj==3.8.0
+shapely==2.2.0

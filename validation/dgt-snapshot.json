@@ -1,0 +1,27 @@
+{
+  "cadastro": {
+    "url": "https://ogcapi.dgterritorio.gov.pt/collections/cadastro/items?bbox=-8.55,40.9068,-8.5496,40.9078&limit=24&f=json",
+    "sha256": "ea2b2f68d2ad184c0c0f008f8cc4d703a0d7e30ca5929161aed460c6389d9963",
+    "timestamp": "2026-12-25T11:58:13.150796Z",
+    "id": "AAA001836887",
+    "publishedM2": 1720.0,
+    "identical": true
+  },
+  "municipios": {
+    "url": "https://ogcapi.dgterritorio.gov.pt/collections/municipios/items?bbox=-8.55,40.9068,-8.5496,40.9078&limit=24&f=json",
+    "sha256": "d6e00f77434212df003fa6d9e0b4cd213caeb2366d65ba485a28358f74c0360a",
+    "timestamp": "2026-12-25T11:58:13.332727Z",
+    "code": "0109",
+    "municipality": "Santa Maria da Feira",
+    "containsParcel": true
+  },
+  "crus": {
+    "url": "https://ogcapi.dgterritorio.gov.pt/collections/crus/items?bbox=-8.55,40.9068,-8.5496,40.9078&limit=24&f=json",
+    "sha256": "b4a10c280a550380e8809c8a8d45c1b656b9beb97ca8d166a71f15ba561294c3",
+    "timestamp": "2026-12-25T11:58:13.112316Z",
+    "id": 113021,
+    "edition": "2015-06-05",
+    "identical": true,
+    "containsParcel": true
+  }
+}

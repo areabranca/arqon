@@ -262,7 +262,7 @@ export function SurveyPanel({
           <button onClick={() => commit(source, [surveyEdit(source, null)])}>Remove survey</button>
         )
       )}
-      {!pending && report.survey && <FieldReview source={source} commit={commit} />}
+      {!pending && report.survey && <FieldReview plan={report} source={source} commit={commit} />}
       <details>
         <summary>Import survey GeoJSON or DXF</summary>
         <form onSubmit={preview} onChange={() => setPending(null)}>

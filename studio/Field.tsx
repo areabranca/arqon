@@ -1,11 +1,15 @@
+import { Validation } from './Validation'
+import type { Planning } from '../sdk/planning.js'
 import { useEffect, useState, type FormEvent } from 'react'
 import { decisionEdit, fieldReview, type Decision } from '../sdk/field.js'
 import type { TextEdit } from '../sdk/room-edit.js'
 export function FieldReview({
   source,
   commit,
+  plan,
 }: {
   source: string
+  plan: Planning
   commit: (s: string, e: TextEdit[]) => void
 }) {
   const [review, setReview] = useState<Awaited<ReturnType<typeof fieldReview>>>()
@@ -53,6 +57,7 @@ export function FieldReview({
               {h.reason}
             </small>
           ))}
+          <Validation plan={plan} review={review} />
           <details>
             <summary>Record decision</summary>
             <small>

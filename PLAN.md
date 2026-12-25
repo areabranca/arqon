@@ -2,9 +2,13 @@
 
 The [roadmap](ROADMAP.md) covers the longer term. This plan tracks one working milestone and its successor. At each handoff, record what passed, move incomplete work forward explicitly and update both files.
 
+## v0.9.7 · Independent field calculation checks
+
+**Public-data pilot completed.** [Reproduce the 37 checks](rfcs/0019-validation.md) and run [regressions](tests/validation.test.ts). A simulated discrepancy must return exit 2. A matching calculation must preserve the returned decision. The authorized site survey, current matching municipal extract and independent professional comparison remain open for the proposed v0.9.8 pilot.
+
 ## v0.9.6 · Geographic evidence and professional review
 
-**Implemented in alpha.1 with public vectors and a simulated survey.** Reproduce the [historical edition conflict](rfcs/0018-field.md) and [review tests](tests/field.test.ts). For v0.9.7, pilot an authorized survey, verify a current vector against the municipality and compare results with independent professional findings. Keep these open until real evidence is supplied.
+**Implemented in alpha.1 with public vectors and a simulated survey.** Reproduce the [historical edition conflict](rfcs/0018-field.md) and [review tests](tests/field.test.ts).
 
 ## v0.9.5 · Survey reconciliation
 

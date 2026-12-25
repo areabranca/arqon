@@ -10,6 +10,10 @@ Open **Cadastro.arq → Site**. View the offline parcel outline or select a muni
 
 Choose **Feira.arq → Site → Editar enquadramento**. The example is a simulation. Confirm the legal regime, official map sheet, frontage, threshold and exclusions before using project data. Compare **Feira-B.arq** to see how reducing the upper floor changes the floor area ratio. See [the municipal guide](../rfcs/0015-feira.md).
 
+## Independent comparison
+
+Choose **Field.arq → Site → Run independent GIS checks**. Inspect the agreement count and returned review separately. For other studies export a blank template under **External assessment**. [Comparison contract and examples](../rfcs/0019-validation.md).
+
 ## Field review
 
 Open **Field.arq → Site** to inspect the returned case. **Fetch DGT CRUS** sends the bounding box to DGT only on request. For local use, select an archived GeoJSON alongside the DXF. [Formats, privacy and approval sequence](../rfcs/0018-field.md).

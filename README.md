@@ -1,4 +1,4 @@
-# Arqon · 0.9.6-alpha.1
+# Arqon · 0.9.7-alpha.1
 
 Describe a building in text and inspect the compiled rooms in 3D. The Rust compiler runs natively and as WebAssembly. The Three.js playground is a separate consumer of its JSON result.
 
@@ -9,6 +9,10 @@ Describe a building in text and inspect the compiled rooms in 3D. The Rust compi
 Run `npm run setup` and `npm run studio` with Node 22.12+. Open the local Vite URL. Select East_View in the 3D model or Explorer, jump to its instance or shared definition, and edit the source. Save a local .arq file with Ctrl/Cmd+S. The browser handles editing and compilation locally.
 
 Run `npm run build:studio` for the static app and self-contained `studio/dist/Arqon-Studio.html`. See the [Studio guide](studio/README.md) for placement, navigation and draft recovery.
+
+## Independent calculation checks in v0.9.7
+
+Open **Field.arq → Site → Run independent GIS checks**. Compare 37 results, inspect disputed polygons and export an assessment template. The public parcel and historical layer are real. Survey observations are simulated. [Reproduction, limits and CLI](rfcs/0019-validation.md).
 
 ## Geographic evidence in v0.9.6
 
@@ -254,7 +258,7 @@ Install Node 22.12+ and run `npm run setup`. The checked-in WASM binary supports
 - `npm start` builds and serves the playground locally.
 - `npm run dev:vite` serves the typed Courtyard fixture.
 - `npm run standalone` creates a self-contained Arqon.html.
-- `npm pack` builds the ESM package with generated declarations and WASM. Run `node dist/tools/check-package.js arqon-core-0.9.6-alpha.1.tgz` to validate it from a temporary consumer project.
+- `npm pack` builds the ESM package with generated declarations and WASM. Run `node dist/tools/check-package.js arqon-core-0.9.7-alpha.1.tgz` to validate it from a temporary consumer project.
 
 For changes to the public model, edit src/model.rs. Run `npm run generate` to update sdk/model.ts and schema/\*.json, and `npm run check:generated` to detect drift. Commit those files alongside the regenerated WASM.
 
