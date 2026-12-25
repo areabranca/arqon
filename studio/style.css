@@ -120,6 +120,21 @@ body {
   color: var(--muted);
   font-weight: 420;
 }
+.brand-text {
+  display: flex;
+  flex-direction: column;
+  line-height: 1.15;
+}
+.brand-text a {
+  color: var(--muted);
+  font-size: 11px;
+  font-weight: 500;
+  letter-spacing: 0;
+  text-decoration: none;
+}
+.brand-text a:hover {
+  text-decoration: underline;
+}
 .brand > svg {
   margin-right: 4px;
 }
@@ -584,6 +599,12 @@ dialog button {
   }
   .brand {
     font-size: 0;
+  }
+  .brand-text {
+    font-size: 16px;
+  }
+  .brand-text a {
+    font-size: 10px;
   }
   .project {
     margin: 0;

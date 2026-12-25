@@ -164,7 +164,7 @@ export function comparisonHTML(r: Comparison) {
       : 'Concordância dos cálculos'
   return `<!doctype html><html lang="pt"><meta charset="utf-8"><title>Arqon · Conferência</title>
  <style>body{font:15px system-ui;color:#203341;max-width:1020px;margin:32px auto;padding:15px;overflow-wrap:anywhere}table{width:100%;border-collapse:collapse;font-size:13px}th,td{text-align:right;padding:6px;border-bottom:1px solid #ccd9da}td:first-child,th:first-child{text-align:left}tr{break-inside:avoid}.warn{color:#982e10}h1{color:#06685c}@media print{body{margin:0}table{font-size:10px}}</style>
- <h1>Arqon · ${title}</h1><b>${r.mode === 'simulation' ? 'SIMULAÇÃO' : 'Dados declarados'} · ${r.kind === 'gis' ? 'Cálculo SIG' : 'Avaliação profissional declarada'}</b>
+ <h1>Arqon · ${title}</h1><p><a href="https://areabranca.pt">by Areabranca</a></p><b>${r.mode === 'simulation' ? 'SIMULAÇÃO' : 'Dados declarados'} · ${r.kind === 'gis' ? 'Cálculo SIG' : 'Avaliação profissional declarada'}</b>
  <p>${esc(r.reference)} · ${esc(r.day)} · ${esc(r.method)}</p>
  <p>${r.agreed} concordantes · ${r.differences} divergentes · ${r.missing} em falta</p>
  <p>Estado da revisão · ${esc(r.reviewStatus)}. A comparação não valida o levantamento ou a classificação do solo. A revisão técnica mantém-se obrigatória.</p>

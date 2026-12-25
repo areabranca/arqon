@@ -1,5 +1,7 @@
 # Arqon · 1.0.0-rc.2
 
+by [Areabranca](https://areabranca.pt)
+
 Describe a building in text and inspect the compiled rooms in 3D. The Rust compiler runs natively and as WebAssembly. The Three.js playground is a separate consumer of its JSON result.
 
 [Implementation plan](PLAN.md) · [Roadmap](ROADMAP.md)

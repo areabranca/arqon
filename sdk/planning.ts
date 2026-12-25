@@ -364,7 +364,7 @@ export function planningHTML(r: Awaited<ReturnType<typeof planningReport>>) {
   const c = r.checks
   return `<!doctype html><html lang="pt-PT"><meta charset="utf-8"><title>Arqon · ${esc(r.building)}</title>
   <style>body{max-width:850px;margin:4% auto;padding:20px;font:14px/1.5 system-ui;color:#193743}header{border-top:5px solid #08786d;padding-top:12px;letter-spacing:2px;color:#08786d}table{width:100%;border-collapse:collapse}td,th{padding:7px;border-bottom:1px solid #ccd9d8;text-align:left}th{background:#edf5f2}.warn{color:#ac4026}.ok{color:#08786d}small{overflow-wrap:anywhere}tr{break-inside:avoid}@media print{body{margin:0;padding:0;font-size:10pt}}</style>
-  <header>ARQON · ESTUDO URBANÍSTICO</header><h1>${esc(r.building)}</h1><p>${esc(r.parcel.reference)}</p>
+  <header>ARQON · ESTUDO URBANÍSTICO<br><a href="https://areabranca.pt">by Areabranca</a></header><h1>${esc(r.building)}</h1><p>${esc(r.parcel.reference)}</p>
   <p>Parcela <b>${fmt(r.areaM2)} m²</b> · Implantação <b>${fmt(r.footprintM2)} m²</b> · Construção <b>${fmt(r.grossM2)} m²</b> · Impermeabilização equivalente <b>${fmt(r.sealedM2)} m²</b></p>
   <p>Área após afastamentos ${fmt(r.envelopeM2)} m² · ${r.floorAreas.map((f) => esc(f.floor) + ' ' + fmt(f.areaM2) + ' m²').join(' · ')}</p>
   <h3>Limites do estudo</h3><table><thead><tr><th>Indicador</th><th>Projeto</th><th>Limite</th><th>Resultado</th></tr></thead><tbody>

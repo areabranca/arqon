@@ -9,6 +9,9 @@
     header, footer, nav { display: flex; align-items: center; gap: 14px; padding: 0 20px; }
     header { height: 64px; background: #fff; border-bottom: 1px solid #d6dcda; }
     strong { font-size: 23px; letter-spacing: -1px; }
+    header .brand { display: flex; flex-direction: column; align-items: flex-start; gap: 1px; line-height: 1.05; }
+    header .brand a { font-size: 11px; color: #57706a; text-decoration: none; letter-spacing: 0; }
+    header .brand a:hover { text-decoration: underline; }
     small { letter-spacing: 1.6px; font-size: 10px; font-weight: bold; }
     header small { background: #d6f5e8; padding: 5px 8px; border-radius: 4px; }
     button { border: 1px solid #c9d2ce; border-radius: 7px; background: white; color: inherit; padding: 8px 13px; cursor: pointer; }
@@ -35,7 +38,7 @@
   section nav{overflow-x:auto;white-space:nowrap}section nav>*{flex-shrink:0}#details button{color:#15584e;font-weight:600}dialog{overflow-y:auto}#detailsCsv{background:#15584e;color:white}
 </style>
   <header>
-    <strong>◩ Arqon</strong> <span>Vite fixture</span> <small>1.0.0-rc.2</small>
+    <div class="brand"><strong>◩ Arqon</strong><a href="https://areabranca.pt" target="_blank" rel="noopener noreferrer">by Areabranca</a></div> <span>Vite fixture</span> <small>1.0.0-rc.2</small>
     <span id="banner" hidden>Stale preview</span>
     <button style="margin-left: auto" id="takeoff" disabled>Takeoff</button>
     <button id="save">Save .arq</button>

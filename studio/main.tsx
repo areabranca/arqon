@@ -540,7 +540,14 @@ function Studio() {
             <rect width="32" height="32" rx="8" fill="#087964" />
             <path d="M6 24 15 7h3l8 17h-4L16.4 12 10 24zM12.5 24l3.8-7.5L20 24z" fill="#fff" />
           </svg>
-          Arqon <span>Studio</span>
+          <div className="brand-text">
+            <div>
+              Arqon <span>Studio</span>
+            </div>
+            <a href="https://areabranca.pt" target="_blank" rel="noopener noreferrer">
+              by Areabranca
+            </a>
+          </div>
         </div>
         <div className="project">
           <FileCode2 />

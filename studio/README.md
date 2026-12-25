@@ -1,5 +1,7 @@
 # Arqon Studio
 
+by [Areabranca](https://areabranca.pt)
+
 Run `npm run setup` then `npm run studio` at the repository root. Open the Vite URL printed in your terminal. Node 22.12+ and a browser with WebGL 2 are required. The core npm package remains usable without React, Monaco or a browser.
 
 ## Geographic studies

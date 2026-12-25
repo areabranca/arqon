@@ -5,6 +5,9 @@
 header,footer,nav{display:flex;align-items:center;gap:14px;padding:0 20px}
 header{height:64px;background:#fff;border-bottom:1px solid #d6dcda}
 strong{font-size:23px;letter-spacing:-1px}small{letter-spacing:1.6px;font-size:10px;font-weight:bold}
+header .brand{display:flex;flex-direction:column;align-items:flex-start;gap:1px;line-height:1.05}
+header .brand a{font-size:11px;color:#57706a;text-decoration:none;letter-spacing:0}
+header .brand a:hover{text-decoration:underline}
 header small{background:#d6f5e8;padding:5px 8px;border-radius:4px}button{border:1px solid #c9d2ce;border-radius:7px;background:white;color:inherit;padding:8px 13px;cursor:pointer}button:hover{background:#cef4e4}
 main{display:grid;grid-template-columns:clamp(320px,32vw,490px) 1fr;height:calc(100dvh - 64px)}
 aside{background:#13272e;color:#a6d8cc;display:flex;flex-direction:column;min-height:0}
@@ -30,7 +33,7 @@ dialog p{line-height:1.55;color:#45605e}
 section nav{overflow-x:auto;white-space:nowrap}section nav>*{flex-shrink:0}#details button{color:#15584e;font-weight:600}dialog{overflow-y:auto}#detailsCsv{background:#15584e;color:white}
 #example{background:#203d44;color:#dcf7ee;border-color:#587278}aside nav{gap:6px;flex-shrink:0}
 </style>
-<header><strong>◩ Arqon</strong> <span>Spatial playground</span> <small>1.0.0-rc.2</small><button style="margin-left:auto" id="takeoff" disabled>Takeoff</button><button id="save">Save .arq</button><button id="open">Open</button><input id="file" type="file" hidden accept=".arq"></header>
+<header><div class="brand"><strong>◩ Arqon</strong><a href="https://areabranca.pt" target="_blank" rel="noopener noreferrer">by Areabranca</a></div> <span>Spatial playground</span> <small>1.0.0-rc.2</small><button style="margin-left:auto" id="takeoff" disabled>Takeoff</button><button id="save">Save .arq</button><button id="open">Open</button><input id="file" type="file" hidden accept=".arq"></header>
 <main><aside><nav><select id="example" aria-label="Example project"><option>Studios</option><option>Quinta</option></select><button id="reset">Reset example</button></nav>
 <textarea aria-label="Building source" spellcheck="false"></textarea><output>Loading compiler…</output></aside>
 <section><nav><b></b><button id="plan">Floor plan</button><label><input id="cut" type="checkbox"> Cutaway</label><label><input id="ceiling" type="checkbox"> Ceilings</label><label><input id="roof" type="checkbox"> Roof</label><button id="fit">Fit</button></nav><div class="levels"><select aria-label="Floor" id="level"></select><button id="site" aria-pressed="true">Above ground</button><button id="explode">Explode</button><button id="ghost">Transparent</button></div><canvas></canvas><div id="info"></div><footer></footer></section></main>
