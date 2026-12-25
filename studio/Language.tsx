@@ -2,6 +2,7 @@ import { useRef, useState } from 'react'
 import { inspectSource, pinEdition } from '../sdk/language.js'
 import type { Result } from '../sdk/model.js'
 import type { TextEdit } from '../sdk/room-edit.js'
+import { diagnosticHintText, t } from '../web/locale'
 export function Language({
   read,
   commit,
@@ -41,48 +42,51 @@ export function Language({
   return (
     <>
       <button className="sourceCheck" disabled={disabled} onClick={inspect}>
-        Check source
+        {t('Check source', 'Verificar fonte')}
       </button>
-      <dialog className="languageCheck" ref={dialog} aria-label="Source check">
-        <h2>Source check</h2>
+      <dialog className="languageCheck" ref={dialog} aria-label={t('Source check', 'Verificação da fonte')}>
+        <h2>{t('Source check', 'Verificação da fonte')}</h2>
         {report && (
           <>
             <strong className={report.valid ? 'pass' : 'fail'}>
-              {report.valid ? 'Source valid' : 'Review required'}
+              {report.valid ? t('Source valid', 'Fonte válida') : t('Review required', 'Revisão necessária')}
             </strong>
             <p>
-              Language 1 · {report.declared ? 'Explicit' : 'Implicit'} · Model{' '}
-              {report.contracts.model} · {report.bytes.toLocaleString()} bytes
+              {t('Language', 'Linguagem')} 1 · {report.declared ? t('Explicit', 'Explícita') : t('Implicit', 'Implícita')} · {t('Model', 'Modelo')}{' '}
+              {report.contracts.model} · {report.bytes.toLocaleString()} {t('bytes', 'bytes')}
             </p>
             {report.diagnostics.map((d, i) => (
               <div key={i}>
                 <b>
-                  {d.code} · Line {d.line}
+                  {d.code} · {t('Line', 'Linha')} {d.line}
                 </b>
                 <p>{d.message}</p>
-                <small>{d.hint}</small>
+                <small>{diagnosticHintText(d.hint)}</small>
               </div>
             ))}
             {report.valid && (
-              <p>Syntax and supported declarations checked. Professional review is separate.</p>
+              <p>{t('Syntax and supported declarations checked. Professional review is separate.', 'Sintaxe e declarações suportadas verificadas. A revisão profissional é independente.')}</p>
             )}
             {report.valid &&
               !report.declared &&
               (report.hasReview ? (
-                <p>Keep this project unmarked to preserve its review history.</p>
+                <p>{t('Keep this project unmarked to preserve its review history.', 'Mantenha este projeto sem marca para preservar o histórico de revisão.')}</p>
               ) : (
                 <>
                   <p>
-                    Add <code>// @arqon 1</code> as the first line. This changes the revision.
-                    Regenerate external assessments and edit requests. Undo is available.
+                    {t('Add', 'Adicione')} <code>// @arqon 1</code>{' '}
+                    {t(
+                      'as the first line. This changes the revision. Regenerate external assessments and edit requests. Undo is available.',
+                      'como primeira linha. Isto altera a revisão. Volte a gerar avaliações externas e pedidos de edição. Pode anular.',
+                    )}
                   </p>
-                  <button onClick={pin}>Pin language edition</button>
+                  <button onClick={pin}>{t('Pin language edition', 'Fixar edição da linguagem')}</button>
                 </>
               ))}
           </>
         )}
         {error && <p role="alert">{error}</p>}
-        <button onClick={() => dialog.current?.close()}>Close</button>
+        <button onClick={() => dialog.current?.close()}>{t('Close', 'Fechar')}</button>
       </dialog>
     </>
   )

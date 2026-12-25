@@ -12,6 +12,7 @@ import {
 import type { Result } from '../sdk/model.js'
 import type { ViewerHandle, Projection } from '../web/view.js'
 import { delta, point, preview, resize, type Handle } from './handles'
+import { t } from '../web/locale'
 
 type Props = {
   target: RoomTarget
@@ -21,7 +22,12 @@ type Props = {
   host: RefObject<HTMLDivElement | null>
 }
 type Drag = { handle: Handle; id: number; x: number; y: number; plane: Projection; last?: string }
-const labels = { width: 'Width', depth: 'Depth', x: 'X', y: 'Y' }
+const labels = () => ({
+  width: t('Width', 'Largura'),
+  depth: t('Depth', 'Profundidade'),
+  x: 'X',
+  y: 'Y',
+})
 const message = (error: unknown) => (error instanceof Error ? error.message : String(error))
 export function RoomTools({ target, compile, commit, viewer, host }: Props) {
   const [plane, setPlane] = useState<Projection | null>(null)
@@ -73,7 +79,7 @@ export function RoomTools({ target, compile, commit, viewer, host }: Props) {
       const text = draft[field]?.trim()
       if (text === undefined) continue
       if (!/^-?(?:\d+(?:[.,]\d*)?|[.,]\d+)$/.test(text)) {
-        setError('Enter a number in metres.')
+        setError(t('Enter a number in metres.', 'Introduza um número em metros.'))
         return
       }
       values[field] = Number(text.replace(',', '.'))
@@ -89,13 +95,16 @@ export function RoomTools({ target, compile, commit, viewer, host }: Props) {
     if (!plane) return null
     const p = point(plane, x, y)
     const Icon = kind === 'width' ? ArrowLeftRight : kind === 'depth' ? ArrowUpDown : Move
-    const name = kind === 'move' ? 'Move room' : 'Resize ' + kind
+    const name =
+      kind === 'move'
+        ? t('Move room', 'Mover compartimento')
+        : t('Resize ', 'Redimensionar ') + (kind === 'width' ? t('width', 'largura') : t('depth', 'profundidade'))
     return (
       <button
         type="button"
         className={'grip ' + kind}
         aria-label={name}
-        title={name + ' · Shift for 1 cm'}
+        title={name + ' · ' + t('Shift for 1 cm', 'Shift para 1 cm')}
         style={{ left: p.x, top: p.y }}
         disabled={dirty}
         onPointerDown={(e) => {
@@ -177,12 +186,12 @@ export function RoomTools({ target, compile, commit, viewer, host }: Props) {
       >
         {dimensions.map((field) => (
           <label key={field}>
-            {labels[field]} <span>{!slots[field] && <LockKeyhole />}m</span>
+            {labels()[field]} <span>{!slots[field] && <LockKeyhole />}m</span>
             <input
-              aria-label={labels[field] + ' in metres'}
+              aria-label={labels()[field] + t(' in metres', ' em metros')}
               inputMode="decimal"
               readOnly={!slots[field]}
-              title={slots[field] ? 'Enter metres and press Enter' : 'Linked to source'}
+              title={slots[field] ? t('Enter metres and press Enter', 'Introduza metros e prima Enter') : t('Linked to source', 'Ligado à fonte')}
               value={draft[field] ?? String(ghost[field] ?? values[field])}
               onChange={(e) => {
                 setDraft({ ...draft, [field]: e.target.value })
@@ -195,10 +204,10 @@ export function RoomTools({ target, compile, commit, viewer, host }: Props) {
           <div className="dimension-actions">
             <button type="submit">
               <Check />
-              Apply
+              {t('Apply', 'Aplicar')}
             </button>
             <button type="button" onClick={cancel}>
-              Cancel
+              {t('Cancel', 'Cancelar')}
             </button>
           </div>
         )}
@@ -223,7 +232,7 @@ export function RoomTools({ target, compile, commit, viewer, host }: Props) {
               }}
             >
               <Scaling />
-              {editing ? 'Done' : 'Edit room'}
+              {editing ? t('Done', 'Concluir') : t('Edit room', 'Editar compartimento')}
             </button>
             {editing && (
               <div className={'overlay ' + (error ? 'rejected' : '')}>
@@ -238,7 +247,7 @@ export function RoomTools({ target, compile, commit, viewer, host }: Props) {
                 <span className="drag-label">
                   {error ||
                     (dirty
-                      ? 'Apply or cancel property changes'
+                      ? t('Apply or cancel property changes', 'Aplique ou cancele as alterações')
                       : active
                         ? width +
                           ' × ' +
@@ -247,7 +256,10 @@ export function RoomTools({ target, compile, commit, viewer, host }: Props) {
                           Number(x.toFixed(3)) +
                           ' · Y ' +
                           Number(y.toFixed(3))
-                        : 'Drag to edit · 10 cm steps · Shift for 1 cm')}
+                        : t(
+                            'Drag to edit · 10 cm steps · Shift for 1 cm',
+                            'Arraste para editar · passos de 10 cm · Shift para 1 cm',
+                          ))}
                 </span>
               </div>
             )}

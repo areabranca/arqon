@@ -11,6 +11,7 @@ import {
 import { parcelEdit, type Parcel, type Planning, type XY } from '../sdk/planning.js'
 import type { TextEdit } from '../sdk/room-edit.js'
 import { pdmEdit, readPDM } from '../sdk/feira.js'
+import { t } from '../web/locale'
 
 // Published image neatlines, not page corners. Grid labels apply to sheet 153-2 only.
 const maps = [
@@ -147,19 +148,19 @@ function MapView({ data }: { data: Report }) {
   }, [data, scale, sheet, x, y, w, h, local])
   return (
     <>
-      <canvas width="600" height="600" ref={ref} aria-label="Grid north parcel and intersections" />
+      <canvas width="600" height="600" ref={ref} aria-label={t('Grid north parcel and intersections', 'Parcela e interseções com norte da quadrícula')} />
       <label>
-        Map extent
+        {t('Map extent', 'Extensão do mapa')}
         <select value={scale} onChange={(ev) => setScale(+ev.target.value)}>
-          <option value="1">Parcel</option>
-          <option value="3">Neighbourhood</option>
-          <option value="8">Wider area</option>
+          <option value="1">{t('Parcel', 'Parcela')}</option>
+          <option value="3">{t('Neighbourhood', 'Envolvente')}</option>
+          <option value="8">{t('Wider area', 'Área alargada')}</option>
         </select>
       </label>
       {inside ? (
         <>
           <label>
-            Feira · sheet 153-2
+            {t('Feira · sheet 153-2', 'Feira · folha 153-2')}
             <select
               value={layer}
               onChange={(ev) => {
@@ -168,7 +169,7 @@ function MapView({ data }: { data: Report }) {
                 setLayer(+ev.target.value)
               }}
             >
-              <option value="-1">Offline outline</option>
+              <option value="-1">{t('Offline outline', 'Contorno local')}</option>
               {maps.map((m, i) => (
                 <option value={i} key={m.label}>
                   {m.label}
@@ -177,10 +178,13 @@ function MapView({ data }: { data: Report }) {
             </select>
           </label>
           <small>
-            Choosing a sheet downloads the municipal image. No parcel coordinates are sent.
+            {t(
+              'Choosing a sheet downloads the municipal image. No parcel coordinates are sent.',
+              'Escolher uma folha descarrega a imagem municipal. Não são enviadas coordenadas da parcela.',
+            )}
           </small>
           <label>
-            Or load original 153-2 JPEG
+            {t('Or load original 153-2 JPEG', 'Ou carregar o JPEG original 153-2')}
             <input
               type="file"
               accept=".jpg,.jpeg"
@@ -195,13 +199,13 @@ function MapView({ data }: { data: Report }) {
             <>
               <small role="status">{status}</small>
               <a target="_blank" rel="noreferrer" href={sheet.url}>
-                Original sheet · CM Feira ↗
+                {t('Original sheet · CM Feira ↗', 'Folha original · CM Feira ↗')}
               </a>
             </>
           )}
         </>
       ) : (
-        <small>Outside sheet 153-2. Use a local vector extract.</small>
+        <small>{t('Outside sheet 153-2. Use a local vector extract.', 'Fora da folha 153-2. Use um extrato vetorial local.')}</small>
       )}
     </>
   )
@@ -235,7 +239,7 @@ export function GeoPanel({ report, source, commit }: Props) {
     async function file(key: string) {
       const f = form.get(key)
       if (!(f instanceof File) || !f.name) return undefined
-      if (f.size > 1000000) throw Error('Use an extract smaller than 1 MB.')
+      if (f.size > 1000000) throw Error(t('Use an extract smaller than 1 MB.', 'Use um extrato inferior a 1 MB.'))
       return JSON.parse(await f.text()) as unknown
     }
     try {
@@ -249,7 +253,7 @@ export function GeoPanel({ report, source, commit }: Props) {
         restrictions: form.has('clear') ? [] : (g?.restrictions.slice() ?? []),
       }
       if (field('expected') || field('tolerance')) {
-        if (!field('expected') || !field('tolerance')) throw Error('Enter both area and tolerance.')
+        if (!field('expected') || !field('tolerance')) throw Error(t('Enter both area and tolerance.', 'Indique a área e a tolerância.'))
         geo.expectedM2 = +field('expected')
         geo.toleranceM2 = +field('tolerance')
       }
@@ -259,7 +263,7 @@ export function GeoPanel({ report, source, commit }: Props) {
         geo.restrictions.push(...importRestrictions(layer, field('restriction')))
       const next = { ...p, geo }
       if (parcel !== undefined) {
-        if (!field('setback')) throw Error('Choose a study setback for all new edges.')
+        if (!field('setback')) throw Error(t('Choose a study setback for all new edges.', 'Escolha um recuo de estudo para todas as novas arestas.'))
         next.boundary = importParcel(parcel, geo)
         next.setbacks = next.boundary.map(() => +field('setback'))
         next.reference = geo.reference
@@ -289,22 +293,25 @@ export function GeoPanel({ report, source, commit }: Props) {
           <MapView data={data} />
           <SurveyPanel key={source} report={report} source={source} commit={commit} />
           <div className="siteMetric">
-            <span>Projected area</span>
+            <span>{t('Projected area', 'Área projetada')}</span>
             <strong>{data.areaM2.toFixed(3)} m²</strong>
           </div>
           {data.deltaM2 !== null && (
             <>
               <small>
-                Reference {g.expectedM2} m² · tolerance ±{g.toleranceM2} m²
+                {t('Reference', 'Referência')} {g.expectedM2} m² · {t('tolerance', 'tolerância')} ±{g.toleranceM2} m²
               </small>
               <strong className={data.withinTolerance ? 'pass' : 'fail'}>
-                {data.withinTolerance ? 'Within' : 'Outside'} tolerance · Δ{' '}
+                {data.withinTolerance ? t('Within', 'Dentro da') : t('Outside', 'Fora da')} {t('tolerance', 'tolerância')} · Δ{' '}
                 {data.deltaM2.toFixed(3)} m²
               </strong>
             </>
           )}
           <small>
-            Area agreement cannot verify position or title. Orange shows imported overlaps only.
+            {t(
+              'Area agreement cannot verify position or title. Orange shows imported overlaps only.',
+              'A concordância de área não verifica posição nem título. O laranja mostra apenas sobreposições importadas.',
+            )}
           </small>
           {data.intersections.map((r, i) => (
             <div key={i}>
@@ -315,27 +322,29 @@ export function GeoPanel({ report, source, commit }: Props) {
               </b>
             </div>
           ))}
-          <button onClick={download}>Export parcel GeoJSON</button>
+          <button onClick={download}>{t('Export parcel GeoJSON', 'Exportar GeoJSON da parcela')}</button>
         </>
       )}
       <details>
-        <summary>{g ? 'Edit georeference and layers' : 'Georeference / import GeoJSON'}</summary>
+        <summary>{g ? t('Edit georeference and layers', 'Editar georreferenciação e camadas') : t('Georeference / import GeoJSON', 'Georreferenciar / importar GeoJSON')}</summary>
         <form onSubmit={prepare} onChange={() => setPending(null)}>
           <small>
-            PT-TM06 coordinates of the local model origin. Positive rotation runs counterclockwise
-            from grid east.
+            {t(
+              'PT-TM06 coordinates of the local model origin. Positive rotation runs counterclockwise from grid east.',
+              'Coordenadas PT-TM06 da origem local do modelo. A rotação positiva é no sentido anti-horário a partir do este da quadrícula.',
+            )}
           </small>
           <label>
-            Source and date
+            {t('Source and date', 'Fonte e data')}
             <input name="reference" required defaultValue={g?.reference} />
           </label>
           {(
             [
-              ['east', 'Easting', g?.origin[0]],
-              ['north', 'Northing', g?.origin[1]],
-              ['rotation', 'Rotation °', g?.rotationDeg ?? 0],
-              ['expected', 'Reference area (m²)', g?.expectedM2],
-              ['tolerance', 'Tolerance (m²)', g?.toleranceM2],
+              ['east', t('Easting', 'Este'), g?.origin[0]],
+              ['north', t('Northing', 'Norte'), g?.origin[1]],
+              ['rotation', t('Rotation °', 'Rotação °'), g?.rotationDeg ?? 0],
+              ['expected', t('Reference area (m²)', 'Área de referência (m²)'), g?.expectedM2],
+              ['tolerance', t('Tolerance (m²)', 'Tolerância (m²)'), g?.toleranceM2],
             ] as const
           ).map(([name, label, v], i) => (
             <label key={name}>
@@ -344,45 +353,49 @@ export function GeoPanel({ report, source, commit }: Props) {
             </label>
           ))}
           <small>
-            Optional files · RFC 7946 longitude, latitude. The model stays in place. A new boundary
-            replaces all setbacks.
+            {t(
+              'Optional files · RFC 7946 longitude, latitude. The model stays in place. A new boundary replaces all setbacks.',
+              'Ficheiros opcionais · longitude e latitude RFC 7946. O modelo mantém-se no sítio. Um novo limite substitui todos os recuos.',
+            )}
           </small>
           <label>
-            Replace parcel
+            {t('Replace parcel', 'Substituir parcela')}
             <input name="boundary" type="file" accept=".geojson,.json" />
           </label>
           <label>
-            New setback (m)
+            {t('New setback (m)', 'Novo recuo (m)')}
             <input type="number" name="setback" min="0" step="any" />
           </label>
           <label>
-            Restriction extract
+            {t('Restriction extract', 'Extrato de condicionantes')}
             <input type="file" name="layer" accept=".geojson,.json" />
           </label>
           <label>
-            Restriction source
+            {t('Restriction source', 'Fonte das condicionantes')}
             <input name="restriction" />
           </label>
           {!!g?.restrictions.length && (
             <label>
-              Clear existing restrictions
+              {t('Clear existing restrictions', 'Limpar condicionantes existentes')}
               <input name="clear" type="checkbox" />
             </label>
           )}
-          <button>Preview geography</button>
+          <button>{t('Preview geography', 'Pré-visualizar geografia')}</button>
         </form>
         {pending && (
           <div className="geoPreview">
             <strong>
-              {pending.boundary.length} edges · {geographicReport(pending).areaM2.toFixed(3)} m² ·{' '}
-              {pending.geo?.restrictions.length} layers
+              {pending.boundary.length} {t('edges', 'arestas')} · {geographicReport(pending).areaM2.toFixed(3)} m² ·{' '}
+              {pending.geo?.restrictions.length} {t('layers', 'camadas')}
             </strong>
             <MapView data={geographicReport(pending)} />
             <small>
-              Recheck the area reference and study limits. A change to the frame or boundary clears
-              municipal and survey evidence. Undo restores it.
+              {t(
+                'Recheck the area reference and study limits. A change to the frame or boundary clears municipal and survey evidence. Undo restores it.',
+                'Volte a verificar a área de referência e os limites do estudo. Uma alteração do referencial ou do limite limpa a evidência municipal e de levantamento. Anular restaura-a.',
+              )}
             </small>
-            <button onClick={() => save(pending)}>Apply geography</button>
+            <button onClick={() => save(pending)}>{t('Apply geography', 'Aplicar geografia')}</button>
           </div>
         )}
         {error && <p role="alert">{error}</p>}

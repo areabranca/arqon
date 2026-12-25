@@ -2,6 +2,7 @@ import { useRef, useState } from 'react'
 import type { Model } from '../sdk/model.js'
 import { compareSpaces } from '../tools/space-study.js'
 import reference from '../exchange/spaces.json'
+import { t } from '../web/locale'
 
 export function SpaceStudy({
   model,
@@ -50,41 +51,49 @@ export function SpaceStudy({
           dialog.current?.showModal()
         }}
       >
-        Compare IFC spaces
+        {t('Compare IFC spaces', 'Comparar espaços IFC')}
       </button>
-      <dialog className="space-study" aria-label="IFC space comparison" ref={dialog}>
+      <dialog className="space-study" aria-label={t('IFC space comparison', 'Comparação de espaços IFC')} ref={dialog}>
         {report && (
           <>
             <div className="tools">
-              <h2>Schependomlaan · IFC space comparison</h2>
-              <button onClick={save}>Save report</button>
-              <button onClick={() => dialog.current?.close()}>Close</button>
+              <h2>{t('Schependomlaan · IFC space comparison', 'Schependomlaan · Comparação de espaços IFC')}</h2>
+              <button onClick={save}>{t('Save report', 'Guardar relatório')}</button>
+              <button onClick={() => dialog.current?.close()}>{t('Close', 'Fechar')}</button>
             </div>
             <p>
               <strong>
-                {report.matched} / {report.rows.length} spaces matched · {report.extra.length} added
+                {report.matched} / {report.rows.length} {t('spaces matched', 'espaços coincidentes')} · {report.extra.length} {t('added', 'adicionados')}
               </strong>
               <br />
-              IFC net {report.net.toFixed(3)} m² · Arqon {report.actual.toFixed(3)} m² · Difference{' '}
+              {t('IFC net', 'IFC líquido')} {report.net.toFixed(3)} m² · Arqon {report.actual.toFixed(3)} m² · {t('Difference', 'Diferença')}{' '}
               {(report.actual - report.net).toFixed(3)} m²
             </p>
             <p>
-              Original space outlines rounded to 1 mm, with a 0.01 m² area tolerance per room.
-              Heights and levels checked. Synthetic 5 mm wall outlines and default slabs are for
-              display only. Exclude them from takeoffs.
+              {t(
+                'Original space outlines rounded to 1 mm, with a 0.01 m² area tolerance per room. Heights and levels checked. Synthetic 5 mm wall outlines and default slabs are for display only. Exclude them from takeoffs.',
+                'Contornos originais arredondados a 1 mm, com tolerância de 0,01 m² por compartimento. Alturas e cotas verificadas. Contornos sintéticos de parede de 5 mm e lajes por omissão servem só para visualização. Exclua-os das medições.',
+              )}
             </p>
             <input
-              aria-label="Filter spaces"
-              placeholder="Find room, use or issue"
+              aria-label={t('Filter spaces', 'Filtrar espaços')}
+              placeholder={t('Find room, use or issue', 'Procurar compartimento, uso ou problema')}
               value={filter}
               onChange={(e) => setFilter(e.target.value)}
             />
-            {report.extra.length > 0 && <p>Added · {report.extra.join(', ')}</p>}
+            {report.extra.length > 0 && <p>{t('Added', 'Adicionados')} · {report.extra.join(', ')}</p>}
             <div className="study-scroll">
               <table>
                 <thead>
                   <tr>
-                    {['Arqon', 'IFC room', 'Use', 'Net m²', 'Model m²', 'Result'].map((h) => (
+                    {[
+                      'Arqon',
+                      t('IFC room', 'Compartimento IFC'),
+                      t('Use', 'Uso'),
+                      t('Net m²', 'Líquido m²'),
+                      t('Model m²', 'Modelo m²'),
+                      t('Result', 'Resultado'),
+                    ].map((h) => (
                       <th key={h}>{h}</th>
                     ))}
                   </tr>
@@ -115,7 +124,7 @@ export function SpaceStudy({
                         <td>{r.usage}</td>
                         <td>{r.net.toFixed(4)}</td>
                         <td>{r.actual?.toFixed(4) ?? '—'}</td>
-                        <td>{r.issues.join(', ') || 'Match'}</td>
+                        <td>{r.issues.join(', ') || t('Match', 'Coincide')}</td>
                       </tr>
                     ))}
                 </tbody>

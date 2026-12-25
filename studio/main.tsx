@@ -64,7 +64,10 @@ import courtyard from '../examples/courtyard.arq?raw'
 import { createEditor, explicitCursor } from './editor'
 import { indexProject, atOffset, placement, type Entry, type Span } from './navigation'
 import { Viewport } from './Viewport'
+import { applyLocale, diagnosticHintText, setLocale, t, locale } from '../web/locale'
 import './style.css'
+
+applyLocale()
 
 const compile = await createCompiler(new Uint8Array(await (await fetch(wasm)).arrayBuffer()))
 const examples: Record<string, string> = {
@@ -133,16 +136,16 @@ function Explorer({
   const groups = new Map<string, Entry[]>()
   const category = (e: Entry) =>
     ['beam', 'column', 'deck'].includes(e.kind)
-      ? 'Structure'
+      ? t('Structure', 'Estrutura')
       : ['duct', 'pipe'].includes(e.kind)
-        ? 'Services'
+        ? t('Services', 'Instalações')
         : e.kind === 'wall'
-          ? 'Walls'
+          ? t('Walls', 'Paredes')
           : e.kind === 'window' || e.kind === 'door'
-            ? 'Openings'
+            ? t('Openings', 'Vãos')
             : ['room', 'pool', 'terrace'].includes(e.kind)
-              ? 'Spaces'
-              : 'Other'
+              ? t('Spaces', 'Espaços')
+              : t('Other', 'Outros')
   for (const e of entries) {
     if (
       !e.key.toLowerCase().includes(filter.toLowerCase()) &&
@@ -160,15 +163,15 @@ function Explorer({
         className="filter"
         value={filter}
         onChange={(e) => setFilter(e.target.value)}
-        placeholder="Find an element…"
-        aria-label="Find an element"
+        placeholder={t('Find an element…', 'Procurar um elemento…')}
+        aria-label={t('Find an element', 'Procurar um elemento')}
       />
       <div className="tree">
         {Array.from(groups, ([key, rows]) => {
           const name = key.split(' / ')[1]!
           const open =
             !!filter ||
-            (expanded[key] ?? (name !== 'Walls' || rows.some((r) => r.key === selected)))
+            (expanded[key] ?? (name !== t('Walls', 'Paredes') || rows.some((r) => r.key === selected)))
           return (
             <div key={key}>
               <button
@@ -202,7 +205,7 @@ function Explorer({
             </div>
           )
         })}
-        {!groups.size && <p>No elements found.</p>}
+        {!groups.size && <p>{t('No elements found.', 'Nenhum elemento encontrado.')}</p>}
       </div>
     </>
   )
@@ -338,8 +341,8 @@ function Studio() {
     setRedo(a.model.canRedo())
     if (!r.success) {
       const d = r.diagnostics[0]!
-      setIssue(d.code + ' · Line ' + d.line + ' · ' + d.message)
-      a.mark(d.line, d.message + ' · ' + diagnosticHint(d.code))
+      setIssue(d.code + ' · ' + t('Line', 'Linha') + ' ' + d.line + ' · ' + d.message)
+      a.mark(d.line, d.message + ' · ' + diagnosticHintText(diagnosticHint(d.code)))
       a.reveal()
       return
     }
@@ -453,14 +456,14 @@ function Studio() {
     event.target.value = ''
     if (!f) return
     if (f.size > 65536) {
-      setMessage('Choose a file up to 64 KiB.')
+      setMessage(t('Choose a file up to 64 KiB.', 'Escolha um ficheiro até 64 KiB.'))
       return
     }
     try {
       const source = await f.text()
       const r = result(source)
       if (!r.success) {
-        setMessage('Could not open ' + f.name + ' · ' + r.diagnostics[0]?.message)
+        setMessage(t('Could not open ', 'Não foi possível abrir ') + f.name + ' · ' + r.diagnostics[0]?.message)
         return
       }
       let name = f.name
@@ -468,7 +471,7 @@ function Studio() {
         name = f.name.replace(/\.arq$/i, '') + '-' + i + '.arq'
       load({ name, source, good: source })
     } catch {
-      setMessage('Could not read the file.')
+      setMessage(t('Could not read the file.', 'Não foi possível ler o ficheiro.'))
     }
   }
   const [exporting, setExporting] = useState(false)
@@ -485,9 +488,9 @@ function Studio() {
       link.download = docName.replace(/\.arq$/i, '') + '.ifc'
       link.click()
       setTimeout(() => URL.revokeObjectURL(link.href), 1000)
-      setMessage('IFC4 exported · ' + current.model.floors.length + ' storey(s)')
+      setMessage(t('IFC4 exported · ', 'IFC4 exportado · ') + current.model.floors.length + t(' storey(s)', ' piso(s)'))
     } catch (e) {
-      setMessage('IFC export failed · ' + (e as Error).message)
+      setMessage(t('IFC export failed · ', 'A exportação IFC falhou · ') + (e as Error).message)
     } finally {
       setExporting(false)
     }
@@ -545,14 +548,14 @@ function Studio() {
               Arqon <span>Studio</span>
             </div>
             <a href="https://areabranca.pt" target="_blank" rel="noopener noreferrer">
-              by Areabranca
+              {t('by Areabranca', 'por Areabranca')}
             </a>
           </div>
         </div>
         <div className="project">
           <FileCode2 />
           <select
-            aria-label="Project"
+            aria-label={t('Project', 'Projeto')}
             value={docName}
             onChange={(e) => {
               const name = e.target.value
@@ -566,16 +569,24 @@ function Studio() {
           </select>
         </div>
         <div className="spacer" />
-        <span className="saved">{saved ? 'Draft saved locally' : 'Storage unavailable'}</span>
+        <span className="saved">{saved ? t('Draft saved locally', 'Rascunho guardado localmente') : t('Storage unavailable', 'Armazenamento indisponível')}</span>
+        <div className="locale" role="group" aria-label={t('Language', 'Idioma')}>
+          <button type="button" aria-pressed={locale() === 'en'} onClick={() => setLocale('en')}>
+            EN
+          </button>
+          <button type="button" aria-pressed={locale() === 'pt'} onClick={() => setLocale('pt')}>
+            PT
+          </button>
+        </div>
         <input hidden ref={file} type="file" accept=".arq" onChange={open} />
         <button className="open" onClick={() => file.current?.click()}>
           <FolderOpen />
-          Open
+          {t('Open', 'Abrir')}
         </button>
         <button
           className="ifc-export"
-          aria-label="Export IFC"
-          title="Export approved model · IFC4 · All storeys"
+          aria-label={t('Export IFC', 'Exportar IFC')}
+          title={t('Export approved model · IFC4 · All storeys', 'Exportar modelo aprovado · IFC4 · Todos os pisos')}
           disabled={!!issue || previewing || exporting}
           onClick={exchange}
         >
@@ -584,13 +595,19 @@ function Studio() {
         </button>
         <button className="primary" onClick={download} disabled={!!issue}>
           <Download />
-          Save .arq
+          {t('Save .arq', 'Guardar .arq')}
         </button>
       </header>
       <nav className="mobile">
-        {['Code', 'View', 'Inspect'].map((p) => (
+        {(
+          [
+            ['Code', t('Code', 'Código')],
+            ['View', t('View', 'Vista')],
+            ['Inspect', t('Inspect', 'Inspecionar')],
+          ] as const
+        ).map(([p, label]) => (
           <button key={p} onClick={() => setPane(p)} aria-pressed={p === pane}>
-            {p}
+            {label}
           </button>
         ))}
       </nav>
@@ -598,18 +615,18 @@ function Studio() {
         <section className="source">
           <div className="bar">
             <CodeXml />
-            Source
+            {t('Source', 'Fonte')}
             <div className="spacer" />
-            <button aria-label="Undo" title="Undo" disabled={!undo} onClick={() => history('undo')}>
+            <button aria-label={t('Undo', 'Anular')} title={t('Undo', 'Anular')} disabled={!undo} onClick={() => history('undo')}>
               <Undo2 />
             </button>
-            <button aria-label="Redo" title="Redo" disabled={!redo} onClick={() => history('redo')}>
+            <button aria-label={t('Redo', 'Refazer')} title={t('Redo', 'Refazer')} disabled={!redo} onClick={() => history('redo')}>
               <Redo2 />
             </button>
             {Object.hasOwn(examples, docName) && (
               <button
-                aria-label="Reset example"
-                title="Reset example (undoable)"
+                aria-label={t('Reset example', 'Repor exemplo')}
+                title={t('Reset example (undoable)', 'Repor exemplo (pode anular)')}
                 onClick={() => {
                   const a = editor.current!
                   a.ed.pushUndoStop()
@@ -640,32 +657,42 @@ function Studio() {
               }}
             >
               {clashes.length === 0
-                ? 'No structural clashes'
-                : clashes.length + ' clash' + (clashes.length === 1 ? '' : 'es')}
+                ? t('No structural clashes', 'Sem conflitos estruturais')
+                : clashes.length +
+                  ' ' +
+                  t(clashes.length === 1 ? 'clash' : 'clashes', clashes.length === 1 ? 'conflito' : 'conflitos')}
             </button>
           )}
-          {previewing && <div className="stale">Proposal · Source unchanged</div>}
-          {issue && <div className="stale">Last valid model · Exports paused</div>}
+          {previewing && <div className="stale">{t('Proposal · Source unchanged', 'Proposta · Fonte inalterada')}</div>}
+          {issue && <div className="stale">{t('Last valid model · Exports paused', 'Último modelo válido · Exportações em pausa')}</div>}
         </div>
         <aside className={tab === 'AI' || tab === 'PT' || tab === 'Site' ? 'reviewing' : ''}>
           <div className="tabs">
-            {['Explorer', 'Library', 'AI', 'PT', 'Site'].map((t) => (
-              <button key={t} aria-pressed={tab === t} onClick={() => setTab(t)}>
-                {t === 'PT' || t === 'Site' ? null : t === 'Explorer' ? (
+            {['Explorer', 'Library', 'AI', 'PT', 'Site'].map((name) => (
+              <button key={name} aria-pressed={tab === name} onClick={() => setTab(name)}>
+                {name === 'PT' || name === 'Site' ? null : name === 'Explorer' ? (
                   <ListTree />
-                ) : t === 'AI' ? (
+                ) : name === 'AI' ? (
                   <Sparkles />
                 ) : (
                   <Library />
                 )}
-                {t}
+                {name === 'Explorer'
+                  ? t('Explorer', 'Explorador')
+                  : name === 'Library'
+                    ? t('Library', 'Biblioteca')
+                    : name === 'AI'
+                      ? t('AI', 'IA')
+                      : name === 'Site'
+                        ? t('Site', 'Terreno')
+                        : name}
               </button>
             ))}
           </div>
           <div className="panel" inert={!!issue}>
             {tab === 'Site' ? (
               issue || previewing ? (
-                <p>Resolve source errors or finish the proposal to inspect the site.</p>
+                <p>{t('Resolve source errors or finish the proposal to inspect the site.', 'Corrija os erros da fonte ou conclua a proposta para inspecionar o terreno.')}</p>
               ) : (
                 <Site
                   key={doc.current.good}
@@ -697,19 +724,19 @@ function Studio() {
                   show={showPreview}
                   commit={(source, edits) => {
                     commit(source, edits)
-                    setMessage('Proposal applied · Undo available')
+                    setMessage(t('Proposal applied · Undo available', 'Proposta aplicada · Pode anular'))
                   }}
                 />
               ) : (
-                <p>Fix source errors to review a proposal.</p>
+                <p>{t('Fix source errors to review a proposal.', 'Corrija os erros da fonte para rever uma proposta.')}</p>
               )
             ) : tab === 'Explorer' ? (
               <Explorer entries={data.entries} choose={(e) => select(e, 'tree')} selected={key} />
             ) : (
               <div className="library">
-                <h3>Room components</h3>
+                <h3>{t('Room components', 'Componentes de compartimento')}</h3>
                 <label>
-                  Place on
+                  {t('Place on', 'Colocar em')}
                   <select
                     value={placing || selected?.floor || data.model.floors[0]!.name}
                     onChange={(e) => setPlacing(e.target.value)}
@@ -723,16 +750,16 @@ function Studio() {
                   <article key={c.name}>
                     <Boxes />
                     <strong>{c.name}</strong>
-                    <small>{'kind' in c ? 'Shared definition' : 'Starter room · 4 × 3 m'}</small>
+                    <small>{'kind' in c ? t('Shared definition', 'Definição partilhada') : t('Starter room · 4 × 3 m', 'Compartimento inicial · 4 × 3 m')}</small>
                     {'kind' in c && (
                       <button onClick={() => navigate(c)}>
-                        Definition
+                        {t('Definition', 'Definição')}
                         <ArrowUpRight />
                       </button>
                     )}
                     <button onClick={() => add(c.name)}>
                       <Plus />
-                      Place instance
+                      {t('Place instance', 'Colocar instância')}
                     </button>
                   </article>
                 ))}
@@ -743,7 +770,7 @@ function Studio() {
             <section className="properties" inert={!!issue}>
               <h3>
                 <PanelRight />
-                Properties
+                {t('Properties', 'Propriedades')}
               </h3>
               {selected ? (
                 <>
@@ -766,7 +793,7 @@ function Studio() {
                     />
                   )}
                   {selected.kind === 'room' && !target && !issue && (
-                    <p className="locked-room">Polygon · Edit the boundary in source</p>
+                    <p className="locked-room">{t('Polygon · Edit the boundary in source', 'Polígono · Edite o contorno na fonte')}</p>
                   )}
                   <dl>
                     {Object.entries(selected.facts)
@@ -781,19 +808,19 @@ function Studio() {
                   {selected.source && (
                     <button onClick={() => navigate(selected.source)}>
                       <LocateFixed />
-                      {selected.source.kind === 'instance' ? 'Go to instance' : 'Go to source'}
+                      {selected.source.kind === 'instance' ? t('Go to instance', 'Ir para a instância') : t('Go to source', 'Ir para a fonte')}
                     </button>
                   )}
                   {selected.definition && (
                     <button onClick={() => navigate(selected.definition)}>
                       <ArrowUpRight />
-                      Shared definition
+                      {t('Shared definition', 'Definição partilhada')}
                     </button>
                   )}
                 </>
               ) : (
                 <p>
-                  <MousePointer2 /> Select an element
+                  <MousePointer2 /> {t('Select an element', 'Selecione um elemento')}
                 </p>
               )}
             </section>
@@ -802,7 +829,7 @@ function Studio() {
       </main>
       <div className={'status ' + (issue ? 'bad' : '')} role="status">
         {issue ? <CircleAlert /> : <CircleCheck />}
-        <span>{issue || message || 'Model valid'}</span>
+        <span>{issue || message || t('Model valid', 'Modelo válido')}</span>
         {message && (
           <button onClick={() => setMessage('')}>
             <X />

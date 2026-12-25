@@ -1,6 +1,7 @@
 import type { Planning, XY } from '../sdk/planning.js'
 import { findClashes, isService } from '../sdk/coordination.js'
 import { detailSchedule, openingDetail } from '../sdk/details.js'
+import { applyLocale, localizeReport, t } from './locale.js'
 import * as T from 'three'
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js'
 import type {
@@ -76,6 +77,8 @@ export function mount(
   } = {},
 ): ViewerHandle {
   const root = options.root ?? document
+  applyLocale()
+  localizeReport(root)
   function $<K extends keyof UI>(selector: K): UI[K] {
     const el = root.querySelector<UI[K]>(selector)
     if (!el) throw new Error('Missing playground element ' + selector)
@@ -317,7 +320,10 @@ export function mount(
     mat.bumpMap = mat.map
     mat.bumpScale = 0.002
   }
-  const euro = new Intl.NumberFormat('en-IE', { style: 'currency', currency: 'EUR' })
+  const euro = new Intl.NumberFormat(document.documentElement.lang.startsWith('pt') ? 'pt-PT' : 'en-IE', {
+    style: 'currency',
+    currency: 'EUR',
+  })
   const fmt = (n: number | null) =>
     n === null ? '—' : Number(n.toFixed(3)).toLocaleString('en-IE')
   let materials: Map<string, Material>, assemblies: Map<string, Assembly>
@@ -413,7 +419,7 @@ export function mount(
         fmt(g.volume),
         fmt(g.mass),
         m.price === null ? '—' : euro.format(m.price) + '/' + (m.unit === 'm2' ? 'm²' : 'm³'),
-        g.cost === null ? 'Unpriced' : euro.format(g.cost),
+        g.cost === null ? t('Unpriced', 'Sem preço') : euro.format(g.cost),
       ]
       for (const value of values) {
         const td = document.createElement('td')
@@ -423,7 +429,7 @@ export function mount(
       tr.cells[0]!.style.borderLeft = '6px solid ' + m.color
       body.append(tr)
     }
-    $('#sum').textContent = rows.length ? euro.format(subtotal) : 'No assignments'
+    $('#sum').textContent = rows.length ? euro.format(subtotal) : t('No assignments', 'Sem atribuições')
     const floors = model.floors.filter(
       (f) => $('#scope').value === '*' || f.name === $('#scope').value,
     )
@@ -434,19 +440,19 @@ export function mount(
       .reduce((n, r) => n + Number(!r.finish) + Number(!r.ceiling), 0)
     $('#coverage').textContent =
       rows.length +
-      ' entries · ' +
+      t(' entries · ', ' entradas · ') +
       unpriced +
-      ' unpriced · ' +
+      t(' unpriced · ', ' sem preço · ') +
       bare +
-      ' unassigned walls · ' +
+      t(' unassigned walls · ', ' paredes sem atribuição · ') +
       finishes +
-      ' unassigned room finishes'
+      t(' unassigned room finishes', ' acabamentos de compartimento sem atribuição')
     $('#csv').disabled = !rows.length
   }
   $('#scope').onchange = reportData
   $('#takeoff').onclick = () => {
     $('#scope').replaceChildren(
-      new Option('Whole building', '*'),
+      new Option(t('Whole building', 'Todo o edifício'), '*'),
       ...model.floors.map((f) => new Option(f.name, f.name)),
     )
     $('#scope').value = $('#level').value
@@ -532,7 +538,8 @@ export function mount(
     $('#info').textContent = !item
       ? ''
       : 'kind' in item && item.kind === 'roof'
-        ? 'Flat roof · ' +
+        ? t('Flat roof', 'Cobertura plana') +
+          ' · ' +
           fmt(item.area) +
           ' m² · ' +
           fmt(item.thickness * 1000) +
@@ -540,15 +547,15 @@ export function mount(
           fmt(item.thickness * item.area) +
           ' m³'
         : 'alongX' in item && 'elevation' in item
-          ? item.kind + ' ' + item.id + ' · ' + item.elevation + ' m above floor'
+          ? item.kind + ' ' + item.id + ' · ' + item.elevation + t(' m above floor', ' m acima do piso')
           : 'steps' in item
-            ? item.id + ' · ' + item.steps + ' steps · ' + item.rise + ' m rise'
+            ? item.id + ' · ' + item.steps + t(' steps · ', ' degraus · ') + item.rise + t(' m rise', ' m de altura')
             : 'name' in item
-              ? item.name + ' · ' + item.area + ' m² · ' + fmt(item.perimeter) + ' m perimeter'
+              ? item.name + ' · ' + item.area + ' m² · ' + fmt(item.perimeter) + t(' m perimeter', ' m de perímetro')
               : 'sides' in item
                 ? item.id +
                   ' · ' +
-                  (item.sides.join(' ↔ ') || 'Independent') +
+                  (item.sides.join(' ↔ ') || t('Independent', 'Independente')) +
                   ' · ' +
                   fmt(item.end - item.start) +
                   ' m × ' +
@@ -561,7 +568,7 @@ export function mount(
                   item.width +
                   ' × ' +
                   item.height +
-                  ' m · sill ' +
+                  t(' m · sill ', ' m · peitoril ') +
                   item.sill +
                   ' m'
     if (item && 'sill' in item) {
@@ -569,14 +576,14 @@ export function mount(
       $('#info').textContent +=
         ' · ' +
         fmt(d.frame * 1000) +
-        ' mm frame · ' +
+        t(' mm frame · ', ' mm de aro · ') +
         fmt(d.netArea) +
         ' m² ' +
-        (item.kind === 'window' ? 'glass' : 'leaf') +
-        (item.swing ? ' · swing ' + item.swing : '')
+        (item.kind === 'window' ? t('glass', 'vidro') : t('leaf', 'folha')) +
+        (item.swing ? t(' · swing ', ' · abertura ') + item.swing : '')
     }
     if (item && 'assembly' in item && item.assembly) {
-      $('#info').textContent += ' · ' + item.assembly + ' · ' + fmt(item.netArea) + ' m² net'
+      $('#info').textContent += ' · ' + item.assembly + ' · ' + fmt(item.netArea) + t(' m² net', ' m² líquidos')
       const bar = document.createElement('div')
       bar.className = 'layers'
       const legend = []
@@ -591,7 +598,7 @@ export function mount(
     }
     if (item && 'name' in item)
       $('#info').textContent +=
-        ' · Floor ' + (item.finish || '—') + ' · Ceiling ' + (item.ceiling || '—')
+        t(' · Floor ', ' · Pavimento ') + (item.finish || '—') + t(' · Ceiling ', ' · Teto ') + (item.ceiling || '—')
     render()
   }
   function box(
@@ -974,9 +981,12 @@ export function mount(
       }
     })
     $('b').textContent =
-      model.building + ' / ' + (all ? model.floors.length + ' levels' : model.floors[focus]!.name)
+      model.building +
+      ' / ' +
+      (all ? model.floors.length + t(' levels', ' pisos') : model.floors[focus]!.name)
     if (valid)
-      status.textContent = '✓ ' + count + ' rooms · ' + Number(area.toFixed(6)) + ' m² combined'
+      status.textContent =
+        '✓ ' + count + t(' rooms · ', ' compartimentos · ') + Number(area.toFixed(6)) + t(' m² combined', ' m² no total')
     highlight(selected)
   }
   $('#site').onclick = () => {
@@ -1008,7 +1018,14 @@ export function mount(
     if (!result.success) {
       const d = result.diagnostics[0]!
       status.textContent =
-        d.code + ' · Line ' + d.line + ' · ' + d.message + ' · Showing last valid model'
+        d.code +
+        ' · ' +
+        t('Line', 'Linha') +
+        ' ' +
+        d.line +
+        ' · ' +
+        d.message +
+        t(' · Showing last valid model', ' · A mostrar o último modelo válido')
       valid = false
       $('#takeoff').disabled = true
       return
@@ -1021,7 +1038,7 @@ export function mount(
     const level = $('#level')
     const was = level.value
     level.replaceChildren(
-      new Option('All floors', '*'),
+      new Option(t('All floors', 'Todos os pisos'), '*'),
       ...model.floors.map((f) => new Option(f.name, f.name)),
     )
     level.value = model.floors.some((f) => f.name === was)
@@ -1080,7 +1097,7 @@ export function mount(
     level.options[0]!.disabled = plan
     if (plan && level.value === '*')
       level.selectedIndex = Math.max(1, 1 + model.floors.findIndex((f) => f.elevation === 0))
-    $('#plan').textContent = plan ? '3D view' : 'Floor plan'
+    $('#plan').textContent = plan ? t('3D view', 'Vista 3D') : t('Floor plan', 'Planta')
     $('#cut').disabled = plan
     draw()
     fit()
@@ -1098,7 +1115,7 @@ export function mount(
     if (!file) return
     $('#file').value = ''
     if (file.size > 65536) {
-      status.textContent = 'Maximum file size is 64 KiB'
+      status.textContent = t('Maximum file size is 64 KiB', 'O tamanho máximo do ficheiro é 64 KiB')
       return
     }
     input.value = await file.text()

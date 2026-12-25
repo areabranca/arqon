@@ -1,0 +1,293 @@
+export type Locale = 'en' | 'pt'
+
+const storage = 'arqon.locale'
+
+export function locale(): Locale {
+  try {
+    const saved = localStorage.getItem(storage)
+    if (saved === 'pt' || saved === 'en') return saved
+  } catch {}
+  return navigator.language.toLowerCase().startsWith('pt') ? 'pt' : 'en'
+}
+
+export function applyLocale() {
+  document.documentElement.lang = locale() === 'pt' ? 'pt-PT' : 'en'
+}
+
+export function setLocale(next: Locale) {
+  try {
+    localStorage.setItem(storage, next)
+  } catch {}
+  location.reload()
+}
+
+export function t(en: string, portuguese: string) {
+  return locale() === 'pt' ? portuguese : en
+}
+
+const checks: Record<string, string> = {
+  'Entrance turn': 'Entrada · rotação de 360°',
+  'Kitchen turn': 'Cozinha · rotação de 360°',
+  'Counter gap': 'Distância entre bancadas ou à parede',
+  'Stair scope': 'Âmbito da escada',
+  'Flight width': 'Largura útil dos lanços',
+  'Landing width': 'Largura mínima dos patamares',
+  'Top landing': 'Profundidade do patamar superior',
+  'Bottom landing': 'Profundidade do patamar inferior',
+  'Room geometry': 'Geometria do compartimento',
+  'Clear width': 'Largura útil da porta',
+  'Clear height': 'Altura útil da porta',
+  'Clear corridor': 'Largura livre do corredor',
+  'Professional review': 'Revisão profissional',
+  'Door scope': 'Âmbito da porta',
+  Municipality: 'Município',
+  Scope: 'Âmbito',
+  'Evidence target': 'Alvo da evidência',
+  Corridor: 'Corredor',
+  Circulation: 'Circulação',
+  Doors: 'Portas',
+  Applicability: 'Aplicabilidade',
+}
+
+export function findingCheck(check: string) {
+  return locale() === 'pt' ? (checks[check] ?? check) : check
+}
+
+export function findingReason(reason: string) {
+  if (locale() !== 'pt') return reason
+  const exact: Record<string, string> = {
+    'This pilot covers new Portuguese dwellings only.':
+      'Este piloto cobre apenas habitações novas em Portugal.',
+    'Declare the country and project scope.': 'Declare o país e o âmbito do projeto.',
+    'Identify the opening and supply its clear passage evidence.':
+      'Identifique o vão e documente a passagem livre.',
+    'No door openings found.': 'Não foram encontrados vãos de porta.',
+    'Identify circulation segments or have the designer confirm their absence.':
+      'Identifique os troços de circulação ou peça ao projetista que confirme a sua ausência.',
+    'Identify stair use and alternative access.':
+      'Identifique o uso da escada e o acesso alternativo.',
+    'Identify the entrance and document its clear space.':
+      'Identifique a entrada e documente o espaço livre.',
+    'Identify the kitchen and document its clear space.':
+      'Identifique a cozinha e documente o espaço livre.',
+    'Review use, exceptions and applicability.': 'Reveja o uso, as exceções e a aplicabilidade.',
+    'Target absent or of the wrong kind. Check the source ID.':
+      'Alvo ausente ou de tipo incorreto. Confirme o ID na fonte.',
+    'Supply a detail reference and consistent measurements within the model bounds.':
+      'Indique uma referência de pormenor e medições consistentes dentro dos limites do modelo.',
+    'Meets the declared dimension.': 'Cumpre a dimensão declarada.',
+    'Confirm the use or alternative ramp or mechanical lift with the designer.':
+      'Confirme o uso ou a rampa ou meio mecânico alternativo com o projetista.',
+    'Confirm access to habitable rooms and any alternative ramp or mechanical lift.':
+      'Confirme o acesso a compartimentos habitáveis e qualquer rampa ou meio mecânico alternativo.',
+    'Verify the clear space manually for this geometry.':
+      'Verifique manualmente o espaço livre desta geometria.',
+    'Identify the overlap axis and minimum plinth height.':
+      'Identifique o eixo de sobreposição e a altura mínima do rodapé.',
+    'Supply a detail reference and a valid deduction from the nominal dimension.':
+      'Indique uma referência de pormenor e uma dedução válida da dimensão nominal.',
+    'Confirm whether this short segment gives lateral access to room doors.':
+      'Confirme se este troço curto dá acesso lateral a portas de compartimento.',
+    'Meets this dimension under the declared assumptions.':
+      'Cumpre esta dimensão nas hipóteses declaradas.',
+    'Only rectangular, constant-width segments are supported.':
+      'Só são suportados troços retangulares de largura constante.',
+    'Record the municipality and check local requirements.':
+      'Registe o município e verifique os requisitos locais.',
+    'Confirm applicable law, exceptions, full route coverage, turning space, jamb depth, door operation and all remaining licensing requirements.':
+      'Confirme a legislação aplicável, exceções, cobertura integral do percurso, espaço de rotação, profundidade da ombreira, funcionamento das portas e restantes requisitos de licenciamento.',
+  }
+  if (exact[reason]) return exact[reason]!
+  let match = /^Short by (\d+) mm\.$/.exec(reason)
+  if (match) return 'Faltam ' + match[1] + ' mm.'
+  match = /^Short by (\d+) mm\. Recheck adjacent geometry and deductions\.$/.exec(reason)
+  if (match) return 'Faltam ' + match[1] + ' mm. Volte a verificar a geometria adjacente e as deduções.'
+  match = /^Meets the declared dimension\. Counter overlap counted · (\d+) mm\.$/.exec(reason)
+  if (match) return 'Cumpre a dimensão declarada. Sobreposição da bancada contada · ' + match[1] + ' mm.'
+  match = /^Short by (\d+) mm\. Counter overlap counted · (\d+) mm\.$/.exec(reason)
+  if (match)
+    return 'Faltam ' + match[1] + ' mm. Sobreposição da bancada contada · ' + match[2] + ' mm.'
+  match = /^Short segment exception · (\d+) mm with no lateral room doors\.$/.exec(reason)
+  if (match) return 'Exceção de troço curto · ' + match[1] + ' mm sem portas laterais de compartimento.'
+  match = /^(.+) · municipal rules and planning constraints have not been evaluated\.$/.exec(reason)
+  if (match) return match[1] + ' · os regulamentos municipais e as condicionantes urbanísticas não foram avaliados.'
+  return reason
+}
+
+export function planningText(text: string) {
+  if (locale() !== 'pt') return text
+  const exact: Record<string, string> = {
+    'Project assumptions only. Above-datum room and wall projections, square joins, flat datum. Footprint coefficient 1, undeclared open land 0. Municipal checks, if present, are reported separately.':
+      'Apenas hipóteses de projeto. Projeções de compartimentos e paredes acima da cota, juntas quadradas, cota plana. Coeficiente de implantação 1, terreno livre não declarado 0. As verificações municipais, se existirem, são apresentadas em separado.',
+    'Concave site. Inset arcs are conservatively approximated. Clearances use finite segments.':
+      'Terreno côncavo. Os arcos interiores são aproximados de forma conservadora. As folgas usam segmentos finitos.',
+    'Building crosses the parcel boundary. Site indices withheld.':
+      'O edifício atravessa o limite da parcela. Índices do terreno omitidos.',
+    'Declared surfaces exceed the available land. Check for overlap.':
+      'As superfícies declaradas excedem o terreno disponível. Verifique sobreposições.',
+    'Setbacks leave no buildable area.': 'Os recuos não deixam área edificável.',
+    'Below-datum floors excluded.': 'Pisos abaixo da cota excluídos.',
+    'Declare uncovered pools and terraces separately in surfaces.':
+      'Declare piscinas e terraços descobertos em separado nas superfícies.',
+  }
+  return exact[text] ?? text
+}
+
+export function diagnosticHintText(hint: string) {
+  if (locale() !== 'pt') return hint
+  const exact: Record<string, string> = {
+    'Use // @arqon 1 on a separate line. Check the original edition before editing.':
+      'Use // @arqon 1 numa linha própria. Confirme a edição original antes de editar.',
+    'Keep a single language declaration.': 'Mantenha uma única declaração de linguagem.',
+    'Reduce the UTF-8 source to 65,536 bytes or less.':
+      'Reduza a fonte UTF-8 para 65 536 bytes ou menos.',
+    'Check statement order and matching braces.':
+      'Verifique a ordem das declarações e o emparelhamento das chavetas.',
+    'Start names with an ASCII letter. Use letters, digits and underscores.':
+      'Comece os nomes com uma letra ASCII. Use letras, dígitos e underscores.',
+    'Use a length such as 3 m, 30 cm or 150 mm.':
+      'Use um comprimento como 3 m, 30 cm ou 150 mm.',
+    'Use whole millimetres and stay within 100 km.':
+      'Use milímetros inteiros e mantenha-se dentro de 100 km.',
+    'Move or resize one of the overlapping spaces.':
+      'Mova ou redimensione um dos espaços sobrepostos.',
+    'Declare the referenced space earlier on the same floor.':
+      'Declare o espaço referido mais cedo no mesmo piso.',
+    'Add like dimensions. Multiply a length by a scalar.':
+      'Some dimensões iguais. Multiplique um comprimento por um escalar.',
+    'Check that the denominator is nonzero.': 'Confirme que o denominador não é zero.',
+    'Use the immediately preceding floor name after above.':
+      'Use o nome do piso imediatamente anterior depois de above.',
+    'Allow room for the slab below the next finished floor.':
+      'Deixe espaço para a laje abaixo do piso acabado seguinte.',
+    'Check the grammar and references near this line.':
+      'Verifique a gramática e as referências perto desta linha.',
+    'Check the declaration JSON, required fields and evidence references.':
+      'Verifique o JSON da declaração, os campos obrigatórios e as referências de evidência.',
+    'Check parcel, zoning and survey dependencies.':
+      'Verifique as dependências de parcela, zonamento e levantamento.',
+  }
+  return exact[hint] ?? hint
+}
+
+export function mountLocaleSwitch(host: HTMLElement) {
+  applyLocale()
+  const group = document.createElement('div')
+  group.className = 'locale'
+  group.setAttribute('role', 'group')
+  group.setAttribute('aria-label', t('Language', 'Idioma'))
+  for (const value of ['en', 'pt'] as const) {
+    const button = document.createElement('button')
+    button.type = 'button'
+    button.textContent = value.toUpperCase()
+    button.setAttribute('aria-pressed', String(locale() === value))
+    button.onclick = () => setLocale(value)
+    group.append(button)
+  }
+  host.append(group)
+}
+
+function setText(el: Element | null, text: string) {
+  if (el) el.textContent = text
+}
+
+function setLabel(el: Element | null, text: string) {
+  if (!(el instanceof HTMLElement)) return
+  const node = [...el.childNodes].find(
+    (n) => n.nodeType === Node.TEXT_NODE && n.textContent?.trim(),
+  )
+  if (node) node.textContent = ' ' + text
+  else el.append(document.createTextNode(' ' + text))
+}
+
+export function localizeReport(root: ParentNode = document) {
+  const report = root.querySelector('#report')
+  if (!report) return
+  const headings = report.querySelectorAll('h2')
+  setText(headings[0] ?? null, t('Material quantities', 'Quantidades de materiais'))
+  setText(headings[1] ?? null, t('Architectural details', 'Pormenores arquitetónicos'))
+  report.querySelector('#scope')?.setAttribute('aria-label', t('Report scope', 'Âmbito do relatório'))
+  setText(report.querySelector('#csv'), t('Export CSV', 'Exportar CSV'))
+  setText(report.querySelector('form button'), t('Close', 'Fechar'))
+  const priced = report.querySelector('p')
+  if (priced?.querySelector('#sum')) {
+    const sum = priced.querySelector('#sum')!
+    priced.replaceChildren(document.createTextNode(t('Priced materials', 'Materiais com preço') + ' '), sum)
+  }
+  const tables = report.querySelectorAll('thead tr')
+  const materials = [
+    t('Material', 'Material'),
+    t('Use', 'Uso'),
+    'm²',
+    'm³',
+    'kg',
+    t('Rate', 'Preço'),
+    t('Subtotal', 'Subtotal'),
+  ]
+  const details = [
+    t('Floor', 'Piso'),
+    'ID',
+    t('Host', 'Anfitrião'),
+    t('Kind', 'Tipo'),
+    t('Swing', 'Abertura'),
+    t('Frame mm', 'Aro mm'),
+    t('Stock m', 'Perfil m'),
+    t('Gross m²', 'Bruto m²'),
+    t('Glass / leaf m²', 'Vidro / folha m²'),
+    t('Roof m³', 'Cobertura m³'),
+  ]
+  tables[0]?.querySelectorAll('th').forEach((th, i) => {
+    if (materials[i]) th.textContent = materials[i]!
+  })
+  tables[1]?.querySelectorAll('th').forEach((th, i) => {
+    if (details[i]) th.textContent = details[i]!
+  })
+  const notes = [...report.querySelectorAll(':scope > p')].filter((p) => !p.querySelector('#sum') && p.id !== 'coverage')
+  if (notes[0])
+    notes[0].textContent = t(
+      'Scope includes hidden levels when Whole building is selected. Wall layers exclude openings. Floors and ceilings use centreline areas less stair voids. Dashes indicate unavailable values. Only assigned materials with rates contribute to the subtotal. Example rates are illustrative. Labour, waste, VAT and unassigned elements are excluded.',
+      'O âmbito inclui pisos ocultos quando Todo o edifício está selecionado. As camadas de parede excluem vãos. Pavimentos e tetos usam áreas ao eixo menos vazios de escada. Os traços indicam valores indisponíveis. Só materiais atribuídos com preço entram no subtotal. Os preços de exemplo são ilustrativos. Mão de obra, desperdício, IVA e elementos sem atribuição ficam de fora.',
+    )
+  if (notes[1])
+    notes[1].textContent = t(
+      'Choose an ID to locate it in the current view. Stock length includes the centre mullion. Dimensions are in metres. Details are unpriced.',
+      'Escolha um ID para o localizar na vista atual. O comprimento de perfil inclui o montante central. As dimensões estão em metros. Os pormenores não têm preço.',
+    )
+  setText(report.querySelector('#detailsCsv'), t('Details CSV', 'CSV de pormenores'))
+}
+
+export function localizePlayground(root: ParentNode = document) {
+  applyLocale()
+  document.title = document.title.includes('Vite')
+    ? t('Arqon • Vite fixture', 'Arqon • Exemplo Vite')
+    : t('Arqon • Spatial playground', 'Arqon • Área de trabalho espacial')
+  const brand = root.querySelector('header .brand a')
+  setText(brand, t('by Areabranca', 'por Areabranca'))
+  setText(root.querySelector('header span'), t('Spatial playground', 'Área de trabalho espacial'))
+  const fixture = root.querySelector('header > span')
+  if (fixture && fixture.textContent === 'Vite fixture')
+    fixture.textContent = t('Vite fixture', 'Exemplo Vite')
+  setText(root.querySelector('#banner'), t('Stale preview', 'Pré-visualização desatualizada'))
+  setText(root.querySelector('#takeoff'), t('Takeoff', 'Medições'))
+  setText(root.querySelector('#save'), t('Save .arq', 'Guardar .arq'))
+  setText(root.querySelector('#open'), t('Open', 'Abrir'))
+  setText(root.querySelector('#reset'), t('Reset example', 'Repor exemplo'))
+  root.querySelector('#example')?.setAttribute('aria-label', t('Example project', 'Projeto de exemplo'))
+  root.querySelector('#fixture')?.setAttribute('aria-label', t('Example project', 'Projeto de exemplo'))
+  root.querySelector('textarea')?.setAttribute('aria-label', t('Building source', 'Fonte do edifício'))
+  const output = root.querySelector('output')
+  if (output && /Loading/.test(output.textContent ?? ''))
+    output.textContent = t('Loading compiler…', 'A carregar o compilador…')
+  if (output && output.textContent === 'Loading model…')
+    output.textContent = t('Loading model…', 'A carregar o modelo…')
+  setText(root.querySelector('#plan'), t('Floor plan', 'Planta'))
+  setLabel(root.querySelector('label:has(#cut)'), t('Cutaway', 'Corte'))
+  setLabel(root.querySelector('label:has(#ceiling)'), t('Ceilings', 'Tetos'))
+  setLabel(root.querySelector('label:has(#roof)'), t('Roof', 'Cobertura'))
+  setText(root.querySelector('#fit'), t('Fit', 'Enquadrar'))
+  root.querySelector('#level')?.setAttribute('aria-label', t('Floor', 'Piso'))
+  setText(root.querySelector('#site'), t('Above ground', 'Acima do solo'))
+  setText(root.querySelector('#explode'), t('Explode', 'Explodir'))
+  setText(root.querySelector('#ghost'), t('Transparent', 'Transparente'))
+  localizeReport(root)
+}

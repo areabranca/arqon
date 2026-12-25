@@ -5,6 +5,7 @@ import { useState, type FormEvent } from 'react'
 import { reconcile, surveyEdit, type SurveyReport } from '../sdk/survey.js'
 import type { Planning, XY } from '../sdk/planning.js'
 import type { TextEdit } from '../sdk/room-edit.js'
+import { t } from '../web/locale'
 const fmt = (n: number) => n.toFixed(3)
 function Comparison({ r, cad }: { r: SurveyReport; cad: XY[] }) {
   const s = r.evidence
@@ -21,11 +22,11 @@ function Comparison({ r, cad }: { r: SurveyReport; cad: XY[] }) {
   return (
     <div className="geoPanel">
       <strong>
-        {s.mode === 'simulation' ? 'SIMULATION' : 'Declared evidence'} · {s.reference}
+        {s.mode === 'simulation' ? t('SIMULATION', 'SIMULAÇÃO') : t('Declared evidence', 'Evidência declarada')} · {s.reference}
       </strong>
       <svg
         role="img"
-        aria-label="Grid north up, survey and cadastre over zoning"
+        aria-label={t('Grid north up, survey and cadastre over zoning', 'Norte da quadrícula para cima, levantamento e cadastro sobre o zonamento')}
         viewBox="0 0 240 240"
         width="100%"
         style={{ background: '#f1f5f4', maxHeight: 280 }}
@@ -65,17 +66,19 @@ function Comparison({ r, cad }: { r: SurveyReport; cad: XY[] }) {
         })}
       </svg>
       <small>
-        Grid north ↑ · Solid cadastre · Pink dashed survey · Dots show controls. Shading shows zones
-        inside the cadastre.
+        {t(
+          'Grid north ↑ · Solid cadastre · Pink dashed survey · Dots show controls. Shading shows zones inside the cadastre.',
+          'Norte da quadrícula ↑ · Cadastro a cheio · Levantamento a tracejado rosa · Os pontos mostram controlos. O sombreado mostra zonas dentro do cadastro.',
+        )}
       </small>
       {(
         [
-          ['Cadastre m²', r.cadastreM2],
-          ['Survey m²', r.surveyM2],
-          ['Net change m²', r.areaDeltaM2],
-          ['Shared m²', r.sharedM2],
-          ['Disputed m²', r.disputedM2],
-          ['Max vertex offset m', r.maxVertexOffsetM],
+          [t('Cadastre m²', 'Cadastro m²'), r.cadastreM2],
+          [t('Survey m²', 'Levantamento m²'), r.surveyM2],
+          [t('Net change m²', 'Variação líquida m²'), r.areaDeltaM2],
+          [t('Shared m²', 'Partilhado m²'), r.sharedM2],
+          [t('Disputed m²', 'Disputado m²'), r.disputedM2],
+          [t('Max vertex offset m', 'Desvio máximo do vértice m'), r.maxVertexOffsetM],
         ] as const
       ).map(([label, v]) => (
         <div key={label} className="siteMetric">
@@ -84,35 +87,35 @@ function Comparison({ r, cad }: { r: SurveyReport; cad: XY[] }) {
         </div>
       ))}
       <small>
-        Tolerances · {s.positionToleranceM} m / {s.areaToleranceM2} m²
+        {t('Tolerances', 'Tolerâncias')} · {s.positionToleranceM} m / {s.areaToleranceM2} m²
       </small>
-      <strong>Control RMS · {r.controlRmsM === null ? '—' : fmt(r.controlRmsM) + ' m'}</strong>
+      <strong>{t('Control RMS', 'RMS de controlo')} · {r.controlRmsM === null ? '—' : fmt(r.controlRmsM) + ' m'}</strong>
       {r.controls.map((c) => (
         <small key={c.id} className={c.within ? 'pass' : 'fail'}>
           {c.id} · E {fmt(c.eastM)} / N {fmt(c.northM)} · {fmt(c.errorM)} m{' '}
-          {c.within ? '✓' : 'outside tolerance'}
+          {c.within ? '✓' : t('outside tolerance', 'fora da tolerância')}
         </small>
       ))}
-      <strong>{s.zoneReference ?? 'No zoning layer'}</strong>
+      <strong>{s.zoneReference ?? t('No zoning layer', 'Sem camada de zonamento')}</strong>
       {[r.cadastralZones, r.surveyZones].map((z, i) => (
         <div key={i}>
-          {i ? 'Survey' : 'Cadastre'} · {z.status}
+          {i ? t('Survey', 'Levantamento') : t('Cadastre', 'Cadastro')} · {z.status}
           <br />
           <small>
             {z.pieces.map((p) => p.code + ' ' + p.percent.toFixed(2) + '%').join(' · ')}
             <br />
-            Gap {fmt(z.gapM2)} / overlap {fmt(z.overlapM2)} m²
+            {t('Gap', 'Lacuna')} {fmt(z.gapM2)} / {t('overlap', 'sobreposição')} {fmt(z.overlapM2)} m²
           </small>
         </div>
       ))}
       {r.restrictions.map((v, i) => (
         <small key={i}>
-          {v.reference} · Cadastre {fmt(v.cadastreM2)} / survey {fmt(v.surveyM2)} m²
+          {v.reference} · {t('Cadastre', 'Cadastro')} {fmt(v.cadastreM2)} / {t('survey', 'levantamento')} {fmt(v.surveyM2)} m²
         </small>
       ))}
       {s.record && (
         <details style={{ overflowWrap: 'anywhere' }}>
-          <summary>Source files · {s.record.acquired}</summary>
+          <summary>{t('Source files', 'Ficheiros de origem')} · {s.record.acquired}</summary>
           {s.record.files.map((f) => (
             <p key={f.kind}>
               {f.name} · SHA-256 {f.sha256}
@@ -122,7 +125,7 @@ function Comparison({ r, cad }: { r: SurveyReport; cad: XY[] }) {
       )}
       {r.context.map((c, i) => (
         <small key={i}>
-          CRUS {c.id} · {c.date} · {c.label} · Cadastre {fmt(c.cadastreM2)} / survey{' '}
+          CRUS {c.id} · {c.date} · {c.label} · {t('Cadastre', 'Cadastro')} {fmt(c.cadastreM2)} / {t('survey', 'levantamento')}{' '}
           {fmt(c.surveyM2)} m²
         </small>
       ))}
@@ -130,10 +133,10 @@ function Comparison({ r, cad }: { r: SurveyReport; cad: XY[] }) {
         <a key={p.code} href={p.source} target="_blank" rel="noreferrer">
           {p.code} · Art. {p.article} · {p.name} ·{' '}
           {s.mode === 'simulation'
-            ? 'simulation'
+            ? t('simulation', 'simulação')
             : editionMatches(s.record)
-              ? 'review'
-              : 'unverified edition'}
+              ? t('review', 'revisão')
+              : t('unverified edition', 'edição por verificar')}
         </a>
       ))}
       {r.flags.map((f) => (
@@ -142,9 +145,9 @@ function Comparison({ r, cad }: { r: SurveyReport; cad: XY[] }) {
         </small>
       ))}
       <strong>
-        {r.proposedZone ? 'Review candidate · ' + r.proposedZone : 'No zone proposed'}
+        {r.proposedZone ? t('Review candidate · ', 'Candidato a revisão · ') + r.proposedZone : t('No zone proposed', 'Nenhuma zona proposta')}
       </strong>
-      <small>Professional review required. The parcel and PDM declaration stay unchanged.</small>
+      <small>{t('Professional review required. The parcel and PDM declaration stay unchanged.', 'É necessária revisão profissional. A parcela e a declaração PDM mantêm-se inalteradas.')}</small>
     </div>
   )
 }
@@ -248,41 +251,45 @@ export function SurveyPanel({
   const current = pending ?? report.survey
   return (
     <div className="geoPanel">
-      <strong>Survey reconciliation {pending ? '· preview' : ''}</strong>
+      <strong>
+        {t('Survey reconciliation', 'Reconciliação do levantamento')} {pending ? t('· preview', '· pré-visualização') : ''}
+      </strong>
       {current && <Comparison r={current} cad={report.geography!.boundary} />}
       {pending ? (
         <>
           <button onClick={() => commit(source, [surveyEdit(source, pending.evidence)])}>
-            Apply survey
+            {t('Apply survey', 'Aplicar levantamento')}
           </button>
-          <button onClick={() => setPending(null)}>Cancel preview</button>
+          <button onClick={() => setPending(null)}>{t('Cancel preview', 'Cancelar pré-visualização')}</button>
         </>
       ) : (
         report.survey && (
-          <button onClick={() => commit(source, [surveyEdit(source, null)])}>Remove survey</button>
+          <button onClick={() => commit(source, [surveyEdit(source, null)])}>{t('Remove survey', 'Remover levantamento')}</button>
         )
       )}
       {!pending && report.survey && <FieldReview plan={report} source={source} commit={commit} />}
       <details>
-        <summary>Import survey GeoJSON or DXF</summary>
+        <summary>{t('Import survey GeoJSON or DXF', 'Importar levantamento GeoJSON ou DXF')}</summary>
         <form onSubmit={preview} onChange={() => setPending(null)}>
           <small>
-            GeoJSON in WGS84 or DXF in PT-TM06 metres. Use one closed LWPOLYLINE. Optional Point
-            features with id and model x,y in metres, optional Polygons with zone codes.
+            {t(
+              'GeoJSON in WGS84 or DXF in PT-TM06 metres. Use one closed LWPOLYLINE. Optional Point features with id and model x,y in metres, optional Polygons with zone codes.',
+              'GeoJSON em WGS84 ou DXF em metros PT-TM06. Use uma LWPOLYLINE fechada. Pontos opcionais com id e x,y do modelo em metros, polígonos opcionais com códigos de zona.',
+            )}
           </small>
           <label>
-            Evidence
+            {t('Evidence', 'Evidência')}
             <select name="mode">
-              <option value="simulation">Simulation</option>
-              <option value="documented">Documented</option>
+              <option value="simulation">{t('Simulation', 'Simulação')}</option>
+              <option value="documented">{t('Documented', 'Documentada')}</option>
             </select>
           </label>
           <label>
-            Survey source and date
+            {t('Survey source and date', 'Fonte e data do levantamento')}
             <input required name="ref" />
           </label>
           <label>
-            Acquisition date
+            {t('Acquisition date', 'Data de aquisição')}
             <input
               type="date"
               required
@@ -291,31 +298,33 @@ export function SurveyPanel({
             />
           </label>
           <label>
-            DXF layer (EPSG:3763)
+            {t('DXF layer (EPSG:3763)', 'Camada DXF (EPSG:3763)')}
             <input name="dxfLayer" defaultValue="LIMITE" />
           </label>
           <label>
-            Feira plan publication date (GeoJSON zone codes only)
+            {t('Feira plan publication date (GeoJSON zone codes only)', 'Data de publicação da planta de Feira (só códigos de zona GeoJSON)')}
             <input name="edition" type="date" />
           </label>
           <label>
-            Survey boundary
+            {t('Survey boundary', 'Limite do levantamento')}
             <input required type="file" name="outline" />
           </label>
           <label>
-            Control points
+            {t('Control points', 'Pontos de controlo')}
             <input type="file" name="controls" />
           </label>
           <small>
-            Optional DGT lookup sends the parcel bounding box to ogcapi.dgterritorio.gov.pt. Check
-            publication dates before use.
+            {t(
+              'Optional DGT lookup sends the parcel bounding box to ogcapi.dgterritorio.gov.pt. Check publication dates before use.',
+              'A consulta opcional à DGT envia a caixa envolvente da parcela para ogcapi.dgterritorio.gov.pt. Confirme as datas de publicação antes de usar.',
+            )}
           </small>
           <button type="button" disabled={loading} onClick={lookup}>
-            {loading ? 'Fetching…' : 'Fetch DGT CRUS'}
+            {loading ? t('Fetching…', 'A obter…') : t('Fetch DGT CRUS', 'Obter CRUS da DGT')}
           </button>
           {remote ? (
             <>
-              <small>Using DGT CRUS · {remote.size} bytes</small>
+              <small>{t('Using DGT CRUS', 'A usar CRUS da DGT')} · {remote.size} bytes</small>
               <button
                 type="button"
                 onClick={() => {
@@ -326,7 +335,7 @@ export function SurveyPanel({
                   setTimeout(() => URL.revokeObjectURL(a.href), 1000)
                 }}
               >
-                Save CRUS extract
+                {t('Save CRUS extract', 'Guardar extrato CRUS')}
               </button>
               <button
                 type="button"
@@ -335,31 +344,31 @@ export function SurveyPanel({
                   setPending(null)
                 }}
               >
-                Use local layer
+                {t('Use local layer', 'Usar camada local')}
               </button>
             </>
           ) : (
             <>
               <label>
-                Zoning polygons or DGT CRUS
+                {t('Zoning polygons or DGT CRUS', 'Polígonos de zonamento ou CRUS da DGT')}
                 <input type="file" name="zones" />
               </label>
               <label>
-                Zoning source and date
+                {t('Zoning source and date', 'Fonte e data do zonamento')}
                 <input name="zoneSource" />
               </label>
             </>
           )}
           <label>
-            Position tolerance (m)
+            {t('Position tolerance (m)', 'Tolerância de posição (m)')}
             <input required type="number" step="any" min="0" name="position" defaultValue="0.1" />
           </label>
           <label>
-            Disputed area tolerance (m²)
+            {t('Disputed area tolerance (m²)', 'Tolerância de área disputada (m²)')}
             <input required type="number" step="any" min="0" name="area" defaultValue="2" />
           </label>
           <button disabled={loading} type="submit">
-            Preview survey
+            {t('Preview survey', 'Pré-visualizar levantamento')}
           </button>
         </form>
         {error && <p role="alert">{error}</p>}

@@ -8,6 +8,7 @@ import {
   type FeiraReport,
 } from '../sdk/feira.js'
 import type { TextEdit } from '../sdk/room-edit.js'
+import { t } from '../web/locale'
 type Props = {
   report: FeiraReport | undefined
   source: string
@@ -112,7 +113,7 @@ export function Feira({ report, source, commit, edgeCount }: Props) {
         </>
       )}
       <details>
-        <summary>{report ? 'Editar enquadramento' : 'Add PDM · Santa Maria da Feira'}</summary>
+        <summary>{report ? 'Editar enquadramento' : t('Add PDM · Santa Maria da Feira', 'Adicionar PDM · Santa Maria da Feira')}</summary>
         <form onSubmit={save}>
           <small>
             Confirmar a Planta de Ordenamento I e as condicionantes. Não deduzir a zona pela morada.

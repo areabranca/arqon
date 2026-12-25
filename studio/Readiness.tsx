@@ -8,6 +8,7 @@ import {
 } from '../sdk/readiness.js'
 import type { TextEdit } from '../sdk/room-edit.js'
 import type { Result } from '../sdk/model.js'
+import { t } from '../web/locale'
 import field from '../examples/field.arq?raw'
 import outline from '../examples/field.dxf?raw'
 import controls from '../examples/survey-controls.geojson?raw'
@@ -15,7 +16,12 @@ import zones from '../examples/feira-crus-2015.geojson?raw'
 import assessment from '../examples/field.gis.json?raw'
 
 const fields = ['boundary', 'controls', 'zones', 'assessment'] as const
-const labels = ['Survey boundary', 'Control points', 'Zoning layer', 'Assessment JSON']
+const labels = () => [
+  t('Survey boundary', 'Limite do levantamento'),
+  t('Control points', 'Pontos de controlo'),
+  t('Zoning layer', 'Camada de zonamento'),
+  t('Assessment JSON', 'JSON de avaliação'),
+]
 function demoInput() {
   const file = (name: string, text: string) => ({ name, bytes: new TextEncoder().encode(text) })
   return {
@@ -92,17 +98,20 @@ export function ReadinessPanel({
   const r = state?.report
   return (
     <div className="geoPanel" style={{ overflowWrap: 'anywhere' }}>
-      <strong>Field readiness</strong>
+      <strong>{t('Field readiness', 'Prontidão de campo')}</strong>
       <small>
-        Verify the three original files and an assessment against this revision. Files stay local.
+        {t(
+          'Verify the three original files and an assessment against this revision. Files stay local.',
+          'Verifique os três ficheiros originais e uma avaliação contra esta revisão. Os ficheiros ficam locais.',
+        )}
       </small>
       {demo && (
         <button disabled={busy} onClick={() => run()}>
-          Check public case
+          {t('Check public case', 'Verificar caso público')}
         </button>
       )}
       <details>
-        <summary>Verify original files</summary>
+        <summary>{t('Verify original files', 'Verificar ficheiros originais')}</summary>
         <form
           onSubmit={(e) => {
             e.preventDefault()
@@ -115,21 +124,21 @@ export function ReadinessPanel({
         >
           {fields.map((k, i) => (
             <label key={k}>
-              {labels[i]}
+              {labels()[i]}
               <input aria-label={'Original ' + k} name={k} type="file" disabled={busy} />
             </label>
           ))}
           <button type="submit" disabled={busy}>
-            Check readiness
+            {t('Check readiness', 'Verificar prontidão')}
           </button>
         </form>
       </details>
-      {busy && <small>Checking evidence…</small>}
+      {busy && <small>{t('Checking evidence…', 'A verificar evidência…')}</small>}
       {error && <small role="alert">{error}</small>}
       {r && (
         <>
           <strong role="status">
-            {r.mode === 'simulation' ? 'SIMULATION' : 'Declared evidence'} · {r.status} ·{' '}
+            {r.mode === 'simulation' ? t('SIMULATION', 'SIMULAÇÃO') : t('Declared evidence', 'Evidência declarada')} · {r.status} ·{' '}
             {r.checks.filter((c) => c.ok).length}/{r.checks.length}
           </strong>
           {r.files.map((f) => (
@@ -139,44 +148,47 @@ export function ReadinessPanel({
           ))}
           {r.comparison && (
             <small>
-              {r.comparison.agreed} agree · {r.comparison.differences} differ ·{' '}
-              {r.comparison.missing} missing
+              {r.comparison.agreed} {t('agree', 'concordam')} · {r.comparison.differences} {t('differ', 'diferem')} ·{' '}
+              {r.comparison.missing} {t('missing', 'em falta')}
             </small>
           )}
           {r.checks.map((c) => (
             <small key={c.id} className={c.ok ? 'pass' : 'fail'}>
-              {c.ok ? '✓' : 'Pending'} · {c.label}
+              {c.ok ? '✓' : t('Pending', 'Pendente')} · {c.label}
             </small>
           ))}
           <small>
-            Reports contain hashes and status only. Verify identities and documents separately. No
-            municipal approval.
+            {t(
+              'Reports contain hashes and status only. Verify identities and documents separately. No municipal approval.',
+              'Os relatórios contêm apenas hashes e estado. Verifique identidades e documentos em separado. Sem aprovação municipal.',
+            )}
           </small>
           <button onClick={() => save(r, true)}>Relatório de prontidão</button>
-          <button onClick={() => save(r, false)}>Export readiness JSON</button>
+          <button onClick={() => save(r, false)}>{t('Export readiness JSON', 'Exportar JSON de prontidão')}</button>
           {r.status.startsWith('awaiting-') && (
             <form onSubmit={accept}>
               <strong>
-                {r.status === 'awaiting-surveyor' ? 'Surveyor' : 'Architect'} · accept this
-                assessment
+                {r.status === 'awaiting-surveyor' ? t('Surveyor', 'Topógrafo') : t('Architect', 'Arquiteto')} · {t('accept this assessment', 'aceitar esta avaliação')}
               </strong>
               <small>
-                Local declaration. Your name and note will be saved in the project. Recheck the
-                originals after each decision.
+                {t(
+                  'Local declaration. Your name and note will be saved in the project. Recheck the originals after each decision.',
+                  'Declaração local. O nome e a nota ficam guardados no projeto. Volte a verificar os originais após cada decisão.',
+                )}
               </small>
               <label>
-                Full name
+                {t('Full name', 'Nome completo')}
                 <input name="person" required />
               </label>
               <label>
-                Decision date
+                {t('Decision date', 'Data da decisão')}
                 <input name="date" type="date" required min={r.comparison?.day} />
               </label>
               <label>
-                Review note
+                {t('Review note', 'Nota de revisão')}
                 <input name="note" required />
               </label>
-              <button type="submit">Accept reviewed assessment</button>
+              <button type="submit">{t('Accept reviewed assessment', 'Aceitar avaliação revista')}</button>
             </form>
           )}
         </>

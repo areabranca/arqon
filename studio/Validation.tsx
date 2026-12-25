@@ -9,6 +9,7 @@ import {
   type Comparison,
 } from '../sdk/validation.js'
 import fixture from '../examples/field.gis.json?raw'
+import { t } from '../web/locale'
 const reference = JSON.parse(fixture)
 function save(name: string, v: unknown) {
   const html = name.endsWith('.html')
@@ -49,27 +50,31 @@ export function Validation({
   }
   return (
     <div className="geoPanel" style={{ overflowWrap: 'anywhere' }}>
-      <strong>Independent comparison</strong>
+      <strong>{t('Independent comparison', 'Comparação independente')}</strong>
       <small>
-        Compare this revision with separate measurements. Agreement can include failed site checks.
-        Review status stays unchanged.
+        {t(
+          'Compare this revision with separate measurements. Agreement can include failed site checks. Review status stays unchanged.',
+          'Compare esta revisão com medições separadas. A concordância pode incluir verificações de terreno falhadas. O estado de revisão mantém-se.',
+        )}
       </small>
       {demo && (
         <button disabled={busy} onClick={() => run()}>
-          Run independent GIS checks
+          {t('Run independent GIS checks', 'Executar verificações GIS independentes')}
         </button>
       )}
       <details>
-        <summary>External assessment</summary>
+        <summary>{t('External assessment', 'Avaliação externa')}</summary>
         <small>
-          Send the blank template to a reviewer. Enter independently measured values in expected.
-          Use null for missing data. References and notes remain local.
+          {t(
+            'Send the blank template to a reviewer. Enter independently measured values in expected. Use null for missing data. References and notes remain local.',
+            'Envie o modelo em branco a um revisor. Introduza valores medidos de forma independente em expected. Use null para dados em falta. Referências e notas ficam locais.',
+          )}
         </small>
         <button onClick={() => save('assessment-template.json', blankAssessment(plan, review))}>
-          Export blank template
+          {t('Export blank template', 'Exportar modelo em branco')}
         </button>
         <label>
-          Assessment JSON
+          {t('Assessment JSON', 'JSON de avaliação')}
           <input
             disabled={busy}
             type="file"
@@ -86,27 +91,27 @@ export function Validation({
       {result && (
         <>
           <strong>
-            {result.mode === 'simulation' ? 'SIMULATION' : 'Declared data'} ·{' '}
-            {result.kind === 'gis' ? 'GIS' : 'Professional assessment'}
+            {result.mode === 'simulation' ? t('SIMULATION', 'SIMULAÇÃO') : t('Declared data', 'Dados declarados')} ·{' '}
+            {result.kind === 'gis' ? 'GIS' : t('Professional assessment', 'Avaliação profissional')}
           </strong>
           <small>
             {result.reference} · {result.day}
           </small>
           <strong>
-            {result.agreed} agree · {result.differences} differ · {result.missing} missing
+            {result.agreed} {t('agree', 'concordam')} · {result.differences} {t('differ', 'diferem')} · {result.missing} {t('missing', 'em falta')}
           </strong>
-          <small>Review · {result.reviewStatus} · No automatic acceptance</small>
+          <small>{t('Review', 'Revisão')} · {result.reviewStatus} · {t('No automatic acceptance', 'Sem aceitação automática')}</small>
           {result.rows
             .filter((x) => x.status !== 'agree')
             .map((x) => (
               <small className="fail" key={x.key}>
-                {x.key} · {x.status} · reference {String(x.expected ?? '—')} / Arqon{' '}
+                {x.key} · {x.status} · {t('reference', 'referência')} {String(x.expected ?? '—')} / Arqon{' '}
                 {String(x.actual ?? '—')} {x.unit}
               </small>
             ))}
           <details>
-            <summary>All measurements</summary>
-            <small>Reference / Arqon · tolerance</small>
+            <summary>{t('All measurements', 'Todas as medições')}</summary>
+            <small>{t('Reference / Arqon · tolerance', 'Referência / Arqon · tolerância')}</small>
             {result.rows.map((x) => (
               <p key={x.key}>
                 <b>{x.key}</b>
@@ -118,10 +123,10 @@ export function Validation({
           <button onClick={() => save('comparison.html', comparisonHTML(result))}>
             Relatório de comparação
           </button>
-          <button onClick={() => save('comparison.json', result)}>Export comparison JSON</button>
-          <small>GeoJSON includes precise coordinates and source references.</small>
+          <button onClick={() => save('comparison.json', result)}>{t('Export comparison JSON', 'Exportar JSON de comparação')}</button>
+          <small>{t('GeoJSON includes precise coordinates and source references.', 'O GeoJSON inclui coordenadas precisas e referências de origem.')}</small>
           <button onClick={() => save('differences.geojson', discrepancyGeoJSON(plan, review))}>
-            Export disputed areas
+            {t('Export disputed areas', 'Exportar áreas disputadas')}
           </button>
         </>
       )}

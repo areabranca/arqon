@@ -15,5 +15,5 @@
       "@arqon/core/project": ["../../dist/sdk/query.d.ts"]
     }
   },
-  "include": ["main.ts", "lookup.ts", "vite-env.d.ts", "courtyard.arq.d.ts", "vite.config.ts"]
+  "include": ["main.ts", "lookup.ts", "vite-env.d.ts", "courtyard.arq.d.ts", "vite.config.ts", "../../web/locale.ts", "../../web/view.ts"]
 }

@@ -1,6 +1,7 @@
 import { memo, type RefObject } from 'react'
 import { Scan, Box, Layers3, Scissors, House, TableProperties, Sun } from 'lucide-react'
 import shell from '../web/index.html?raw'
+import { t } from '../web/locale'
 
 const report = shell.slice(shell.indexOf('<dialog'), shell.indexOf('</dialog>') + 9)
 export const Viewport = memo(function Viewport({
@@ -13,46 +14,48 @@ export const Viewport = memo(function Viewport({
       <div className="viewerbar">
         <div className="caption">
           <Box />
-          Viewport
+          {t('Viewport', 'Vista')}
         </div>
-        <select id="level" aria-label="Floor" />
+        <select id="level" aria-label={t('Floor', 'Piso')} />
         <button id="takeoff">
           <TableProperties />
-          Takeoff
+          {t('Takeoff', 'Medições')}
         </button>
       </div>
       <div className="stage">
-        <canvas aria-label="Interactive building model" />
+        <canvas aria-label={t('Interactive building model', 'Modelo interativo do edifício')} />
         <div className="toptools">
-          <button id="plan">Floor plan</button>
-          <button id="fit" title="Fit model" aria-label="Fit model">
+          <button id="plan">{t('Floor plan', 'Planta')}</button>
+          <button id="fit" title={t('Fit model', 'Enquadrar modelo')} aria-label={t('Fit model', 'Enquadrar modelo')}>
             <Scan />
           </button>
         </div>
         <div className="options">
-          <label title="Cutaway">
+          <label title={t('Cutaway', 'Corte')}>
             <input type="checkbox" id="cut" />
             <Scissors />
-            Cutaway
+            {t('Cutaway', 'Corte')}
           </label>
-          <label title="Show roof">
+          <label title={t('Show roof', 'Mostrar cobertura')}>
             <input type="checkbox" id="roof" />
             <House />
-            Roof
+            {t('Roof', 'Cobertura')}
           </label>
-          <label title="Ceilings">
+          <label title={t('Ceilings', 'Tetos')}>
             <input type="checkbox" id="ceiling" />
             <Sun />
-            Ceilings
+            {t('Ceilings', 'Tetos')}
           </label>
           <button id="explode">
             <Layers3 />
-            Explode
+            {t('Explode', 'Explodir')}
           </button>
-          <button id="ghost">Transparent</button>
-          <button id="site">Above ground</button>
+          <button id="ghost">{t('Transparent', 'Transparente')}</button>
+          <button id="site">{t('Above ground', 'Acima do solo')}</button>
         </div>
-        <div className="orbithelp">Drag to orbit · Scroll to zoom · Right-drag to pan</div>
+        <div className="orbithelp">
+          {t('Drag to orbit · Scroll to zoom · Right-drag to pan', 'Arraste para orbitar · Roda para ampliar · Arraste com o botão direito para deslocar')}
+        </div>
       </div>
       <div className="viewbottom">
         <output />

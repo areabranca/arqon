@@ -11,6 +11,7 @@ import {
 import type { Model, Result } from '../sdk/model.js'
 import type { TextEdit } from '../sdk/room-edit.js'
 import type { EditOperation } from '../sdk/review.js'
+import { findingCheck, findingReason, t } from '../web/locale'
 
 type Props = {
   compile: (s: string) => Result
@@ -20,7 +21,20 @@ type Props = {
   focus: (key: string) => void
   preview: (op: EditOperation) => void
 }
-const labels = { pass: 'Pass', fail: 'Fail', missing: 'Missing', review: 'Review' }
+const labels = {
+  get pass() {
+    return t('Pass', 'Conforme')
+  },
+  get fail() {
+    return t('Fail', 'Não conforme')
+  },
+  get missing() {
+    return t('Missing', 'Em falta')
+  },
+  get review() {
+    return t('Review', 'Revisão')
+  },
+}
 export function Portugal({ compile, source, model, commit, focus, preview }: Props) {
   const [target, setTarget] = useState('')
   const [error, setError] = useState('')
@@ -28,7 +42,7 @@ export function Portugal({ compile, source, model, commit, focus, preview }: Pro
   try {
     report = screenPortugal(source, model)
   } catch (e) {
-    return <p role="alert">{String(e)} · Fix the annotation in source.</p>
+    return <p role="alert">{String(e)} · {t('Fix the annotation in source.', 'Corrija a anotação na fonte.')}</p>
   }
   const { summary, context, evidence, findings } = report
   const options = model.floors.flatMap((f) => [
@@ -100,13 +114,13 @@ export function Portugal({ compile, source, model, commit, focus, preview }: Pro
     return (
       <article className={'finding ' + f.status} key={f.target + f.check}>
         <div>
-          <strong>{f.check}</strong>
+          <strong>{findingCheck(f.check)}</strong>
           <b>{labels[f.status]}</b>
         </div>
         {locate ? (
           <button
             className="locatePT"
-            title="Locate in model"
+            title={t('Locate in model', 'Localizar no modelo')}
             onClick={() => {
               setTarget(f.target)
               focus(f.target)
@@ -122,14 +136,14 @@ export function Portugal({ compile, source, model, commit, focus, preview }: Pro
             {f.clearMm} mm <span>/ {f.minimumMm} mm min.</span>
           </div>
         )}
-        <p>{f.reason}</p>
+        <p>{findingReason(f.reason)}</p>
         <small>
           {f.clause}
           {f.reference ? ' · ' + f.reference : ''}
         </small>
         {f.proposal && (
           <button className="primary" onClick={() => preview(f.proposal!)}>
-            Preview correction
+            {t('Preview correction', 'Pré-visualizar correção')}
           </button>
         )}
       </article>
@@ -138,8 +152,8 @@ export function Portugal({ compile, source, model, commit, focus, preview }: Pro
   return (
     <div className="ptPanel">
       <div>
-        <strong>Portugal · Accessibility</strong>
-        <p>New dwellings · National pilot</p>
+        <strong>{t('Portugal · Accessibility', 'Portugal · Acessibilidade')}</strong>
+        <p>{t('New dwellings · National pilot', 'Habitações novas · Piloto nacional')}</p>
       </div>
       <div className="ptSummary">
         {(['pass', 'fail', 'missing', 'review'] as const).map((s) => (
@@ -150,15 +164,17 @@ export function Portugal({ compile, source, model, commit, focus, preview }: Pro
         ))}
       </div>
       <p>
-        Checks use declared measurements and deductions. A qualified designer must verify scope and
-        evidence. No permit decision.
+        {t(
+          'Checks use declared measurements and deductions. A qualified designer must verify scope and evidence. No permit decision.',
+          'As verificações usam medições e deduções declaradas. Um técnico habilitado deve confirmar o âmbito e a evidência. Não há decisão de licenciamento.',
+        )}
       </p>
       <button className="primary" onClick={() => download(true)}>
         Relatório PT
       </button>
-      <button onClick={() => download()}>Export JSON report</button>
+      <button onClick={() => download()}>{t('Export JSON report', 'Exportar relatório JSON')}</button>
       <details open={!context}>
-        <summary>{context?.municipality || 'Project scope'}</summary>
+        <summary>{context?.municipality || t('Project scope', 'Âmbito do projeto')}</summary>
         <form
           onSubmit={(e) => {
             e.preventDefault()
@@ -171,15 +187,15 @@ export function Portugal({ compile, source, model, commit, focus, preview }: Pro
           }}
         >
           <label>
-            Portugal · Municipality
+            {t('Portugal · Municipality', 'Portugal · Município')}
             <input
               name="municipality"
               defaultValue={context?.municipality}
-              placeholder="Municipality"
+              placeholder={t('Municipality', 'Município')}
             />
           </label>
           <label>
-            Work type
+            {t('Work type', 'Tipo de obra')}
             <select
               name="scope"
               defaultValue={
@@ -188,21 +204,21 @@ export function Portugal({ compile, source, model, commit, focus, preview }: Pro
                   : 'other'
               }
             >
-              <option value="other">Other / uncertain</option>
-              <option value="new-dwelling">New dwelling</option>
+              <option value="other">{t('Other / uncertain', 'Outro / incerto')}</option>
+              <option value="new-dwelling">{t('New dwelling', 'Habitação nova')}</option>
             </select>
           </label>
-          <button>Save scope</button>
+          <button>{t('Save scope', 'Guardar âmbito')}</button>
         </form>
       </details>
       {selected && (
         <details>
-          <summary>Element evidence</summary>
+          <summary>{t('Element evidence', 'Evidência do elemento')}</summary>
           <form key={selected.key} onSubmit={save}>
             <label>
-              Element
+              {t('Element', 'Elemento')}
               <select
-                aria-label="Evidence target"
+                aria-label={t('Evidence target', 'Alvo da evidência')}
                 value={selected.key}
                 onChange={(e) => setTarget(e.target.value)}
               >
@@ -213,19 +229,19 @@ export function Portugal({ compile, source, model, commit, focus, preview }: Pro
             </label>
             <EvidenceFields element={selected.element} record={record} />
             <label>
-              Detail reference
+              {t('Detail reference', 'Referência de pormenor')}
               <input name="reference" defaultValue={record?.reference} />
             </label>
-            <button>Save evidence</button>
+            <button>{t('Save evidence', 'Guardar evidência')}</button>
           </form>
         </details>
       )}
       {error && <p role="alert">{error}</p>}
       <a href={portugalPack.source} target="_blank" rel="noreferrer">
-        DL 163/2006 · Annex ↗
+        {t('DL 163/2006 · Annex ↗', 'DL 163/2006 · Anexo ↗')}
       </a>
       <small>
-        Checked {portugalPack.checkedOn} · Pack {portugalPack.version}
+        {t('Checked', 'Verificado')} {portugalPack.checkedOn} · {t('Pack', 'Pacote')} {portugalPack.version}
       </small>
       {ordered.map(card)}
     </div>
@@ -250,9 +266,9 @@ function EvidenceFields({ element, record }: { element: string; record: PTRecord
           name={name}
           defaultValue={known[name] === undefined ? '' : known[name] ? 'yes' : 'no'}
         >
-          <option value="">Unknown</option>
-          <option value="yes">Yes</option>
-          <option value="no">No</option>
+          <option value="">{t('Unknown', 'Desconhecido')}</option>
+          <option value="yes">{t('Yes', 'Sim')}</option>
+          <option value="no">{t('No', 'Não')}</option>
         </select>
       </label>
     )
@@ -260,86 +276,100 @@ function EvidenceFields({ element, record }: { element: string; record: PTRecord
   return (
     <>
       <label>
-        Use
+        {t('Use', 'Uso')}
         <select name="kind" value={kind} onChange={(e) => setKind(e.target.value)}>
-          <option value="review">Professional review</option>
+          <option value="review">{t('Professional review', 'Revisão profissional')}</option>
           {element === 'room' ? (
             <>
-              <option value="entrance">Dwelling entrance</option>
-              <option value="kitchen">Kitchen</option>
-              <option value="corridor">Corridor segment</option>
+              <option value="entrance">{t('Dwelling entrance', 'Entrada da habitação')}</option>
+              <option value="kitchen">{t('Kitchen', 'Cozinha')}</option>
+              <option value="corridor">{t('Corridor segment', 'Troço de corredor')}</option>
             </>
           ) : element === 'stair' ? (
-            <option value="stair">Internal stair</option>
+            <option value="stair">{t('Internal stair', 'Escada interior')}</option>
           ) : (
-            <option value="single-door">Single-leaf door</option>
+            <option value="single-door">{t('Single-leaf door', 'Porta de uma folha')}</option>
           )}
         </select>
       </label>
       {kind === 'corridor' && (
         <>
           <label>
-            Width measured along
+            {t('Width measured along', 'Largura medida ao longo de')}
             <select
               name="across"
               defaultValue={record?.kind === 'corridor' ? record.across : 'width'}
             >
-              <option value="width">X axis</option>
-              <option value="depth">Y axis</option>
+              <option value="width">{t('X axis', 'Eixo X')}</option>
+              <option value="depth">{t('Y axis', 'Eixo Y')}</option>
             </select>
           </label>
-          {question('lateralDoors', 'Lateral room doors')}
+          {question('lateralDoors', t('Lateral room doors', 'Portas laterais de compartimento'))}
         </>
       )}
       {kind === 'single-door' && (
         <p>
-          For hinged or pivot doors measure clear passage at 90°. Include the leaf and opposite
-          stop.
+          {t(
+            'For hinged or pivot doors measure clear passage at 90°. Include the leaf and opposite stop.',
+            'Em portas de batente ou pivot, meça a passagem livre a 90°. Inclua a folha e o batente oposto.',
+          )}
         </p>
       )}
       {kind === 'stair' && (
         <>
-          {question('habitable', 'Serves habitable rooms?')}
-          {question('alternative', 'Alternative ramp or mechanical lift?')}
+          {question('habitable', t('Serves habitable rooms?', 'Serve compartimentos habitáveis?'))}
+          {question('alternative', t('Alternative ramp or mechanical lift?', 'Rampa ou meio mecânico alternativo?'))}
           <p>
-            Measure the narrowest landing and intermediate platform. Measure depths along travel.
+            {t(
+              'Measure the narrowest landing and intermediate platform. Measure depths along travel.',
+              'Meça o patamar e a plataforma intermédia mais estreitos. Meça as profundidades no sentido do percurso.',
+            )}
           </p>
-          {number('landingWidthMm', 'Minimum landing width')}
-          {number('topMm', 'Top landing depth')}
-          {number('bottomMm', 'Bottom landing depth')}
+          {number('landingWidthMm', t('Minimum landing width', 'Largura mínima do patamar'))}
+          {number('topMm', t('Top landing depth', 'Profundidade do patamar superior'))}
+          {number('bottomMm', t('Bottom landing depth', 'Profundidade do patamar inferior'))}
         </>
       )}
       {['stair', 'corridor', 'single-door'].includes(kind) &&
-        number('lossMm', kind === 'stair' ? 'Flight width deduction' : 'Total width deduction')}
-      {kind === 'single-door' && number('headLossMm', 'Total height deduction')}
+        number(
+          'lossMm',
+          kind === 'stair'
+            ? t('Flight width deduction', 'Dedução da largura do lanço')
+            : t('Total width deduction', 'Dedução total da largura'),
+        )}
+      {kind === 'single-door' && number('headLossMm', t('Total height deduction', 'Dedução total da altura'))}
       {(kind === 'entrance' || kind === 'kitchen') && (
         <>
           <p>
-            Measure one unobstructed rectangle for a 360° turn after finishes and fittings. Exclude
-            counter overlap here.
+            {t(
+              'Measure one unobstructed rectangle for a 360° turn after finishes and fittings. Exclude counter overlap here.',
+              'Meça um retângulo livre para uma volta de 360° após acabamentos e equipamentos. Exclua aqui a sobreposição da bancada.',
+            )}
           </p>
-          {number('clearWidthMm', 'Clear X')}
-          {number('clearDepthMm', 'Clear Y')}
+          {number('clearWidthMm', t('Clear X', 'Livre X'))}
+          {number('clearDepthMm', t('Clear Y', 'Livre Y'))}
         </>
       )}
       {kind === 'kitchen' && (
         <>
-          {number('gapMm', 'Minimum counter gap to wall or counter')}
+          {number('gapMm', t('Minimum counter gap to wall or counter', 'Folga mínima da bancada à parede ou bancada'))}
           <p>
-            Optional overlap along one axis. Up to 100 mm per side counts with a plinth at least 300
-            mm high.
+            {t(
+              'Optional overlap along one axis. Up to 100 mm per side counts with a plinth at least 300 mm high.',
+              'Sobreposição opcional num eixo. Até 100 mm por lado conta com um rodapé de pelo menos 300 mm de altura.',
+            )}
           </p>
           <label>
-            Overlap axis
+            {t('Overlap axis', 'Eixo de sobreposição')}
             <select name="axis" defaultValue={record?.kind === 'kitchen' ? record.axis : ''}>
-              <option value="">None specified</option>
-              <option value="x">X axis</option>
-              <option value="y">Y axis</option>
+              <option value="">{t('None specified', 'Nenhum indicado')}</option>
+              <option value="x">{t('X axis', 'Eixo X')}</option>
+              <option value="y">{t('Y axis', 'Eixo Y')}</option>
             </select>
           </label>
-          {number('startMm', 'Overlap at start')}
-          {number('endMm', 'Overlap at end')}
-          {number('plinthMm', 'Minimum plinth height')}
+          {number('startMm', t('Overlap at start', 'Sobreposição no início'))}
+          {number('endMm', t('Overlap at end', 'Sobreposição no fim'))}
+          {number('plinthMm', t('Minimum plinth height', 'Altura mínima do rodapé'))}
         </>
       )}
     </>

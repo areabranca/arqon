@@ -8,6 +8,7 @@ import { Check, Copy, Sparkles } from 'lucide-react'
 import { localOperations, review, revision, type ChangeRequest } from '../sdk/review.js'
 import type { TextEdit } from '../sdk/room-edit.js'
 import type { Model, Result } from '../sdk/model.js'
+import { t } from '../web/locale'
 
 const allVisible = { architecture: true, structure: true, services: true }
 type Preview = Extract<Awaited<ReturnType<typeof review>>, { success: true }>
@@ -16,13 +17,13 @@ function fmt(n: number) {
 }
 function describe(change: Preview['changed'][number]) {
   const { before, after } = change
-  if (!before || !after) return before ? 'Removed' : 'Added'
+  if (!before || !after) return before ? t('Removed', 'Removido') : t('Added', 'Adicionado')
   const parts = Object.entries(after).flatMap(([k, n]) => {
     const old = Reflect.get(before, k)
     if (typeof n !== 'number' || typeof old !== 'number' || n === old) return []
     return [k + ' ' + fmt(old) + ' → ' + fmt(n) + (k === 'area' || k === 'netArea' ? ' m²' : ' m')]
   })
-  return parts.join(' · ') || 'Geometry or host changed'
+  return parts.join(' · ') || t('Geometry or host changed', 'Geometria ou anfitrião alterados')
 }
 export function Review({
   pt,
@@ -92,10 +93,15 @@ export function Review({
         ].join('\n')
         try {
           await navigator.clipboard.writeText(text)
-          setNotice('Prompt copied. Paste it into your AI client, then paste its JSON reply here.')
+          setNotice(
+            t(
+              'Prompt copied. Paste it into your AI client, then paste its JSON reply here.',
+              'Pedido copiado. Cole-o no cliente de IA e depois cole aqui a resposta JSON.',
+            ),
+          )
         } catch {
           setPrompt(text)
-          setNotice('Select and copy the prompt below.')
+          setNotice(t('Select and copy the prompt below.', 'Selecione e copie o pedido abaixo.'))
         }
         return
       }
@@ -109,7 +115,7 @@ export function Review({
       if (ticket !== generation.current) return
       if (!r.success)
         throw Error(
-          r.diagnostics.map((d) => d.code + ' · Line ' + d.line + ' · ' + d.message).join('\n'),
+          r.diagnostics.map((d) => d.code + ' · ' + t('Line', 'Linha') + ' ' + d.line + ' · ' + d.message).join('\n'),
         )
       setPending(r)
       setPreview(true)
@@ -126,7 +132,9 @@ export function Review({
       setPending(undefined)
       setError('')
       setNotice(
-        accept ? 'Applied. Undo restores the previous design.' : 'Rejected. Source unchanged.',
+        accept
+          ? t('Applied. Undo restores the previous design.', 'Aplicado. Anular restaura o desenho anterior.')
+          : t('Rejected. Source unchanged.', 'Rejeitado. Fonte inalterada.'),
       )
       setInput('')
     } catch (e) {
@@ -154,7 +162,7 @@ export function Review({
     <div className="review">
       <h3>
         <Sparkles />
-        {pt ? 'PT · Correction' : coordinated ? 'Coordination' : 'AI review'}
+        {pt ? t('PT · Correction', 'PT · Correção') : coordinated ? t('Coordination', 'Coordenação') : t('AI review', 'Revisão IA')}
       </h3>
       {!pt && coordinated && (
         <>
@@ -167,14 +175,20 @@ export function Review({
                   onChange={() => updateLayers({ ...layers, [k]: !layers[k] })}
                 />
                 <i className={k} />
-                {k}
+                {k === 'architecture'
+                  ? t('architecture', 'arquitetura')
+                  : k === 'structure'
+                    ? t('structure', 'estrutura')
+                    : t('services', 'instalações')}
               </label>
             ))}
           </div>
           {!pending && (
             <>
-              <h4>Structure × services · {clashes.length}</h4>
-              {!clashes.length && <p>No structural clashes detected.</p>}
+              <h4>
+                {t('Structure × services', 'Estrutura × instalações')} · {clashes.length}
+              </h4>
+              {!clashes.length && <p>{t('No structural clashes detected.', 'Não foram detetados conflitos estruturais.')}</p>}
               {clashes.map((c) => (
                 <article className="clashCard" key={c.id}>
                   <strong>
@@ -182,7 +196,7 @@ export function Review({
                   </strong>
                   <p>
                     {c.assignedTo} · {c.overlap.map((v) => Math.round(v * 1000)).join(' × ')} mm
-                    overlap envelope
+                    {t('overlap envelope', 'envelope de sobreposição')}
                   </p>
                   <button
                     onClick={() => {
@@ -190,7 +204,7 @@ export function Review({
                       focus(c.service)
                     }}
                   >
-                    Locate
+                    {t('Locate', 'Localizar')}
                   </button>
                   <button
                     className="primary"
@@ -200,14 +214,16 @@ export function Review({
                       run(false, 'Resolve ' + c.service)
                     }}
                   >
-                    Preview route
+                    {t('Preview route', 'Pré-visualizar percurso')}
                   </button>
                 </article>
               ))}
               {!!clashes.length && (
                 <p>
-                  Preview moves the entire run vertically with a 100 mm gap to overlapping elements.
-                  Check connections and headroom.
+                  {t(
+                    'Preview moves the entire run vertically with a 100 mm gap to overlapping elements. Check connections and headroom.',
+                    'A pré-visualização desloca todo o percurso na vertical com 100 mm de folga aos elementos sobrepostos. Verifique ligações e pé-direito.',
+                  )}
                 </p>
               )}
             </>
@@ -218,14 +234,14 @@ export function Review({
       {!pending ? (
         <>
           <p>
-            Paste a proposal from your AI client or try{' '}
-            {coordinated ? 'Resolve Ground.Supply' : 'a local Widen or Transfer command'}.
+            {t('Paste a proposal from your AI client or try', 'Cole uma proposta do cliente de IA ou experimente')}{' '}
+            {coordinated ? 'Resolve Ground.Supply' : t('a local Widen or Transfer command', 'um comando local Widen ou Transfer')}.
           </p>
           <textarea
-            aria-label="Request or proposal"
+            aria-label={t('Request or proposal', 'Pedido ou proposta')}
             rows={5}
             value={input}
-            placeholder="Describe a change for your AI client"
+            placeholder={t('Describe a change for your AI client', 'Descreva uma alteração para o cliente de IA')}
             onChange={(e) => {
               generation.current++
               setInput(e.target.value)
@@ -235,22 +251,24 @@ export function Review({
             }}
           />
           <button className="primary" disabled={!input.trim()} onClick={() => run()}>
-            Preview changes
+            {t('Preview changes', 'Pré-visualizar alterações')}
           </button>
           <details>
-            <summary>Use an external AI</summary>
+            <summary>{t('Use an external AI', 'Usar uma IA externa')}</summary>
             <p>
-              Write your request above. Copy the full project and instructions to your clipboard.
-              Only share with a client you trust.
+              {t(
+                'Write your request above. Copy the full project and instructions to your clipboard. Only share with a client you trust.',
+                'Escreva o pedido acima. Copie o projeto completo e as instruções. Partilhe apenas com um cliente de confiança.',
+              )}
             </p>
             <button disabled={!input.trim()} onClick={() => run(true)}>
               <Copy />
-              Copy AI prompt
+              {t('Copy AI prompt', 'Copiar pedido IA')}
             </button>
             {prompt && (
               <textarea
                 readOnly
-                aria-label="AI prompt"
+                aria-label={t('AI prompt', 'Pedido IA')}
                 onFocus={(e) => e.target.select()}
                 value={prompt}
               />
@@ -260,40 +278,45 @@ export function Review({
       ) : (
         <>
           <div className="switch">
-            {['Original', 'Proposed'].map((s, i) => (
+            {[
+              ['Original', t('Original', 'Original')],
+              ['Proposed', t('Proposed', 'Proposta')],
+            ].map(([key, label], i) => (
               <button
-                key={s}
+                key={key}
                 aria-pressed={preview === !!i}
                 onClick={() => {
                   setPreview(!!i)
                   show(i ? pending.model : null)
                 }}
               >
-                {s}
+                {label}
               </button>
             ))}
           </div>
           <div className="actions">
-            <button onClick={() => finish(false)}>Reject</button>
+            <button onClick={() => finish(false)}>{t('Reject', 'Rejeitar')}</button>
             <button className="primary" onClick={() => finish(true)}>
               <Check />
-              Approve
+              {t('Approve', 'Aprovar')}
             </button>
           </div>
           {pt && (
             <>
-              <h4>PT dimensional checks</h4>
+              <h4>{t('PT dimensional checks', 'Verificações dimensionais PT')}</h4>
               <p>
-                Failed checks · {screenPortugal(source, pt).summary.fail} →{' '}
+                {t('Failed checks', 'Verificações falhadas')} · {screenPortugal(source, pt).summary.fail} →{' '}
                 {screenPortugal(pending.source, pending.model).summary.fail}
               </p>
               <p>
-                Recheck the declared deductions, clearances and any moved neighbours before
-                approval.
+                {t(
+                  'Recheck the declared deductions, clearances and any moved neighbours before approval.',
+                  'Volte a verificar as deduções, folgas e vizinhos deslocados antes de aprovar.',
+                )}
               </p>
             </>
           )}
-          <h4>Project totals</h4>
+          <h4>{t('Project totals', 'Totais do projeto')}</h4>
           {pending.quantities.map((q) => (
             <div key={q.label} className="metric">
               <span>{q.label}</span>
@@ -306,7 +329,9 @@ export function Review({
               </small>
             </div>
           ))}
-          <h4>Changed elements · {pending.changed.length}</h4>
+          <h4>
+            {t('Changed elements', 'Elementos alterados')} · {pending.changed.length}
+          </h4>
           {pending.changed.map((c) => (
             <div className="difference" key={c.kind + c.target}>
               <strong>{c.target}</strong>
@@ -314,10 +339,12 @@ export function Review({
             </div>
           ))}
           <details>
-            <summary>Source edits · {pending.edits.length}</summary>
+            <summary>
+              {t('Source edits', 'Edições da fonte')} · {pending.edits.length}
+            </summary>
             {pending.edits.map((e) => (
               <pre key={e.start}>
-                Line {source.slice(0, e.start).split('\n').length} ·{' '}
+                {t('Line', 'Linha')} {source.slice(0, e.start).split('\n').length} ·{' '}
                 <del>{source.slice(e.start, e.end)}</del> <ins>{e.text}</ins>
               </pre>
             ))}

@@ -13,13 +13,14 @@ import {
 } from '../sdk/planning.js'
 import type { Model, Result } from '../sdk/model.js'
 import type { TextEdit } from '../sdk/room-edit.js'
+import { planningText, t } from '../web/locale'
 
 const labels = {
-  coveragePct: 'Coverage %',
-  far: 'Floor area ratio',
-  sealedPct: 'Impermeability %',
-  heightM: 'Height (m)',
-  storeys: 'Storeys',
+  coveragePct: t('Coverage %', 'Índice de ocupação %'),
+  far: t('Floor area ratio', 'Índice de utilização'),
+  sealedPct: t('Impermeability %', 'Impermeabilização %'),
+  heightM: t('Height (m)', 'Altura (m)'),
+  storeys: t('Storeys', 'Pisos'),
 }
 const keys = Object.keys(labels) as (keyof typeof labels)[]
 function fmt(n: number | null) {
@@ -47,7 +48,7 @@ export function Site({
   try {
     p = readParcel(source)
   } catch (e) {
-    return <p role="alert">{String(e)} · Fix @parcel in source.</p>
+    return <p role="alert">{String(e)} · {t('Fix @parcel in source.', 'Corrija @parcel na fonte.')}</p>
   }
   let issue = ''
   if (p && !report)
@@ -65,7 +66,7 @@ export function Site({
         .split(/\r?\n/)
         .map((line) => {
           const parts = line.trim().split(/\s+/)
-          if (parts.length !== 3) throw Error('Use X Y setback on each line.')
+          if (parts.length !== 3) throw Error(t('Use X Y setback on each line.', 'Use X Y recuo em cada linha.'))
           return parts.map(Number)
         })
       const surfaces = field('surfaces')
@@ -74,7 +75,7 @@ export function Site({
             .map((line) => {
               const [name, a, c, ...extra] = line.split('|').map((s) => s.trim())
               if (!name || !a || !c || extra.length)
-                throw Error('Use name | area | coefficient on each line.')
+                throw Error(t('Use name | area | coefficient on each line.', 'Use nome | área | coeficiente em cada linha.'))
               return { name, areaM2: Number(a), coefficient: Number(c) }
             })
         : []
@@ -91,7 +92,7 @@ export function Site({
         storeys: +field('storeys'),
       }
       if (p?.geo && JSON.stringify(p.boundary) !== JSON.stringify(parcel.boundary))
-        throw Error('Use the georeference form to replace mapped boundaries.')
+        throw Error(t('Use the georeference form to replace mapped boundaries.', 'Use o formulário de georreferenciação para substituir limites mapeados.'))
       const edit = parcelEdit(source, parcel)
       setError('')
       commit(source, [edit])
@@ -128,20 +129,23 @@ export function Site({
   }
   return (
     <div className="ptPanel sitePanel">
-      <strong>Site · Planning study</strong>
+      <strong>{t('Site · Planning study', 'Terreno · Estudo urbanístico')}</strong>
       <small>
-        Project limits and municipal checks are shown separately. Verify all measurements.
+        {t(
+          'Project limits and municipal checks are shown separately. Verify all measurements.',
+          'Os limites do projeto e as verificações municipais aparecem em separado. Confirme todas as medições.',
+        )}
       </small>
       {issue && <p role="alert">{issue}</p>}
       {report && (
         <>
           <div className="siteStats">
             {[
-              ['Parcel', report.areaM2],
-              ['After setbacks', report.envelopeM2],
-              ['Footprint', report.footprintM2],
-              ['Floor area', report.grossM2],
-              ['Equivalent sealed', report.sealedM2],
+              [t('Parcel', 'Parcela'), report.areaM2],
+              [t('After setbacks', 'Após recuos'), report.envelopeM2],
+              [t('Footprint', 'Implantação'), report.footprintM2],
+              [t('Floor area', 'Área de construção'), report.grossM2],
+              [t('Equivalent sealed', 'Impermeável equivalente'), report.sealedM2],
             ].map(([label, n]) => (
               <div key={String(label)}>
                 <small>{label}</small>
@@ -150,15 +154,17 @@ export function Site({
             ))}
           </div>
           <button aria-pressed={overlay} onClick={toggle}>
-            {overlay ? 'Hide' : 'Show'} planning envelope
+            {overlay ? t('Hide', 'Ocultar') : t('Show', 'Mostrar')} {t('planning envelope', 'envelope urbanístico')}
           </button>
           <small>
-            Teal · project setbacks and height only. Red · boundary with a shortfall. Hidden in
-            exploded view.
+            {t(
+              'Teal · project setbacks and height only. Red · boundary with a shortfall. Hidden in exploded view.',
+              'Verde · apenas recuos e altura do projeto. Vermelho · limite com défice. Oculto na vista explodida.',
+            )}
           </small>
           {report.warnings.map((w) => (
             <strong key={w} className="fail">
-              {w}
+              {planningText(w)}
             </strong>
           ))}
           {report.survey && (
@@ -171,11 +177,11 @@ export function Site({
             commit={commit}
             edgeCount={report.edges.length}
           />
-          <strong>Design / project maximum</strong>
+          <strong>{t('Design / project maximum', 'Projeto / máximo do estudo')}</strong>
           {keys.map((k) => metric(labels[k], report.checks[k]))}
-          <strong>Setbacks · actual / minimum</strong>
+          <strong>{t('Setbacks · actual / minimum', 'Recuos · atual / mínimo')}</strong>
           {report.edges.map((e) =>
-            metric('Edge ' + e.edge + ' (m)', {
+            metric(t('Edge ', 'Aresta ') + e.edge + ' (m)', {
               actual: e.actualM,
               limit: e.minimumM,
               within: e.within,
@@ -185,14 +191,14 @@ export function Site({
         </>
       )}
       <details open={!report}>
-        <summary>Parcel and limits</summary>
+        <summary>{t('Parcel and limits', 'Parcela e limites')}</summary>
         <form onSubmit={save}>
           <label>
-            Study reference
+            {t('Study reference', 'Referência do estudo')}
             <input name="reference" required defaultValue={p?.reference} />
           </label>
           <label>
-            Vertices · X Y setback (m)
+            {t('Vertices · X Y setback (m)', 'Vértices · X Y recuo (m)')}
             <textarea
               required
               name="edges"
@@ -204,8 +210,10 @@ export function Site({
             />
           </label>
           <small>
-            Simple parcel in boundary order. Each setback applies from that vertex to the next,
-            closing at the first.
+            {t(
+              'Simple parcel in boundary order. Each setback applies from that vertex to the next, closing at the first.',
+              'Parcela simples pela ordem do limite. Cada recuo aplica-se desse vértice ao seguinte, fechando no primeiro.',
+            )}
           </small>
           {keys.map((k) => (
             <label key={k}>
@@ -221,7 +229,7 @@ export function Site({
             </label>
           ))}
           <label>
-            Open surfaces · name | m² | coefficient
+            {t('Open surfaces · name | m² | coefficient', 'Superfícies abertas · nome | m² | coeficiente')}
             <textarea
               name="surfaces"
               rows={3}
@@ -232,18 +240,20 @@ export function Site({
             />
           </label>
           <small>
-            List non-overlapping areas outside the footprint. Omitted ground counts as permeable.
-            Use decimal points.
+            {t(
+              'List non-overlapping areas outside the footprint. Omitted ground counts as permeable. Use decimal points.',
+              'Liste áreas sem sobreposição fora da implantação. O terreno omitido conta como permeável. Use ponto decimal.',
+            )}
           </small>
-          <button>Save parcel</button>
+          <button>{t('Save parcel', 'Guardar parcela')}</button>
         </form>
       </details>
       {error && <p role="alert">{error}</p>}
       {report && (
         <>
           <details>
-            <summary>Measurement basis</summary>
-            <p>{report.basis}</p>
+            <summary>{t('Measurement basis', 'Base de medição')}</summary>
+            <p>{planningText(report.basis)}</p>
             {report.floorAreas.map((f) => (
               <p key={f.floor}>
                 {f.floor} · {fmt(f.areaM2)} m²
@@ -251,7 +261,7 @@ export function Site({
             ))}
           </details>
           <button onClick={() => download(true)}>Relatório urbanístico</button>
-          <button onClick={() => download(false)}>Export planning JSON</button>
+          <button onClick={() => download(false)}>{t('Export planning JSON', 'Exportar JSON urbanístico')}</button>
         </>
       )}
     </div>

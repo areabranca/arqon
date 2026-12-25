@@ -2,6 +2,11 @@ import courtyard from './courtyard.arq'
 import studios from './studios.arq'
 import { mount, type ViewerHandle } from '../../web/view.ts'
 import type { Result } from '../../sdk/model.ts'
+import { localizePlayground, mountLocaleSwitch } from '../../web/locale.ts'
+
+localizePlayground()
+const header = document.querySelector('header')
+if (header) mountLocaleSwitch(header)
 
 type Sample = typeof courtyard | typeof studios
 const picker = document.querySelector<HTMLSelectElement>('#fixture')!

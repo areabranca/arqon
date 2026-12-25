@@ -13,10 +13,12 @@ const imports = {
     read(lib + 'examples/jsm/controls/OrbitControls.js'),
   ),
   '#coordination': moduleURL(read('dist/sdk/coordination.js')),
+  '#locale': moduleURL(read('dist/web/locale.js')),
   '#viewer': moduleURL(
     read('dist/web/view.js')
       .replace('../sdk/coordination.js', '#coordination')
-      .replace('../sdk/details.js', '#details'),
+      .replace('../sdk/details.js', '#details')
+      .replace('./locale.js', '#locale'),
   ),
   '#runtime': moduleURL(read('dist/sdk/runtime.js')),
   '#details': moduleURL(read('dist/sdk/details.js')),
@@ -26,7 +28,7 @@ const sample = JSON.stringify([
   read('examples/components.arq'),
   read('examples/materials.arq'),
 ]).replaceAll('<', '\\u003c')
-const entry = read('dist/web/offline.js')
+const entry = read('dist/web/offline.js').replace('./locale.js', '#locale')
 const assets =
   '<script type="application/octet-stream" id="wasm">' +
   wasm +

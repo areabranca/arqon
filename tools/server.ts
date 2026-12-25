@@ -22,6 +22,7 @@ const files = [
   'web/index.html',
   'dist/web/main.js',
   'dist/web/view.js',
+  'dist/web/locale.js',
   'node_modules/three/build/three.module.js',
   'node_modules/three/build/three.core.js',
   'node_modules/three/examples/jsm/controls/OrbitControls.js',

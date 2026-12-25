@@ -153,6 +153,20 @@ body {
   color: var(--muted);
   margin-right: 10px;
 }
+.locale {
+  display: flex;
+  gap: 2px;
+  margin-right: 4px;
+}
+.locale button {
+  min-width: 32px;
+  border: 1px solid var(--line) !important;
+  font-weight: 650 !important;
+}
+.locale button[aria-pressed='true'] {
+  background: var(--green) !important;
+  color: white !important;
+}
 .studio button.primary,
 .studio button.primary:hover:not(:disabled) {
   background: var(--green);
