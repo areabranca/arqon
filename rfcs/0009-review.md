@@ -25,7 +25,7 @@ After `npm run setup` and `npm run build:ts`, configure a trusted MCP client for
 
 Ask the client to call `read_project`, widen Ground.East to 6 m with `propose_changes`, and return only the resulting `request` object. Paste that object into Studio with the same project open. Studio recompiles the request locally. Save the approved project and point the client at the updated file for subsequent edits.
 
-The adapter uses the [2025-06-18 lifecycle](https://modelcontextprotocol.io/specification/2025-06-18/basic/lifecycle) and [tools](https://modelcontextprotocol.io/specification/2025-06-18/server/tools) over stdio. It rereads the configured file on every call. It exposes no path argument, approval tool, shell or file write. Other tools granted to your AI client are outside this boundary.
+For Codex, follow the [Codex guide](../docs/codex.md). The adapter uses the [2025-06-18 lifecycle](https://modelcontextprotocol.io/specification/2025-06-18/basic/lifecycle) and [tools](https://modelcontextprotocol.io/specification/2025-06-18/server/tools) over stdio. It rereads the configured file on every call. It exposes no path argument, approval tool, shell or file write. Other tools granted to your AI client are outside this boundary.
 
 ## SDK
 

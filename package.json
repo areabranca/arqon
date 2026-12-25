@@ -118,6 +118,8 @@
     "PLAN.md",
     "fixtures/compatibility/edition-1.json",
     "studio/README.md",
+    "docs",
+    "AGENTS.md",
     "ROADMAP.md",
     "schema",
     "THIRD-PARTY-NOTICES.txt"

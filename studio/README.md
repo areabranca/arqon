@@ -4,6 +4,8 @@ by [Areabranca](https://areabranca.pt)
 
 Run `npm run setup` then `npm run studio` at the repository root. Open the Vite URL printed in your terminal. Node 22.12+ and a browser with WebGL 2 are required. The core npm package remains usable without React, Monaco or a browser.
 
+New to the editor? Start with the [project team guide](../docs/users.md). For Codex, follow [the MCP and prompt workflow](../docs/codex.md). For Archicad, SketchUp or ZWCAD, use [CAD and BIM exchange](../docs/cad.md).
+
 ## Geographic studies
 
 Open **Cadastro.arq → Site**. View the offline parcel outline or select a municipal sheet. Use **Edit georeference and layers** to preview a new reference frame, parcel or restriction. The orange example is synthetic. Read [the measurement basis and map limitations](../rfcs/0016-geography.md) before sharing results.

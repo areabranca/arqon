@@ -6,6 +6,14 @@ Describe a building in text and inspect the compiled rooms in 3D. The Rust compi
 
 [Implementation plan](PLAN.md) · [Roadmap](ROADMAP.md)
 
+## Start here
+
+- [Project team guide](docs/users.md): open Studio, edit a room, review a proposal and save the `.arq` file.
+- [Codex and AI](docs/codex.md): connect the read-only MCP server, or paste a Studio prompt and review the JSON reply.
+- [Archicad, SketchUp and ZWCAD](docs/cad.md): export IFC4, import a ZWCAD survey DXF, and see what does not round-trip.
+
+Arqon has no native plugin for those CAD tools. A person approves every AI proposal in Studio before the file is saved.
+
 ## Residential evaluation
 
 In Studio choose **Schependomlaan.arq → Compare IFC spaces**. Review 100 rooms on four levels and save their comparison with an Archicad IFC schedule. The 5 mm outlines and generated slabs are illustrative. [Evaluation, source credits, limitations and reproduction](rfcs/0024-residential.md).
@@ -74,13 +82,13 @@ The [coordination guide](rfcs/0011-coordination.md) covers the syntax, SDK, MCP 
 
 Choose **IFC** in Studio to download the whole building. Use `await exportIFC(model)` with a successful compilation or run `node dist/sdk/ifc-cli.js examples/components.arq Studios.ifc` after building TypeScript.
 
-See [IFC mapping, stable identifiers and limitations](rfcs/0010-ifc.md) and the [optional IDS and BCF checker](exchange/check.py). Keep the .arq project for editing.
+See [IFC mapping, stable identifiers and limitations](rfcs/0010-ifc.md), the [CAD exchange guide](docs/cad.md) and the [optional IDS and BCF checker](exchange/check.py). Keep the .arq project for editing.
 
 ## AI-assisted editing in v0.6
 
 Open **AI** in Studio and preview the example. Compare the original and proposed models, inspect the quantity changes and approve or reject the source edits. Try Courtyard.arq to move a partition. Use your own AI client through the optional read-only MCP server or copy a project prompt and paste back a JSON proposal.
 
-See [review examples, MCP setup and SDK](rfcs/0009-review.md). Local commands work offline. Free-form requests require an external assistant.
+See [review examples, MCP setup and SDK](rfcs/0009-review.md) and the [Codex guide](docs/codex.md). Local commands work offline. Free-form requests require an external assistant.
 
 ## Room edits in v0.5.1
 

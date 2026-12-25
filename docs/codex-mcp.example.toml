@@ -1,0 +1,10 @@
+# Copy into ~/.codex/config.toml or a trusted project's .codex/config.toml.
+# Replace both absolute paths. Build first with: npm run setup && npm run build:ts
+
+[mcp_servers.arqon]
+command = "node"
+args = [
+  "/absolute/path/to/arqon/dist/sdk/mcp.js",
+  "/absolute/path/to/project.arq",
+]
+enabled_tools = ["read_project", "propose_changes"]
