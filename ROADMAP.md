@@ -2,7 +2,7 @@
 
 Arqon aims to let architects, engineers and AI tools work on the same reviewable building description. The browser should show how a proposed change affects geometry, quantities and other disciplines before anyone accepts it.
 
-See the [implementation plan](PLAN.md) for the next tasks and checks. Versions after v1.0.0-rc.1 are proposals. Sequence depends on the evidence at each milestone.
+See the [implementation plan](PLAN.md) for the next tasks and checks. Versions after v1.0.0-rc.2 are proposals. Sequence depends on the evidence at each milestone.
 
 ## Implemented in the source tree
 
@@ -32,11 +32,13 @@ See the [implementation plan](PLAN.md) for the next tasks and checks. Versions a
 | 0.9.8 alpha | Recheck original evidence, bind local decisions to an assessment and test the packaged release |
 | 0.9.9 alpha | Check edition 1, pin unreviewed sources, validate proposals and replay 17 compatibility fixtures |
 | 1.0.0-rc.1 | Freeze edition 1 contracts, exercise large synthetic models, replay AI edits and prepare checksummed artifacts |
+| 1.0.0-rc.2 | Compare 100 residential spaces with an external Archicad IFC schedule and verify exported room meshes |
 
 ## Proposed milestones
 
 | Version | Outcome                 | Demonstration required                                                                                                                                  |
 | ------- | ----------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 1.0.0-rc.3 | Separate room boundaries and physical construction | Retain space footprints and verify real walls and openings independently |
 | Pre-stable | Independent pilot | Replay external projects, measure browser performance and compare survey, official constraints and professional findings |
 | 1.0     | Stable public contracts | Publish compatibility guarantees for syntax, IDs, IR and SDK. Run migration fixtures and reproduce a reviewed project from a clean checkout             |
 

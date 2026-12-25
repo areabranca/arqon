@@ -2,6 +2,10 @@
 
 The [roadmap](ROADMAP.md) covers the longer term. This plan tracks one working milestone and its successor. At each handoff, record what passed, move incomplete work forward explicitly and update both files.
 
+## v1.0.0-rc.2 · Public residential evaluation
+
+[Replay the Schependomlaan comparison](rfcs/0024-residential.md). Studio and the reopened IFC matched all 100 space footprints within the study criteria. A separate simulation checks an AI-proposed duct adjustment. Next, separate space boundaries from automatic walls, map actual partitions and openings, and verify exchange in an independent authoring application. The professional pilot remains open.
+
 ## v1.0.0-rc.1 · Release candidate
 
 **Implemented.** [Reproduce the candidate](rfcs/0023-release-candidate.md). Contract checks, project replay and an AI edit through IFC export run during release verification. Browser measurements cover synthetic grids up to 1,000 rooms.

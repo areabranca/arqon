@@ -153,3 +153,12 @@ CC BY 4.0 · https://creativecommons.org/licenses/by/4.0/
 One feature selected, attributes reduced and geometry projected and translated
 for the .arq study. The fictional building, limits and restriction are independent.
 The municipal sheets remain on the publisher's server.
+
+Schependomlaan space study
+© Original owners. Design model by ROOT bv for Hendriks Bouw en Ontwikkeling.
+Dataset gathered by Stijn van Schaijk, Eindhoven University of Technology.
+https://github.com/semantecture/DataSetSchependomlaan/tree/bf8af38030697bfe3b0871600447d628e71172f0
+Source license https://creativecommons.org/licenses/by/4.0/
+The space schedule, Arqon example and embedded Studio study are adaptations.
+Spaces were extracted, assigned local keys and rounded to millimetres.
+Generated wall outlines and slabs are illustrative. No endorsement is implied.

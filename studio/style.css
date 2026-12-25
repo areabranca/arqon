@@ -1182,8 +1182,87 @@ dialog button {
   padding: 10px;
   background: #edf5f2;
 }
-.status .sourceCheck {flex-shrink:0;height:24px;padding:2px 8px;font-size:12px}
-.languageCheck {width:min(450px,94vw);color:#223744;line-height:1.55;overflow-wrap:anywhere;white-space:normal}
-.languageCheck p {margin:12px 0}
-.languageCheck button {margin:10px 8px 0 0}
-.languageCheck h2 {margin-top:0}
+.status .sourceCheck {
+  flex-shrink: 0;
+  height: 24px;
+  padding: 2px 8px;
+  font-size: 12px;
+}
+.languageCheck {
+  width: min(450px, 94vw);
+  color: #223744;
+  line-height: 1.55;
+  overflow-wrap: anywhere;
+  white-space: normal;
+}
+.languageCheck p {
+  margin: 12px 0;
+}
+.languageCheck button {
+  margin: 10px 8px 0 0;
+}
+.languageCheck h2 {
+  margin-top: 0;
+}
+.space-study {
+  width: min(820px, 94vw);
+  font-size: 14px;
+  white-space: normal;
+}
+.space-study .tools {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.space-study input {
+  padding: 8px;
+  border: 1px solid var(--line);
+  border-radius: 5px;
+  width: 100%;
+}
+.study-scroll {
+  overflow: auto;
+  max-height: 43vh;
+}
+.study-scroll th {
+  position: sticky;
+  top: 0;
+  background: #edf4f1;
+}
+.study-scroll td:nth-child(3) {
+  text-align: left;
+}
+.studio {
+  grid-template-columns: minmax(0, 1fr);
+}
+.status {
+  min-width: 0;
+}
+.status > span {
+  min-width: 0;
+}
+.status .space-check {
+  flex-shrink: 0;
+  height: 24px;
+  padding: 2px 6px;
+  font-size: 12px;
+  background: #dff4ef;
+}
+@media (max-width: 620px) {
+  .studio main {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .studio .status {
+    gap: 3px;
+    padding: 0 6px;
+    overflow: hidden;
+  }
+  .studio .status > span {
+    min-width: 0;
+    text-overflow: ellipsis;
+    overflow: hidden;
+  }
+  .studio .viewbottom {
+    overflow: auto;
+  }
+}

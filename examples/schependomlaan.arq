@@ -1,0 +1,215 @@
+// @arqon 1
+// Schependomlaan · space footprints only. 5 mm wall outlines and default slabs are synthetic.
+// ROOT bv / Hendriks Bouw en Ontwikkeling · Stijn van Schaijk · CC BY 4.0
+// https://github.com/semantecture/DataSetSchependomlaan
+// https://creativecommons.org/licenses/by/4.0/
+building Schependomlaan {
+  floor L0 { elevation 0 mm height 2620 mm thickness 5 mm
+    // A0.01 · instal. ruimte
+    room S001 { boundary [(9222 mm,11136 mm), (9222 mm,10650 mm), (7736 mm,10650 mm), (7736 mm,11136 mm)] }
+    // A0.00 · entree
+    room S002 { boundary [(9019 mm,12511 mm), (9019 mm,12706 mm), (5744 mm,12706 mm), (5744 mm,15286 mm), (10560 mm,15286 mm), (10560 mm,11250 mm), (7636 mm,11250 mm), (7636 mm,10650 mm), (5520 mm,10650 mm), (5520 mm,12511 mm)] }
+    // A0.02 · berging
+    room S003 { boundary [(10680 mm,14226 mm), (10680 mm,15286 mm), (13450 mm,15286 mm), (13450 mm,13950 mm), (10686 mm,13950 mm), (10686 mm,14226 mm)] }
+    // 3.08 · badkamer
+    room S004 { boundary [(8845 mm,21046 mm), (11627 mm,21046 mm), (11627 mm,19231 mm), (10482 mm,19231 mm), (10482 mm,18096 mm), (9265 mm,18096 mm), (9265 mm,18941 mm), (8845 mm,18941 mm)] }
+    // 3.07 · slaapkamer 2
+    room S005 { boundary [(15586 mm,17996 mm), (15586 mm,15586 mm), (11727 mm,15586 mm), (11727 mm,17996 mm)] }
+    // 3.06 · slaapkamer 1
+    room S006 { boundary [(15586 mm,21046 mm), (15586 mm,18096 mm), (11727 mm,18096 mm), (11727 mm,21046 mm)] }
+    // 3.09 · instal. ruimte
+    room S007 { boundary [(6581 mm,18576 mm), (8745 mm,18576 mm), (8745 mm,16941 mm), (6581 mm,16941 mm)] }
+    // 3.03 · woonkamer
+    room S008 { boundary [(6511 mm,16871 mm), (6980 mm,16871 mm), (6980 mm,15586 mm), (5434 mm,15586 mm), (5434 mm,14970 mm), (3080 mm,14970 mm), (3080 mm,13064 mm), (214 mm,13064 mm), (214 mm,21046 mm), (6511 mm,21046 mm)] }
+    // 3.04 · keuken
+    room S009 { boundary [(8745 mm,21046 mm), (8745 mm,18646 mm), (6511 mm,18646 mm), (6511 mm,21046 mm)] }
+    // 3.01 · mk
+    room S010 { boundary [(5091 mm,14900 mm), (5434 mm,14900 mm), (5434 mm,14105 mm), (5091 mm,14105 mm)] }
+    // 3.00 · entree
+    room S011 { boundary [(3150 mm,13064 mm), (3150 mm,14900 mm), (5021 mm,14900 mm), (5021 mm,14035 mm), (5434 mm,14035 mm), (5434 mm,13064 mm)] }
+    // 3.02 · toilet
+    room S012 { boundary [(9265 mm,17996 mm), (10512 mm,17996 mm), (10512 mm,16971 mm), (9265 mm,16971 mm)] }
+    // 3.05 · gang
+    room S013 { boundary [(7050 mm,16871 mm), (10582 mm,16871 mm), (10582 mm,19131 mm), (11627 mm,19131 mm), (11627 mm,15586 mm), (7050 mm,15586 mm)] }
+    // 2.10 · berging
+    room S014 { boundary [(16840 mm,12616 mm), (15800 mm,12616 mm), (15800 mm,13640 mm), (15254 mm,13640 mm), (15254 mm,14526 mm), (14709 mm,14526 mm), (14709 mm,13640 mm), (13750 mm,13640 mm), (13750 mm,15286 mm), (16840 mm,15286 mm)] }
+    // 2.08 · badkamer
+    room S015 { boundary [(13750 mm,13540 mm), (15700 mm,13540 mm), (15700 mm,10370 mm), (13750 mm,10370 mm)] }
+    // 2.05 · gang
+    room S016 { boundary [(15800 mm,9627 mm), (15800 mm,12516 mm), (16840 mm,12516 mm), (16840 mm,11500 mm), (18501 mm,11500 mm), (18501 mm,9627 mm)] }
+    // 2.06 · slaapkamer 1
+    room S017 { boundary [(20866 mm,15286 mm), (20866 mm,11600 mm), (17304 mm,11600 mm), (17304 mm,11820 mm), (16940 mm,11820 mm), (16940 mm,15286 mm)] }
+    // 2.07 · slaapkamer 2
+    room S018 { boundary [(20866 mm,9286 mm), (21086 mm,9286 mm), (21086 mm,7615 mm), (18571 mm,7615 mm), (18571 mm,11500 mm), (20866 mm,11500 mm)] }
+    // 2.09 · instal. ruimte
+    room S019 { boundary [(17097 mm,9037 mm), (18501 mm,9037 mm), (18501 mm,7585 mm), (17097 mm,7585 mm)] }
+    // 2.03 · woonkamer
+    room S020 { boundary [(19125 mm,7515 mm), (19125 mm,4229 mm), (21086 mm,4229 mm), (21086 mm,1214 mm), (18085 mm,1214 mm), (18085 mm,345 mm), (14365 mm,345 mm), (14365 mm,1214 mm), (13750 mm,1214 mm), (13750 mm,7515 mm)] }
+    // 2.04 · keuken
+    room S021 { boundary [(15700 mm,10300 mm), (15700 mm,9557 mm), (17027 mm,9557 mm), (17027 mm,7515 mm), (13750 mm,7515 mm), (13750 mm,10300 mm)] }
+    // 1.02 · toilet
+    room S022 { boundary [(19225 mm,7515 mm), (21086 mm,7515 mm), (21086 mm,6595 mm), (19225 mm,6595 mm)] }
+    // 2.01 · mk
+    room S023 { boundary [(20291 mm,4642 mm), (21086 mm,4642 mm), (21086 mm,4299 mm), (20291 mm,4299 mm)] }
+    // 2.00 · entree
+    room S024 { boundary [(21300 mm,4728 mm), (21086 mm,4728 mm), (21086 mm,4712 mm), (20221 mm,4712 mm), (20221 mm,4299 mm), (19195 mm,4299 mm), (19195 mm,6495 mm), (21086 mm,6495 mm), (21086 mm,6445 mm), (21300 mm,6445 mm), (21300 mm,6460 mm), (22021 mm,6460 mm), (22600 mm,5809 mm), (22600 mm,4682 mm), (22021 mm,4040 mm), (21300 mm,4040 mm)] }
+    // 1.01 · mk
+    room S025 { boundary [(9109 mm,10350 mm), (9452 mm,10350 mm), (9452 mm,9555 mm), (9109 mm,9555 mm)] }
+    // 1.06 · badkamer
+    room S026 { boundary [(11324 mm,10350 mm), (11786 mm,10350 mm), (11786 mm,10450 mm), (10866 mm,10450 mm), (10866 mm,11722 mm), (13450 mm,11722 mm), (13450 mm,8898 mm), (11324 mm,8898 mm)] }
+    // 1.07 · instal. ruimte
+    room S027 { boundary [(11324 mm,8798 mm), (12900 mm,8798 mm), (12900 mm,7282 mm), (11324 mm,7282 mm)] }
+    // 1.02 · toilet
+    room S028 { boundary [(10291 mm,8562 mm), (11225 mm,8562 mm), (11225 mm,7312 mm), (10291 mm,7312 mm)] }
+    // 1.00 · entree
+    room S029 { boundary [(9109 mm,9485 mm), (9522 mm,9485 mm), (9522 mm,11136 mm), (10566 mm,11136 mm), (10566 mm,10350 mm), (11224 mm,10350 mm), (11224 mm,8662 mm), (10191 mm,8662 mm), (10191 mm,7312 mm), (9109 mm,7312 mm)] }
+    // 1.05 · slaapkamer
+    room S030 { boundary [(9009 mm,10350 mm), (9009 mm,6545 mm), (5514 mm,6545 mm), (5514 mm,9286 mm), (5734 mm,9286 mm), (5734 mm,10350 mm)] }
+    // 1.04 · keuken
+    room S031 { boundary [(13450 mm,7212 mm), (13450 mm,4392 mm), (11145 mm,4392 mm), (11145 mm,7212 mm)] }
+    // 1.03 · woonkamer
+    room S032 { boundary [(5514 mm,4055 mm), (5300 mm,4055 mm), (5300 mm,4040 mm), (4579 mm,4040 mm), (4000 mm,4682 mm), (4000 mm,5818 mm), (4579 mm,6460 mm), (5300 mm,6460 mm), (5300 mm,6445 mm), (9109 mm,6445 mm), (9109 mm,7212 mm), (11145 mm,7212 mm), (11145 mm,4392 mm), (13450 mm,4392 mm), (13450 mm,1214 mm), (12235 mm,1214 mm), (12235 mm,345 mm), (8515 mm,345 mm), (8515 mm,1214 mm), (5514 mm,1214 mm)] }
+  }
+  floor L1 { elevation 3000 mm height 2620 mm thickness 5 mm
+    // 4.06 · slaapkamer 2
+    room S033 { boundary [(5734 mm,12446 mm), (8634 mm,12446 mm), (8634 mm,10420 mm), (5734 mm,10420 mm)] }
+    // 6.07 · badkamer
+    room S034 { boundary [(11627 mm,19231 mm), (10482 mm,19231 mm), (10482 mm,18941 mm), (8845 mm,18941 mm), (8845 mm,21046 mm), (11627 mm,21046 mm)] }
+    // 6.06 · slaapkamer 2
+    room S035 { boundary [(15637 mm,17996 mm), (15637 mm,15586 mm), (11727 mm,15586 mm), (11727 mm,17996 mm)] }
+    // 6.05 · slaapkamer 1
+    room S036 { boundary [(15637 mm,21046 mm), (15637 mm,18096 mm), (11727 mm,18096 mm), (11727 mm,21046 mm)] }
+    // 6.08 · instal. ruimte
+    room S037 { boundary [(6581 mm,18576 mm), (8745 mm,18576 mm), (8745 mm,16941 mm), (6581 mm,16941 mm)] }
+    // 6.03 · woonkamer
+    room S038 { boundary [(163 mm,21046 mm), (6511 mm,21046 mm), (6511 mm,16871 mm), (6980 mm,16871 mm), (6980 mm,15586 mm), (5434 mm,15586 mm), (5434 mm,13064 mm), (163 mm,13064 mm)] }
+    // 6.04 · keuken
+    room S039 { boundary [(8745 mm,21046 mm), (8745 mm,18646 mm), (6511 mm,18646 mm), (6511 mm,21046 mm)] }
+    // 6.01 · mk
+    room S040 { boundary [(8815 mm,17716 mm), (9165 mm,17716 mm), (9165 mm,16941 mm), (8815 mm,16941 mm)] }
+    // 5.09 · kast
+    room S041 { boundary [(14811 mm,15286 mm), (15154 mm,15286 mm), (15154 mm,14539 mm), (14811 mm,14539 mm)] }
+    // 6.02 · toilet
+    room S042 { boundary [(9265 mm,18841 mm), (10512 mm,18841 mm), (10512 mm,17816 mm), (9265 mm,17816 mm)] }
+    // 6.00 · entree
+    room S043 { boundary [(7050 mm,16871 mm), (9235 mm,16871 mm), (9235 mm,17716 mm), (10482 mm,17716 mm), (10482 mm,16871 mm), (10582 mm,16871 mm), (10582 mm,19131 mm), (11627 mm,19131 mm), (11627 mm,15586 mm), (7050 mm,15586 mm)] }
+    // 5.07 · badkamer
+    room S044 { boundary [(15224 mm,15286 mm), (17234 mm,15286 mm), (17234 mm,11832 mm), (15224 mm,11832 mm)] }
+    // 5.00 · entree
+    room S045 { boundary [(11707 mm,15286 mm), (14741 mm,15286 mm), (14741 mm,13654 mm), (15124 mm,13654 mm), (15124 mm,10682 mm), (18502 mm,10682 mm), (18502 mm,9627 mm), (13750 mm,9627 mm), (13750 mm,14100 mm), (11707 mm,14100 mm)] }
+    // 5.05 · slaapkamer 1
+    room S046 { boundary [(17334 mm,15286 mm), (20866 mm,15286 mm), (20866 mm,10782 mm), (17334 mm,10782 mm)] }
+    // 5.06 · slaapkamer 2
+    room S047 { boundary [(20866 mm,9286 mm), (21086 mm,9286 mm), (21086 mm,6864 mm), (18571 mm,6864 mm), (18571 mm,10682 mm), (20866 mm,10682 mm)] }
+    // 5.08 · instal. ruimte
+    room S048 { boundary [(17150 mm,9037 mm), (18501 mm,9037 mm), (18501 mm,6834 mm), (17150 mm,6834 mm)] }
+    // 5.03 · woonkamer
+    room S049 { boundary [(13750 mm,6764 mm), (21086 mm,6764 mm), (21086 mm,1214 mm), (18085 mm,1214 mm), (18085 mm,345 mm), (14365 mm,345 mm), (14365 mm,1214 mm), (13750 mm,1214 mm)] }
+    // 5.04 · keuken
+    room S050 { boundary [(17080 mm,9557 mm), (17080 mm,6764 mm), (13750 mm,6764 mm), (13750 mm,9557 mm)] }
+    // 5.02 · toilet
+    room S051 { boundary [(15224 mm,11732 mm), (17234 mm,11732 mm), (17234 mm,10782 mm), (15224 mm,10782 mm)] }
+    // 5.01 · mk
+    room S052 { boundary [(14811 mm,14469 mm), (15154 mm,14469 mm), (15154 mm,13724 mm), (14811 mm,13724 mm)] }
+    // 4.01 · mk
+    room S053 { boundary [(9116 mm,10350 mm), (9459 mm,10350 mm), (9459 mm,9555 mm), (9116 mm,9555 mm)] }
+    // 4.07 · badkamer
+    room S054 { boundary [(10704 mm,11722 mm), (13450 mm,11722 mm), (13450 mm,8898 mm), (11839 mm,8898 mm), (11839 mm,10289 mm), (10704 mm,10289 mm)] }
+    // 4.08 · instal. ruimte
+    room S055 { boundary [(10674 mm,8739 mm), (12930 mm,8739 mm), (12930 mm,7274 mm), (10674 mm,7274 mm)] }
+    // 4.02 · toilet
+    room S056 { boundary [(10704 mm,10189 mm), (11739 mm,10189 mm), (11739 mm,8839 mm), (10704 mm,8839 mm)] }
+    // 4.00 · entree
+    room S057 { boundary [(8704 mm,11722 mm), (10605 mm,11722 mm), (10605 mm,7274 mm), (9529 mm,7274 mm), (9529 mm,10420 mm), (8704 mm,10420 mm)] }
+    // 4.05 · slaapkamer 1
+    room S058 { boundary [(5734 mm,9286 mm), (5734 mm,10350 mm), (9046 mm,10350 mm), (9046 mm,9485 mm), (9459 mm,9485 mm), (9459 mm,6864 mm), (5514 mm,6864 mm), (5514 mm,9286 mm)] }
+    // 4.04 · keuken
+    room S059 { boundary [(9559 mm,7204 mm), (13450 mm,7204 mm), (13450 mm,4899 mm), (9559 mm,4899 mm)] }
+    // 4.03 · woonkamer
+    room S060 { boundary [(5514 mm,6764 mm), (9559 mm,6764 mm), (9559 mm,4899 mm), (13450 mm,4899 mm), (13450 mm,1214 mm), (12235 mm,1214 mm), (12235 mm,345 mm), (8515 mm,345 mm), (8515 mm,1214 mm), (5514 mm,1214 mm)] }
+    // A1.01 · overloop
+    room S061 { boundary [(8934 mm,12746 mm), (8759 mm,12746 mm), (8759 mm,13960 mm), (9019 mm,13960 mm), (9019 mm,14076 mm), (8984 mm,14076 mm), (8984 mm,15286 mm), (11593 mm,15286 mm), (11593 mm,14236 mm), (11493 mm,14236 mm), (11493 mm,13950 mm), (10566 mm,13950 mm), (10566 mm,12022 mm), (8934 mm,12022 mm)] }
+  }
+  floor L2 { elevation 6000 mm height 2620 mm thickness 5 mm
+    // 7.06 · slaapkamer 2
+    room S062 { boundary [(5734 mm,12446 mm), (8634 mm,12446 mm), (8634 mm,10420 mm), (5734 mm,10420 mm)] }
+    // 8.09 · kast
+    room S063 { boundary [(14811 mm,15286 mm), (15154 mm,15286 mm), (15154 mm,14539 mm), (14811 mm,14539 mm)] }
+    // 8.07 · badkamer
+    room S064 { boundary [(15224 mm,15286 mm), (17234 mm,15286 mm), (17234 mm,11832 mm), (15224 mm,11832 mm)] }
+    // 8.00 · entree
+    room S065 { boundary [(12187 mm,15286 mm), (14741 mm,15286 mm), (14741 mm,13654 mm), (15124 mm,13654 mm), (15124 mm,10682 mm), (18502 mm,10682 mm), (18502 mm,9627 mm), (13750 mm,9627 mm), (13750 mm,14100 mm), (12187 mm,14100 mm)] }
+    // 8.05 · slaapkamer 1
+    room S066 { boundary [(17334 mm,15286 mm), (20866 mm,15286 mm), (20866 mm,10782 mm), (17334 mm,10782 mm)] }
+    // 8.06 · slaapkamer 2
+    room S067 { boundary [(20866 mm,9286 mm), (21086 mm,9286 mm), (21086 mm,6864 mm), (18571 mm,6864 mm), (18571 mm,10682 mm), (20866 mm,10682 mm)] }
+    // 8.08 · instal. ruimte
+    room S068 { boundary [(17150 mm,9037 mm), (18501 mm,9037 mm), (18501 mm,6834 mm), (17150 mm,6834 mm)] }
+    // 8.03 · woonkamer
+    room S069 { boundary [(13750 mm,6764 mm), (21086 mm,6764 mm), (21086 mm,1214 mm), (18085 mm,1214 mm), (18085 mm,345 mm), (14365 mm,345 mm), (14365 mm,1214 mm), (13750 mm,1214 mm)] }
+    // 8.04 · keuken
+    room S070 { boundary [(17080 mm,9557 mm), (17080 mm,6764 mm), (13750 mm,6764 mm), (13750 mm,9557 mm)] }
+    // 8.02 · toilet
+    room S071 { boundary [(15224 mm,11732 mm), (17234 mm,11732 mm), (17234 mm,10782 mm), (15224 mm,10782 mm)] }
+    // 8.01 · mk
+    room S072 { boundary [(14811 mm,14469 mm), (15154 mm,14469 mm), (15154 mm,13724 mm), (14811 mm,13724 mm)] }
+    // 7.01 · mk
+    room S073 { boundary [(9116 mm,10350 mm), (9459 mm,10350 mm), (9459 mm,9555 mm), (9116 mm,9555 mm)] }
+    // 7.07 · badkamer
+    room S074 { boundary [(10704 mm,11722 mm), (13450 mm,11722 mm), (13450 mm,8898 mm), (11839 mm,8898 mm), (11839 mm,10289 mm), (10704 mm,10289 mm)] }
+    // 7.08 · instal. ruimte
+    room S075 { boundary [(10674 mm,8739 mm), (12930 mm,8739 mm), (12930 mm,7274 mm), (10674 mm,7274 mm)] }
+    // 7.02 · toilet
+    room S076 { boundary [(10704 mm,10189 mm), (11739 mm,10189 mm), (11739 mm,8839 mm), (10704 mm,8839 mm)] }
+    // 7.00 · entree
+    room S077 { boundary [(8704 mm,11722 mm), (10605 mm,11722 mm), (10605 mm,7274 mm), (9529 mm,7274 mm), (9529 mm,10420 mm), (8704 mm,10420 mm)] }
+    // 7.05 · slaapkamer 1
+    room S078 { boundary [(5734 mm,9286 mm), (5734 mm,10350 mm), (9046 mm,10350 mm), (9046 mm,9485 mm), (9459 mm,9485 mm), (9459 mm,6864 mm), (5514 mm,6864 mm), (5514 mm,9286 mm)] }
+    // 7.04 · keuken
+    room S079 { boundary [(9559 mm,7204 mm), (13450 mm,7204 mm), (13450 mm,4899 mm), (9559 mm,4899 mm)] }
+    // 7.03 · woonkamer
+    room S080 { boundary [(5514 mm,6764 mm), (9559 mm,6764 mm), (9559 mm,4899 mm), (13450 mm,4899 mm), (13450 mm,1214 mm), (12235 mm,1214 mm), (12235 mm,345 mm), (8515 mm,345 mm), (8515 mm,1214 mm), (5514 mm,1214 mm)] }
+    // A2.01 · overloop
+    room S081 { boundary [(8934 mm,12746 mm), (8759 mm,12746 mm), (8759 mm,13960 mm), (9019 mm,13960 mm), (9019 mm,14076 mm), (8984 mm,14076 mm), (8984 mm,15286 mm), (12073 mm,15286 mm), (12073 mm,14236 mm), (11973 mm,14236 mm), (11973 mm,13950 mm), (10566 mm,13950 mm), (10566 mm,12022 mm), (8934 mm,12022 mm)] }
+  }
+  floor L3 { elevation 9000 mm height 2620 mm thickness 5 mm
+    // 9.06 · slaapkamer 2
+    room S082 { boundary [(5890 mm,11719 mm), (5950 mm,11719 mm), (5950 mm,12446 mm), (8634 mm,12446 mm), (8634 mm,10420 mm), (5950 mm,10420 mm), (5950 mm,10811 mm), (5890 mm,10811 mm)] }
+    // 10.07 · badkamer
+    room S083 { boundary [(15224 mm,15070 mm), (17234 mm,15070 mm), (17234 mm,11832 mm), (15224 mm,11832 mm)] }
+    // 10.00 · entree
+    room S084 { boundary [(11649 mm,15149 mm), (14741 mm,15149 mm), (14741 mm,13654 mm), (15124 mm,13654 mm), (15124 mm,10682 mm), (18502 mm,10682 mm), (18502 mm,9627 mm), (13750 mm,9627 mm), (13750 mm,14100 mm), (11649 mm,14100 mm)] }
+    // 10.05 · slaapkamer
+    room S085 { boundary [(18241 mm,15130 mm), (19149 mm,15130 mm), (19149 mm,15070 mm), (20650 mm,15070 mm), (20650 mm,13360 mm), (20710 mm,13360 mm), (20710 mm,12452 mm), (20650 mm,12452 mm), (20650 mm,10782 mm), (17334 mm,10782 mm), (17334 mm,15070 mm), (18241 mm,15070 mm)] }
+    // 10.06 · onben. ruimte
+    room S086 { boundary [(20650 mm,9070 mm), (20870 mm,9070 mm), (20870 mm,6864 mm), (18571 mm,6864 mm), (18571 mm,10682 mm), (20650 mm,10682 mm)] }
+    // 10.08 · instal. ruimte
+    room S087 { boundary [(17150 mm,9037 mm), (18501 mm,9037 mm), (18501 mm,6834 mm), (17150 mm,6834 mm)] }
+    // 10.03 · woonkamer
+    room S088 { boundary [(13750 mm,6764 mm), (19650 mm,6764 mm), (19650 mm,3803 mm), (20870 mm,3803 mm), (20870 mm,1430 mm), (17505 mm,1430 mm), (17505 mm,345 mm), (14945 mm,345 mm), (14945 mm,1430 mm), (13750 mm,1430 mm)] }
+    // 10.04 · keuken
+    room S089 { boundary [(17080 mm,9557 mm), (17080 mm,6764 mm), (13750 mm,6764 mm), (13750 mm,9557 mm)] }
+    // 10.02 · toilet
+    room S090 { boundary [(15224 mm,11732 mm), (17234 mm,11732 mm), (17234 mm,10782 mm), (15224 mm,10782 mm)] }
+    // 10.01 · mk
+    room S091 { boundary [(14811 mm,15070 mm), (15154 mm,15070 mm), (15154 mm,13724 mm), (14811 mm,13724 mm)] }
+    // 9.01 · mk
+    room S092 { boundary [(9116 mm,10350 mm), (9459 mm,10350 mm), (9459 mm,9555 mm), (9116 mm,9555 mm)] }
+    // 9.07 · badkamer
+    room S093 { boundary [(10704 mm,11722 mm), (13450 mm,11722 mm), (13450 mm,8898 mm), (11839 mm,8898 mm), (11839 mm,10289 mm), (10704 mm,10289 mm)] }
+    // 9.08 · instal. ruimte
+    room S094 { boundary [(10674 mm,8739 mm), (12930 mm,8739 mm), (12930 mm,7274 mm), (10674 mm,7274 mm)] }
+    // 9.02 · toilet
+    room S095 { boundary [(10704 mm,10189 mm), (11739 mm,10189 mm), (11739 mm,8839 mm), (10704 mm,8839 mm)] }
+    // 9.00 · entree
+    room S096 { boundary [(8704 mm,11722 mm), (10605 mm,11722 mm), (10605 mm,7274 mm), (9529 mm,7274 mm), (9529 mm,10420 mm), (8704 mm,10420 mm)] }
+    // 9.05 · slaapkamer 1
+    room S097 { boundary [(5950 mm,9070 mm), (5950 mm,10350 mm), (9046 mm,10350 mm), (9046 mm,9485 mm), (9459 mm,9485 mm), (9459 mm,6864 mm), (5730 mm,6864 mm), (5730 mm,9070 mm)] }
+    // 9.04 · keuken
+    room S098 { boundary [(9559 mm,7204 mm), (13450 mm,7204 mm), (13450 mm,4899 mm), (9559 mm,4899 mm)] }
+    // 9.03 · woonkamer
+    room S099 { boundary [(5730 mm,3803 mm), (6950 mm,3803 mm), (6950 mm,6764 mm), (9559 mm,6764 mm), (9559 mm,4899 mm), (13450 mm,4899 mm), (13450 mm,1430 mm), (11655 mm,1430 mm), (11655 mm,382 mm), (9095 mm,382 mm), (9095 mm,1430 mm), (5730 mm,1430 mm)] }
+    // A3.01 · overloop
+    room S100 { boundary [(8759 mm,13960 mm), (9019 mm,13960 mm), (9019 mm,15149 mm), (11535 mm,15149 mm), (11535 mm,14100 mm), (11435 mm,14100 mm), (11435 mm,13950 mm), (10566 mm,13950 mm), (10566 mm,12022 mm), (8934 mm,12022 mm), (8934 mm,12746 mm), (8759 mm,12746 mm)] }
+  }
+}

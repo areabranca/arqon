@@ -1,0 +1,3870 @@
+{
+  "source": "2c3565ca1904f2aa61adab92024cf3755b2c5b21a498144d3094d7cb58cebec7",
+  "credit": "ROOT bv / Hendriks Bouw en Ontwikkeling, Stijn van Schaijk. Space schedule derived from https://github.com/semantecture/DataSetSchependomlaan under https://creativecommons.org/licenses/by/4.0/",
+  "spaces": [
+    {
+      "id": "22lJvI_rz50umvUizzyEQi",
+      "name": "A0.01",
+      "usage": "instal. ruimte",
+      "level": "00 begane grond",
+      "z": 0,
+      "height": 2620,
+      "method": "Body",
+      "net": 0.722191402987,
+      "projected": 0.7221914029891812,
+      "points": [
+        [
+          9222,
+          11136
+        ],
+        [
+          9222,
+          10650
+        ],
+        [
+          7736,
+          10650
+        ],
+        [
+          7736,
+          11136
+        ]
+      ],
+      "key": "L0.S001"
+    },
+    {
+      "id": "2dFicWHgz1KPbr5tHWzMcP",
+      "name": "A0.00",
+      "usage": "entree",
+      "level": "00 begane grond",
+      "z": 0,
+      "height": 2620,
+      "method": "Body",
+      "net": 20.3494721554,
+      "projected": 20.34947215535511,
+      "points": [
+        [
+          9019,
+          12511
+        ],
+        [
+          9019,
+          12706
+        ],
+        [
+          5744,
+          12706
+        ],
+        [
+          5744,
+          15286
+        ],
+        [
+          10560,
+          15286
+        ],
+        [
+          10560,
+          11250
+        ],
+        [
+          7636,
+          11250
+        ],
+        [
+          7636,
+          10650
+        ],
+        [
+          5520,
+          10650
+        ],
+        [
+          5520,
+          12511
+        ]
+      ],
+      "key": "L0.S002"
+    },
+    {
+      "id": "3ZMk1e17XESP$vROePi38_",
+      "name": "A0.02",
+      "usage": "berging",
+      "level": "00 begane grond",
+      "z": 0,
+      "height": 2620,
+      "method": "Body",
+      "net": 3.699064,
+      "projected": 3.699064,
+      "points": [
+        [
+          10680,
+          14226
+        ],
+        [
+          10680,
+          15286
+        ],
+        [
+          13450,
+          15286
+        ],
+        [
+          13450,
+          13950
+        ],
+        [
+          10686,
+          13950
+        ],
+        [
+          10686,
+          14226
+        ]
+      ],
+      "key": "L0.S003"
+    },
+    {
+      "id": "2GXKgJyIfAhxPinRH3xm0N",
+      "name": "3.08",
+      "usage": "badkamer",
+      "level": "00 begane grond",
+      "z": 0,
+      "height": 2620,
+      "method": "FootPrint",
+      "net": 6.55242513641,
+      "projected": 6.55242513640146,
+      "points": [
+        [
+          8845,
+          21046
+        ],
+        [
+          11627,
+          21046
+        ],
+        [
+          11627,
+          19231
+        ],
+        [
+          10482,
+          19231
+        ],
+        [
+          10482,
+          18096
+        ],
+        [
+          9265,
+          18096
+        ],
+        [
+          9265,
+          18941
+        ],
+        [
+          8845,
+          18941
+        ]
+      ],
+      "key": "L0.S004"
+    },
+    {
+      "id": "2lSz4lYYD0yPZfZ0iQzeVj",
+      "name": "3.07",
+      "usage": "slaapkamer 2",
+      "level": "00 begane grond",
+      "z": 0,
+      "height": 2620,
+      "method": "FootPrint",
+      "net": 9.30018965995,
+      "projected": 9.30018965995133,
+      "points": [
+        [
+          15586,
+          17996
+        ],
+        [
+          15586,
+          15586
+        ],
+        [
+          11727,
+          15586
+        ],
+        [
+          11727,
+          17996
+        ]
+      ],
+      "key": "L0.S005"
+    },
+    {
+      "id": "39NQt7$3b1Mxn97UesaLDi",
+      "name": "3.06",
+      "usage": "slaapkamer 1",
+      "level": "00 begane grond",
+      "z": 0,
+      "height": 2620,
+      "method": "FootPrint",
+      "net": 11.3840500046,
+      "projected": 11.384050004566266,
+      "points": [
+        [
+          15586,
+          21046
+        ],
+        [
+          15586,
+          18096
+        ],
+        [
+          11727,
+          18096
+        ],
+        [
+          11727,
+          21046
+        ]
+      ],
+      "key": "L0.S006"
+    },
+    {
+      "id": "1qHWoDsfT4fQCpDzcA1RZj",
+      "name": "3.09",
+      "usage": "instal. ruimte",
+      "level": "00 begane grond",
+      "z": 0,
+      "height": 2620,
+      "method": "FootPrint",
+      "net": 3.53814,
+      "projected": 3.538140000000003,
+      "points": [
+        [
+          6581,
+          18576
+        ],
+        [
+          8745,
+          18576
+        ],
+        [
+          8745,
+          16941
+        ],
+        [
+          6581,
+          16941
+        ]
+      ],
+      "key": "L0.S007"
+    },
+    {
+      "id": "1sCG2cUVb49PxJaBBE81Kw",
+      "name": "3.03",
+      "usage": "woonkamer",
+      "level": "00 begane grond",
+      "z": 0,
+      "height": 2620,
+      "method": "FootPrint",
+      "net": 43.6618876466,
+      "projected": 43.661887646614915,
+      "points": [
+        [
+          6511,
+          16871
+        ],
+        [
+          6980,
+          16871
+        ],
+        [
+          6980,
+          15586
+        ],
+        [
+          5434,
+          15586
+        ],
+        [
+          5434,
+          14970
+        ],
+        [
+          3080,
+          14970
+        ],
+        [
+          3080,
+          13064
+        ],
+        [
+          214,
+          13064
+        ],
+        [
+          214,
+          21046
+        ],
+        [
+          6511,
+          21046
+        ]
+      ],
+      "key": "L0.S008"
+    },
+    {
+      "id": "10$IVtAgz3gvaL1AC5hF6m",
+      "name": "3.04",
+      "usage": "keuken",
+      "level": "00 begane grond",
+      "z": 0,
+      "height": 2620,
+      "method": "FootPrint",
+      "net": 5.3616000183,
+      "projected": 5.361600018285015,
+      "points": [
+        [
+          8745,
+          21046
+        ],
+        [
+          8745,
+          18646
+        ],
+        [
+          6511,
+          18646
+        ],
+        [
+          6511,
+          21046
+        ]
+      ],
+      "key": "L0.S009"
+    },
+    {
+      "id": "0asyuu9T1AaPR7AmNDL1_c",
+      "name": "3.01",
+      "usage": "mk",
+      "level": "00 begane grond",
+      "z": 0,
+      "height": 2620,
+      "method": "FootPrint",
+      "net": 0.272685,
+      "projected": 0.27268499999999996,
+      "points": [
+        [
+          5091,
+          14900
+        ],
+        [
+          5434,
+          14900
+        ],
+        [
+          5434,
+          14105
+        ],
+        [
+          5091,
+          14105
+        ]
+      ],
+      "key": "L0.S010"
+    },
+    {
+      "id": "1G43xnpGf8ReA8Ux2AmH0Y",
+      "name": "3.00",
+      "usage": "entree",
+      "level": "00 begane grond",
+      "z": 0,
+      "height": 2620,
+      "method": "FootPrint",
+      "net": 3.83617882184,
+      "projected": 3.8361788218432444,
+      "points": [
+        [
+          3150,
+          13064
+        ],
+        [
+          3150,
+          14900
+        ],
+        [
+          5021,
+          14900
+        ],
+        [
+          5021,
+          14035
+        ],
+        [
+          5434,
+          14035
+        ],
+        [
+          5434,
+          13064
+        ]
+      ],
+      "key": "L0.S011"
+    },
+    {
+      "id": "0IOcqFv1vCWwJz5c1VnoNe",
+      "name": "3.02",
+      "usage": "toilet",
+      "level": "00 begane grond",
+      "z": 0,
+      "height": 2620,
+      "method": "FootPrint",
+      "net": 1.278175,
+      "projected": 1.278174999999998,
+      "points": [
+        [
+          9265,
+          17996
+        ],
+        [
+          10512,
+          17996
+        ],
+        [
+          10512,
+          16971
+        ],
+        [
+          9265,
+          16971
+        ]
+      ],
+      "key": "L0.S012"
+    },
+    {
+      "id": "3o3cJaPf51HPH9CUJnfi0W",
+      "name": "3.05",
+      "usage": "gang",
+      "level": "00 begane grond",
+      "z": 0,
+      "height": 2620,
+      "method": "FootPrint",
+      "net": 8.24365881931,
+      "projected": 8.24365881929262,
+      "points": [
+        [
+          7050,
+          16871
+        ],
+        [
+          10582,
+          16871
+        ],
+        [
+          10582,
+          19131
+        ],
+        [
+          11627,
+          19131
+        ],
+        [
+          11627,
+          15586
+        ],
+        [
+          7050,
+          15586
+        ]
+      ],
+      "key": "L0.S013"
+    },
+    {
+      "id": "12AHbNFjr4FRJYlF1r7pMB",
+      "name": "2.10",
+      "usage": "berging",
+      "level": "00 begane grond",
+      "z": 0,
+      "height": 2620,
+      "method": "FootPrint",
+      "net": 5.66792770619,
+      "projected": 5.667927706190989,
+      "points": [
+        [
+          16840,
+          12616
+        ],
+        [
+          15800,
+          12616
+        ],
+        [
+          15800,
+          13640
+        ],
+        [
+          15254,
+          13640
+        ],
+        [
+          15254,
+          14526
+        ],
+        [
+          14709,
+          14526
+        ],
+        [
+          14709,
+          13640
+        ],
+        [
+          13750,
+          13640
+        ],
+        [
+          13750,
+          15286
+        ],
+        [
+          16840,
+          15286
+        ]
+      ],
+      "key": "L0.S014"
+    },
+    {
+      "id": "2brbBA_o18ffxZ1OJKAEXd",
+      "name": "2.08",
+      "usage": "badkamer",
+      "level": "00 begane grond",
+      "z": 0,
+      "height": 2620,
+      "method": "FootPrint",
+      "net": 6.1815,
+      "projected": 6.181499999999998,
+      "points": [
+        [
+          13750,
+          13540
+        ],
+        [
+          15700,
+          13540
+        ],
+        [
+          15700,
+          10370
+        ],
+        [
+          13750,
+          10370
+        ]
+      ],
+      "key": "L0.S015"
+    },
+    {
+      "id": "1GBaX8Qs19WPwcdIjq6ONn",
+      "name": "2.05",
+      "usage": "gang",
+      "level": "00 begane grond",
+      "z": 0,
+      "height": 2620,
+      "method": "FootPrint",
+      "net": 6.11787719132,
+      "projected": 6.117877191326885,
+      "points": [
+        [
+          15800,
+          9627
+        ],
+        [
+          15800,
+          12516
+        ],
+        [
+          16840,
+          12516
+        ],
+        [
+          16840,
+          11500
+        ],
+        [
+          18501,
+          11500
+        ],
+        [
+          18501,
+          9627
+        ]
+      ],
+      "key": "L0.S016"
+    },
+    {
+      "id": "0ajLK6DXHAaeMk704HiMsX",
+      "name": "2.06",
+      "usage": "slaapkamer 1",
+      "level": "00 begane grond",
+      "z": 0,
+      "height": 2620,
+      "method": "FootPrint",
+      "net": 14.3910651296,
+      "projected": 14.391065129587666,
+      "points": [
+        [
+          20866,
+          15286
+        ],
+        [
+          20866,
+          11600
+        ],
+        [
+          17304,
+          11600
+        ],
+        [
+          17304,
+          11820
+        ],
+        [
+          16940,
+          11820
+        ],
+        [
+          16940,
+          15286
+        ]
+      ],
+      "key": "L0.S017"
+    },
+    {
+      "id": "0OqmHrrnL18wpVdVYaE6Eq",
+      "name": "2.07",
+      "usage": "slaapkamer 2",
+      "level": "00 begane grond",
+      "z": 0,
+      "height": 2620,
+      "method": "FootPrint",
+      "net": 9.28180947453,
+      "projected": 9.28180947452112,
+      "points": [
+        [
+          20866,
+          9286
+        ],
+        [
+          21086,
+          9286
+        ],
+        [
+          21086,
+          7615
+        ],
+        [
+          18571,
+          7615
+        ],
+        [
+          18571,
+          11500
+        ],
+        [
+          20866,
+          11500
+        ]
+      ],
+      "key": "L0.S018"
+    },
+    {
+      "id": "02NK$DEdTDwuguIz00UqtE",
+      "name": "2.09",
+      "usage": "instal. ruimte",
+      "level": "00 begane grond",
+      "z": 0,
+      "height": 2620,
+      "method": "FootPrint",
+      "net": 2.03938710146,
+      "projected": 2.039387101450837,
+      "points": [
+        [
+          17097,
+          9037
+        ],
+        [
+          18501,
+          9037
+        ],
+        [
+          18501,
+          7585
+        ],
+        [
+          17097,
+          7585
+        ]
+      ],
+      "key": "L0.S019"
+    },
+    {
+      "id": "3vdzRMAWL66B6ew5$sjOj$",
+      "name": "2.03",
+      "usage": "woonkamer",
+      "level": "00 begane grond",
+      "z": 0,
+      "height": 2620,
+      "method": "FootPrint",
+      "net": 43.0117239866,
+      "projected": 43.0117239866094,
+      "points": [
+        [
+          19125,
+          7515
+        ],
+        [
+          19125,
+          4229
+        ],
+        [
+          21086,
+          4229
+        ],
+        [
+          21086,
+          1214
+        ],
+        [
+          18085,
+          1214
+        ],
+        [
+          18085,
+          345
+        ],
+        [
+          14365,
+          345
+        ],
+        [
+          14365,
+          1214
+        ],
+        [
+          13750,
+          1214
+        ],
+        [
+          13750,
+          7515
+        ]
+      ],
+      "key": "L0.S020"
+    },
+    {
+      "id": "2rpp3iZFTCVwGEE7x9qiQ8",
+      "name": "2.04",
+      "usage": "keuken",
+      "level": "00 begane grond",
+      "z": 0,
+      "height": 2620,
+      "method": "FootPrint",
+      "net": 8.13887790544,
+      "projected": 8.138877905453679,
+      "points": [
+        [
+          15700,
+          10300
+        ],
+        [
+          15700,
+          9557
+        ],
+        [
+          17027,
+          9557
+        ],
+        [
+          17027,
+          7515
+        ],
+        [
+          13750,
+          7515
+        ],
+        [
+          13750,
+          10300
+        ]
+      ],
+      "key": "L0.S021"
+    },
+    {
+      "id": "0bNesd_3DCrhdyKRJV7k4U",
+      "name": "1.02",
+      "usage": "toilet",
+      "level": "00 begane grond",
+      "z": 0,
+      "height": 2620,
+      "method": "FootPrint",
+      "net": 1.71246876518,
+      "projected": 1.712468765182799,
+      "points": [
+        [
+          19225,
+          7515
+        ],
+        [
+          21086,
+          7515
+        ],
+        [
+          21086,
+          6595
+        ],
+        [
+          19225,
+          6595
+        ]
+      ],
+      "key": "L0.S022"
+    },
+    {
+      "id": "0P5HFjHIjAsevZeF10JaZS",
+      "name": "2.01",
+      "usage": "mk",
+      "level": "00 begane grond",
+      "z": 0,
+      "height": 2620,
+      "method": "FootPrint",
+      "net": 0.272685021479,
+      "projected": 0.2726850214793748,
+      "points": [
+        [
+          20291,
+          4642
+        ],
+        [
+          21086,
+          4642
+        ],
+        [
+          21086,
+          4299
+        ],
+        [
+          20291,
+          4299
+        ]
+      ],
+      "key": "L0.S023"
+    },
+    {
+      "id": "0Dj6N$QAjCa8$dcIusb5Sm",
+      "name": "2.00",
+      "usage": "entree",
+      "level": "00 begane grond",
+      "z": 0,
+      "height": 2620,
+      "method": "FootPrint",
+      "net": 6.93555201541,
+      "projected": 6.935552015404032,
+      "points": [
+        [
+          21300,
+          4728
+        ],
+        [
+          21086,
+          4728
+        ],
+        [
+          21086,
+          4712
+        ],
+        [
+          20221,
+          4712
+        ],
+        [
+          20221,
+          4299
+        ],
+        [
+          19195,
+          4299
+        ],
+        [
+          19195,
+          6495
+        ],
+        [
+          21086,
+          6495
+        ],
+        [
+          21086,
+          6445
+        ],
+        [
+          21300,
+          6445
+        ],
+        [
+          21300,
+          6460
+        ],
+        [
+          22021,
+          6460
+        ],
+        [
+          22600,
+          5809
+        ],
+        [
+          22600,
+          4682
+        ],
+        [
+          22021,
+          4040
+        ],
+        [
+          21300,
+          4040
+        ]
+      ],
+      "key": "L0.S024"
+    },
+    {
+      "id": "0EHFwkDTP5BAvP$Lr4UUAk",
+      "name": "1.01",
+      "usage": "mk",
+      "level": "00 begane grond",
+      "z": 0,
+      "height": 2620,
+      "method": "FootPrint",
+      "net": 0.272685,
+      "projected": 0.27268499999999996,
+      "points": [
+        [
+          9109,
+          10350
+        ],
+        [
+          9452,
+          10350
+        ],
+        [
+          9452,
+          9555
+        ],
+        [
+          9109,
+          9555
+        ]
+      ],
+      "key": "L0.S025"
+    },
+    {
+      "id": "0Jkjl8tTH5TBBcOqrZRjc0",
+      "name": "1.06",
+      "usage": "badkamer",
+      "level": "00 begane grond",
+      "z": 0,
+      "height": 2620,
+      "method": "FootPrint",
+      "net": 6.54031923052,
+      "projected": 6.540319230511821,
+      "points": [
+        [
+          11324,
+          10350
+        ],
+        [
+          11786,
+          10350
+        ],
+        [
+          11786,
+          10450
+        ],
+        [
+          10866,
+          10450
+        ],
+        [
+          10866,
+          11722
+        ],
+        [
+          13450,
+          11722
+        ],
+        [
+          13450,
+          8898
+        ],
+        [
+          11324,
+          8898
+        ]
+      ],
+      "key": "L0.S026"
+    },
+    {
+      "id": "0P4aIRXgD9XPdxJodXPmsI",
+      "name": "1.07",
+      "usage": "instal. ruimte",
+      "level": "00 begane grond",
+      "z": 0,
+      "height": 2620,
+      "method": "FootPrint",
+      "net": 2.38912760829,
+      "projected": 2.389127608286821,
+      "points": [
+        [
+          11324,
+          8798
+        ],
+        [
+          12900,
+          8798
+        ],
+        [
+          12900,
+          7282
+        ],
+        [
+          11324,
+          7282
+        ]
+      ],
+      "key": "L0.S027"
+    },
+    {
+      "id": "1EO6MCIfDFuRP2Ugg$wu$f",
+      "name": "1.02",
+      "usage": "toilet",
+      "level": "00 begane grond",
+      "z": 0,
+      "height": 2620,
+      "method": "FootPrint",
+      "net": 1.16800004643,
+      "projected": 1.1680000464299751,
+      "points": [
+        [
+          10291,
+          8562
+        ],
+        [
+          11225,
+          8562
+        ],
+        [
+          11225,
+          7312
+        ],
+        [
+          10291,
+          7312
+        ]
+      ],
+      "key": "L0.S028"
+    },
+    {
+      "id": "3K51PWTdT9s9p1sMs0i66A",
+      "name": "1.00",
+      "usage": "entree",
+      "level": "00 begane grond",
+      "z": 0,
+      "height": 2620,
+      "method": "FootPrint",
+      "net": 5.49361929998,
+      "projected": 5.493619299999741,
+      "points": [
+        [
+          9109,
+          9485
+        ],
+        [
+          9522,
+          9485
+        ],
+        [
+          9522,
+          11136
+        ],
+        [
+          10566,
+          11136
+        ],
+        [
+          10566,
+          10350
+        ],
+        [
+          11224,
+          10350
+        ],
+        [
+          11224,
+          8662
+        ],
+        [
+          10191,
+          8662
+        ],
+        [
+          10191,
+          7312
+        ],
+        [
+          9109,
+          7312
+        ]
+      ],
+      "key": "L0.S029"
+    },
+    {
+      "id": "3m0eaNZIj4WuqLA61vp_PJ",
+      "name": "1.05",
+      "usage": "slaapkamer",
+      "level": "00 begane grond",
+      "z": 0,
+      "height": 2620,
+      "method": "FootPrint",
+      "net": 13.0643950164,
+      "projected": 13.064395016440498,
+      "points": [
+        [
+          9009,
+          10350
+        ],
+        [
+          9009,
+          6545
+        ],
+        [
+          5514,
+          6545
+        ],
+        [
+          5514,
+          9286
+        ],
+        [
+          5734,
+          9286
+        ],
+        [
+          5734,
+          10350
+        ]
+      ],
+      "key": "L0.S030"
+    },
+    {
+      "id": "1S5uZBEqz97vGlKIzp8YFh",
+      "name": "1.04",
+      "usage": "keuken",
+      "level": "00 begane grond",
+      "z": 0,
+      "height": 2620,
+      "method": "FootPrint",
+      "net": 6.50009999543,
+      "projected": 6.5000999954331435,
+      "points": [
+        [
+          13450,
+          7212
+        ],
+        [
+          13450,
+          4392
+        ],
+        [
+          11145,
+          4392
+        ],
+        [
+          11145,
+          7212
+        ]
+      ],
+      "key": "L0.S031"
+    },
+    {
+      "id": "3RW6tpuaLA5fXODOX3rOlb",
+      "name": "1.03",
+      "usage": "woonkamer",
+      "level": "00 begane grond",
+      "z": 0,
+      "height": 2620,
+      "method": "FootPrint",
+      "net": 44.8614208051,
+      "projected": 44.861420805151845,
+      "points": [
+        [
+          5514,
+          4055
+        ],
+        [
+          5300,
+          4055
+        ],
+        [
+          5300,
+          4040
+        ],
+        [
+          4579,
+          4040
+        ],
+        [
+          4000,
+          4682
+        ],
+        [
+          4000,
+          5818
+        ],
+        [
+          4579,
+          6460
+        ],
+        [
+          5300,
+          6460
+        ],
+        [
+          5300,
+          6445
+        ],
+        [
+          9109,
+          6445
+        ],
+        [
+          9109,
+          7212
+        ],
+        [
+          11145,
+          7212
+        ],
+        [
+          11145,
+          4392
+        ],
+        [
+          13450,
+          4392
+        ],
+        [
+          13450,
+          1214
+        ],
+        [
+          12235,
+          1214
+        ],
+        [
+          12235,
+          345
+        ],
+        [
+          8515,
+          345
+        ],
+        [
+          8515,
+          1214
+        ],
+        [
+          5514,
+          1214
+        ]
+      ],
+      "key": "L0.S032"
+    },
+    {
+      "id": "3F3COwDdj5LRVbWzGorFc7",
+      "name": "4.06",
+      "usage": "slaapkamer 2",
+      "level": "01 eerste verdieping",
+      "z": 3000,
+      "height": 2620,
+      "method": "FootPrint",
+      "net": 5.87530919716,
+      "projected": 5.875309197148074,
+      "points": [
+        [
+          5734,
+          12446
+        ],
+        [
+          8634,
+          12446
+        ],
+        [
+          8634,
+          10420
+        ],
+        [
+          5734,
+          10420
+        ]
+      ],
+      "key": "L1.S033"
+    },
+    {
+      "id": "3EcQs2ERfA495F4sseU_w4",
+      "name": "6.07",
+      "usage": "badkamer",
+      "level": "01 eerste verdieping",
+      "z": 3000,
+      "height": 2620,
+      "method": "FootPrint",
+      "net": 5.52406015084,
+      "projected": 5.52406015085233,
+      "points": [
+        [
+          11627,
+          19231
+        ],
+        [
+          10482,
+          19231
+        ],
+        [
+          10482,
+          18941
+        ],
+        [
+          8845,
+          18941
+        ],
+        [
+          8845,
+          21046
+        ],
+        [
+          11627,
+          21046
+        ]
+      ],
+      "key": "L1.S034"
+    },
+    {
+      "id": "0z1xo3KDX8yQN59ZNuWEoz",
+      "name": "6.06",
+      "usage": "slaapkamer 2",
+      "level": "01 eerste verdieping",
+      "z": 3000,
+      "height": 2620,
+      "method": "FootPrint",
+      "net": 9.42386317997,
+      "projected": 9.423863179994667,
+      "points": [
+        [
+          15637,
+          17996
+        ],
+        [
+          15637,
+          15586
+        ],
+        [
+          11727,
+          15586
+        ],
+        [
+          11727,
+          17996
+        ]
+      ],
+      "key": "L1.S035"
+    },
+    {
+      "id": "3SPT$EB8r0aBxVBsVnHu5U",
+      "name": "6.05",
+      "usage": "slaapkamer 1",
+      "level": "01 eerste verdieping",
+      "z": 3000,
+      "height": 2620,
+      "method": "FootPrint",
+      "net": 11.5354346094,
+      "projected": 11.535434609385328,
+      "points": [
+        [
+          15637,
+          21046
+        ],
+        [
+          15637,
+          18096
+        ],
+        [
+          11727,
+          18096
+        ],
+        [
+          11727,
+          21046
+        ]
+      ],
+      "key": "L1.S036"
+    },
+    {
+      "id": "2GOGL_EpT9BOLi26H$n8Y1",
+      "name": "6.08",
+      "usage": "instal. ruimte",
+      "level": "01 eerste verdieping",
+      "z": 3000,
+      "height": 2620,
+      "method": "FootPrint",
+      "net": 3.53814,
+      "projected": 3.538140000000003,
+      "points": [
+        [
+          6581,
+          18576
+        ],
+        [
+          8745,
+          18576
+        ],
+        [
+          8745,
+          16941
+        ],
+        [
+          6581,
+          16941
+        ]
+      ],
+      "key": "L1.S037"
+    },
+    {
+      "id": "0kg640irz75hysOImfQ5Ff",
+      "name": "6.03",
+      "usage": "woonkamer",
+      "level": "01 eerste verdieping",
+      "z": 3000,
+      "height": 2620,
+      "method": "FootPrint",
+      "net": 48.5582212332,
+      "projected": 48.558221233210034,
+      "points": [
+        [
+          163,
+          21046
+        ],
+        [
+          6511,
+          21046
+        ],
+        [
+          6511,
+          16871
+        ],
+        [
+          6980,
+          16871
+        ],
+        [
+          6980,
+          15586
+        ],
+        [
+          5434,
+          15586
+        ],
+        [
+          5434,
+          13064
+        ],
+        [
+          163,
+          13064
+        ]
+      ],
+      "key": "L1.S038"
+    },
+    {
+      "id": "3_e7IngdDBjOHVpCs_T3bC",
+      "name": "6.04",
+      "usage": "keuken",
+      "level": "01 eerste verdieping",
+      "z": 3000,
+      "height": 2620,
+      "method": "FootPrint",
+      "net": 5.3616000183,
+      "projected": 5.361600018285015,
+      "points": [
+        [
+          8745,
+          21046
+        ],
+        [
+          8745,
+          18646
+        ],
+        [
+          6511,
+          18646
+        ],
+        [
+          6511,
+          21046
+        ]
+      ],
+      "key": "L1.S039"
+    },
+    {
+      "id": "1bpdPR8RjDwuwW5iXv63ud",
+      "name": "6.01",
+      "usage": "mk",
+      "level": "01 eerste verdieping",
+      "z": 3000,
+      "height": 2620,
+      "method": "FootPrint",
+      "net": 0.27125,
+      "projected": 0.2712499999999992,
+      "points": [
+        [
+          8815,
+          17716
+        ],
+        [
+          9165,
+          17716
+        ],
+        [
+          9165,
+          16941
+        ],
+        [
+          8815,
+          16941
+        ]
+      ],
+      "key": "L1.S040"
+    },
+    {
+      "id": "2so3nbcb13Ig9Yd7gOPiH$",
+      "name": "5.09",
+      "usage": "kast",
+      "level": "01 eerste verdieping",
+      "z": 3000,
+      "height": 2620,
+      "method": "FootPrint",
+      "net": 0.256384548751,
+      "projected": 0.25638454875098815,
+      "points": [
+        [
+          14811,
+          15286
+        ],
+        [
+          15154,
+          15286
+        ],
+        [
+          15154,
+          14539
+        ],
+        [
+          14811,
+          14539
+        ]
+      ],
+      "key": "L1.S041"
+    },
+    {
+      "id": "09WjTQSeH1n8koThMDL_IH",
+      "name": "6.02",
+      "usage": "toilet",
+      "level": "01 eerste verdieping",
+      "z": 3000,
+      "height": 2620,
+      "method": "FootPrint",
+      "net": 1.278175,
+      "projected": 1.278174999999998,
+      "points": [
+        [
+          9265,
+          18841
+        ],
+        [
+          10512,
+          18841
+        ],
+        [
+          10512,
+          17816
+        ],
+        [
+          9265,
+          17816
+        ]
+      ],
+      "key": "L1.S042"
+    },
+    {
+      "id": "2WflCt48T2yQbjDADsjk3X",
+      "name": "6.00",
+      "usage": "entree",
+      "level": "01 eerste verdieping",
+      "z": 3000,
+      "height": 2620,
+      "method": "FootPrint",
+      "net": 9.29737384708,
+      "projected": 9.297373847073471,
+      "points": [
+        [
+          7050,
+          16871
+        ],
+        [
+          9235,
+          16871
+        ],
+        [
+          9235,
+          17716
+        ],
+        [
+          10482,
+          17716
+        ],
+        [
+          10482,
+          16871
+        ],
+        [
+          10582,
+          16871
+        ],
+        [
+          10582,
+          19131
+        ],
+        [
+          11627,
+          19131
+        ],
+        [
+          11627,
+          15586
+        ],
+        [
+          7050,
+          15586
+        ]
+      ],
+      "key": "L1.S043"
+    },
+    {
+      "id": "1dQmRhr_nEmea8aisHAkCQ",
+      "name": "5.07",
+      "usage": "badkamer",
+      "level": "01 eerste verdieping",
+      "z": 3000,
+      "height": 2620,
+      "method": "FootPrint",
+      "net": 6.9434986062,
+      "projected": 6.943498606205096,
+      "points": [
+        [
+          15224,
+          15286
+        ],
+        [
+          17234,
+          15286
+        ],
+        [
+          17234,
+          11832
+        ],
+        [
+          15224,
+          11832
+        ]
+      ],
+      "key": "L1.S044"
+    },
+    {
+      "id": "1AtrO37LT8iQg1RDVAeoCA",
+      "name": "5.00",
+      "usage": "entree",
+      "level": "01 eerste verdieping",
+      "z": 3000,
+      "height": 2620,
+      "method": "FootPrint",
+      "net": 13.1371435601,
+      "projected": 13.13714356016178,
+      "points": [
+        [
+          11707,
+          15286
+        ],
+        [
+          14741,
+          15286
+        ],
+        [
+          14741,
+          13654
+        ],
+        [
+          15124,
+          13654
+        ],
+        [
+          15124,
+          10682
+        ],
+        [
+          18502,
+          10682
+        ],
+        [
+          18502,
+          9627
+        ],
+        [
+          13750,
+          9627
+        ],
+        [
+          13750,
+          14100
+        ],
+        [
+          11707,
+          14100
+        ]
+      ],
+      "key": "L1.S045"
+    },
+    {
+      "id": "0up7RAxwfAqvoyCE1kDxpy",
+      "name": "5.05",
+      "usage": "slaapkamer 1",
+      "level": "01 eerste verdieping",
+      "z": 3000,
+      "height": 2620,
+      "method": "FootPrint",
+      "net": 15.9098121943,
+      "projected": 15.909812194287158,
+      "points": [
+        [
+          17334,
+          15286
+        ],
+        [
+          20866,
+          15286
+        ],
+        [
+          20866,
+          10782
+        ],
+        [
+          17334,
+          10782
+        ]
+      ],
+      "key": "L1.S046"
+    },
+    {
+      "id": "0IIWC_MJj0TegDVVevqJ7a",
+      "name": "5.06",
+      "usage": "slaapkamer 2",
+      "level": "01 eerste verdieping",
+      "z": 3000,
+      "height": 2620,
+      "method": "FootPrint",
+      "net": 9.29215065613,
+      "projected": 9.292150656122825,
+      "points": [
+        [
+          20866,
+          9286
+        ],
+        [
+          21086,
+          9286
+        ],
+        [
+          21086,
+          6864
+        ],
+        [
+          18571,
+          6864
+        ],
+        [
+          18571,
+          10682
+        ],
+        [
+          20866,
+          10682
+        ]
+      ],
+      "key": "L1.S047"
+    },
+    {
+      "id": "1KHE8Hn6vAPe5Gw9Zrubuh",
+      "name": "5.08",
+      "usage": "instal. ruimte",
+      "level": "01 eerste verdieping",
+      "z": 3000,
+      "height": 2620,
+      "method": "FootPrint",
+      "net": 2.97780911386,
+      "projected": 2.9778091138589455,
+      "points": [
+        [
+          17150,
+          9037
+        ],
+        [
+          18501,
+          9037
+        ],
+        [
+          18501,
+          6834
+        ],
+        [
+          17150,
+          6834
+        ]
+      ],
+      "key": "L1.S048"
+    },
+    {
+      "id": "0BsqHll2P5vhJOAHEDwAwi",
+      "name": "5.03",
+      "usage": "woonkamer",
+      "level": "01 eerste verdieping",
+      "z": 3000,
+      "height": 2620,
+      "method": "FootPrint",
+      "net": 43.9474802442,
+      "projected": 43.94748024427601,
+      "points": [
+        [
+          13750,
+          6764
+        ],
+        [
+          21086,
+          6764
+        ],
+        [
+          21086,
+          1214
+        ],
+        [
+          18085,
+          1214
+        ],
+        [
+          18085,
+          345
+        ],
+        [
+          14365,
+          345
+        ],
+        [
+          14365,
+          1214
+        ],
+        [
+          13750,
+          1214
+        ]
+      ],
+      "key": "L1.S049"
+    },
+    {
+      "id": "1PBqvLnRDDUATdl_lvNYMh",
+      "name": "5.04",
+      "usage": "keuken",
+      "level": "01 eerste verdieping",
+      "z": 3000,
+      "height": 2620,
+      "method": "FootPrint",
+      "net": 9.2977085991,
+      "projected": 9.297708599100288,
+      "points": [
+        [
+          17080,
+          9557
+        ],
+        [
+          17080,
+          6764
+        ],
+        [
+          13750,
+          6764
+        ],
+        [
+          13750,
+          9557
+        ]
+      ],
+      "key": "L1.S050"
+    },
+    {
+      "id": "2EX8CQvoT3VOdgcbCwhid_",
+      "name": "5.02",
+      "usage": "toilet",
+      "level": "01 eerste verdieping",
+      "z": 3000,
+      "height": 2620,
+      "method": "FootPrint",
+      "net": 1.9095,
+      "projected": 1.9094999999999984,
+      "points": [
+        [
+          15224,
+          11732
+        ],
+        [
+          17234,
+          11732
+        ],
+        [
+          17234,
+          10782
+        ],
+        [
+          15224,
+          10782
+        ]
+      ],
+      "key": "L1.S051"
+    },
+    {
+      "id": "0hW2P55_n5cOR9ThNgO3e6",
+      "name": "5.01",
+      "usage": "mk",
+      "level": "01 eerste verdieping",
+      "z": 3000,
+      "height": 2620,
+      "method": "FootPrint",
+      "net": 0.255535,
+      "projected": 0.25553499999999973,
+      "points": [
+        [
+          14811,
+          14469
+        ],
+        [
+          15154,
+          14469
+        ],
+        [
+          15154,
+          13724
+        ],
+        [
+          14811,
+          13724
+        ]
+      ],
+      "key": "L1.S052"
+    },
+    {
+      "id": "0tv9iZwmX3QhOwYgrkdylc",
+      "name": "4.01",
+      "usage": "mk",
+      "level": "01 eerste verdieping",
+      "z": 3000,
+      "height": 2620,
+      "method": "FootPrint",
+      "net": 0.272684991427,
+      "projected": 0.27268499142659197,
+      "points": [
+        [
+          9116,
+          10350
+        ],
+        [
+          9459,
+          10350
+        ],
+        [
+          9459,
+          9555
+        ],
+        [
+          9116,
+          9555
+        ]
+      ],
+      "key": "L1.S053"
+    },
+    {
+      "id": "3eVcTPP4z5PvakE2XtxxJp",
+      "name": "4.07",
+      "usage": "badkamer",
+      "level": "01 eerste verdieping",
+      "z": 3000,
+      "height": 2620,
+      "method": "FootPrint",
+      "net": 6.176009475,
+      "projected": 6.176009474981332,
+      "points": [
+        [
+          10704,
+          11722
+        ],
+        [
+          13450,
+          11722
+        ],
+        [
+          13450,
+          8898
+        ],
+        [
+          11839,
+          8898
+        ],
+        [
+          11839,
+          10289
+        ],
+        [
+          10704,
+          10289
+        ]
+      ],
+      "key": "L1.S054"
+    },
+    {
+      "id": "09fo1jWjfFtQMbiri1ZVQ3",
+      "name": "4.08",
+      "usage": "instal. ruimte",
+      "level": "01 eerste verdieping",
+      "z": 3000,
+      "height": 2620,
+      "method": "FootPrint",
+      "net": 3.30504,
+      "projected": 3.305039999999998,
+      "points": [
+        [
+          10674,
+          8739
+        ],
+        [
+          12930,
+          8739
+        ],
+        [
+          12930,
+          7274
+        ],
+        [
+          10674,
+          7274
+        ]
+      ],
+      "key": "L1.S055"
+    },
+    {
+      "id": "0OFDZWgvrCbvU2AvmpKDKA",
+      "name": "4.02",
+      "usage": "toilet",
+      "level": "01 eerste verdieping",
+      "z": 3000,
+      "height": 2620,
+      "method": "FootPrint",
+      "net": 1.39725,
+      "projected": 1.3972499999999999,
+      "points": [
+        [
+          10704,
+          10189
+        ],
+        [
+          11739,
+          10189
+        ],
+        [
+          11739,
+          8839
+        ],
+        [
+          10704,
+          8839
+        ]
+      ],
+      "key": "L1.S056"
+    },
+    {
+      "id": "2UFJkHK4XCxgqVrTwxYwA7",
+      "name": "4.00",
+      "usage": "entree",
+      "level": "01 eerste verdieping",
+      "z": 3000,
+      "height": 2620,
+      "method": "FootPrint",
+      "net": 5.86025644123,
+      "projected": 5.860256441244397,
+      "points": [
+        [
+          8704,
+          11722
+        ],
+        [
+          10605,
+          11722
+        ],
+        [
+          10605,
+          7274
+        ],
+        [
+          9529,
+          7274
+        ],
+        [
+          9529,
+          10420
+        ],
+        [
+          8704,
+          10420
+        ]
+      ],
+      "key": "L1.S057"
+    },
+    {
+      "id": "1RPMriui52lBriSIaCeUCC",
+      "name": "4.05",
+      "usage": "slaapkamer 1",
+      "level": "01 eerste verdieping",
+      "z": 3000,
+      "height": 2620,
+      "method": "FootPrint",
+      "net": 13.1609451235,
+      "projected": 13.160945123491251,
+      "points": [
+        [
+          5734,
+          9286
+        ],
+        [
+          5734,
+          10350
+        ],
+        [
+          9046,
+          10350
+        ],
+        [
+          9046,
+          9485
+        ],
+        [
+          9459,
+          9485
+        ],
+        [
+          9459,
+          6864
+        ],
+        [
+          5514,
+          6864
+        ],
+        [
+          5514,
+          9286
+        ]
+      ],
+      "key": "L1.S058"
+    },
+    {
+      "id": "2eUwuV6Q14GRH$hdaTX4hB",
+      "name": "4.04",
+      "usage": "keuken",
+      "level": "01 eerste verdieping",
+      "z": 3000,
+      "height": 2620,
+      "method": "FootPrint",
+      "net": 8.96875501739,
+      "projected": 8.96875501739277,
+      "points": [
+        [
+          9559,
+          7204
+        ],
+        [
+          13450,
+          7204
+        ],
+        [
+          13450,
+          4899
+        ],
+        [
+          9559,
+          4899
+        ]
+      ],
+      "key": "L1.S059"
+    },
+    {
+      "id": "2BRXAPrXHFoR9OLTjqGZa3",
+      "name": "4.03",
+      "usage": "woonkamer",
+      "level": "01 eerste verdieping",
+      "z": 3000,
+      "height": 2620,
+      "method": "FootPrint",
+      "net": 40.0207642292,
+      "projected": 40.02076422914381,
+      "points": [
+        [
+          5514,
+          6764
+        ],
+        [
+          9559,
+          6764
+        ],
+        [
+          9559,
+          4899
+        ],
+        [
+          13450,
+          4899
+        ],
+        [
+          13450,
+          1214
+        ],
+        [
+          12235,
+          1214
+        ],
+        [
+          12235,
+          345
+        ],
+        [
+          8515,
+          345
+        ],
+        [
+          8515,
+          1214
+        ],
+        [
+          5514,
+          1214
+        ]
+      ],
+      "key": "L1.S060"
+    },
+    {
+      "id": "0ldLkGDpv5wRT1Q$Q3V2M1",
+      "name": "A1.01",
+      "usage": "overloop",
+      "level": "01 eerste verdieping",
+      "z": 3000,
+      "height": 2620,
+      "method": "Body",
+      "net": 6.81176776227,
+      "projected": 6.811767762266524,
+      "points": [
+        [
+          8934,
+          12746
+        ],
+        [
+          8759,
+          12746
+        ],
+        [
+          8759,
+          13960
+        ],
+        [
+          9019,
+          13960
+        ],
+        [
+          9019,
+          14076
+        ],
+        [
+          8984,
+          14076
+        ],
+        [
+          8984,
+          15286
+        ],
+        [
+          11593,
+          15286
+        ],
+        [
+          11593,
+          14236
+        ],
+        [
+          11493,
+          14236
+        ],
+        [
+          11493,
+          13950
+        ],
+        [
+          10566,
+          13950
+        ],
+        [
+          10566,
+          12022
+        ],
+        [
+          8934,
+          12022
+        ]
+      ],
+      "key": "L1.S061"
+    },
+    {
+      "id": "3gmZJjQND96w5a6Ee$z2ah",
+      "name": "7.06",
+      "usage": "slaapkamer 2",
+      "level": "02 tweede verdieping",
+      "z": 6000,
+      "height": 2620,
+      "method": "FootPrint",
+      "net": 5.87530919716,
+      "projected": 5.875309197148074,
+      "points": [
+        [
+          5734,
+          12446
+        ],
+        [
+          8634,
+          12446
+        ],
+        [
+          8634,
+          10420
+        ],
+        [
+          5734,
+          10420
+        ]
+      ],
+      "key": "L2.S062"
+    },
+    {
+      "id": "0sEYZPVdXAZAaorrZw2LKy",
+      "name": "8.09",
+      "usage": "kast",
+      "level": "02 tweede verdieping",
+      "z": 6000,
+      "height": 2620,
+      "method": "FootPrint",
+      "net": 0.256384548751,
+      "projected": 0.25638454875098815,
+      "points": [
+        [
+          14811,
+          15286
+        ],
+        [
+          15154,
+          15286
+        ],
+        [
+          15154,
+          14539
+        ],
+        [
+          14811,
+          14539
+        ]
+      ],
+      "key": "L2.S063"
+    },
+    {
+      "id": "0CJDgHLZLCWu7DbuOU80VN",
+      "name": "8.07",
+      "usage": "badkamer",
+      "level": "02 tweede verdieping",
+      "z": 6000,
+      "height": 2620,
+      "method": "FootPrint",
+      "net": 6.9434986062,
+      "projected": 6.943498606205096,
+      "points": [
+        [
+          15224,
+          15286
+        ],
+        [
+          17234,
+          15286
+        ],
+        [
+          17234,
+          11832
+        ],
+        [
+          15224,
+          11832
+        ]
+      ],
+      "key": "L2.S064"
+    },
+    {
+      "id": "0CujFs7XvBHACKRDUKrtM$",
+      "name": "8.00",
+      "usage": "entree",
+      "level": "02 tweede verdieping",
+      "z": 6000,
+      "height": 2620,
+      "method": "FootPrint",
+      "net": 12.5678639938,
+      "projected": 12.567863993829874,
+      "points": [
+        [
+          12187,
+          15286
+        ],
+        [
+          14741,
+          15286
+        ],
+        [
+          14741,
+          13654
+        ],
+        [
+          15124,
+          13654
+        ],
+        [
+          15124,
+          10682
+        ],
+        [
+          18502,
+          10682
+        ],
+        [
+          18502,
+          9627
+        ],
+        [
+          13750,
+          9627
+        ],
+        [
+          13750,
+          14100
+        ],
+        [
+          12187,
+          14100
+        ]
+      ],
+      "key": "L2.S065"
+    },
+    {
+      "id": "2q_kN3Luf7wwPVcXYQjBxR",
+      "name": "8.05",
+      "usage": "slaapkamer 1",
+      "level": "02 tweede verdieping",
+      "z": 6000,
+      "height": 2620,
+      "method": "FootPrint",
+      "net": 15.9098121943,
+      "projected": 15.909812194287158,
+      "points": [
+        [
+          17334,
+          15286
+        ],
+        [
+          20866,
+          15286
+        ],
+        [
+          20866,
+          10782
+        ],
+        [
+          17334,
+          10782
+        ]
+      ],
+      "key": "L2.S066"
+    },
+    {
+      "id": "1LeiDSp9fA6h6$bEYt0VSH",
+      "name": "8.06",
+      "usage": "slaapkamer 2",
+      "level": "02 tweede verdieping",
+      "z": 6000,
+      "height": 2620,
+      "method": "FootPrint",
+      "net": 9.29215065613,
+      "projected": 9.292150656122825,
+      "points": [
+        [
+          20866,
+          9286
+        ],
+        [
+          21086,
+          9286
+        ],
+        [
+          21086,
+          6864
+        ],
+        [
+          18571,
+          6864
+        ],
+        [
+          18571,
+          10682
+        ],
+        [
+          20866,
+          10682
+        ]
+      ],
+      "key": "L2.S067"
+    },
+    {
+      "id": "1s8ejb3fH1wA$G6dYM5GgC",
+      "name": "8.08",
+      "usage": "instal. ruimte",
+      "level": "02 tweede verdieping",
+      "z": 6000,
+      "height": 2620,
+      "method": "FootPrint",
+      "net": 2.97780911386,
+      "projected": 2.9778091138589455,
+      "points": [
+        [
+          17150,
+          9037
+        ],
+        [
+          18501,
+          9037
+        ],
+        [
+          18501,
+          6834
+        ],
+        [
+          17150,
+          6834
+        ]
+      ],
+      "key": "L2.S068"
+    },
+    {
+      "id": "0a_kF4OBP2GPx5hgvIBSXe",
+      "name": "8.03",
+      "usage": "woonkamer",
+      "level": "02 tweede verdieping",
+      "z": 6000,
+      "height": 2620,
+      "method": "FootPrint",
+      "net": 43.9474802442,
+      "projected": 43.94748024427601,
+      "points": [
+        [
+          13750,
+          6764
+        ],
+        [
+          21086,
+          6764
+        ],
+        [
+          21086,
+          1214
+        ],
+        [
+          18085,
+          1214
+        ],
+        [
+          18085,
+          345
+        ],
+        [
+          14365,
+          345
+        ],
+        [
+          14365,
+          1214
+        ],
+        [
+          13750,
+          1214
+        ]
+      ],
+      "key": "L2.S069"
+    },
+    {
+      "id": "3QKc$p$NXEvRNG3pdlAj02",
+      "name": "8.04",
+      "usage": "keuken",
+      "level": "02 tweede verdieping",
+      "z": 6000,
+      "height": 2620,
+      "method": "FootPrint",
+      "net": 9.2977085991,
+      "projected": 9.297708599100288,
+      "points": [
+        [
+          17080,
+          9557
+        ],
+        [
+          17080,
+          6764
+        ],
+        [
+          13750,
+          6764
+        ],
+        [
+          13750,
+          9557
+        ]
+      ],
+      "key": "L2.S070"
+    },
+    {
+      "id": "2taKN3SF5AqhoJgBEDOiLL",
+      "name": "8.02",
+      "usage": "toilet",
+      "level": "02 tweede verdieping",
+      "z": 6000,
+      "height": 2620,
+      "method": "FootPrint",
+      "net": 1.9095,
+      "projected": 1.9094999999999984,
+      "points": [
+        [
+          15224,
+          11732
+        ],
+        [
+          17234,
+          11732
+        ],
+        [
+          17234,
+          10782
+        ],
+        [
+          15224,
+          10782
+        ]
+      ],
+      "key": "L2.S071"
+    },
+    {
+      "id": "1rGsZO_eH6hBvf3PaTPrrd",
+      "name": "8.01",
+      "usage": "mk",
+      "level": "02 tweede verdieping",
+      "z": 6000,
+      "height": 2620,
+      "method": "FootPrint",
+      "net": 0.255535,
+      "projected": 0.25553499999999973,
+      "points": [
+        [
+          14811,
+          14469
+        ],
+        [
+          15154,
+          14469
+        ],
+        [
+          15154,
+          13724
+        ],
+        [
+          14811,
+          13724
+        ]
+      ],
+      "key": "L2.S072"
+    },
+    {
+      "id": "2j8_gVWpbACxOVmNDi6bGE",
+      "name": "7.01",
+      "usage": "mk",
+      "level": "02 tweede verdieping",
+      "z": 6000,
+      "height": 2620,
+      "method": "FootPrint",
+      "net": 0.272684991427,
+      "projected": 0.27268499142659197,
+      "points": [
+        [
+          9116,
+          10350
+        ],
+        [
+          9459,
+          10350
+        ],
+        [
+          9459,
+          9555
+        ],
+        [
+          9116,
+          9555
+        ]
+      ],
+      "key": "L2.S073"
+    },
+    {
+      "id": "1mzKtLlF9B0824gzkkIWlz",
+      "name": "7.07",
+      "usage": "badkamer",
+      "level": "02 tweede verdieping",
+      "z": 6000,
+      "height": 2620,
+      "method": "FootPrint",
+      "net": 6.176009475,
+      "projected": 6.176009474981332,
+      "points": [
+        [
+          10704,
+          11722
+        ],
+        [
+          13450,
+          11722
+        ],
+        [
+          13450,
+          8898
+        ],
+        [
+          11839,
+          8898
+        ],
+        [
+          11839,
+          10289
+        ],
+        [
+          10704,
+          10289
+        ]
+      ],
+      "key": "L2.S074"
+    },
+    {
+      "id": "3KeJCNzFv2cPjuyq2Kb61z",
+      "name": "7.08",
+      "usage": "instal. ruimte",
+      "level": "02 tweede verdieping",
+      "z": 6000,
+      "height": 2620,
+      "method": "FootPrint",
+      "net": 3.30504,
+      "projected": 3.305039999999998,
+      "points": [
+        [
+          10674,
+          8739
+        ],
+        [
+          12930,
+          8739
+        ],
+        [
+          12930,
+          7274
+        ],
+        [
+          10674,
+          7274
+        ]
+      ],
+      "key": "L2.S075"
+    },
+    {
+      "id": "0yLghiaXr4pB6B4YHPBOlT",
+      "name": "7.02",
+      "usage": "toilet",
+      "level": "02 tweede verdieping",
+      "z": 6000,
+      "height": 2620,
+      "method": "FootPrint",
+      "net": 1.39725,
+      "projected": 1.3972499999999999,
+      "points": [
+        [
+          10704,
+          10189
+        ],
+        [
+          11739,
+          10189
+        ],
+        [
+          11739,
+          8839
+        ],
+        [
+          10704,
+          8839
+        ]
+      ],
+      "key": "L2.S076"
+    },
+    {
+      "id": "0m66n5BInC6fBzFb8EWwyE",
+      "name": "7.00",
+      "usage": "entree",
+      "level": "02 tweede verdieping",
+      "z": 6000,
+      "height": 2620,
+      "method": "FootPrint",
+      "net": 5.86025644123,
+      "projected": 5.860256441244397,
+      "points": [
+        [
+          8704,
+          11722
+        ],
+        [
+          10605,
+          11722
+        ],
+        [
+          10605,
+          7274
+        ],
+        [
+          9529,
+          7274
+        ],
+        [
+          9529,
+          10420
+        ],
+        [
+          8704,
+          10420
+        ]
+      ],
+      "key": "L2.S077"
+    },
+    {
+      "id": "1geKZCJAHAVQxXKkYkD9nV",
+      "name": "7.05",
+      "usage": "slaapkamer 1",
+      "level": "02 tweede verdieping",
+      "z": 6000,
+      "height": 2620,
+      "method": "FootPrint",
+      "net": 13.1609451235,
+      "projected": 13.160945123491251,
+      "points": [
+        [
+          5734,
+          9286
+        ],
+        [
+          5734,
+          10350
+        ],
+        [
+          9046,
+          10350
+        ],
+        [
+          9046,
+          9485
+        ],
+        [
+          9459,
+          9485
+        ],
+        [
+          9459,
+          6864
+        ],
+        [
+          5514,
+          6864
+        ],
+        [
+          5514,
+          9286
+        ]
+      ],
+      "key": "L2.S078"
+    },
+    {
+      "id": "3$vxLFFCTCjhIrAHJw7BxO",
+      "name": "7.04",
+      "usage": "keuken",
+      "level": "02 tweede verdieping",
+      "z": 6000,
+      "height": 2620,
+      "method": "FootPrint",
+      "net": 8.96875501739,
+      "projected": 8.96875501739277,
+      "points": [
+        [
+          9559,
+          7204
+        ],
+        [
+          13450,
+          7204
+        ],
+        [
+          13450,
+          4899
+        ],
+        [
+          9559,
+          4899
+        ]
+      ],
+      "key": "L2.S079"
+    },
+    {
+      "id": "1stYdhm21EUQMz3jV6WdHc",
+      "name": "7.03",
+      "usage": "woonkamer",
+      "level": "02 tweede verdieping",
+      "z": 6000,
+      "height": 2620,
+      "method": "FootPrint",
+      "net": 40.0207642292,
+      "projected": 40.02076422914381,
+      "points": [
+        [
+          5514,
+          6764
+        ],
+        [
+          9559,
+          6764
+        ],
+        [
+          9559,
+          4899
+        ],
+        [
+          13450,
+          4899
+        ],
+        [
+          13450,
+          1214
+        ],
+        [
+          12235,
+          1214
+        ],
+        [
+          12235,
+          345
+        ],
+        [
+          8515,
+          345
+        ],
+        [
+          8515,
+          1214
+        ],
+        [
+          5514,
+          1214
+        ]
+      ],
+      "key": "L2.S080"
+    },
+    {
+      "id": "2Nn5OYLeT9FBcLTcY8oegS",
+      "name": "A2.01",
+      "usage": "overloop",
+      "level": "02 tweede verdieping",
+      "z": 6000,
+      "height": 2620,
+      "method": "Body",
+      "net": 7.45304725306,
+      "projected": 7.453047253055591,
+      "points": [
+        [
+          8934,
+          12746
+        ],
+        [
+          8759,
+          12746
+        ],
+        [
+          8759,
+          13960
+        ],
+        [
+          9019,
+          13960
+        ],
+        [
+          9019,
+          14076
+        ],
+        [
+          8984,
+          14076
+        ],
+        [
+          8984,
+          15286
+        ],
+        [
+          12073,
+          15286
+        ],
+        [
+          12073,
+          14236
+        ],
+        [
+          11973,
+          14236
+        ],
+        [
+          11973,
+          13950
+        ],
+        [
+          10566,
+          13950
+        ],
+        [
+          10566,
+          12022
+        ],
+        [
+          8934,
+          12022
+        ]
+      ],
+      "key": "L2.S081"
+    },
+    {
+      "id": "1ksvb7lcPBt9rmCaSOqIpd",
+      "name": "9.06",
+      "usage": "slaapkamer 2",
+      "level": "03 derde verdieping",
+      "z": 9000,
+      "height": 2620,
+      "method": "FootPrint",
+      "net": 5.49217279867,
+      "projected": 5.492172798658125,
+      "points": [
+        [
+          5890,
+          11719
+        ],
+        [
+          5950,
+          11719
+        ],
+        [
+          5950,
+          12446
+        ],
+        [
+          8634,
+          12446
+        ],
+        [
+          8634,
+          10420
+        ],
+        [
+          5950,
+          10420
+        ],
+        [
+          5950,
+          10811
+        ],
+        [
+          5890,
+          10811
+        ]
+      ],
+      "key": "L3.S082"
+    },
+    {
+      "id": "1AlG6Dm9L1h8L4yH9tB8FO",
+      "name": "10.07",
+      "usage": "badkamer",
+      "level": "03 derde verdieping",
+      "z": 9000,
+      "height": 2620,
+      "method": "FootPrint",
+      "net": 6.50933801634,
+      "projected": 6.509338016330397,
+      "points": [
+        [
+          15224,
+          15070
+        ],
+        [
+          17234,
+          15070
+        ],
+        [
+          17234,
+          11832
+        ],
+        [
+          15224,
+          11832
+        ]
+      ],
+      "key": "L3.S083"
+    },
+    {
+      "id": "0c9LSnFgj7OBxwRT4cC9lK",
+      "name": "10.00",
+      "usage": "entree",
+      "level": "03 derde verdieping",
+      "z": 9000,
+      "height": 2620,
+      "method": "FootPrint",
+      "net": 12.7810185887,
+      "projected": 12.781018588653767,
+      "points": [
+        [
+          11649,
+          15149
+        ],
+        [
+          14741,
+          15149
+        ],
+        [
+          14741,
+          13654
+        ],
+        [
+          15124,
+          13654
+        ],
+        [
+          15124,
+          10682
+        ],
+        [
+          18502,
+          10682
+        ],
+        [
+          18502,
+          9627
+        ],
+        [
+          13750,
+          9627
+        ],
+        [
+          13750,
+          14100
+        ],
+        [
+          11649,
+          14100
+        ]
+      ],
+      "key": "L3.S084"
+    },
+    {
+      "id": "1JrMACb0vE99f79I2KAPuN",
+      "name": "10.05",
+      "usage": "slaapkamer",
+      "level": "03 derde verdieping",
+      "z": 9000,
+      "height": 2620,
+      "method": "FootPrint",
+      "net": 14.3295466625,
+      "projected": 14.329546662500604,
+      "points": [
+        [
+          18241,
+          15130
+        ],
+        [
+          19149,
+          15130
+        ],
+        [
+          19149,
+          15070
+        ],
+        [
+          20650,
+          15070
+        ],
+        [
+          20650,
+          13360
+        ],
+        [
+          20710,
+          13360
+        ],
+        [
+          20710,
+          12452
+        ],
+        [
+          20650,
+          12452
+        ],
+        [
+          20650,
+          10782
+        ],
+        [
+          17334,
+          10782
+        ],
+        [
+          17334,
+          15070
+        ],
+        [
+          18241,
+          15070
+        ]
+      ],
+      "key": "L3.S085"
+    },
+    {
+      "id": "12sKPfqUvDFv$X4w8UYHNK",
+      "name": "10.06",
+      "usage": "onben. ruimte",
+      "level": "03 derde verdieping",
+      "z": 9000,
+      "height": 2620,
+      "method": "FootPrint",
+      "net": 8.42004431186,
+      "projected": 8.420044311846386,
+      "points": [
+        [
+          20650,
+          9070
+        ],
+        [
+          20870,
+          9070
+        ],
+        [
+          20870,
+          6864
+        ],
+        [
+          18571,
+          6864
+        ],
+        [
+          18571,
+          10682
+        ],
+        [
+          20650,
+          10682
+        ]
+      ],
+      "key": "L3.S086"
+    },
+    {
+      "id": "0FOLghHZTBOPD8KF6PRrx0",
+      "name": "10.08",
+      "usage": "instal. ruimte",
+      "level": "03 derde verdieping",
+      "z": 9000,
+      "height": 2620,
+      "method": "FootPrint",
+      "net": 2.97780911386,
+      "projected": 2.9778091138589455,
+      "points": [
+        [
+          17150,
+          9037
+        ],
+        [
+          18501,
+          9037
+        ],
+        [
+          18501,
+          6834
+        ],
+        [
+          17150,
+          6834
+        ]
+      ],
+      "key": "L3.S087"
+    },
+    {
+      "id": "0lGZe9hjL5GQNRN2Ku92xr",
+      "name": "10.03",
+      "usage": "woonkamer",
+      "level": "03 derde verdieping",
+      "z": 9000,
+      "height": 2620,
+      "method": "FootPrint",
+      "net": 37.1432580081,
+      "projected": 37.143258008052996,
+      "points": [
+        [
+          13750,
+          6764
+        ],
+        [
+          19650,
+          6764
+        ],
+        [
+          19650,
+          3803
+        ],
+        [
+          20870,
+          3803
+        ],
+        [
+          20870,
+          1430
+        ],
+        [
+          17505,
+          1430
+        ],
+        [
+          17505,
+          345
+        ],
+        [
+          14945,
+          345
+        ],
+        [
+          14945,
+          1430
+        ],
+        [
+          13750,
+          1430
+        ]
+      ],
+      "key": "L3.S088"
+    },
+    {
+      "id": "0thxUtY5D3nQDlN3b_gGVK",
+      "name": "10.04",
+      "usage": "keuken",
+      "level": "03 derde verdieping",
+      "z": 9000,
+      "height": 2620,
+      "method": "FootPrint",
+      "net": 9.2977085991,
+      "projected": 9.297708599100288,
+      "points": [
+        [
+          17080,
+          9557
+        ],
+        [
+          17080,
+          6764
+        ],
+        [
+          13750,
+          6764
+        ],
+        [
+          13750,
+          9557
+        ]
+      ],
+      "key": "L3.S089"
+    },
+    {
+      "id": "2Pbv_BJfT8Ev1Sj5Jh4Tgi",
+      "name": "10.02",
+      "usage": "toilet",
+      "level": "03 derde verdieping",
+      "z": 9000,
+      "height": 2620,
+      "method": "FootPrint",
+      "net": 1.9095,
+      "projected": 1.9094999999999984,
+      "points": [
+        [
+          15224,
+          11732
+        ],
+        [
+          17234,
+          11732
+        ],
+        [
+          17234,
+          10782
+        ],
+        [
+          15224,
+          10782
+        ]
+      ],
+      "key": "L3.S090"
+    },
+    {
+      "id": "2Yo$EpP$z2dOC6zNZ35BJq",
+      "name": "10.01",
+      "usage": "mk",
+      "level": "03 derde verdieping",
+      "z": 9000,
+      "height": 2620,
+      "method": "FootPrint",
+      "net": 0.461841448092,
+      "projected": 0.4618414480921502,
+      "points": [
+        [
+          14811,
+          15070
+        ],
+        [
+          15154,
+          15070
+        ],
+        [
+          15154,
+          13724
+        ],
+        [
+          14811,
+          13724
+        ]
+      ],
+      "key": "L3.S091"
+    },
+    {
+      "id": "0oEbkL7YDD8AYm6eYpAT4B",
+      "name": "9.01",
+      "usage": "mk",
+      "level": "03 derde verdieping",
+      "z": 9000,
+      "height": 2620,
+      "method": "FootPrint",
+      "net": 0.272684991427,
+      "projected": 0.27268499142659197,
+      "points": [
+        [
+          9116,
+          10350
+        ],
+        [
+          9459,
+          10350
+        ],
+        [
+          9459,
+          9555
+        ],
+        [
+          9116,
+          9555
+        ]
+      ],
+      "key": "L3.S092"
+    },
+    {
+      "id": "34JLBtlPXEaeJkF7ppuU09",
+      "name": "9.07",
+      "usage": "badkamer",
+      "level": "03 derde verdieping",
+      "z": 9000,
+      "height": 2620,
+      "method": "FootPrint",
+      "net": 6.176009475,
+      "projected": 6.176009474981332,
+      "points": [
+        [
+          10704,
+          11722
+        ],
+        [
+          13450,
+          11722
+        ],
+        [
+          13450,
+          8898
+        ],
+        [
+          11839,
+          8898
+        ],
+        [
+          11839,
+          10289
+        ],
+        [
+          10704,
+          10289
+        ]
+      ],
+      "key": "L3.S093"
+    },
+    {
+      "id": "0z1DMNAyb21RRdXtk2yF$a",
+      "name": "9.08",
+      "usage": "instal. ruimte",
+      "level": "03 derde verdieping",
+      "z": 9000,
+      "height": 2620,
+      "method": "FootPrint",
+      "net": 3.30504,
+      "projected": 3.305039999999998,
+      "points": [
+        [
+          10674,
+          8739
+        ],
+        [
+          12930,
+          8739
+        ],
+        [
+          12930,
+          7274
+        ],
+        [
+          10674,
+          7274
+        ]
+      ],
+      "key": "L3.S094"
+    },
+    {
+      "id": "2SEglEZ618iOaVY$jPjl1r",
+      "name": "9.02",
+      "usage": "toilet",
+      "level": "03 derde verdieping",
+      "z": 9000,
+      "height": 2620,
+      "method": "FootPrint",
+      "net": 1.39725,
+      "projected": 1.3972499999999999,
+      "points": [
+        [
+          10704,
+          10189
+        ],
+        [
+          11739,
+          10189
+        ],
+        [
+          11739,
+          8839
+        ],
+        [
+          10704,
+          8839
+        ]
+      ],
+      "key": "L3.S095"
+    },
+    {
+      "id": "00XVyzXGDDQPsHPeNwCNmZ",
+      "name": "9.00",
+      "usage": "entree",
+      "level": "03 derde verdieping",
+      "z": 9000,
+      "height": 2620,
+      "method": "FootPrint",
+      "net": 5.86025644123,
+      "projected": 5.860256441244397,
+      "points": [
+        [
+          8704,
+          11722
+        ],
+        [
+          10605,
+          11722
+        ],
+        [
+          10605,
+          7274
+        ],
+        [
+          9529,
+          7274
+        ],
+        [
+          9529,
+          10420
+        ],
+        [
+          8704,
+          10420
+        ]
+      ],
+      "key": "L3.S096"
+    },
+    {
+      "id": "3_fPSW07z7bufHlc3SsUgF",
+      "name": "9.05",
+      "usage": "slaapkamer 1",
+      "level": "03 derde verdieping",
+      "z": 9000,
+      "height": 2620,
+      "method": "FootPrint",
+      "net": 12.3604483776,
+      "projected": 12.3604483775942,
+      "points": [
+        [
+          5950,
+          9070
+        ],
+        [
+          5950,
+          10350
+        ],
+        [
+          9046,
+          10350
+        ],
+        [
+          9046,
+          9485
+        ],
+        [
+          9459,
+          9485
+        ],
+        [
+          9459,
+          6864
+        ],
+        [
+          5730,
+          6864
+        ],
+        [
+          5730,
+          9070
+        ]
+      ],
+      "key": "L3.S097"
+    },
+    {
+      "id": "3iG4tbXJ901RkZ0OynKIbL",
+      "name": "9.04",
+      "usage": "keuken",
+      "level": "03 derde verdieping",
+      "z": 9000,
+      "height": 2620,
+      "method": "FootPrint",
+      "net": 8.96875501739,
+      "projected": 8.96875501739277,
+      "points": [
+        [
+          9559,
+          7204
+        ],
+        [
+          13450,
+          7204
+        ],
+        [
+          13450,
+          4899
+        ],
+        [
+          9559,
+          4899
+        ]
+      ],
+      "key": "L3.S098"
+    },
+    {
+      "id": "1Wtl5_cnDDhAIgcPpOxWTl",
+      "name": "9.03",
+      "usage": "woonkamer",
+      "level": "03 derde verdieping",
+      "z": 9000,
+      "height": 2620,
+      "method": "FootPrint",
+      "net": 32.9922235583,
+      "projected": 32.9922235583673,
+      "points": [
+        [
+          5730,
+          3803
+        ],
+        [
+          6950,
+          3803
+        ],
+        [
+          6950,
+          6764
+        ],
+        [
+          9559,
+          6764
+        ],
+        [
+          9559,
+          4899
+        ],
+        [
+          13450,
+          4899
+        ],
+        [
+          13450,
+          1430
+        ],
+        [
+          11655,
+          1430
+        ],
+        [
+          11655,
+          382
+        ],
+        [
+          9095,
+          382
+        ],
+        [
+          9095,
+          1430
+        ],
+        [
+          5730,
+          1430
+        ]
+      ],
+      "key": "L3.S099"
+    },
+    {
+      "id": "3c9gfBnpXAtgB1oHgYsgIs",
+      "name": "A3.01",
+      "usage": "overloop",
+      "level": "03 derde verdieping",
+      "z": 9000,
+      "height": 2620,
+      "method": "Body",
+      "net": 6.36039049561,
+      "projected": 6.360390495610113,
+      "points": [
+        [
+          8759,
+          13960
+        ],
+        [
+          9019,
+          13960
+        ],
+        [
+          9019,
+          15149
+        ],
+        [
+          11535,
+          15149
+        ],
+        [
+          11535,
+          14100
+        ],
+        [
+          11435,
+          14100
+        ],
+        [
+          11435,
+          13950
+        ],
+        [
+          10566,
+          13950
+        ],
+        [
+          10566,
+          12022
+        ],
+        [
+          8934,
+          12022
+        ],
+        [
+          8934,
+          12746
+        ],
+        [
+          8759,
+          12746
+        ]
+      ],
+      "key": "L3.S100"
+    }
+  ]
+}

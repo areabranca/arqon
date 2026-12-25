@@ -1,3 +1,5 @@
+import { SpaceStudy } from './SpaceStudy'
+import schependomlaan from '../examples/schependomlaan.arq?raw'
 import { Language } from './Language'
 import { diagnosticHint } from '../sdk/language.js'
 import field from '../examples/field.arq?raw'
@@ -67,6 +69,7 @@ import './style.css'
 const compile = await createCompiler(new Uint8Array(await (await fetch(wasm)).arrayBuffer()))
 const examples: Record<string, string> = {
   'Studios.arq': studios,
+  'Schependomlaan.arq': schependomlaan,
   'Cadastro.arq': cadastro,
   'Field.arq': field,
   'Survey.arq': survey,
@@ -799,13 +802,26 @@ function Studio() {
           </button>
         )}
         <div className="spacer" />
+        {data.model.building === 'Schependomlaan' && (
+          <SpaceStudy
+            model={data.model}
+            disabled={!!issue || previewing}
+            open={(id) => {
+              setTab('Explorer')
+              select(
+                data.entries.find((e) => e.key === id),
+                'tree',
+              )
+            }}
+          />
+        )}
         <Language
           read={() => doc.current.source}
           compile={compile}
           commit={commit}
           disabled={previewing}
         />
-        <small>ARQON 1.0.0-rc.1</small>
+        <small>ARQON 1.0.0-rc.2</small>
       </div>
     </div>
   )
