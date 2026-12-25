@@ -1,6 +1,7 @@
+import { parseChangeRequest } from './contracts.js'
 import { findClashes, isService, suggestElevation } from './coordination.js'
 import type { Model, Result } from './model.js'
-import { roomTarget, roomEdits, dimensions, type RoomValues, type TextEdit } from './room-edit.js'
+import { roomTarget, roomEdits, type RoomValues, type TextEdit } from './room-edit.js'
 import { declarations } from './source.js'
 
 const openingFields = ['width', 'height', 'offset', 'sill', 'frame'] as const
@@ -18,15 +19,6 @@ export async function revision(source: string) {
     throw Error('Use HTTPS, localhost or the offline file for revision checks.')
   const digest = await crypto.subtle.digest('SHA-256', bytes)
   return Array.from(new Uint8Array(digest), (n) => n.toString(16).padStart(2, '0')).join('')
-}
-function exact(value: unknown, keys: readonly string[]) {
-  if (
-    !value ||
-    typeof value !== 'object' ||
-    Array.isArray(value) ||
-    Object.keys(value).some((k) => !keys.includes(k))
-  )
-    throw Error('Unexpected proposal format or field.')
 }
 function elements(m: Model) {
   return m.floors.flatMap((f) => {
@@ -134,38 +126,17 @@ function openingEdits(source: string, target: string, values: Record<string, num
   })
 }
 export async function review(source: string, input: ChangeRequest, compile: Compiler) {
-  const request: ChangeRequest = structuredClone(input)
-  exact(request, ['revision', 'operations'])
+  const request = parseChangeRequest(input)
   const ops = request.operations
-  if (!Array.isArray(ops) || !ops.length || ops.length > 32) throw Error('Supply 1–32 operations.')
   if (request.revision !== (await revision(source)))
     throw Error('Stale proposal. Read the current project again.')
   const original = compile(source)
   if (!original.success) throw Error(original.diagnostics[0]?.message)
   const base = index(original.model),
-    seen = new Set<string>(),
     edits: TextEdit[] = []
   for (const op of ops) {
-    exact(op, ['kind', 'target', 'changes'])
-    if (typeof op.target !== 'string' || !['room', 'opening', 'service'].includes(op.kind))
-      throw Error('Expected room, opening or service target.')
     const key = op.kind + ':' + op.target
-    if (seen.has(key) || !base.has(key)) throw Error('Unknown or repeated target ' + op.target)
-    seen.add(key)
-    exact(
-      op.changes,
-      op.kind === 'room' ? dimensions : op.kind === 'service' ? ['elevation'] : openingFields,
-    )
-    if (
-      !Object.keys(op.changes).length ||
-      Object.values(op.changes).some(
-        (n) =>
-          !Number.isFinite(n) ||
-          Math.abs(n) > 100000 ||
-          Math.abs(n * 1000 - Math.round(n * 1000)) > 1e-7,
-      )
-    )
-      throw Error('Supply dimensions in metres with millimetre precision.')
+    if (!base.has(key)) throw Error('Unknown or repeated target ' + op.target)
     if (op.kind === 'room') {
       const target = roomTarget(source, original.model, op.target)
       if (!target) throw Error('Expected a rectangular room.')

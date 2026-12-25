@@ -1,6 +1,6 @@
 {
   "name": "@arqon/core",
-  "version": "0.9.8-alpha.1",
+  "version": "0.9.9-alpha.1",
   "description": "Compile Arqon building descriptions and query the resulting model.",
   "type": "module",
   "license": "Apache-2.0",
@@ -77,6 +77,7 @@
       "import": "./dist/sdk/vite.js",
       "default": "./dist/sdk/vite.js"
     },
+    "./changes.schema.json": "./schema/changes.schema.json",
     "./model.schema.json": "./schema/model.schema.json",
     "./result.schema.json": "./schema/result.schema.json"
   },
@@ -125,10 +126,12 @@
     "typecheck": "npm run build:ts && tsc --noEmit -p fixtures/vite/tsconfig.json",
     "build:ts": "tsc && node dist/tools/assets.js",
     "build": "npm run audit:deps && npm run generate && tsc && node dist/tools/build-wasm.js && node dist/tools/assets.js",
-    "test": "npm run build:ts && node dist/tools/check-arq.js --check && node --test dist/tests/compiler.test.js dist/tests/project.test.js dist/tests/vite.test.js dist/tests/components.test.js dist/tests/studio.test.js dist/tests/room-edit.test.js dist/tests/review.test.js dist/tests/ifc.test.js dist/tests/coordination.test.js dist/tests/portugal.test.js dist/tests/planning.test.js dist/tests/feira.test.js dist/tests/geography.test.js dist/tests/survey.test.js dist/tests/field.test.js dist/tests/validation.test.js dist/tests/readiness.test.js",
+    "test": "npm run build:ts && node dist/tools/check-arq.js --check && node --test dist/tests/compiler.test.js dist/tests/project.test.js dist/tests/vite.test.js dist/tests/components.test.js dist/tests/studio.test.js dist/tests/room-edit.test.js dist/tests/review.test.js dist/tests/ifc.test.js dist/tests/coordination.test.js dist/tests/portugal.test.js dist/tests/planning.test.js dist/tests/feira.test.js dist/tests/geography.test.js dist/tests/survey.test.js dist/tests/field.test.js dist/tests/validation.test.js dist/tests/readiness.test.js dist/tests/language.test.js",
     "start": "npm run build:ts && node dist/tools/server.js",
     "standalone": "npm run build:ts && node dist/tools/standalone.js",
-    "verify:release": "npm run check:generated && cargo test --locked && npm run typecheck && npm run build && npm test && npm run check:arq && npm run build:vite && npm run build:studio && npm run standalone && node tools/verify-release.mjs",
+    "benchmark": "node tools/benchmark.mjs",
+    "check:compat": "cargo build --locked && node tools/compatibility.mjs",
+    "verify:release": "npm run check:generated && cargo test --locked && npm run typecheck && npm run build && npm test && npm run check:compat && npm run check:arq && npm run build:vite && npm run build:studio && npm run standalone && node tools/verify-release.mjs",
     "prepack": "npm run audit:deps && npm run build:ts",
     "generate": "tsc codegen/generate.ts --outDir dist/tools --module NodeNext --target ES2022 --strict && node dist/tools/generate.js",
     "check:generated": "npm run generate -- --check",
@@ -170,6 +173,7 @@
     "dompurify": "3.5.2"
   },
   "bin": {
+    "arqon-check": "dist/sdk/language-cli.js",
     "arqon-readiness": "dist/sdk/readiness-cli.js",
     "arqon-validate-field": "dist/sdk/validation-cli.js",
     "arqon-planning": "dist/sdk/planning-cli.js",

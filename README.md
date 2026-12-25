@@ -1,8 +1,14 @@
-# Arqon · 0.9.8-alpha.1
+# Arqon · 0.9.9-alpha.1
 
 Describe a building in text and inspect the compiled rooms in 3D. The Rust compiler runs natively and as WebAssembly. The Three.js playground is a separate consumer of its JSON result.
 
 [Implementation plan](PLAN.md) · [Roadmap](ROADMAP.md)
+
+## Edition 1 candidate
+
+Open **Check source** in Studio or run `node dist/sdk/language-cli.js examples/components.arq` after building. Existing projects can stay unmarked. This alpha adds optional edition pinning, diagnostic hints, a shared AI proposal schema and compatibility checks against 0.9.8.
+
+[Language reference](rfcs/0021-language.md) · [EBNF](rfcs/edition-1.ebnf) · [Migration and benchmarks](rfcs/0022-migration.md) · [Proposal schema](schema/changes.schema.json)
 
 ## Arqon Studio
 
@@ -262,7 +268,7 @@ Install Node 22.12+ and run `npm run setup`. The checked-in WASM binary supports
 - `npm start` builds and serves the playground locally.
 - `npm run dev:vite` serves the typed Courtyard fixture.
 - `npm run standalone` creates a self-contained Arqon.html.
-- `npm pack` builds the ESM package with generated declarations and WASM. Run `node dist/tools/check-package.js arqon-core-0.9.8-alpha.1.tgz` to validate it from a temporary consumer project.
+- `npm pack` builds the ESM package with generated declarations and WASM. Run `node dist/tools/check-package.js arqon-core-0.9.9-alpha.1.tgz` to validate it from a temporary consumer project.
 
 For changes to the public model, edit src/model.rs. Run `npm run generate` to update sdk/model.ts and schema/\*.json, and `npm run check:generated` to detect drift. Commit those files alongside the regenerated WASM.
 

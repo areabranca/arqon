@@ -1,3 +1,5 @@
+import { Language } from './Language'
+import { diagnosticHint } from '../sdk/language.js'
 import field from '../examples/field.arq?raw'
 import survey from '../examples/survey.arq?raw'
 import surveyB from '../examples/survey-b.arq?raw'
@@ -334,7 +336,7 @@ function Studio() {
     if (!r.success) {
       const d = r.diagnostics[0]!
       setIssue(d.code + ' · Line ' + d.line + ' · ' + d.message)
-      a.mark(d.line, d.message)
+      a.mark(d.line, d.message + ' · ' + diagnosticHint(d.code))
       a.reveal()
       return
     }
@@ -797,7 +799,13 @@ function Studio() {
           </button>
         )}
         <div className="spacer" />
-        <small>ARQON 0.9.8 α</small>
+        <Language
+          read={() => doc.current.source}
+          compile={compile}
+          commit={commit}
+          disabled={previewing}
+        />
+        <small>ARQON 0.9.9 α</small>
       </div>
     </div>
   )

@@ -55,3 +55,22 @@ export function projectContract(source: string) {
   multiply(area, area)
   return { walls, area, volume, bad }
 }
+
+import { isChangeRequest, parseChangeRequest, versions, checkSource } from '../sdk/index.js'
+export async function languageContract(input: unknown, text: string) {
+  const edition: 1 = versions.language
+  const wire: 4 = versions.model
+  if (isChangeRequest(input)) {
+    const request = parseChangeRequest(input)
+    for (const op of request.operations) {
+      if (op.kind === 'service') {
+        const z: number | undefined = op.changes.elevation
+        // @ts-expect-error Service edits cannot set room widths.
+        op.changes.width = 1
+        void z
+      }
+    }
+  }
+  const valid: boolean = (await checkSource(text)).valid
+  return { edition, wire, valid }
+}

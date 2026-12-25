@@ -1,0 +1,91 @@
+{
+  "commit": "5b6efa0",
+  "wasm": "264c584021a3c7ae589496cae504b4db674ad057d894320265a136d8e7a9d35a",
+  "cases": {
+    "examples/accessibility.arq": {
+      "wrapper": "",
+      "model": "03e39e26ce6d20cde53fa37071b04629976f3746aa3c6167ff36c08c8af2ff00",
+      "ids": "77637ec39820af29795b485df216835da4c2e4744f4bef0ffd8b8c12c6448522"
+    },
+    "examples/cadastro.arq": {
+      "wrapper": "",
+      "model": "49870d161f03e41941e31e39578bf582f159df842b5dd2fa1a2c5e6081ae7f64",
+      "ids": "2a0832e0474b8bbe49d778bb307d4a6f4454762534476269aff266f25185b645"
+    },
+    "examples/components.arq": {
+      "wrapper": "",
+      "model": "6d1e40f996add53f4469dd8cba52a134d10aafd5238eae02deacc8eb11dbae42",
+      "ids": "b724fcf7825c6929629c7cb3e73b920a0de19e16d74c978cdac110b4bdfa8e32"
+    },
+    "examples/coordination.arq": {
+      "wrapper": "",
+      "model": "777beb0f5d6df4d8b4702589bf80aaf909aeabcfd1c2103a0a4d18d04e5fb066",
+      "ids": "1ad39b1d867c610f28f7699a929616bc0a7346bcfdf2a1c8472a04de5820445b"
+    },
+    "examples/courtyard.arq": {
+      "wrapper": "",
+      "model": "a2b2ea1eda12d793bb3047a6f7eef1b775c78f4d6b5e3c09b8cc5fd36c39ff5b",
+      "ids": "20b2fdbb623cad732922532f924f37a9a9324ae6da9b025c88c5988d169474e0"
+    },
+    "examples/feira-revised.arq": {
+      "wrapper": "",
+      "model": "a2ad202cf6d87c4eb5f3f58e7aa3f050008fd03321e8b2039ce951a0fd3b5a77",
+      "ids": "2a0832e0474b8bbe49d778bb307d4a6f4454762534476269aff266f25185b645"
+    },
+    "examples/feira.arq": {
+      "wrapper": "",
+      "model": "3db782ad02e92f86e4f853accdb757443af307e1a77d45ac7f3e25671e745277",
+      "ids": "2a0832e0474b8bbe49d778bb307d4a6f4454762534476269aff266f25185b645"
+    },
+    "examples/field.arq": {
+      "wrapper": "",
+      "model": "49870d161f03e41941e31e39578bf582f159df842b5dd2fa1a2c5e6081ae7f64",
+      "ids": "2a0832e0474b8bbe49d778bb307d4a6f4454762534476269aff266f25185b645"
+    },
+    "examples/house.arq": {
+      "wrapper": "",
+      "model": "d95ea24d8115d1dd4c7e07ab80729936f73a0b450f25ede0133833870d58b5d1",
+      "ids": "46e592ecea4a595320daf2fc646a73fa825f4ad5a7fc5fc544d7bdde4dbece24"
+    },
+    "examples/materials.arq": {
+      "wrapper": "",
+      "model": "a63bc286587eb1a0da9c6bf16ad6619f896c685a36b61cff5f5f0ff475579324",
+      "ids": "3376e717d3b2fdfff9b64d95efc4e86836c0c4caf57c09eea65647b934a3a356"
+    },
+    "examples/parcel-revised.arq": {
+      "wrapper": "",
+      "model": "f8863612db69d6c2dd5d141a3e8d00cc9177db1a3b8dd3ec172af0c5329786b7",
+      "ids": "2a0832e0474b8bbe49d778bb307d4a6f4454762534476269aff266f25185b645"
+    },
+    "examples/parcel.arq": {
+      "wrapper": "",
+      "model": "e228d2a9fa6cb9e6b87f5ff45bf629d66ee781c21ffb5a84ecbdb3e0a55b9ffc",
+      "ids": "2a0832e0474b8bbe49d778bb307d4a6f4454762534476269aff266f25185b645"
+    },
+    "examples/portugal.arq": {
+      "wrapper": "",
+      "model": "0156fc8fbcf54857f4f525cdcc52e8097c1df398740f5efd019adae0bf62b56a",
+      "ids": "518afebbea2cc0602d0b18c838acd99c448697224787f495f101b5df52554530"
+    },
+    "examples/quinta.arq": {
+      "wrapper": "",
+      "model": "41e9f3bc2fe35e084a43f1e1ba2b528c9c798a4872efc2ba40db9dbd963f5e44",
+      "ids": "3376e717d3b2fdfff9b64d95efc4e86836c0c4caf57c09eea65647b934a3a356"
+    },
+    "examples/studio-library.arq": {
+      "wrapper": "building Library { floor Ground { height 3 m room Test { at (0 m,0 m) size (4 m,3 m) } } }",
+      "model": "cafec21a04bf541021081e728b23181509549f9a3a4c88a986771eb8c23eb510",
+      "ids": "59cfaf46febe34ed311933d015f2b6210b3ba22a985f478b2f51834edc0a26fe"
+    },
+    "examples/survey-b.arq": {
+      "wrapper": "",
+      "model": "49870d161f03e41941e31e39578bf582f159df842b5dd2fa1a2c5e6081ae7f64",
+      "ids": "2a0832e0474b8bbe49d778bb307d4a6f4454762534476269aff266f25185b645"
+    },
+    "examples/survey.arq": {
+      "wrapper": "",
+      "model": "49870d161f03e41941e31e39578bf582f159df842b5dd2fa1a2c5e6081ae7f64",
+      "ids": "2a0832e0474b8bbe49d778bb307d4a6f4454762534476269aff266f25185b645"
+    }
+  }
+}

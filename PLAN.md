@@ -2,6 +2,16 @@
 
 The [roadmap](ROADMAP.md) covers the longer term. This plan tracks one working milestone and its successor. At each handoff, record what passed, move incomplete work forward explicitly and update both files.
 
+## v0.9.9 · Language stabilization
+
+**Implemented in alpha.** Check [edition 1](rfcs/0021-language.md), [migration fixtures and compilation timings](rfcs/0022-migration.md). Run `npm run verify:release` for native and WASM replay, generated types, Studio and installed-package checks.
+
+## Next · v1.0.0-rc.1
+
+- Freeze the documented syntax, generated IDs, JSON model, TypeScript exports and AI request schema. Replay existing projects from a clean checkout and a separate package consumer.
+- Test larger external projects in the browser, including startup, editing and 3D rendering.
+- Keep the professional pilot open. Reconcile survey, current municipal evidence, drawings, quantities and IFC with independent reviewers before claiming field readiness.
+
 ## v0.9.8 · Field readiness and release checks
 
 **Public workflow implemented.** [Reproduce the blocked case](rfcs/0020-readiness.md) in Studio and the packaged CLI. Check changed evidence, comparison revisions, decision order and redacted exports. A real survey, current matching municipal extract and independently verified professional declarations are outstanding. Before v1.0, freeze public contracts, document migrations and replay old projects from a clean checkout.

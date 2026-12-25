@@ -1182,3 +1182,8 @@ dialog button {
   padding: 10px;
   background: #edf5f2;
 }
+.status .sourceCheck {flex-shrink:0;height:24px;padding:2px 8px;font-size:12px}
+.languageCheck {width:min(450px,94vw);color:#223744;line-height:1.55;overflow-wrap:anywhere;white-space:normal}
+.languageCheck p {margin:12px 0}
+.languageCheck button {margin:10px 8px 0 0}
+.languageCheck h2 {margin-top:0}

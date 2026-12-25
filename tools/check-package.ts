@@ -70,11 +70,13 @@ try {
       .join(',') !== 'originals,replay,comparison'
   )
     throw Error('Packaged public evidence regression')
-  const types = readFileSync('tests/public.types.ts', 'utf8').replace(
+  const types = readFileSync('tests/public.types.ts', 'utf8').replaceAll(
     '../sdk/index.js',
     '@arqon/core',
   )
   const smoke = `
+ import {checkSource as inspect,pinLanguage,versions as contractVersions} from '@arqon/core'
+ if(contractVersions.language!==1||!(await inspect(await pinLanguage('building B { floor A { height 3 m room Lab { at (0 m,0 m) size (2 m,3 m) } } }'))).declared)throw Error('Packaged language checks failed')
  import {checkReadiness} from '@arqon/core/readiness'
  if(typeof checkReadiness!=='function')throw Error('Missing readiness API')
  import {compareAssessment} from '@arqon/core/validation'

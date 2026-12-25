@@ -1,0 +1,56 @@
+(* Arqon edition 1. Braces repeat, brackets make a phrase optional.
+   Quoted text is literal. See 0021-language.md for lexical and semantic rules. *)
+project = { binding }, catalog, "building", id, "{", { binding }, catalog,
+          { component }, floor, { floor }, "}" ;
+binding = "let", id, "=", expression ;
+catalog = { material }, { assembly } ;
+material = "material", id, "{", { property }, "}" ;
+property = "color", color | "texture", ("plain" | "wood" | "stone" | "tile")
+         | ("roughness" | "metalness"), number
+         | "density", number, "kg", "/", volume
+         | "price", number, "EUR", "/", (area | volume) ;
+area = "m2" | "m²" ;
+volume = "m3" | "m³" ;
+assembly = "assembly", id, "{", "layers", "{", layer, { layer }, "}", "}" ;
+layer = id, length ;
+component = "component", id, "{", "size", pair, [finish], [ceiling], { localOpening }, "}" ;
+floor = "floor", id, "{", [ "elevation", length | "above", id ],
+        "height", length, [ "slab", length ], [ "thickness", length ],
+        [ "exterior", id ], [ "interior", id ], { space }, { wall },
+        { opening }, [ stair ], { member }, [ "roof", "flat", "thickness", length ], "}" ;
+space = "room", id, "{", footprint, [minimum], [finish], [ceiling], "}"
+      | ("terrace" | "pool"), id, "{", footprint, [minimum], [finish], "}"
+      | "instance", id, "of", id, "{", placement, { ("width" | "depth"), length }, [minimum], "}" ;
+footprint = placement, "size", pair | "boundary", "[", pair, ",", pair, ",", pair, { ",", pair }, "]" ;
+placement = "at", (pair | direction, id) ;
+direction = "east" | "west" | "north" | "south" ;
+minimum = "min_area", number, area ;
+finish = "finish", id ;
+ceiling = "ceiling", id ;
+wall = "wall", id, "{", ("from", pair, "to", pair, [ "height", length ]
+     | "side", id, (direction | edge), [ "at", length ]),
+       [ "assembly", id | "thickness", length ], "}" ;
+opening = "door", id, "{", "host", id, doorBody, "}"
+        | "window", id, "{", "host", id, windowBody, "}" ;
+localOpening = "door", id, "{", "side", direction, doorBody, "}"
+             | "window", id, "{", "side", direction, windowBody, "}" ;
+doorBody = dimensions, [ "swing", ("left" | "right") ], [ "frame", length ] ;
+windowBody = dimensions, "sill", length, [ "frame", length ] ;
+dimensions = "offset", length, "width", length, "height", length ;
+stair = "stair", id, "{", "room", id, "at", pair, "size", pair, "steps", number, "}" ;
+member = ("beam" | "column" | "deck" | "duct"), id, "{", "at", pair, "size", pair,
+         "height", length, "elevation", length, "}"
+       | "pipe", id, "{", "at", pair, "along", ("x" | "y"), "length", length,
+         "diameter", length, "elevation", length, "}" ;
+pair = "(", length, ",", length, ")" ;
+length = expression ;
+expression = product, { ("+" | "-"), product } ;
+product = atom, { ("*" | "/"), atom } ;
+atom = "-", atom | "(", expression, ")" | number, [ "m" | "cm" | "mm" ]
+     | id, [ ".", ("x" | "y" | "width" | "depth") ] ;
+edge = "edge", digit, { digit } ;
+id = letter, { letter | digit | "_" } ;
+letter = ? ASCII upper or lower case letter ? ;
+digit = ? ASCII decimal digit ? ;
+number = ? unsigned decimal token as described in 0021-language.md ? ;
+color = ? six hexadecimal digits preceded by #, optionally enclosed in double quotes ? ;

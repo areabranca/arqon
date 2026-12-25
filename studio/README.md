@@ -79,3 +79,8 @@ Studio accepts valid UTF-8 .arq files up to 64 KiB. Invalid edits show a diagnos
 `npm run build:studio` audits the lockfile, typechecks the app and creates a static build in `studio/dist`. Serve that directory with its assets and NOTICES.txt, or open Arqon-Studio.html directly. The latter embeds the editor, worker, WASM, examples, renderer and notices. No CDN is required. The production bundle is deliberately large to support a single offline file.
 
 The existing playground is still available through `npm start` or `npm run standalone`. Keep the Studio and playground builds separate when testing them.
+
+
+## Language check
+
+Choose **Check source** in the status bar to see the edition, source size and repair hints. On a valid unmarked project without a review journal, choose **Pin language edition** and save a copy. Undo reverts the marker. [Review the migration rules](../rfcs/0022-migration.md) before reusing proposals or assessments.

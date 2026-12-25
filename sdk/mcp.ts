@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+import { changeRequestSchema, versions } from './contracts.js'
 import { fieldReview } from './field-review.js'
 import { planning } from './planning.js'
 import { screenPortugal } from './portugal.js'
@@ -21,15 +22,6 @@ const object = (properties: Record<string, unknown>, required = Object.keys(prop
   required,
   additionalProperties: false,
 })
-const operation = (kind: string, fields: string[]) =>
-  object({
-    kind: { type: 'string', enum: [kind] },
-    target: { type: 'string', description: 'Floor.Element' },
-    changes: {
-      ...object(Object.fromEntries(fields.map((f) => [f, { type: 'number' }])), []),
-      minProperties: 1,
-    },
-  })
 const tools = [
   {
     name: 'read_project',
@@ -41,24 +33,12 @@ const tools = [
     name: 'propose_changes',
     description:
       'Validate atomic absolute dimensions in metres. Return request JSON for manual Studio review. Never writes.',
-    inputSchema: object({
-      revision: { type: 'string' },
-      operations: {
-        type: 'array',
-        minItems: 1,
-        maxItems: 32,
-        items: {
-          oneOf: [
-            operation('service', ['elevation']),
-            operation('room', ['x', 'y', 'width', 'depth']),
-            operation('opening', ['width', 'height', 'offset', 'sill', 'frame']),
-          ],
-        },
-      },
-    }),
+    inputSchema: changeRequestSchema(),
   },
 ]
 async function call(name: string, args: ChangeRequest) {
+  if (!args || typeof args !== 'object' || Array.isArray(args))
+    throw Error('Expected tool arguments object.')
   if (!tools.some((t) => t.name === name)) throw Error('Unknown tool')
   const source = await readFile(file!, 'utf8')
   if (name === 'read_project') {
@@ -89,6 +69,7 @@ async function call(name: string, args: ChangeRequest) {
       return routes.get(service)
     }
     return {
+      contracts: versions,
       revision: await revision(source),
       ...(/^[ \t]*\/\/[ \t]*@(?:parcel|pdm|survey)\b/m.test(source)
         ? { planning: await siteScreen() }
@@ -128,16 +109,16 @@ for await (const line of createInterface({ input: process.stdin, crlfDelay: Infi
   if (method === 'initialize')
     send(id, {
       result: {
-        protocolVersion: '2025-06-18',
+        protocolVersion: versions.mcp,
         capabilities: { tools: {} },
-        serverInfo: { name: 'arqon', version: '0.9.8-alpha.1' },
+        serverInfo: { name: 'arqon', version: '0.9.9-alpha.1' },
       },
     })
   else if (method === 'ping') send(id, { result: {} })
   else if (method === 'tools/list') send(id, { result: { tools } })
   else if (method === 'tools/call') {
     try {
-      const data = await call(params?.name, params?.arguments ?? {})
+      const data = await call(params?.name, params?.arguments === undefined ? {} : params.arguments)
       send(id, {
         result: {
           isError: 'success' in data && !data.success,

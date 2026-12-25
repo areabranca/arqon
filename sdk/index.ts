@@ -1,3 +1,4 @@
+export * from './contracts.js'
 import { findClashes, suggestElevation } from './coordination.js'
 export * from './coordination.js'
 import { exportIFC } from './ifc.js'
@@ -27,6 +28,8 @@ export const Arqon = Object.freeze({
   exportIFC,
   findClashes,
   suggestElevation,
+  checkSource,
+  pinLanguage,
 })
 export * from './details.js'
 import { roomTarget, proposeEdit, type RoomValues } from './room-edit.js'
@@ -42,4 +45,11 @@ import { review, revision, type ChangeRequest } from './review.js'
 export { revision, type ChangeRequest, type EditOperation } from './review.js'
 export function reviewChanges(source: string, request: ChangeRequest) {
   return review(source, request, compile)
+}
+
+export async function checkSource(source: string) {
+  return (await import('./language.js')).inspectSource(source, compile)
+}
+export async function pinLanguage(source: string) {
+  return (await import('./language.js')).pinEdition(source, compile)
 }

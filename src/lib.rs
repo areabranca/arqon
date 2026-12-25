@@ -384,6 +384,36 @@ impl Parser {
 }
 /// Compile without a JSON round trip for native callers.
 pub fn compile_model(source: &str) -> std::result::Result<model::Model, model::Diagnostic> {
+    if source.len() > 65536 {
+        return Err(model::Diagnostic {
+            line: 1,
+            code: "L003".into(),
+            message: "Maximum source size is 64 KiB".into(),
+        });
+    }
+    let mut declared = false;
+    for (i, line) in source.lines().enumerate() {
+        let Some(comment) = line.trim_start().strip_prefix("//") else {
+            continue;
+        };
+        let mut words = comment.split_whitespace();
+        if words.next() != Some("@arqon") {
+            continue;
+        }
+        if declared || words.next() != Some("1") || words.next().is_some() {
+            return Err(model::Diagnostic {
+                line: i + 1,
+                code: if declared { "L002" } else { "L001" }.into(),
+                message: if declared {
+                    "Duplicate @arqon declaration"
+                } else {
+                    "Unsupported language edition. Expected // @arqon 1"
+                }
+                .into(),
+            });
+        }
+        declared = true;
+    }
     Parser::new(source).parse()
 }
 /// Preserve the existing CLI and WASM result envelopes.

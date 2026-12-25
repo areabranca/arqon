@@ -1,0 +1,100 @@
+import { versions } from './contracts.js'
+import type { Diagnostic, Result } from './model.js'
+import { readParcel, planning } from './planning.js'
+import { readSurvey } from './survey.js'
+import { readPDM } from './feira.js'
+import { readPT } from './portugal.js'
+import { fieldReview } from './field-review.js'
+import { revision } from './review.js'
+type Compiler = (s: string) => Result
+const hints: Record<string, string> = {
+  L001: 'Use // @arqon 1 on a separate line. Check the original edition before editing.',
+  L002: 'Keep a single language declaration.',
+  L003: 'Reduce the UTF-8 source to 65,536 bytes or less.',
+  A001: 'Check statement order and matching braces.',
+  A002: 'Start names with an ASCII letter. Use letters, digits and underscores.',
+  A004: 'Use a length such as 3 m, 30 cm or 150 mm.',
+  A005: 'Use whole millimetres and stay within 100 km.',
+  A008: 'Move or resize one of the overlapping spaces.',
+  A011: 'Declare the referenced space earlier on the same floor.',
+  E004: 'Add like dimensions. Multiply a length by a scalar.',
+  E005: 'Check that the denominator is nonzero.',
+  F002: 'Use the immediately preceding floor name after above.',
+  F004: 'Allow room for the slab below the next finished floor.',
+}
+export function diagnosticHint(code: string) {
+  return hints[code] ?? 'Check the grammar and references near this line.'
+}
+const marker = /^[^\S\n]*\/\/[^\S\n]*@arqon(?=\s|$)/m
+const journal = /^[ \t]*\/\/[ \t]*@fieldReview\b/m
+type Finding = Diagnostic & { hint: string }
+export async function inspectSource(source: string, compile: Compiler) {
+  const bytes = new TextEncoder().encode(source).length
+  const diagnostics: Finding[] = []
+  const add = (d: Diagnostic, hint = diagnosticHint(d.code)) => diagnostics.push({ ...d, hint })
+  const result = bytes <= versions.maxBytes ? compile(source) : undefined
+  if (!result) add({ code: 'L003', line: 1, message: 'Maximum source size is 64 KiB' })
+  else if (!result.success) for (const d of result.diagnostics) add(d)
+  else {
+    const tags = ['parcel', 'survey', 'pdm', 'pt', 'fieldReview'] as const
+    const lines = source.split('\n')
+    const checks = { parcel: readParcel, survey: readSurvey, pdm: readPDM, pt: readPT, fieldReview }
+    const declared = tags
+      .map((tag) => ({
+        tag,
+        line: lines.findIndex((s) => new RegExp('^[ \\t]*//[ \\t]*@' + tag + '\\b').test(s)) + 1,
+      }))
+      .filter((t) => t.line)
+    for (const { tag, line } of declared) {
+      try {
+        await checks[tag](source)
+      } catch (err) {
+        const message = String(err instanceof Error ? err.message : err)
+        const at = tag === 'pt' ? Number(/^PT line (\d+)/.exec(message)?.[1]) || line : line
+        add(
+          { line: at, code: 'L010', message: '@' + tag + ' · ' + message },
+          'Check the declaration JSON, required fields and evidence references.',
+        )
+      }
+    }
+    const site = declared.find((t) => t.tag !== 'pt')
+    if (site && !diagnostics.length) {
+      try {
+        planning(source, result.model)
+      } catch (e) {
+        add(
+          { line: site.line, code: 'L011', message: String(e) },
+          'Check parcel, zoning and survey dependencies.',
+        )
+      }
+    }
+  }
+  return {
+    valid: diagnostics.length === 0,
+    contracts: versions,
+    declared: marker.test(source),
+    hasReview: journal.test(source),
+    bytes,
+    revision: await revision(source),
+    diagnostics,
+  }
+}
+export async function pinEdition(source: string, compile: Compiler) {
+  const report = await inspectSource(source, compile)
+  if (!report.valid) throw Error(report.diagnostics[0]?.message ?? 'Invalid source')
+  if (report.declared) return source
+  if (report.hasReview)
+    throw Error('Pinning changes the review basis. Keep this reviewed project unmarked.')
+  const next = '// @arqon 1' + (source.includes('\r\n') ? '\r\n' : '\n') + source
+  if (new TextEncoder().encode(next).length > versions.maxBytes)
+    throw Error('No room for edition marker within 64 KiB.')
+  const before = compile(source),
+    after = compile(next)
+  if (
+    !before.success ||
+    !after.success ||
+    JSON.stringify(before.model) !== JSON.stringify(after.model)
+  )
+    throw Error('Migration changed the compiled model.')
+  return next
+}
