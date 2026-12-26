@@ -160,12 +160,12 @@ export function Circuits({
           <>
             <div className="tools">
               <h2>{title}</h2>
-              <label>
+              <label style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}>
                 <input
                   type="checkbox"
                   checked={passed}
                   onChange={(e) => setPassed(e.target.checked)}
-                />{' '}
+                />
                 {t('Show passed checks', 'Mostrar verificações conformes')}
               </label>
               <button onClick={() => dialog.current?.close()}>{t('Close', 'Fechar')}</button>
@@ -234,7 +234,7 @@ export function Circuits({
                       <td style={left}>{chip(f.status)}</td>
                       <td style={left}>{f.clause}</td>
                       <td style={left}>{f.target}</td>
-                      <td style={{ ...left, whiteSpace: 'normal', minWidth: 280 }}>{reason(f)}</td>
+                      <td style={{ ...left, whiteSpace: 'normal', minWidth: 220 }}>{reason(f)}</td>
                     </tr>
                   ))}
                 </tbody>

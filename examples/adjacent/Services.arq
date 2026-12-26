@@ -1,0 +1,1 @@
+duct Supply { system supply_air at (1.5 m, 5.7 m) size (7 m, 500 mm) height 300 mm elevation 3.3 m }

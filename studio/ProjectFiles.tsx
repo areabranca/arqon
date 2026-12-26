@@ -15,6 +15,15 @@ export const team: ProjectFiles = {
   files: Object.fromEntries(Object.entries(sources).map(([k, v]) => [k.split('/').pop()!, v])),
 }
 
+const pairSources = import.meta.glob('../examples/adjacent/*.arq', {
+  eager: true,
+  query: '?raw',
+  import: 'default',
+}) as Record<string, string>
+const adjacent = {
+  entry: 'Main.arq',
+  files: Object.fromEntries(Object.entries(pairSources).map(([k, v]) => [k.split('/').pop()!, v])),
+}
 export async function readParts(input: File[]) {
   const files: Record<string, string> = {}
   if (input.length > 100 || input.reduce((n, f) => n + f.size, 0) > 65536)
@@ -88,6 +97,18 @@ export function FilePanel({
     >
       <div className="tools">
         <h2>{t('Project files', 'Ficheiros do projeto')}</h2>
+        {project === team && (
+          <button
+            onClick={() => {
+              checkpoint(adjacent)
+              change(adjacent)
+              select(adjacent.entry)
+              showTeam(true)
+            }}
+          >
+            {t('Adjacent example', 'Exemplo de dois pisos')}
+          </button>
+        )}
         <button aria-pressed={!teamView} onClick={() => showTeam(false)}>
           {t('Sources', 'Fontes')}
         </button>

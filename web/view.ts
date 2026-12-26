@@ -1987,7 +1987,7 @@ export function mount(
       const review=groups.find(g=>g.kind==='ReviewWall')
       if(review&&model.floors[review.level]){
         if(plan) $('#plan').click()
-        $('#level').value=model.floors[review.level]!.name
+        $('#level').value=groups.some(g=>g.kind==='ReviewWall'&&g.level!==review.level)?'*':model.floors[review.level]!.name
         $('#cut').checked=false
         $('#roof').checked=false
       }

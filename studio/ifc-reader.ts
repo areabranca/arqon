@@ -6,6 +6,7 @@ import type { ReferenceSnapshot } from '../sdk/reference.js'
 export interface Imported extends ReferenceSnapshot {
   groups: ReferenceGroup[]
   catalog: IFCWallCandidate[]
+  unsupportedReasons?: Record<string, string>
   skipped: number
   fallback: number
 }
@@ -24,14 +25,15 @@ function candidate(
   fills: Map<number, number>,
   products: Map<number, Product>,
   elevation: number,
-): IFCWallCandidate | null {
+): IFCWallCandidate | string {
   const { lo, hi } = w
   const axis = hi[0]! - lo[0]! >= hi[2]! - lo[2]! ? 0 : 2,
     across = 2 - axis
   const thickness = hi[across]! - lo[across]!,
     height = hi[1]! - lo[1]!,
     length = hi[axis]! - lo[axis]!
-  if (thickness < 10 || thickness > 1000 || length <= thickness || height < 1) return null
+  if (thickness < 10 || thickness > 1000 || length <= thickness || height < 1)
+    return 'Wall dimensions outside supported range'
   const mid = Math.round((hi[across]! + lo[across]!) / 2)
   const point = (n: number) => (axis === 0 ? [n, -mid] : [mid, -n])
   const cuts: IFCWallCandidate['cuts'] = []
@@ -39,7 +41,8 @@ function candidate(
   for (const hole of voids) {
     const c = holes.get(hole),
       f = products.get(fills.get(hole) ?? -1)
-    if (!c || !f || f.level !== w.level || !['Door', 'Window'].includes(f.kind)) return null
+    if (!c || !f || f.level !== w.level || !['Door', 'Window'].includes(f.kind))
+      return 'Missing or unsupported opening fill'
     const sill = c.lo[1]! - lo[1]!,
       width = c.hi[axis]! - c.lo[axis]!,
       h = c.hi[1]! - c.lo[1]!,
@@ -54,8 +57,9 @@ function candidate(
       c.lo[across]! > lo[across]! ||
       c.hi[across]! < hi[across]!
     )
-      return null
-    if (cuts.some((o) => o.offset + o.width > offset && o.offset < offset + width)) return null
+      return 'Opening outside supported host limits'
+    if (cuts.some((o) => o.offset + o.width > offset && o.offset < offset + width))
+      return 'Overlapping opening cuts'
     area -= width * h
     cuts.push({
       guid: f.id,
@@ -70,7 +74,8 @@ function candidate(
     })
   }
   const volume = (area * thickness) / 1e9
-  if (volume <= 0 || Math.abs(volume - w.volume) > 1e-6) return null
+  if (volume <= 0 || Math.abs(volume - w.volume) > 1e-6)
+    return 'Solid volume differs from rectangular wall less cuts'
   return {
     guid: w.id,
     level: w.level,
@@ -318,6 +323,7 @@ export async function readIFC(bytes: Uint8Array<ArrayBuffer>, wasm?: string): Pr
     const groups = new Map<string, ReferenceGroup>(),
       catalog: IFCWallCandidate[] = [],
       records: Imported['products'] = []
+    const unsupportedReasons: Record<string, string> = {}
     const spacesOnly = Array.from(products.values()).every((p) => p.kind === 'Space')
     for (const p of products.values()) {
       const { level, kind, id, xyz, indices } = p
@@ -337,7 +343,8 @@ export async function readIFC(bytes: Uint8Array<ArrayBuffer>, wasm?: string): Pr
           products,
           storey.elevationMm,
         )
-        if (w) catalog.push(w)
+        if (typeof w === 'string') unsupportedReasons[p.id] = w
+        else catalog.push(w)
       }
       const signature = await hash(
         new TextEncoder().encode(
@@ -367,6 +374,7 @@ export async function readIFC(bytes: Uint8Array<ArrayBuffer>, wasm?: string): Pr
       levels,
       groups: [...groups.values()],
       catalog,
+      unsupportedReasons,
       products: records,
       skipped,
       fallback,

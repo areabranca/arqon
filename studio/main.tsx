@@ -1039,6 +1039,7 @@ function Studio() {
             source={source}
             initial={storey}
             groups={mapped.groups}
+            reasons={local?.unsupportedReasons??{}}
             catalog={mapped.catalog}
             names={mapped.names}
             close={() => setStorey(null)}
@@ -1153,7 +1154,7 @@ function Studio() {
           commit={commit}
           disabled={previewing}
         />
-        <small>ARQON 1.0.0-rc.9.3</small>
+        <small>ARQON 1.0.0-rc.10</small>
       </div>
     </div>
   )

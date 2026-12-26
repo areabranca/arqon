@@ -1,9 +1,9 @@
 // Exercise the tarball from outside the repository so imports cannot
 // accidentally resolve to source files or the project's devDependencies.
 import { execFileSync, spawnSync } from 'node:child_process'
-import { readdirSync, mkdtempSync, writeFileSync, readFileSync, rmSync } from 'node:fs'
+import { lstatSync, readdirSync, mkdtempSync, writeFileSync, readFileSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
-import { join, resolve } from 'node:path'
+import { join, resolve, sep } from 'node:path'
 import { createRequire } from 'node:module'
 
 const temp = mkdtempSync(join(tmpdir(), 'arqon-consumer-'))
@@ -39,8 +39,9 @@ try {
       recursive: true,
       encoding: 'utf8',
     })) {
-      if (!manifest.files.includes(folder + '/' + file))
-        throw Error('Unexpected packaged evidence file.')
+      if (lstatSync(join(installed, folder, file)).isDirectory()) continue
+      const path = folder + '/' + file.split(sep).join('/')
+      if (!manifest.files.includes(path)) throw Error('Unexpected packaged evidence file: ' + path)
     }
   }
   const check = spawnSync(
@@ -80,6 +81,8 @@ try {
  const updated=assignOwner(placeInstance(pilot,{file:'Rooms.arq',component:'Kit',name:'Lab2',xMm:5000,yMm:0}),'F.Lab2','Demo')
  const impact=compareTeam(await inspectProject(pilot),await inspectProject(updated))
  if(!impact.changes.some(c=>c.after?.owner==='Demo'))throw Error('Packaged team workflow')
+ import {coordinateProject,previewProjectChanges,reconcileAdjacent} from '@arqon/core'
+ if(!(await coordinateProject(updated)).revision||typeof previewProjectChanges!=='function'||typeof reconcileAdjacent!=='function')throw Error('Packaged coordination workflow')
  import {compileProject,defaultStudy,solarStudy,columnStress} from '@arqon/core'
  const assembled=compileProject({entry:'main.arq',files:{'main.arq':'building Pilot {\\nimport "Floor.arq"\\n}','Floor.arq':'floor F { height 3 m room Lab { at (0 m,0 m) size (2 m,3 m) } }'}})
  if(!assembled.result.success||columnStress(assembled.result.model,{}).length||!Number.isFinite(solarStudy(defaultStudy()).elevation))throw Error('Study API')

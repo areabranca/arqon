@@ -1,4 +1,4 @@
-"""Check the six independent public-model storey exports with IfcOpenShell."""
+"""Check public-model single and adjacent storey exports with IfcOpenShell."""
 import hashlib
 import json
 import sys
@@ -33,7 +33,7 @@ def check(source, folder):
         for wall in walls:
             old = original.by_guid(wall.GlobalId)
             require(old.is_a('IfcWall'), 'Different IFC type')
-            require(element.get_container(wall).Name == report['floor'], 'Wrong level')
+            require(element.get_container(wall).Name == rows[wall.GlobalId].get('floor', report['floor']), 'Wrong level')
             before, a, b = measure(old)
             after, c, d = measure(wall)
             drift = max(drift, abs(before-after))
@@ -48,7 +48,7 @@ def check(source, folder):
                         'Intersecting solids')
             boxes.append((c, d))
         require(abs(net-report['authoredM3']) < 1e-6, 'Total volume mismatch')
-        results.append(dict(floor=report['floor'], walls=len(walls), schemaIssues=0,
+        results.append(dict(floor=path.stem, walls=len(walls), schemaIssues=0,
                             originalM3=round(measured, 9), exportedM3=round(net, 9),
                             maxVolumeDifferenceM3=round(drift, 9),
                             maxBoundDifferenceMm=round(edge*1000, 6), overlappingPairs=0))

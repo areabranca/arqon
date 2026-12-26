@@ -146,3 +146,55 @@ test('local overrides and shared argument changes are scoped', async () => {
   const shared = await inspectProject(changed('Main.arq', 'depth=7 m', 'depth=8 m'))
   assert.equal(compareTeam(before, shared).changes.length, 3)
 })
+
+import { coordinateProject, previewProjectChanges } from '../sdk/index.js'
+const adjacent = {
+  entry: 'Main.arq',
+  files: Object.fromEntries(
+    readdirSync('examples/adjacent').map((n) => [
+      n,
+      readFileSync('examples/adjacent/' + n, 'utf8'),
+    ]),
+  ),
+}
+test('coordination routes alignment and service issues to the source owners', async () => {
+  const r = await coordinateProject(adjacent)
+  assert.equal(r.alignment.length, 2)
+  assert.equal(r.alignment[0]?.contacts[1]?.key, 'component:Bay')
+  assert.deepEqual(
+    r.clashes[0]?.contacts.map((c) => c.file),
+    ['Structure.arq', 'Services.arq'],
+  )
+  assert.equal(r.clashes[0]?.suggestedElevation, 2.8)
+  assert.equal(r.disciplines.find((d) => d.discipline === 'Architecture')?.clashes.length, 0)
+})
+test('revision-bound multi-file previews reassemble exactly and reject stale edits', async () => {
+  const r = await coordinateProject(adjacent)
+  const request = {
+    revision: r.revision,
+    operations: [
+      { kind: 'service' as const, target: 'Ground.Supply', changes: { elevation: 2.8 } },
+      { kind: 'room' as const, target: 'Upper.Loft', changes: { x: 0 } },
+    ],
+  }
+  const draft = await previewProjectChanges(adjacent, request)
+  assert.deepEqual(new Set(draft.impact.changedFiles), new Set(['Upper.arq', 'Services.arq']))
+  assert.equal(draft.coordination.clashes.length, 0)
+  assert.equal(draft.coordination.alignment.length, 0)
+  assert.equal((await coordinateProject(adjacent)).revision, r.revision)
+  await assert.rejects(previewProjectChanges(draft.next, request), /Stale/)
+})
+test('coordination includes suspended ceiling intersections and circuit findings', async () => {
+  const single = (source: string) =>
+    coordinateProject({ entry: 'Model.arq', files: { 'Model.arq': source } })
+  const r = await single(
+    readFileSync('examples/interiors.arq', 'utf8').replace('elevation 2.45 m', 'elevation 2.3 m'),
+  )
+  assert.ok(
+    r.checks.some(
+      (c) => c.kind === 'ceiling.crossing' && c.contacts.some((a) => a.key.endsWith('.HallSupply')),
+    ),
+  )
+  const electrical = await single(readFileSync('examples/circuits.arq', 'utf8'))
+  assert.ok(electrical.checks.some((c) => c.kind.startsWith('circuit.')))
+})

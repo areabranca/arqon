@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import type { StoreyProposal, StoreyRow } from '../sdk/storey.js'
+import type { StoreyProposal, StoreyRow, AdjacentProposal, AdjacentRequest } from '../sdk/storey.js'
 import type { IFCWallCandidate } from '../sdk/selective.js'
 import type { ReferenceGroup } from '../web/view.js'
 import { t } from '../web/locale'
@@ -18,6 +18,7 @@ const label = (s: StoreyRow['status']) =>
 const unresolved = (r: StoreyRow) => r.status !== 'proposed' && r.status !== 'matched'
 export function Storey({
   source,
+  reasons,
   groups,
   catalog,
   names,
@@ -26,6 +27,7 @@ export function Storey({
   apply,
   inspect,
 }: {
+  reasons: Record<string, string>
   source: string
   groups: ReferenceGroup[]
   catalog: IFCWallCandidate[]
@@ -38,12 +40,15 @@ export function Storey({
   const dialog = useRef<HTMLDialogElement>(null)
   const levels = names.filter((_, i) => groups.some((g) => g.kind === 'Wall' && g.level === i))
   const [floor, setFloor] = useState(levels.includes(initial) ? initial : (levels[0] ?? ''))
+  const [pair, mode] = useState(false)
+  const [priority, prefer] = useState<NonNullable<AdjacentRequest['priority']>>('volume')
+  const above = names[names.indexOf(floor) + 1]
   const [allow, setAllow] = useState(false)
   const [exclude, setExclude] = useState<string[]>([])
   const [error, setError] = useState('')
   const [query, filter] = useState('')
   const [scope, setScope] = useState('all')
-  const [proposal, setProposal] = useState<StoreyProposal>()
+  const [proposal, setProposal] = useState<StoreyProposal | AdjacentProposal>()
   useEffect(() => {
     const d = dialog.current!
     d.showModal()
@@ -52,13 +57,20 @@ export function Storey({
   useEffect(() => {
     if (!floor) return
     const level = names.indexOf(floor)
-    const request = {
-      floor,
-      wallIds: groups.filter((g) => g.level === level && g.kind === 'Wall').flatMap((g) => g.ids),
-      catalog: catalog.filter((c) => c.level === level),
-      allowClearance: allow,
-      exclude,
+    function inventory(level: number) {
+      const candidates = catalog.filter((c) => c.level === level)
+      return {
+        floor: names[level]!,
+        wallIds: groups.filter((g) => g.level === level && g.kind === 'Wall').flatMap((g) => g.ids),
+        catalog: candidates,
+        allowClearance: allow,
+        exclude: exclude.filter((id) => candidates.some((c) => c.guid === id)),
+        unsupportedReasons: reasons,
+      }
     }
+    const request = pair
+      ? { lower: inventory(level), upper: inventory(level + 1), priority }
+      : inventory(level)
     const worker = new Worker()
     const timer = setTimeout(() => {
       worker.terminate()
@@ -72,19 +84,24 @@ export function Storey({
       stop()
       setError(t('Storey analysis failed', 'Falha na análise do piso'))
     }
-    worker.onmessage = ({ data }: { data: { result?: StoreyProposal; error?: string } }) => {
+    worker.onmessage = ({
+      data,
+    }: {
+      data: { result?: StoreyProposal | AdjacentProposal; error?: string }
+    }) => {
       stop()
       if (data.result) setProposal(data.result)
       else setError(data.error ?? 'IFC error')
     }
     worker.postMessage({ source, request, wasm: new URL(wasm, document.baseURI).href })
     return stop
-  }, [source, groups, catalog, floor, allow, exclude])
+  }, [source, groups, catalog, floor, allow, exclude, pair, priority])
   function reset() {
     setProposal(undefined)
     setError('')
   }
   const report = proposal?.report
+  const combined = report && 'alternatives' in report ? report : null
   const pending = report?.rows.filter(unresolved) ?? []
   const rows =
     report?.rows
@@ -99,7 +116,7 @@ export function Storey({
     a.href = URL.createObjectURL(
       new Blob([JSON.stringify(report, null, 2)], { type: 'application/json' }),
     )
-    a.download = floor + '-review.json'
+    a.download = floor + (combined ? '-' + combined.upper : '') + '-review.json'
     a.click()
     setTimeout(() => URL.revokeObjectURL(a.href), 1000)
   }
@@ -117,6 +134,7 @@ export function Storey({
           value={floor}
           onChange={(e) => {
             reset()
+            mode(false)
             setFloor(e.target.value)
             setExclude([])
             filter('')
@@ -128,6 +146,37 @@ export function Storey({
             <option key={name}>{name}</option>
           ))}
         </select>
+        {above && levels.includes(above) && (
+          <select
+            aria-label={t('Review range', 'Âmbito da análise')}
+            value={pair ? 'pair' : 'one'}
+            onChange={(e) => {
+              reset()
+              mode(e.target.value === 'pair')
+              setExclude([])
+              prefer('volume')
+            }}
+          >
+            <option value="one">{t('Single storey', 'Um piso')}</option>
+            <option value="pair">
+              {floor} + {above}
+            </option>
+          </select>
+        )}
+        {pair && (
+          <select
+            aria-label={t('Priority', 'Prioridade')}
+            value={priority}
+            onChange={(e) => {
+              reset()
+              prefer(e.target.value as typeof priority)
+            }}
+          >
+            <option value="volume">{t('Larger matched volume', 'Maior volume verificado')}</option>
+            <option value="lower">{t('Lower first', 'Inferior primeiro')}</option>
+            <option value="upper">{t('Upper first', 'Superior primeiro')}</option>
+          </select>
+        )}
         <button onClick={close}>{t('Close', 'Fechar')}</button>
       </div>
       {!floor ? (
@@ -172,6 +221,39 @@ export function Storey({
                   </div>
                 ))}
               </div>
+              {combined && (
+                <div className="pair-summary">
+                  {combined.reports.map((r) => (
+                    <div key={r.floor}>
+                      <b>{r.floor}</b> · {r.proposed + r.matched} / {r.inventory} ·{' '}
+                      {r.authoredM3.toFixed(5)} m³
+                    </div>
+                  ))}
+                  {combined.alternatives.map((a) => (
+                    <div key={a.order}>
+                      {a.order === combined.order ? '✓ ' : ''}
+                      {a.order === 'lower'
+                        ? t('Lower first', 'Inferior primeiro')
+                        : t('Upper first', 'Superior primeiro')}{' '}
+                      · {a.referenceM3.toFixed(5)} m³ · {a.onlyHere.length}{' '}
+                      {t('unique', 'exclusivas')}
+                    </div>
+                  ))}
+                  {combined.clearances.map((c) => (
+                    <p className="height-note" key={c.floor}>
+                      {t('Provisional height change', 'Alteração de altura provisória')} · {c.floor}{' '}
+                      · {c.fromMm} → {c.toMm} mm
+                    </p>
+                  ))}
+                  <small>
+                    {combined.continuity.walls.filter((w) => w.unmatchedMm > 0).length}{' '}
+                    {t(
+                      'upper walls with incomplete centre-line alignment. Review offsets and gaps in the report.',
+                      'paredes superiores com eixos parcialmente ou não alinhados. Consulte o relatório.',
+                    )}
+                  </small>
+                </div>
+              )}
               {report.clearance && (
                 <p className="height-note">
                   {t(
@@ -222,6 +304,7 @@ export function Storey({
                 <table>
                   <thead>
                     <tr>
+                      {pair && <th>{t('Storey', 'Piso')}</th>}
                       <th>GlobalId</th>
                       <th>{t('Status', 'Estado')}</th>
                       <th>IFC m³</th>
@@ -231,6 +314,7 @@ export function Storey({
                   <tbody>
                     {rows.map((r) => (
                       <tr key={r.guid}>
+                        {combined && <td>{combined.rows.find((w) => w.guid === r.guid)?.floor}</td>}
                         <td>
                           <code>{r.guid}</code>
                         </td>

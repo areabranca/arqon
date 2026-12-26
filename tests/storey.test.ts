@@ -140,3 +140,75 @@ test('a complete 24-host storey exceeds the manual batch limit and preserves its
   assert.equal(step.match(/=IFCWALL\(/g)?.length, 24)
   assert.ok(step.includes(id(100)))
 })
+
+import { reconcileAdjacent, wallContinuity, type StoreyRequest } from '../sdk/index.js'
+function pair() {
+  const a = { ...wall(40, 0, 3000), level: 0, floorName: 'L0', elevationMm: 0 }
+  const b = { ...wall(41, -100, 3000), end: [4000, 0], volume: 2.4 }
+  const lower: StoreyRequest = {
+    floor: 'L0',
+    wallIds: [a.guid],
+    catalog: [a],
+    allowClearance: true,
+  }
+  const upper: StoreyRequest = {
+    floor: 'L1',
+    wallIds: [b.guid, id(42)],
+    catalog: [b],
+    allowClearance: true,
+    unsupportedReasons: { [id(42)]: 'Unsupported cut' },
+  }
+  return { lower, upper }
+}
+test('pair evaluates competing heights in both orders and preserves authored geometry', () => {
+  const p = pair()
+  const best = reconcileAdjacent(source, p, compile)
+  assert.equal(best.report.order, 'upper')
+  assert.deepEqual(
+    best.report.alternatives.map((a) => a.referenceM3),
+    [1.8, 2.4],
+  )
+  assert.equal(best.report.clearances[0]?.toMm, 2900)
+  assert.equal(best.report.deltaM3, 0)
+  assert.equal(best.report.rows.find((r) => r.guid === id(42))?.reason, 'Unsupported cut')
+  assert.equal(best.report.unresolved, 2)
+  const other = reconcileAdjacent(source, { ...p, priority: 'lower' }, compile)
+  assert.equal(other.report.authoredM3, 1.8)
+  const again = reconcileAdjacent(other.next, p, compile)
+  assert.equal(again.next, other.next)
+  assert.equal(again.report.matched, 1)
+  assert.equal(again.report.clearances.length, 0)
+})
+test('paired proposals enforce opt-in, unique identities, adjacency and exclusions', () => {
+  const p = pair()
+  p.upper.allowClearance = false
+  assert.equal(reconcileAdjacent(source, p, compile).report.authoredM3, 1.8)
+  p.lower.exclude = [id(40)]
+  assert.equal(reconcileAdjacent(source, p, compile).next, source)
+  assert.throws(
+    () => reconcileAdjacent(source, { lower: p.upper, upper: p.lower }, compile),
+    /consecutive/,
+  )
+  p.lower.wallIds.push(id(42))
+  assert.throws(() => reconcileAdjacent(source, p, compile), /identity/)
+})
+test('wall alignment merges split runs, including reversed endpoints and gaps', () => {
+  const result = compile(
+    source
+      .replace(
+        'reference',
+        'reference\nwall A { from (0 m,0 m) to (2 m,0 m) height 2800 mm thickness 100 mm }\nwall B { from (3 m,0 m) to (5 m,0 m) height 3 m thickness 100 mm }',
+      )
+      .replace(
+        '3000 mm height 3000 mm construction explicit reference',
+        '3000 mm height 3000 mm construction explicit reference\nwall C { from (5 m,0 m) to (0 m,0 m) height 3 m thickness 100 mm }',
+      ),
+  )
+  assert.ok(result.success)
+  const w = wallContinuity(result.model)[0]!.walls[0]!
+  assert.equal(w.unmatchedMm, 1000)
+  assert.deepEqual(
+    w.intervals.map((i) => i.gapMm),
+    [0, 200],
+  )
+})

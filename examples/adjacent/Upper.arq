@@ -1,0 +1,2 @@
+// @discipline Architecture
+instance Loft of Bay { at (1 m, 0 m) }

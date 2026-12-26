@@ -1,4 +1,4 @@
-import type { Result, Wall } from './model.js'
+import type { Model, Result, Wall } from './model.js'
 import { authoredIds, proposeIFC, proposeClearance, type IFCWallCandidate } from './selective.js'
 import { readReference } from './reference.js'
 
@@ -9,6 +9,7 @@ export interface StoreyRequest {
   catalog: IFCWallCandidate[]
   exclude?: string[]
   allowClearance?: boolean
+  unsupportedReasons?: Record<string, string>
 }
 export interface StoreyRow {
   guid: string
@@ -108,7 +109,13 @@ export function reconcileStorey(
   const rows: StoreyRow[] = wallIds
     .filter((guid) => !candidates.has(guid))
     .sort()
-    .map((guid) => ({ guid, status: 'unsupported', referenceM3: null, authoredM3: null }))
+    .map((guid) => ({
+      guid,
+      status: 'unsupported',
+      referenceM3: null,
+      authoredM3: null,
+      reason: request.unsupportedReasons?.[guid] ?? 'Reference only',
+    }))
   const existing = authoredIds(initial.model)
   let next = source,
     current = initial.model
@@ -202,3 +209,169 @@ export function reconcileStorey(
   return { source, next, report }
 }
 export type StoreyProposal = ReturnType<typeof reconcileStorey>
+
+export function wallContinuity(model: Model) {
+  return model.floors.slice(1).map((upper, i) => {
+    const lower = model.floors[i]!
+    const walls = upper.walls.map((w) => {
+      const x = w.to[0] - w.from[0],
+        y = w.to[1] - w.from[1],
+        len = Math.hypot(x, y)
+      // Project lower wall axes onto the upper one. Union intervals to avoid double counting.
+      const intervals = lower.walls
+        .flatMap((v) => {
+          const pts = [v.from, v.to].map(([a, b]) => [a - w.from[0], b - w.from[1]] as const)
+          if (pts.some(([a, b]) => Math.abs(a * y - b * x) / len > 0.001000001)) return []
+          const t = pts.map(([a, b]) => mm((a * x + b * y) / len))
+          const start = Math.max(0, Math.min(...t)),
+            end = Math.min(mm(len), Math.max(...t))
+          if (end <= start) return []
+          return [
+            {
+              start,
+              end,
+              key: lower.name + '.' + v.id,
+              gapMm: mm(
+                upper.elevation +
+                  (w.baseOffset ?? 0) -
+                  lower.elevation -
+                  (v.baseOffset ?? 0) -
+                  v.height,
+              ),
+            },
+          ]
+        })
+        .sort((a, b) => a.start - b.start)
+      let end = 0,
+        covered = 0
+      for (const r of intervals) {
+        covered += Math.max(0, r.end - Math.max(end, r.start))
+        end = Math.max(end, r.end)
+      }
+      return {
+        key: upper.name + '.' + w.id,
+        lengthMm: mm(len),
+        unmatchedMm: mm(len) - covered,
+        intervals,
+      }
+    })
+    return {
+      lower: lower.name,
+      upper: upper.name,
+      clearanceMm: mm(upper.elevation - lower.elevation - lower.height),
+      walls,
+    }
+  })
+}
+export interface AdjacentRequest {
+  lower: StoreyRequest
+  upper: StoreyRequest
+  priority?: 'volume' | 'lower' | 'upper'
+}
+export function reconcileAdjacent(
+  source: string,
+  request: AdjacentRequest,
+  compile: (s: string) => Result,
+) {
+  const initial = compile(source)
+  if (!initial.success) throw Error('Fix the current project first')
+  const { lower, upper, priority = 'volume' } = request
+  const i = initial.model.floors.findIndex((f) => f.name === lower.floor)
+  if (
+    i < 0 ||
+    initial.model.floors[i + 1]?.name !== upper.floor ||
+    !['volume', 'lower', 'upper'].includes(priority)
+  )
+    throw Error('Select consecutive floors in elevation order')
+  const ids = [
+    ...lower.wallIds,
+    ...upper.wallIds,
+    ...[...lower.catalog, ...upper.catalog].flatMap((c) => c.cuts.map((o) => o.guid)),
+  ]
+  if (new Set(ids).size !== ids.length) throw Error('Repeated IFC identity across storeys')
+  const run = (order: 'lower' | 'upper') => {
+    const first = order === 'lower' ? lower : upper,
+      second = order === 'lower' ? upper : lower
+    const a = reconcileStorey(source, first, compile)
+    const b = reconcileStorey(a.next, second, compile)
+    const reports = order === 'lower' ? [a.report, b.report] : [b.report, a.report]
+    const final = compile(b.next)
+    if (!final.success) throw Error('Invalid combined proposal')
+    const rows = reports.flatMap((r) => r.rows.map((row) => ({ ...row, floor: r.floor })))
+    for (const row of rows) {
+      if (row.status !== 'matched' && row.status !== 'proposed') continue
+      const f = final.model.floors.find((f) => f.name === row.floor)!
+      const w = f.walls.find((w) => w.ifcId === row.guid)
+      const c = (row.floor === lower.floor ? lower : upper).catalog.find((c) => c.guid === row.guid)
+      if (!w || !c || mm(f.elevation) !== c.elevationMm || !matches(w, c))
+        throw Error('Combined wall changed ' + row.guid)
+    }
+    const sum = (
+      key:
+        | 'inventory'
+        | 'proposed'
+        | 'matched'
+        | 'unresolved'
+        | 'candidates'
+        | 'candidateM3'
+        | 'referenceM3'
+        | 'authoredM3',
+    ) => round(a.report[key] + b.report[key])
+    const referenceM3 = sum('referenceM3'),
+      authoredM3 = sum('authoredM3')
+    return {
+      source,
+      next: b.next,
+      report: {
+        floor: lower.floor,
+        upper: upper.floor,
+        order,
+        reports,
+        link: a.report.link,
+        elevationMm: mm(initial.model.floors[i]!.elevation),
+        clearance: null,
+        clearances: reports.flatMap((r) => (r.clearance ? [r.clearance] : [])),
+        inventory: sum('inventory'),
+        candidates: sum('candidates'),
+        proposed: sum('proposed'),
+        matched: sum('matched'),
+        unresolved: sum('unresolved'),
+        candidateM3: sum('candidateM3'),
+        referenceM3,
+        authoredM3,
+        deltaM3: round(authoredM3 - referenceM3),
+        rows,
+        continuity: wallContinuity(final.model)[i]!,
+      },
+    }
+  }
+  const lo = run('lower'),
+    hi = run('upper')
+  const best =
+    priority === 'volume'
+      ? [lo, hi].sort(
+          (a, b) =>
+            b.report.referenceM3 - a.report.referenceM3 || b.report.proposed - a.report.proposed,
+        )[0]!
+      : priority === 'lower'
+        ? lo
+        : hi
+  const alternatives = [lo, hi].map(({ report: r }) => {
+    const other = new Set(
+      (r.order === 'lower' ? hi : lo).report.rows
+        .filter((w) => w.status === 'proposed')
+        .map((w) => w.guid),
+    )
+    return {
+      order: r.order,
+      proposed: r.proposed,
+      referenceM3: r.referenceM3,
+      clearances: r.clearances,
+      onlyHere: r.rows
+        .filter((w) => w.status === 'proposed' && !other.has(w.guid))
+        .map((w) => w.guid),
+    }
+  })
+  return { ...best, report: { ...best.report, alternatives } }
+}
+export type AdjacentProposal = ReturnType<typeof reconcileAdjacent>

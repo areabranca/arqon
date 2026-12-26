@@ -1,3 +1,5 @@
+import { CoordinationReview } from './CoordinationReview'
+import { coordinateTeam } from '../sdk/multidisciplinary.js'
 import { useEffect, useState } from 'react'
 import {
   appendInstance,
@@ -27,6 +29,7 @@ export function TeamReview({
   const [report, setReport] = useState<{
     project: ProjectFiles
     baseline: ProjectFiles | null
+    coordination: Awaited<ReturnType<typeof coordinateTeam>>
     snapshot: TeamSnapshot
     impact: ReturnType<typeof compareTeam> | null
   }>()
@@ -39,6 +42,7 @@ export function TeamReview({
     warn('')
     async function inspect() {
       const snapshot = await inspectTeam(project, compile)
+      const coordination = await coordinateTeam(project, compile)
       let previous = null
       if (baseline && project.entry === baseline.entry) {
         try {
@@ -52,6 +56,7 @@ export function TeamReview({
           project,
           baseline,
           snapshot,
+          coordination,
           impact: previous ? compareTeam(previous, snapshot) : null,
         })
     }
@@ -100,7 +105,12 @@ export function TeamReview({
     const r = compileProject(next, compile)
     if (!r.result.success) throw Error(r.diagnostics[0]?.message)
     change(next, file)
-    notify(t('Draft updated. Save ', 'Rascunho atualizado. Guarde ') + file)
+    notify(
+      t('Draft updated. Save ', 'Rascunho atualizado. Guarde ') +
+        Object.keys(next.files)
+          .filter((k) => project.files[k] !== next.files[k])
+          .join(', '),
+    )
   }
   return (
     <div className="team-review">
@@ -141,6 +151,12 @@ export function TeamReview({
           </>
         )}
       </div>
+      <CoordinationReview
+        report={report.coordination}
+        project={project}
+        compile={compile}
+        apply={update}
+      />
       {error && <div role="alert">{error}</div>}
       {note && <div role="status">{note}</div>}
       <form

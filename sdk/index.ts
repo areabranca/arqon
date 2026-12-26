@@ -81,3 +81,10 @@ export type { InstancePlacement } from './ownership.js'
 export function placeInstance(project: ProjectFiles, input: InstancePlacement) {
   return appendInstance(project, input, compile)
 }
+import { coordinateTeam, previewParts } from './multidisciplinary.js'
+export function coordinateProject(project: ProjectFiles) {
+  return coordinateTeam(project, compile)
+}
+export function previewProjectChanges(project: ProjectFiles, request: ChangeRequest) {
+  return previewParts(project, request, compile)
+}
