@@ -86,6 +86,8 @@ import wasm from '../arqon.wasm?url'
 import studios from '../examples/components.arq?raw'
 import quinta from '../examples/materials.arq?raw'
 import courtyard from '../examples/courtyard.arq?raw'
+import house from '../examples/house.arq?raw'
+import quintaPlain from '../examples/quinta.arq?raw'
 import { createEditor, explicitCursor } from './editor'
 import { indexProject, atOffset, placement, type Entry, type Span } from './navigation'
 import { Viewport } from './Viewport'
@@ -119,6 +121,8 @@ const examples: Record<string, string> = {
   'Systems.arq': systems,
   'Interiors.arq': interiors,
   'Quinta.arq': quinta,
+  'Quinta-Plain.arq': quintaPlain,
+  'House.arq': house,
   'Courtyard.arq': courtyard,
 }
 const storage = 'arqon.studio.v1'
