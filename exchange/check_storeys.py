@@ -19,7 +19,7 @@ def check(source, folder):
     digest = hashlib.sha256(source.read_bytes()).hexdigest()
     original = ifc.open(str(source))
     results = []
-    for path in sorted(folder.glob('L*.json')):
+    for path in sorted([*folder.glob('L*.json'), *folder.glob('Building.json')]):
         report = json.loads(path.read_text())
         require(report['link']['digest'] == digest, 'Different input file')
         model = ifc.open(str(path.with_suffix('.ifc')))

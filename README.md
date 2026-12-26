@@ -1,4 +1,4 @@
-# Arqon · 1.0.0-rc.10
+# Arqon · 1.0.0-rc.11
 
 by [Areabranca](https://areabranca.pt)
 
@@ -6,7 +6,7 @@ Arqon is an AI-first language for architecture projects. It is designed so that 
 
 It is also the bridge between that text and the tools a studio already uses. IFC4 carries the approved model to Archicad, SketchUp and other BIM or 3D tools. A local IFC can come back as a reference, with selected walls and openings converted to `.arq`. ZWCAD supplies survey boundaries as DXF. The `.arq` file stays the source of truth.
 
-[Studio demo](https://arqon-studio.areabranca.pt/) · [Studio specification](docs/studio.md) · [Project team guide](docs/users.md) · [Codex and AI](docs/codex.md) · [CAD exchange](docs/cad.md) · [Team projects](docs/studies.md) · [Language](rfcs/0021-language.md) · [Adjacent floors](rfcs/0039-adjacent.md) · [Plan](PLAN.md) · [Roadmap](ROADMAP.md)
+[Studio demo](https://arqon-studio.areabranca.pt/) · [Studio specification](docs/studio.md) · [Project team guide](docs/users.md) · [Codex and AI](docs/codex.md) · [CAD exchange](docs/cad.md) · [Team projects](docs/studies.md) · [Language](rfcs/0021-language.md) · [Adjacent floors](rfcs/0039-adjacent.md) · [Whole building and visibility](rfcs/0040-building.md) · [Plan](PLAN.md) · [Roadmap](ROADMAP.md)
 
 ## An AI-first language
 
@@ -207,7 +207,7 @@ Install Node 22.12+ and run `npm run setup`. The checked-in WASM binary supports
 - `npm test` builds TypeScript and runs the regression suite.
 - `npm start` serves the classic playground.
 - `npm run standalone` writes `Arqon.html`.
-- `npm pack` builds the package. Then run `node dist/tools/check-package.js arqon-core-1.0.0-rc.10.tgz`.
+- `npm pack` builds the package. Then run `node dist/tools/check-package.js arqon-core-1.0.0-rc.11.tgz`.
 
 For public model changes, edit `src/model.rs`, run `npm run generate`, and commit the generated contracts with the rebuilt WASM. Rust changes need Rust 1.85.0 and the `wasm32-unknown-unknown` target.
 

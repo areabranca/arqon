@@ -6,7 +6,7 @@ import { screenCircuits } from './circuits.js'
 import { assembleProject, compileProject, type ProjectFiles } from './modules.js'
 import { inspectTeam, compareTeam } from './ownership.js'
 import { review, revision, type ChangeRequest } from './review.js'
-import type { Result } from './model.js'
+import type { Model, Result } from './model.js'
 
 type Compiler = (s: string) => Result
 export async function coordinateTeam(p: ProjectFiles, compile: Compiler) {
@@ -64,29 +64,10 @@ export async function coordinateTeam(p: ProjectFiles, compile: Compiler) {
     contacts: contacts([c.structure, c.service]),
     suggestedElevation: suggestElevation(model, c.service),
   }))
-  const checks = [
-    ...interiorSchedule(model).ceilings.flatMap((c) =>
-      ['crossing', 'hidden', 'openings'].flatMap((k) =>
-        c[k as 'crossing' | 'hidden' | 'openings'].map((id) => ({
-          target: c.element,
-          kind: 'ceiling.' + k,
-          related: [id],
-        })),
-      ),
-    ),
-    ...installationSchedule(model).unrouted.map((r) => ({
-      target: r.element,
-      kind: 'unrouted.' + r.system,
-      related: [] as string[],
-    })),
-    ...screenCircuits(model)
-      .findings.filter((r) => r.status !== 'pass')
-      .map((r) => ({
-        target: r.target,
-        kind: 'circuit.' + r.status + ' · ' + r.check,
-        related: r.elements,
-      })),
-  ].map((r) => ({ ...r, contacts: contacts([r.target, ...r.related]) }))
+  const checks = buildingChecks(model).map((r) => ({
+    ...r,
+    contacts: contacts([r.target, ...r.related]),
+  }))
   const disciplines = [...new Set(team.files.map((f) => f.discipline))]
     .map((discipline) => {
       const relevant = (r: { contacts: { discipline: string }[] }) =>
@@ -146,4 +127,30 @@ export async function previewParts(
   if (assembleProject(next).source !== reviewed.source) throw Error('Source mapping mismatch')
   const impact = compareTeam(await inspectTeam(project, compile), await inspectTeam(next, compile))
   return { request, edits, impact, next, coordination: await coordinateTeam(next, compile) }
+}
+
+export function buildingChecks(model: Model) {
+  return [
+    ...interiorSchedule(model).ceilings.flatMap((c) =>
+      ['crossing', 'hidden', 'openings'].flatMap((k) =>
+        c[k as 'crossing' | 'hidden' | 'openings'].map((id) => ({
+          target: c.element,
+          kind: 'ceiling.' + k,
+          related: [id],
+        })),
+      ),
+    ),
+    ...installationSchedule(model).unrouted.map((r) => ({
+      target: r.element,
+      kind: 'unrouted.' + r.system,
+      related: [] as string[],
+    })),
+    ...screenCircuits(model)
+      .findings.filter((r) => r.status !== 'pass')
+      .map((r) => ({
+        target: r.target,
+        kind: 'circuit.' + r.status + ' · ' + r.check,
+        related: r.elements,
+      })),
+  ]
 }

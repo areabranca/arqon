@@ -1472,3 +1472,22 @@ dialog button {
 .coord-items>div {padding:7px 0;border-bottom:1px solid #dae5e7;line-height:1.55}
 .coord-review textarea {width:100%;height:72px;margin:6px 0}
 .coord-preview {background:white;padding:10px;border-left:3px solid #bf7723;margin-top:8px;line-height:1.65}
+.visibility-panel {width:min(390px,94vw);background:#fff;color:#203a37;border:1px solid #d5dfdc;border-radius:14px;padding:20px;font:14px/1.5 system-ui}
+.visibility-panel::backdrop {background:#13282944}
+.visibility-panel header,.visibility-panel section {display:flex;align-items:center;justify-content:space-between;gap:6px;flex-wrap:wrap;margin-bottom:12px}
+.visibility-panel label {display:flex;gap:10px;padding:6px;cursor:pointer}
+.visibility-panel input {accent-color:#136652}
+.visibility-panel hr {border:none;border-top:1px solid #dde4e2;margin:14px 0}
+.visibility-panel section {margin-top:10px}
+.visibility-panel button {padding:7px 10px;background:#edf3f1;border-radius:6px;border:0;color:inherit;cursor:pointer}
+.studio .visibility-panel button[aria-pressed=true] {background:#126451!important;color:white!important}
+.visibility-panel p {font-size:12px;color:#526960}
+.issue-panel {width:min(980px,94vw);max-height:88vh;white-space:normal;overflow:auto;background:white;border:none;border-radius:12px;padding:22px;color:#213932;font:14px/1.5 system-ui}
+.issue-panel::backdrop {background:#13282955}
+.issue-panel header,.issue-panel article {display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.issue-panel header strong {margin-right:auto;font-size:17px}
+.issue-panel section {max-height:52vh;overflow:auto;margin-top:12px}
+.issue-panel article {border-top:1px solid #dfe6e2;padding:10px 0;font-size:12px}
+.issue-panel article div {flex:1 1 270px;overflow-wrap:anywhere}
+.issue-panel input:not([type=checkbox]),.issue-panel select,.issue-panel button {padding:8px;border-radius:6px;border:1px solid #cfddd6;color:inherit;background:#f7faf9;max-width:180px}
+.issue-panel details {margin-bottom:10px}

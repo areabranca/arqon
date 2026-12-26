@@ -171,6 +171,8 @@ export type Layers = {
   services: boolean
   /** Show the services of one discipline. */
   discipline?: Discipline | undefined
+  hidden?: Discipline[]
+  pointsOnly?: boolean
   /** Show pipes, conduits and estimated runs. They count in the quantities either way. */
   tubes?: boolean | undefined
 }
@@ -1231,13 +1233,15 @@ export function mount(
     }
     return point
   }
-  const inDiscipline = (m: Member) =>
-    !layers.discipline || serviceDisciplines(m).includes(layers.discipline)
+  const enabled = (d: Discipline) => (!layers.discipline || layers.discipline === d) && !layers.hidden?.includes(d)
+  const inDiscipline = (m: Member) => serviceDisciplines(m).some(enabled)
+  const visibleService = (m: Member) => layers.services && inDiscipline(m) &&
+    (layers.pointsOnly ? m.kind === 'point' : layers.tubes !== false || m.kind !== 'pipe')
   function memberMesh(m: Member) {
     const x = m.x + m.width / 2,
       y = m.elevation + m.height / 2,
       z = -m.y - m.depth / 2
-    const system = m.systems?.[0]
+    const system = m.systems?.find(s=>enabled(systemDiscipline(s)))
     const color = system ? systemColors[system] : undefined
     if (m.kind !== 'pipe') {
       const plain = m.kind === 'duct' ? 0x038fa1 : 0x56658a
@@ -1291,7 +1295,7 @@ export function mount(
     const groups = new Map<ServiceSystem, { a: T.Vector3; b: T.Vector3; radius: number }[]>()
     for (const run of installation().runs) {
       if (run.floor !== floor.name) continue
-      if (layers.discipline && systemDiscipline(run.system) !== layers.discipline) continue
+      if (!enabled(systemDiscipline(run.system))) continue
       if ($('#ceiling').checked && !run.path.some((p) => p[2] >= floor.height * 0.7)) continue
       const list = groups.get(run.system) ?? []
       run.path.slice(1).forEach(([x, y, z], i) => {
@@ -1467,7 +1471,7 @@ export function mount(
       return systemColors[shared.includes('electric') ? 'electric' : (shared[0] ?? 'electric')]
     }
     const join = (a: Member, b: Member | undefined, dashed: boolean) => {
-      if (!b) return
+      if (!b || layers.pointsOnly || !visibleService(b)) return
       const geometry = new T.BufferGeometry().setFromPoints([centre(a), centre(b)])
       const material = dashed
         ? new T.LineDashedMaterial({ color: 0x2c5f8a, dashSize: 0.12, gapSize: 0.08 })
@@ -1492,7 +1496,7 @@ export function mount(
       label.span = 9
       label.textContent = pointMark(m.pointType)
       label.title = m.id
-      const color = systemColors[m.systems?.[0] ?? 'electric'].toString(16).padStart(6, '0')
+      const color = systemColors[m.systems?.find(s=>enabled(systemDiscipline(s))) ?? 'electric'].toString(16).padStart(6, '0')
       label.style.borderColor = '#' + color
       labels.append(label)
     }
@@ -1539,7 +1543,7 @@ export function mount(
     for (const g of reference) {
       const visible =
         g.kind === 'FlowSegment'
-          ? layers.services
+          ? layers.services && !layers.pointsOnly && layers.tubes !== false && !layers.hidden?.length && !layers.discipline
           : ['Beam', 'Column', 'Member'].includes(g.kind)
             ? layers.structure
             : layers.architecture
@@ -1734,17 +1738,17 @@ export function mount(
           }
         }
       }
-      const tubes = layers.services && layers.tubes !== false
+      const tubes = layers.services && !layers.pointsOnly && layers.tubes !== false
       if (layers.architecture && !covered) for (const t of floor.tiling ?? []) tilingMesh(floor, t)
       if ($('#ceiling').checked) {
         if (layers.architecture) for (const c of floor.ceilings ?? []) ceilingMesh(c)
-      } else if (tubes && (!layers.discipline || layers.discipline === 'HVAC'))
+      } else if (tubes && enabled('HVAC'))
         for (const u of floor.underfloor ?? []) loopMesh(u)
       if (tubes) runMeshes(floor, base)
       for (const m of floor.members ?? [])
         if (
           isService(m)
-            ? layers.services && inDiscipline(m) && (tubes || m.kind !== 'pipe')
+            ? visibleService(m)
             : layers.structure
         )
           if (!plan || !$('#ceiling').checked || overhead(m, floor)) memberMesh(m)
@@ -1753,6 +1757,7 @@ export function mount(
         for (const clash of clashes) {
           if (clash.floor !== floor.name) continue
           const owner = floor.members!.find((m) => floor.name + '.' + m.id === clash.service)!
+          if (!owner || !visibleService(owner)) continue
           const [x, y, z] = clash.center,
             [w, d, h] = clash.overlap
           const alert = box(w + 0.09, h + 0.09, d + 0.09, x, z, -y, 0xe03032, owner)!

@@ -1,3 +1,4 @@
+import {Issues} from './Issues'
 import { Studies } from './Studies'
 import { FilePanel, team, readParts } from './ProjectFiles'
 import { assembleProject } from '../sdk/modules.js'
@@ -15,7 +16,7 @@ import { Points } from './Points'
 import { Interiors } from './Interiors'
 import { Bill } from './Bill'
 import { Circuits } from './Circuits'
-import { disciplineLabel } from './services'
+import { Visibility } from './Visibility'
 import { serviceDisciplines } from '../sdk/services.js'
 import { circuitUse } from '../sdk/circuits.js'
 import clip from 'polygon-clipping'
@@ -44,7 +45,7 @@ import points from '../examples/points.arq?raw'
 import systems from '../examples/systems.arq?raw'
 import interiors from '../examples/interiors.arq?raw'
 import circuitsExample from '../examples/circuits.arq?raw'
-import { findClashes } from '../sdk/coordination.js'
+import { findClashes, isService } from '../sdk/coordination.js'
 import type { Layers } from '../web/view.js'
 const allLayers: Layers = { architecture: true, structure: true, services: true, tubes: true }
 import { exportIFC } from '../sdk/ifc.js'
@@ -399,14 +400,14 @@ function Studio() {
     setContextVisible(true)
     setMessage('')
   }
-  const coordinated = !!mapped || activeModel.floors.some((f) => f.members?.length)
+  const coordinated = !!mapped || activeModel.floors.some((f) => f.members?.length || f.underfloor?.length)
   const clashes = useMemo(() => findClashes(activeModel), [activeModel])
   const disciplines = useMemo(
     () => [
       ...new Set(
         activeModel.floors.flatMap((f) =>
           [
-            ...(f.members ?? []).filter((m) => m.systems?.length).flatMap(serviceDisciplines),
+            ...(f.members ?? []).filter(isService).flatMap(serviceDisciplines),
             ...(f.underfloor?.length ? (['HVAC'] as const) : []),
           ],
         ),
@@ -1036,6 +1037,7 @@ function Studio() {
         )}
         {isStudy && mapped && storey !== null && !issue && (
           <Storey
+            compile={compile}
             source={source}
             initial={storey}
             groups={mapped.groups}
@@ -1048,7 +1050,7 @@ function Studio() {
               setStorey(null)
               focusOn(null)
               const level = host.current!.querySelector<HTMLSelectElement>('#level')!
-              level.value = p.report.floor
+              level.value = 'interfaces' in p.report && !('continuity' in p.report) ? '*' : p.report.floor
               level.dispatchEvent(new Event('change'))
               setMessage(
                 t('Applied walls · ', 'Paredes aplicadas · ') + p.report.proposed +
@@ -1083,40 +1085,8 @@ function Studio() {
         {!isStudy && data.model.floors.every((f) => f.construction) && (
           <EnvelopeStudy model={data.model} disabled={!!issue || previewing} />
         )}
-        {disciplines.length > 0 && (
-          <button
-            className="space-check"
-            aria-pressed={layers.tubes !== false}
-            title={t(
-              'Show or hide tubes and conduits. They always count in the takeoff.',
-              'Mostrar ou ocultar tubos e condutas elétricas. Contam sempre nas medições.',
-            )}
-            onClick={() => updateLayers({ ...layers, tubes: layers.tubes === false })}
-          >
-            {layers.tubes === false ? t('Tubes hidden', 'Tubos ocultos') : t('Tubes shown', 'Tubos visíveis')}
-          </button>
-        )}
-        {(disciplines.length > 1 || layers.discipline) && (
-          <select
-            className="space-check"
-            aria-label={t('Visible services', 'Instalações visíveis')}
-            value={layers.discipline ?? ''}
-            onChange={(e) =>
-              updateLayers({
-                ...layers,
-                services: true,
-                discipline: (e.target.value || undefined) as Layers['discipline'],
-              })
-            }
-          >
-            <option value="">{t('All services', 'Todas as instalações')}</option>
-            {disciplines.map((d) => (
-              <option key={d} value={d}>
-                {disciplineLabel(d)}
-              </option>
-            ))}
-          </select>
-        )}
+        {!issue && !previewing && <Issues source={source} compile={compile}/>}
+        {coordinated && <Visibility layers={layers} update={updateLayers} disciplines={disciplines} />}
         {data.model.floors.some((f) => f.members?.some((m) => m.systems?.length)) && (
           <Networks model={data.model} disabled={!!issue || previewing} />
         )}
@@ -1154,7 +1124,7 @@ function Studio() {
           commit={commit}
           disabled={previewing}
         />
-        <small>ARQON 1.0.0-rc.10</small>
+        <small>ARQON 1.0.0-rc.11</small>
       </div>
     </div>
   )

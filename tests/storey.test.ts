@@ -212,3 +212,99 @@ test('wall alignment merges split runs, including reversed endpoints and gaps', 
     [0, 200],
   )
 })
+
+import { reconcileBuilding, verticalContinuity, buildingIssues } from '../sdk/index.js'
+const whole = referenceDraft([...levels, { id: 'roof', name: 'Roof', elevationMm: 6000 }])
+const allFloors: StoreyRequest[] = [0, 1, 2].map((i) => ({
+  floor: 'L' + i,
+  wallIds: i === 1 ? [] : [id(i)],
+  catalog: i === 1 ? [] : [{ ...wall(i), floorName: 'L' + i, level: i, elevationMm: i * 3000 }],
+}))
+test('building checks every floor once, retains empty levels and accepts its own proposal', () => {
+  const first = reconcileBuilding(whole, { floors: allFloors }, compile)
+  assert.equal(first.report.interfaces.length, 2)
+  assert.equal(first.report.coveragePercent, 100)
+  assert.deepEqual(
+    first.report.reports.map((r) => r.proposed),
+    [1, 0, 1],
+  )
+  const repeat = reconcileBuilding(first.next, { floors: allFloors, priority: 'upper' }, compile)
+  assert.equal(repeat.next, first.next)
+  assert.equal(repeat.report.matched, 2)
+  assert.equal(repeat.report.order, 'upper')
+})
+test('building rejects missing levels, unordered inventories and reused nonadjacent identities', () => {
+  for (const floors of [
+    allFloors.slice(1),
+    [...allFloors].reverse(),
+    allFloors.map((r, i) => (i === 2 ? { ...r, wallIds: [id(0)] } : r)),
+  ])
+    assert.throws(() => reconcileBuilding(whole, { floors }, compile))
+})
+test('building issues separate uncovered IFC and local alignment', () => {
+  const result = reconcileBuilding(
+    whole,
+    { floors: allFloors.map((r, i) => (i ? r : { ...r, exclude: [id(0)] })) },
+    compile,
+  )
+  assert.equal(result.report.coveragePercent, 50)
+  const r = compile(result.next)
+  assert.ok(r.success)
+  const issues = buildingIssues(r.model, result.report.rows)
+  assert.ok(issues.some((i) => i.title.includes(id(0))))
+  assert.ok(issues.some((i) => i.title.includes('Wall alignment')))
+})
+test('stacked columns, service risers, voids and stairs use geometry and system identity', () => {
+  const r = compile(source)
+  assert.ok(r.success)
+  for (const [i, f] of r.model.floors.entries()) {
+    const m = {
+      id: 'C',
+      x: 0,
+      y: 0,
+      width: 0.2,
+      depth: 0.2,
+      height: 3,
+      elevation: 0,
+      alongX: false,
+    }
+    f.members = [
+      { ...m, kind: 'column' },
+      { ...m, id: 'P', x: 1, kind: 'pipe', vertical: true, systems: [i ? 'electric' : 'ethernet'] },
+    ]
+    f.stair = { id: 'S', room: 'R', rise: 2.99, steps: 16, x: 1, y: 2, width: 1, depth: 2 }
+    const ring: [number, number][] = [
+      [0, 0],
+      [1, 0],
+      [1, 1],
+      [0, 1],
+    ]
+    f.construction!.voids = [i ? ring.reverse() : ring]
+  }
+  const rows = verticalContinuity(r.model)
+  assert.equal(rows.filter((x) => x.status === 'continuous').length, 2)
+  assert.deepEqual(
+    rows.filter((x) => x.kind === 'pipe').map((x) => x.status),
+    ['end', 'start'],
+  )
+  assert.equal(rows.find((x) => x.kind === 'stair')?.gapMm, 10)
+})
+import { resolveIFC } from '../sdk/index.js'
+test('compact generated labels handle matching suffixes and keep revisions editable', () => {
+  const a = wall(1),
+    b = { ...wall(2, 0, 1000, 2000), guid: '1' + a.guid.slice(1) }
+  const r = reconcileBuilding(
+    source,
+    {
+      floors: [
+        { floor: 'L0', wallIds: [], catalog: [] },
+        { floor: 'L1', wallIds: [a.guid, b.guid], catalog: [a, b] },
+      ],
+    },
+    compile,
+  )
+  assert.equal(r.report.proposed, 2)
+  const updated = resolveIFC(r.next, { ...a, height: 1500, volume: 0.9 }, compile)
+  assert.ok(updated.next.includes('1500 mm'))
+  assert.ok(updated.next.includes(b.guid))
+})

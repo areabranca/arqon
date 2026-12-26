@@ -241,7 +241,7 @@ export function readinessHTML(r: Readiness) {
   }
   return `<!doctype html><html lang="pt"><meta charset="utf-8"><title>Arqon · Evidência de campo</title>
  <style>body{font:16px system-ui;color:#203341;max-width:760px;margin:36px auto;padding:16px;overflow-wrap:anywhere}h1,.ok{color:#006454}div{display:flex;justify-content:space-between;border-top:1px solid #d5e0dc;padding:10px 0;gap:12px}b{color:#9e3b18}small{display:block;margin:10px 0}strong{letter-spacing:.07em}</style>
- <strong>ARQON / 1.0.0-rc.10 · ${r.mode === 'simulation' ? 'SIMULAÇÃO' : 'DADOS DECLARADOS'}</strong>
+ <strong>ARQON / 1.0.0-rc.11 · ${r.mode === 'simulation' ? 'SIMULAÇÃO' : 'DADOS DECLARADOS'}</strong>
  <p><a href="https://areabranca.pt">by Areabranca</a></p>
  <h1>Evidência de campo · ${text[r.status]}</h1>
  <p>${r.comparison ? (r.comparison.kind === 'gis' ? 'Cálculo SIG' : 'Avaliação profissional declarada') + ' · ' + escape(r.comparison.agreed) + ' concordantes · ' + escape(r.comparison.differences) + ' divergências · ' + escape(r.comparison.missing) + ' em falta' : 'Sem avaliação'}</p>

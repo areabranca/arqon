@@ -2,6 +2,10 @@
 
 The [roadmap](ROADMAP.md) covers the longer term. This plan tracks one working milestone and its successor. At each handoff, record what passed, move incomplete work forward explicitly and update both files.
 
+## v1.0.0-rc.11 · Whole-building coordination
+
+[Replay the building trial](rfcs/0040-building.md). Next, investigate blocked basement geometry, compare additional conversion orders and test issue exchange with an independent BCF client.
+
 ## v1.0.0-rc.10 · Adjacent storeys and coordination
 
 [Replay the adjacent pairs and the team proposal](rfcs/0039-adjacent.md). For the next pilot, verify one complete multi-storey reference with external reviewers, including wall offsets, unsupported openings and discipline handoffs.

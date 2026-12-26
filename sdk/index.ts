@@ -88,3 +88,4 @@ export function coordinateProject(project: ProjectFiles) {
 export function previewProjectChanges(project: ProjectFiles, request: ChangeRequest) {
   return previewParts(project, request, compile)
 }
+export * from './building.js'

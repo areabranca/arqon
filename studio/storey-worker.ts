@@ -1,6 +1,8 @@
 import { createCompiler } from '../sdk/runtime.js'
 import {
   reconcileStorey,
+  reconcileBuilding,
+  type BuildingRequest,
   reconcileAdjacent,
   type AdjacentRequest,
   type StoreyRequest,
@@ -8,7 +10,7 @@ import {
 self.onmessage = async ({
   data,
 }: {
-  data: { wasm: string; source: string; request: StoreyRequest | AdjacentRequest }
+  data: { wasm: string; source: string; request: StoreyRequest | AdjacentRequest | BuildingRequest }
 }) => {
   try {
     const compile = await createCompiler(
@@ -16,9 +18,11 @@ self.onmessage = async ({
     )
     self.postMessage({
       result:
-        'upper' in data.request
-          ? reconcileAdjacent(data.source, data.request, compile)
-          : reconcileStorey(data.source, data.request, compile),
+        'floors' in data.request
+          ? reconcileBuilding(data.source, data.request, compile)
+          : 'upper' in data.request
+            ? reconcileAdjacent(data.source, data.request, compile)
+            : reconcileStorey(data.source, data.request, compile),
     })
   } catch (e) {
     self.postMessage({ error: String(e) })

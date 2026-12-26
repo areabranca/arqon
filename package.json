@@ -1,6 +1,6 @@
 {
   "name": "@arqon/core",
-  "version": "1.0.0-rc.10",
+  "version": "1.0.0-rc.11",
   "description": "AI-first language for architecture projects. Compile, query and review .arq buildings, and export IFC4.",
   "type": "module",
   "license": "Apache-2.0",
@@ -183,6 +183,7 @@
     }
   },
   "devDependencies": {
+    "fflate": "0.8.4",
     "@types/node": "22.15.30",
     "@types/react": "19.3.4",
     "@types/react-dom": "19.3.0",

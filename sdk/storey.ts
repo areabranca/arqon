@@ -71,6 +71,15 @@ export function reconcileStorey(
   request: StoreyRequest,
   compile: (s: string) => Result,
 ) {
+  return reconcileFloor(source, request, compile, false)
+}
+function reconcileFloor(
+  source: string,
+  request: StoreyRequest,
+  compile: (s: string) => Result,
+  allowEmpty: boolean,
+  compact = false,
+) {
   const initial = compile(source)
   if (!initial.success) throw Error('Fix the current project first')
   const { floor, wallIds, catalog } = request
@@ -82,7 +91,7 @@ export function reconcileStorey(
     excluded = new Set(request.exclude)
   if (
     ids.size !== wallIds.length ||
-    !ids.size ||
+    (!allowEmpty && !ids.size) ||
     wallIds.some((id) => !/^[0-3][a-zA-Z0-9_$]{21}$/.test(id))
   )
     throw Error('Invalid storey inventory')
@@ -148,8 +157,8 @@ export function reconcileStorey(
       const crosses = lower && mm(lower.elevation + lower.height) > mm(target.elevation) + c.base
       const proposal =
         crosses && request.allowClearance
-          ? proposeClearance(next, c, compile)
-          : proposeIFC(next, c, compile)
+          ? proposeClearance(next, c, compile, compact)
+          : proposeIFC(next, c, compile, compact)
       const wall = proposal.model.floors[level]!.walls.find((w) => w.ifcId === c.guid)!
       if (!matches(wall, c)) throw Error('Converted geometry differs from reference')
       row.authoredM3 = volume(wall)
@@ -283,26 +292,64 @@ export function reconcileAdjacent(
     !['volume', 'lower', 'upper'].includes(priority)
   )
     throw Error('Select consecutive floors in elevation order')
-  const ids = [
-    ...lower.wallIds,
-    ...upper.wallIds,
-    ...[...lower.catalog, ...upper.catalog].flatMap((c) => c.cuts.map((o) => o.guid)),
-  ]
+  if (!lower.wallIds.length || !upper.wallIds.length) throw Error('Invalid storey inventory')
+  const result = reconcileRange(source, [lower, upper], priority, compile)
+  return { ...result, report: { ...result.report, continuity: result.report.interfaces[i]! } }
+}
+
+export interface BuildingRequest {
+  floors: StoreyRequest[]
+  priority?: AdjacentRequest['priority']
+}
+export function reconcileBuilding(
+  source: string,
+  request: BuildingRequest,
+  compile: (s: string) => Result,
+) {
+  const initial = compile(source)
+  if (
+    !initial.success ||
+    !request.floors.length ||
+    initial.model.floors.length !== request.floors.length ||
+    request.floors.some((r, i) => r.floor !== initial.model.floors[i]?.name)
+  )
+    throw Error('Provide every floor in elevation order')
+  if (!request.floors.some((f) => f.wallIds.length)) throw Error('No reference walls')
+  return reconcileRange(source, request.floors, request.priority ?? 'volume', compile, true)
+}
+export type BuildingProposal = ReturnType<typeof reconcileBuilding>
+
+function reconcileRange(
+  source: string,
+  floors: StoreyRequest[],
+  priority: NonNullable<AdjacentRequest['priority']>,
+  compile: (s: string) => Result,
+  compact = false,
+) {
+  if (!['lower', 'upper', 'volume'].includes(priority)) throw Error('Unknown priority')
+  const ids = floors.flatMap((f) => [
+    ...f.wallIds,
+    ...f.catalog.flatMap((c) => c.cuts.map((o) => o.guid)),
+  ])
   if (new Set(ids).size !== ids.length) throw Error('Repeated IFC identity across storeys')
+  const catalog = new Map(floors.flatMap((f) => f.catalog.map((c) => [c.guid, c] as const)))
   const run = (order: 'lower' | 'upper') => {
-    const first = order === 'lower' ? lower : upper,
-      second = order === 'lower' ? upper : lower
-    const a = reconcileStorey(source, first, compile)
-    const b = reconcileStorey(a.next, second, compile)
-    const reports = order === 'lower' ? [a.report, b.report] : [b.report, a.report]
-    const final = compile(b.next)
+    let next = source
+    const reports: StoreyProposal['report'][] = []
+    for (const f of order === 'lower' ? floors : [...floors].reverse()) {
+      const result = reconcileFloor(next, f, compile, true, compact)
+      next = result.next
+      reports.push(result.report)
+    }
+    if (order === 'upper') reports.reverse()
+    const final = compile(next)
     if (!final.success) throw Error('Invalid combined proposal')
     const rows = reports.flatMap((r) => r.rows.map((row) => ({ ...row, floor: r.floor })))
     for (const row of rows) {
       if (row.status !== 'matched' && row.status !== 'proposed') continue
       const f = final.model.floors.find((f) => f.name === row.floor)!
       const w = f.walls.find((w) => w.ifcId === row.guid)
-      const c = (row.floor === lower.floor ? lower : upper).catalog.find((c) => c.guid === row.guid)
+      const c = catalog.get(row.guid)
       if (!w || !c || mm(f.elevation) !== c.elevationMm || !matches(w, c))
         throw Error('Combined wall changed ' + row.guid)
     }
@@ -316,19 +363,19 @@ export function reconcileAdjacent(
         | 'candidateM3'
         | 'referenceM3'
         | 'authoredM3',
-    ) => round(a.report[key] + b.report[key])
+    ) => round(reports.reduce((n, r) => n + r[key], 0))
     const referenceM3 = sum('referenceM3'),
       authoredM3 = sum('authoredM3')
     return {
       source,
-      next: b.next,
+      next,
       report: {
-        floor: lower.floor,
-        upper: upper.floor,
+        floor: reports[0]!.floor,
+        upper: reports.at(-1)!.floor,
         order,
         reports,
-        link: a.report.link,
-        elevationMm: mm(initial.model.floors[i]!.elevation),
+        link: reports[0]!.link,
+        elevationMm: reports[0]!.elevationMm,
         clearance: null,
         clearances: reports.flatMap((r) => (r.clearance ? [r.clearance] : [])),
         inventory: sum('inventory'),
@@ -341,7 +388,8 @@ export function reconcileAdjacent(
         authoredM3,
         deltaM3: round(authoredM3 - referenceM3),
         rows,
-        continuity: wallContinuity(final.model)[i]!,
+        interfaces: wallContinuity(final.model),
+        coveragePercent: round((100 * (sum('matched') + sum('proposed'))) / sum('inventory')),
       },
     }
   }
