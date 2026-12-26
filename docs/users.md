@@ -1,6 +1,6 @@
 # Arqon for project teams
 
-Arqon is the studio bridge language. Architects, specialty consultants, engineers and Codex work from `.arq` source. Studio compiles that source locally, shows the rooms in 3D and plan, and derives quantity maps, licensing packs and IFC4 snapshots for Archicad and SketchUp. The compiler stays on your machine. No account is required.
+Arqon is the studio bridge language. Architects, specialty consultants, engineers and Codex work from `.arq` source. Studio compiles that source locally, shows the rooms in 3D and plan, and derives quantity maps, licensing packs and IFC4 snapshots for Archicad and other tools that import IFC. The compiler stays on your machine. No account is required.
 
 Read the [studio specification](studio.md) for roles and tool boundaries. This guide is the day-to-day path. Language details live in the [language reference](../rfcs/0021-language.md). Developer setup lives in the [README](../README.md).
 
@@ -35,7 +35,7 @@ Studio stores the current draft in this browser when local storage is available.
 | View / Floor plan | Orbit the 3D model or inspect one storey from above |
 | Floor list | Isolate one level |
 | Takeoff | Review areas, materials, openings and CSV export |
-| Quantities | On explicit projects, review slabs, envelopes and opening schedules |
+| Quantities | Review slabs, envelopes and opening schedules when every floor is explicit and no IFC reference is attached |
 | Project files | Assemble sibling `.arq` parts and review team impact |
 | Studies | Responsibilities, measure, north, sun and column compression |
 | Check source | See edition, size and repair hints |
@@ -86,7 +86,7 @@ Compilation checks syntax, dimensions and geometry. Structure, fire safety, lice
 
 - Expanded source is at most 64 KiB of UTF-8 text. Team projects assemble sibling files into that limit.
 - Rectangular rooms can be edited in the inspector. Other geometry is edited as source.
-- MCP reads one complete compilable `.arq` file. Assemble team imports in Studio first.
+- MCP reads one complete compilable `.arq` file. Assemble team imports in Studio first, and carry changes approved on the combined copy back into the original part.
 - IFC conversion is selective. Unsupported shapes stay as reference.
 - IFC export contains authored coordination geometry. Wall corners, frames and swings remain simplified where the source does not declare more.
 - Survey DXF import accepts one closed boundary, not a full CAD drawing.

@@ -77,7 +77,7 @@ A valid compile means the language and geometry checks passed. Licensing, full c
 
 ## Working with construction and IFC
 
-Open **Physical.arq** or **Envelope.arq** to inspect explicit walls, slabs and hosted openings. On an explicit floor, a room edit leaves walls and slabs in place. Use **Quantities** for slab, envelope and opening schedules. Parcel calculations withhold results for explicit construction until a separate planning envelope is defined. See [construction](../rfcs/0025-construction.md) and [envelope](../rfcs/0026-envelope.md).
+Open **Physical.arq** or **Envelope.arq** to inspect explicit walls, slabs and hosted openings. On an explicit floor, a room edit leaves walls and slabs in place. Use **Quantities** for slab, envelope and opening schedules. The button appears when every floor is explicit and no IFC reference is attached. Parcel calculations withhold results for explicit construction until a separate planning envelope is defined. See [construction](../rfcs/0025-construction.md) and [envelope](../rfcs/0026-envelope.md).
 
 To use a local IFC:
 
@@ -99,10 +99,10 @@ AI is useful here because the project is text with stable names, units and a com
 | Task | AI may do | Studio or a person must do |
 | --- | --- | --- |
 | Generate | Draft `.arq` or a change proposal from a brief | Compile, inspect and accept the source |
-| Understand | Read rooms, openings, clashes, quantities and declared findings | Confirm design intent |
-| Validate | Run or request compiler, clash, takeoff and licensing checks | Interpret missing evidence and legal scope |
+| Understand | Read rooms, openings, members, clashes and declared findings | Confirm design intent |
+| Validate | Run compiler, clash and licensing checks | Interpret missing evidence and legal scope |
 | Propose | Return revision-bound JSON or a candidate `.arq` | Preview, approve or reject |
-| Quantify | Read takeoff totals and explain deltas | Accept the quantity map for issue |
+| Quantify | Explain the before and after totals of a proposal, or an exported Takeoff CSV | Accept the quantity map for issue |
 | License | Prepare a findings pack from declared evidence | Professional review and submission |
 
 Codex uses the read-only MCP server or the Studio prompt. See [docs/codex.md](codex.md). The assistant never writes the project file through MCP. Point MCP at one complete compilable `.arq` file. IFC conversion and storey reconciliation stay in Studio, under a person's review.
@@ -111,7 +111,7 @@ A generated proposal is stale if the source changed after the assistant read it.
 
 ## Quantity maps
 
-Quantity maps come from the compiled model, after any CAD or IFC redraw.
+Quantity maps come from the compiled `.arq` model. They are never measured from a CAD drawing or an IFC file.
 
 - Room areas follow the declared boundaries.
 - Wall, finish, ceiling and material quantities follow the takeoff rules in [RFC 0003](../rfcs/0003-materials.md).
@@ -135,13 +135,15 @@ See [RFC 0012](../rfcs/0012-portugal.md) and the later Site and field RFCs. The 
 
 ## Tool roles
 
-| Tool | Studio use | Source of truth for |
+The approved `.arq` project is the only source of truth. Each tool works from it or supplies evidence to it.
+
+| Tool | Studio use | What it produces |
 | --- | --- | --- |
-| Arqon Studio | Author, compile, review, quantify, prepare licensing packs, convert selected IFC hosts | The approved `.arq` project |
-| Codex | Generate, read, validate and propose against `.arq` | Nothing issued |
-| Local IFC | Reference, alignment, conversion and revision comparison | Incoming measured context |
-| Archicad | BIM documentation and IFC coordination | Documentation after issue |
-| SketchUp | 3D visualisation of an IFC snapshot | Presentation |
+| Arqon Studio | Author, compile, review, quantify, prepare licensing packs, convert selected IFC hosts | The approved `.arq` project and its exports |
+| Codex | Generate, read, validate and propose against `.arq` | Drafts and proposals for review |
+| Local IFC | Reference, alignment, conversion and revision comparison | Measured context |
+| Archicad | BIM documentation and IFC coordination | Documentation from an IFC snapshot |
+| SketchUp | 3D visualisation, when the edition can import IFC | Presentation views |
 | ZWCAD | 2D production and survey DXF preparation | Drawings and survey outlines |
 
 Exchange steps are in [docs/cad.md](cad.md). There is no native plugin. Arqon does not import SKP, Archicad or DWG files.
@@ -155,7 +157,7 @@ Current release:
 - sibling `.arq` files join through `import "Part.arq"`
 - Studio **Project files** assembles, compiles and reviews the combined model
 - `@study` can name a responsible person for a discipline, file or element
-- a combined copy is a snapshot; keep the original parts for later edits
+- a combined copy is a snapshot; carry any change approved there into the original part, then assemble again
 - MCP still reads one complete expanded `.arq` file
 
 See [team projects](studies.md) and [team review](team-review.md).
@@ -185,7 +187,7 @@ Already usable as a studio bridge:
 - quantity maps from the compiled model
 - Portuguese and site licensing screens with declared evidence
 - local metric IFC as a reference, with selective wall and opening conversion
-- IFC4 snapshots of authored geometry for Archicad and SketchUp
+- IFC4 snapshots of authored geometry for tools that import IFC4, such as Archicad and some SketchUp editions
 - DXF survey-boundary import from CAD
 - team files, responsibilities, 3D measurements, north and solar studies
 
