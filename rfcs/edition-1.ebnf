@@ -53,6 +53,12 @@ member = ("beam" | "column" | "deck"), id, "{", solid, "}"
          ("along", ("x" | "y") | "vertical"), "length", length, "diameter", length,
          [ "insulation", length ], "elevation", length, [ "fall", length, direction ],
          [ "start", target ], [ "end", target ], "}" ;
+interior = "ceiling", id, "{", "room", id, [ polygon | zone ], "height", length,
+           [ "thickness", length ], [ "material", id ], "}"
+         | "underfloor", id, "{", "room", id, [ zone ], "from", id, [ "material", id ],
+           [ "along", ("x" | "y") ], "diameter", length, "spacing", length,
+           [ "margin", length ], "elevation", length, "}" ;
+zone = "at", pair, "size", pair ;
 solid = "at", pair, "size", pair, "height", length, "elevation", length ;
 target = id, [ ".", id ] ;
 boxType = "chamber" | "junction" | "panel" | "meter" | "equipment" ;

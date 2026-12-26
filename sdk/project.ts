@@ -8,6 +8,8 @@ import type {
   Opening,
   Stair,
   Member,
+  Ceiling,
+  Underfloor,
   SpaceKind,
   OpeningKind,
 } from './model.js'
@@ -28,6 +30,8 @@ interface Elements {
   pipe: Member
   box: Member
   point: Member
+  ceiling: Ceiling
+  underfloor: Underfloor
   stair: Stair
 }
 export type ElementKind = keyof Elements
@@ -55,6 +59,10 @@ function collect(floors: Floor[], kind: ElementKind): Elements[ElementKind][] {
     case 'box':
     case 'point':
       return floors.flatMap((f) => (f.members ?? []).filter((m) => m.kind === kind))
+    case 'ceiling':
+      return floors.flatMap((f) => f.ceilings ?? [])
+    case 'underfloor':
+      return floors.flatMap((f) => f.underfloor ?? [])
     case 'floor':
       return floors
     case 'wall':

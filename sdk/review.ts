@@ -27,6 +27,8 @@ function elements(m: Model) {
       ...(f.members ?? [])
         .filter(isService)
         .map((m) => ({ target: id(m.id), kind: 'service', values: m })),
+      ...(f.ceilings ?? []).map((c) => ({ target: id(c.id), kind: 'ceiling', values: c })),
+      ...(f.underfloor ?? []).map((u) => ({ target: id(u.id), kind: 'underfloor', values: u })),
       ...f.rooms.map((r) => ({ target: id(r.name), kind: r.kind, values: r })),
       ...f.walls.flatMap((w) =>
         w.openings.map((o) => ({

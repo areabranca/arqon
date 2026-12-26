@@ -108,6 +108,26 @@ export function indexProject(text: string, model: Model) {
         ...(m.startsAt ? { Start: m.startsAt } : {}),
         ...(m.endsAt ? { End: m.endsAt } : {}),
       })
+    for (const c of floor.ceilings ?? [])
+      add(c.id, 'ceiling', {
+        Room: c.room,
+        Height: number(c.height),
+        Thickness: number(c.thickness * 1000, 'mm'),
+        Void: number((floor.height - c.height - c.thickness) * 1000, 'mm'),
+        Area: number(c.area, 'm²'),
+        ...(c.materialId ? { Material: c.materialId } : {}),
+      })
+    for (const u of floor.underfloor ?? [])
+      add(u.id, 'underfloor', {
+        Room: u.room,
+        Manifold: u.manifold,
+        Length: number(u.length),
+        Spacing: number(u.spacing * 1000, 'mm'),
+        Diameter: number(u.pipeDiameter * 1000, 'mm'),
+        Area: number(u.area, 'm²'),
+        Elevation: number(u.elevation),
+        ...(u.materialId ? { Material: u.materialId } : {}),
+      })
     if (floor.stair)
       add(floor.stair.id, 'stair', {
         Steps: String(floor.stair.steps),

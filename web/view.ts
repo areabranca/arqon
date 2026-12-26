@@ -4,6 +4,7 @@ import { findClashes, isService } from '../sdk/coordination.js'
 import {
   axisRise,
   isCable,
+  loopRuns,
   pipeDiameter,
   runLength,
   serviceDisciplines,
@@ -26,13 +27,15 @@ import type {
   Assembly,
   Takeoff,
   PointType,
+  Ceiling,
+  Underfloor,
   ServiceSystem,
 } from '../sdk/model.js'
 
 type Roof =
   | { kind: 'roof'; area: number; thickness: number }
   | { kind: 'slab'; area: number; thickness: number }
-type Entity = Member | Roof | Room | Wall | Opening | Stair
+type Entity = Member | Ceiling | Underfloor | Roof | Room | Wall | Opening | Stair
 type Mesh = T.Mesh<T.BufferGeometry, T.MeshStandardMaterial>
 type Label = HTMLDivElement & { point: T.Vector3; span: number }
 interface Elements {
@@ -577,10 +580,24 @@ export function mount(
       (f) => $('#scope').value === '*' || f.name === $('#scope').value,
     )
     const bare = floors.flatMap((f) => f.walls).filter((w) => !w.assembly).length
+    // A priced suspended ceiling over the whole room stands in for its ceiling finish.
+    const hung = new Set(
+      floors.flatMap((f) =>
+        f.rooms.filter((r) => {
+          const area = (f.ceilings ?? [])
+            .filter((c) => c.room === r.name && c.materialId)
+            .reduce((n, c) => n + c.area, 0)
+          return area >= r.area - 1e-6
+        }),
+      ),
+    )
     const finishes = floors
       .flatMap((f) => f.rooms)
       .filter((r) => r.kind === 'room')
-      .reduce((n, r) => n + Number(!r.finish) + Number(!r.ceiling), 0)
+      .reduce(
+        (n, r) => n + Number(!r.finish) + Number(!r.ceiling && !hung.has(r)),
+        0,
+      )
     $('#coverage').textContent =
       rows.length +
       t(' entries · ', ' entradas · ') +
@@ -632,6 +649,8 @@ export function mount(
         if (
           'id' in item &&
           (f.members?.some((m) => m === item) ||
+            f.ceilings?.some((c) => c === item) ||
+            f.underfloor?.some((u) => u === item) ||
             f.stair === item ||
             f.walls.some((w) => w === item || w.openings.some((o) => o === item)))
         )
@@ -654,8 +673,11 @@ export function mount(
         (level.value !== '*' || (floor.elevation < 0 && $('#site').ariaPressed === 'true'))
       if (switchFloor) level.value = floor.name
       const roof = local === '@roof'
-      if (switchFloor || $('#roof').checked !== roof) {
+      // Suspended ceilings are drawn in the ceiling view only.
+      const hung = !!floor.ceilings?.some((c) => c.id === local) && !$('#ceiling').checked
+      if (switchFloor || hung || $('#roof').checked !== roof) {
         $('#roof').checked = roof
+        if (hung) $('#ceiling').checked = true
         draw()
         if (switchFloor) fit()
       }
@@ -668,6 +690,8 @@ export function mount(
           floor.walls.find((w) => w.id === local) ??
           floor.walls.flatMap((w) => w.openings).find((o) => o.id === local) ??
           floor.members?.find((m) => m.id === local) ??
+          floor.ceilings?.find((c) => c.id === local) ??
+          floor.underfloor?.find((u) => u.id === local) ??
           (floor.stair?.id === local ? floor.stair : null))
     select(item, false)
   }
@@ -692,7 +716,21 @@ export function mount(
           ' mm · ' +
           fmt(item.thickness * item.area) +
           ' m³'
-        : 'alongX' in item && 'elevation' in item
+        : 'manifold' in item
+          ? item.id +
+            ' · ' +
+            fmt(item.length) +
+            t(' m of pipe · ', ' m de tubo · ') +
+            fmt(item.spacing * 1000) +
+            t(' mm spacing', ' mm de espaçamento')
+          : 'room' in item && 'boundary' in item
+            ? item.id +
+              ' · ' +
+              fmt(item.area) +
+              ' m² · ' +
+              fmt(item.height) +
+              t(' m above floor', ' m acima do piso')
+            : 'alongX' in item && 'elevation' in item
           ? item.kind +
             ' ' +
             item.id +
@@ -1100,8 +1138,93 @@ export function mount(
     }
     sections.length = 0
   }
-  /** Plan marks, circuits from their panel and commands. The lines are logical, not routes. */
+  function ceilingMesh(c: Ceiling) {
+    const panel = new T.Mesh(
+      new T.ExtrudeGeometry(outline(c.boundary, []), { depth: c.thickness, bevelEnabled: false }),
+      new T.MeshStandardMaterial({ color: 0xf4f2ec, roughness: 0.9 }),
+    )
+    if (c.materialId) paint(panel, c.materialId)
+    panel.rotation.x = -Math.PI / 2
+    panel.position.y = c.height
+    register(panel, c)
+  }
+  /** Flat ribbon just above the finish, from the flow colour to the return colour. */
+  function loopMesh(u: Underfloor) {
+    const line: [number, number][] = []
+    const runs = loopRuns(u.path)
+    runs.forEach(({ from, to, turn }, i) => {
+      line.push(from, to)
+      const next = runs[i + 1]?.from
+      if (!turn || !next) return
+      const c = [(to[0] + next[0]) / 2, (to[1] + next[1]) / 2] as const
+      for (let k = 1; k < 8; k++) {
+        const a = (k / 8) * Math.PI
+        line.push([
+          c[0] + (to[0] - c[0]) * Math.cos(a) + (turn[0] - c[0]) * Math.sin(a),
+          c[1] + (to[1] - c[1]) * Math.cos(a) + (turn[1] - c[1]) * Math.sin(a),
+        ])
+      }
+    })
+    const half = Math.max(u.pipeDiameter, 0.024) / 2
+    const xyz: number[] = [],
+      rgb: number[] = [],
+      indices: number[] = []
+    const flow = new T.Color(systemColors.heating_flow),
+      back = new T.Color(systemColors.heating_return)
+    line.forEach(([x, y], i) => {
+      const [px, py] = line[i - 1] ?? [x, y],
+        [qx, qy] = line[i + 1] ?? [x, y]
+      const length = Math.hypot(qx - px, qy - py) || 1
+      const nx = (-(qy - py) / length) * half,
+        ny = ((qx - px) / length) * half
+      const color = flow.clone().lerp(back, i / (line.length - 1))
+      for (const side of [1, -1]) {
+        xyz.push(x + side * nx, 0, -(y + side * ny))
+        rgb.push(color.r, color.g, color.b)
+      }
+      if (i) indices.push(2 * i - 2, 2 * i - 1, 2 * i, 2 * i, 2 * i - 1, 2 * i + 1)
+    })
+    const geometry = new T.BufferGeometry()
+    geometry.setAttribute('position', new T.Float32BufferAttribute(xyz, 3))
+    geometry.setAttribute('color', new T.Float32BufferAttribute(rgb, 3))
+    geometry.setIndex(indices)
+    geometry.computeVertexNormals()
+    const mesh = new T.Mesh(
+      geometry,
+      new T.MeshStandardMaterial({ vertexColors: true, side: T.DoubleSide }),
+    )
+    mesh.position.y = 0.02
+    register(mesh, u)
+  }
+  /** Leads from both ends of a loop to its manifold. Logical links, not routes. */
+  function loopLeads(floor: Floor, u: Underfloor, base: number) {
+    const m = floor.members?.find((m) => floor.name + '.' + m.id === u.manifold)
+    if (!m) return
+    const end = new T.Vector3(m.x + m.width / 2, base + floor.height, -m.y - m.depth / 2)
+    for (const [system, corner] of [
+      ['heating_flow', u.path[0]!],
+      ['heating_return', u.path.at(-1)!],
+    ] as const) {
+      const start = new T.Vector3(corner[0], end.y, -corner[1])
+      const material = new T.LineDashedMaterial({
+        color: systemColors[system],
+        dashSize: 0.08,
+        gapSize: 0.08,
+        transparent: true,
+        opacity: 0.6,
+        depthTest: false,
+      })
+      const line = new T.LineSegments(new T.BufferGeometry().setFromPoints([start, end]), material)
+      line.computeLineDistances()
+      line.renderOrder = 5
+      sections.push(line)
+      group.add(line)
+    }
+  }
+  /** Plan marks, circuits from their panel and commands. The lines are logical, not routes.
+   * The ceiling view keeps only what hangs near the ceiling. */
   function pointMap(floor: Floor, base: number) {
+    const overhead = $('#ceiling').checked
     const members = new Map((floor.members ?? []).map((m) => [floor.name + '.' + m.id, m]))
     const centre = (m: Member) =>
       new T.Vector3(m.x + m.width / 2, base + floor.height, -m.y - m.depth / 2)
@@ -1126,8 +1249,9 @@ export function mount(
     }
     for (const m of members.values()) {
       if (!m.pointType || !inDiscipline(m)) continue
-      if (m.fedFrom) join(m, members.get(m.fedFrom), false)
-      for (const to of m.controls ?? []) join(m, members.get(to), true)
+      if (overhead && m.elevation < floor.height * 0.7) continue
+      if (m.fedFrom && !overhead) join(m, members.get(m.fedFrom), false)
+      if (!overhead) for (const to of m.controls ?? []) join(m, members.get(to), true)
       const label = document.createElement('div') as Label
       label.className = 'tag point'
       label.point = centre(m)
@@ -1334,6 +1458,28 @@ export function mount(
             }
             label.span = w
             label.textContent = room.name + ' · ' + room.area + ' m²'
+            const hung = $('#ceiling').checked
+              ? (floor.ceilings ?? []).filter((c) => c.room === room.name)
+              : []
+            for (const c of hung) {
+              const height = '↧ ' + c.height.toFixed(2) + ' m'
+              if (hung.length === 1 && Math.abs(c.area - room.area) < 1e-6) {
+                label.textContent += ' · ' + height
+                continue
+              }
+              const tag = document.createElement('div') as Label
+              tag.className = 'tag'
+              const xs = c.boundary.map((p) => p[0]),
+                ys = c.boundary.map((p) => p[1])
+              tag.point = new T.Vector3(
+                (Math.min(...xs) + Math.max(...xs)) / 2,
+                base,
+                -(Math.min(...ys) + Math.max(...ys)) / 2,
+              )
+              tag.span = Math.max(...xs) - Math.min(...xs)
+              tag.textContent = height
+              labels.append(tag)
+            }
             labels.append(label)
           }
           if (all && model.floors.length > 1) return
@@ -1354,9 +1500,16 @@ export function mount(
           }
         }
       }
+      if ($('#ceiling').checked) {
+        if (layers.architecture) for (const c of floor.ceilings ?? []) ceilingMesh(c)
+      } else if (layers.services && (!layers.discipline || layers.discipline === 'HVAC'))
+        for (const u of floor.underfloor ?? []) {
+          loopMesh(u)
+          if (plan) loopLeads(floor, u, base)
+        }
       for (const m of floor.members ?? [])
         if (isService(m) ? layers.services && inDiscipline(m) : layers.structure) memberMesh(m)
-      if (plan && layers.services && !$('#ceiling').checked) pointMap(floor, base)
+      if (plan && layers.services) pointMap(floor, base)
       if (layers.structure && layers.services)
         for (const clash of clashes) {
           if (clash.floor !== floor.name) continue

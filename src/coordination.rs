@@ -1,4 +1,7 @@
-use super::{model, Parser, Result, Room};
+use super::{
+    interior::{Interior, Shell},
+    model, Parser, Result, Room,
+};
 use model::{BoxType, Downhill, MemberKind, PointType, ServiceSystem as System};
 use std::collections::BTreeSet;
 
@@ -471,6 +474,8 @@ impl Parser {
         walls: &[model::Wall],
         stair: Option<&model::Stair>,
         level: Level,
+        physical: bool,
+        interior: &mut Interior,
     ) -> Result<Vec<model::Member>> {
         let floor = level.index;
         let mut members: Vec<model::Member> = vec![];
@@ -488,7 +493,22 @@ impl Parser {
             ids.insert(s.id.clone());
         }
         let m = |v: i64| v as f64 / 1000.;
-        while let Some(kind) = MemberKind::from_token(self.peek()) {
+        let shell = Shell {
+            rooms,
+            walls,
+            stair,
+            physical,
+            height: level.height,
+            lowest: level.lowest,
+        };
+        loop {
+            if matches!(self.peek(), "ceiling" | "underfloor") {
+                self.interior(&shell, &mut ids, interior)?;
+                continue;
+            }
+            let Some(kind) = MemberKind::from_token(self.peek()) else {
+                break;
+            };
             self.pos += 1;
             let id = self.name()?;
             if !ids.insert(id.clone()) {

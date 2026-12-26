@@ -55,6 +55,8 @@ export async function inspectTeam(project: ProjectFiles, compile: Compiler) {
           'duct',
           'box',
           'point',
+          'ceiling',
+          'underfloor',
           'room',
           'wall',
           'window',
@@ -73,7 +75,11 @@ export async function inspectTeam(project: ProjectFiles, compile: Compiler) {
       const template = span.template ?? ''
       const floor = result.model.floors.find((f) => f.name === span.parent?.name)
       const room = floor?.rooms.find((r) => r.name === span.name)
-      const member = floor?.members?.find((m) => m.id === span.name)
+      const named = (m: { id: string }) => m.id === span.name
+      const member =
+        floor?.members?.find(named) ??
+        floor?.ceilings?.find(named) ??
+        floor?.underfloor?.find(named)
       const openingIds = template
         ? spans
             .filter(

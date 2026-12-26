@@ -22,6 +22,8 @@ fn normalize(v: &mut Value) {
                                 | "baseOffset"
                                 | "roofThickness"
                                 | "members"
+                                | "ceilings"
+                                | "underfloor"
                                 | "systems"
                                 | "boxType"
                                 | "pointType"

@@ -167,7 +167,30 @@ record!(Slab {
     thickness: f64,
     geometry: Construction
 });
+record!(Ceiling {
+    #[serde(skip_serializing_if="Option::is_none")] material_id: Option<String>,
+    id: String,
+    room: String,
+    boundary: Vec<[f64;2]>,
+    area: f64,
+    height: f64,
+    thickness: f64
+});
+record!(Underfloor {
+    #[serde(skip_serializing_if="Option::is_none")] material_id: Option<String>,
+    id: String,
+    room: String,
+    manifold: String,
+    pipe_diameter: f64,
+    spacing: f64,
+    elevation: f64,
+    area: f64,
+    length: f64,
+    path: Vec<[f64;2]>
+});
 record!(Floor {
+    #[serde(skip_serializing_if="Option::is_none")] ceilings: Option<Vec<Ceiling>>,
+    #[serde(skip_serializing_if="Option::is_none")] underfloor: Option<Vec<Underfloor>>,
     #[serde(skip_serializing_if="Option::is_none")] extra_slabs: Option<Vec<Slab>>,
     #[serde(skip_serializing_if="Option::is_none")] envelope: Option<Vec<[f64;2]>>,
     #[serde(skip_serializing_if="Option::is_none")] construction: Option<Construction>,

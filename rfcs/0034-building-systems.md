@@ -54,6 +54,8 @@ A conduit is a `pipe` and trunking is a `duct`. One `refrigerant` or `solar_heat
 | `manifold` | heating_flow, heating_return | 600 × 120 × 500 | IfcPipeFitting |
 | `thermostat` | electric | 80 × 80 × 80 | IfcUnitaryControlElement |
 
+Underfloor loops start at a `manifold`. See [RFC 0035](0035-interiors.md).
+
 Declare `system` when the equipment differs from the usual case:
 
 - An electric radiator uses `system electric`.

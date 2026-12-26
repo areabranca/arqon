@@ -64,6 +64,8 @@ Select **Points.arq** and switch to plan to see the map of sockets, switches, li
 
 Select **Systems.arq** for alarms, data, sound, solar panels, hot water, heating and air conditioning. Use **All services** in the status bar to show one discipline in plan and 3D. **Points** has its own filter for the list and the CSV. See [building systems](../rfcs/0034-building-systems.md).
 
+Select **Interiors.arq** for suspended ceilings and underfloor heating. Turn on **Ceilings** to see the panels, their heights and the lights. **Ceilings and floors** lists voids, items to review and pipe lengths by manifold. See [interiors](../rfcs/0035-interiors.md).
+
 ## Export IFC4
 
 Click **IFC** to download every storey, including hidden levels. The file contains authored geometry. Reference IFC products stay out. IFC export pauses on invalid source or when showing proposed geometry. Approve or discard the proposal before exporting. Use **Save .arq** to retain the editable source. See [IFC exchange](../rfcs/0010-ifc.md).

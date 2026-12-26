@@ -30,6 +30,13 @@ const hints: Record<string, string> = {
   N007: 'Check the point type and its systems. For example, a light uses electric or knx and a basin uses water and drainage.',
   N008: 'Name a box of type panel that carries the system of this point, such as circuit Lights from Panel.',
   N009: 'Switches, sensors and detectors can control lights, sockets, actuators, valves, sirens and heating or cooling equipment.',
+  T001: 'Name an indoor room on this floor and keep the ceiling inside its outline.',
+  T002: 'Lower the ceiling or make it thinner. Its top must stay within the storey height.',
+  T003: 'Give each suspended ceiling its own area. Use at and size, or boundary.',
+  H001: 'Name an indoor room and keep the heated zone inside it. A polygon room needs at and size.',
+  H002: 'Check spacing, margin and zone size. The pipes must lie below the finished floor, such as elevation -60 mm.',
+  H003: 'Give each loop its own zone and keep it clear of stairwells.',
+  H004: 'Declare a point of type manifold with heating_flow and heating_return on this floor.',
   F004: 'Allow room for the slab below the next finished floor.',
 }
 export function diagnosticHint(code: string) {

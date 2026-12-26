@@ -31,6 +31,52 @@
       ],
       "type": "string"
     },
+    "Ceiling": {
+      "additionalProperties": false,
+      "properties": {
+        "area": {
+          "type": "number"
+        },
+        "boundary": {
+          "items": {
+            "items": {
+              "type": "number"
+            },
+            "maxItems": 2,
+            "minItems": 2,
+            "type": "array"
+          },
+          "type": "array"
+        },
+        "height": {
+          "type": "number"
+        },
+        "id": {
+          "type": "string"
+        },
+        "materialId": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "room": {
+          "type": "string"
+        },
+        "thickness": {
+          "type": "number"
+        }
+      },
+      "required": [
+        "area",
+        "boundary",
+        "height",
+        "id",
+        "room",
+        "thickness"
+      ],
+      "type": "object"
+    },
     "Construction": {
       "additionalProperties": false,
       "properties": {
@@ -82,6 +128,15 @@
     "Floor": {
       "additionalProperties": false,
       "properties": {
+        "ceilings": {
+          "items": {
+            "$ref": "#/definitions/Ceiling"
+          },
+          "type": [
+            "array",
+            "null"
+          ]
+        },
         "construction": {
           "anyOf": [
             {
@@ -156,6 +211,15 @@
             {
               "type": "null"
             }
+          ]
+        },
+        "underfloor": {
+          "items": {
+            "$ref": "#/definitions/Underfloor"
+          },
+          "type": [
+            "array",
+            "null"
           ]
         },
         "walls": {
@@ -799,6 +863,64 @@
         "tile"
       ],
       "type": "string"
+    },
+    "Underfloor": {
+      "additionalProperties": false,
+      "properties": {
+        "area": {
+          "type": "number"
+        },
+        "elevation": {
+          "type": "number"
+        },
+        "id": {
+          "type": "string"
+        },
+        "length": {
+          "type": "number"
+        },
+        "manifold": {
+          "type": "string"
+        },
+        "materialId": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "path": {
+          "items": {
+            "items": {
+              "type": "number"
+            },
+            "maxItems": 2,
+            "minItems": 2,
+            "type": "array"
+          },
+          "type": "array"
+        },
+        "pipeDiameter": {
+          "type": "number"
+        },
+        "room": {
+          "type": "string"
+        },
+        "spacing": {
+          "type": "number"
+        }
+      },
+      "required": [
+        "area",
+        "elevation",
+        "id",
+        "length",
+        "manifold",
+        "path",
+        "pipeDiameter",
+        "room",
+        "spacing"
+      ],
+      "type": "object"
     },
     "Unit": {
       "enum": [

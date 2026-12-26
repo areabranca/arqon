@@ -114,6 +114,7 @@ export interface Layer {
   thickness: number
 }
 export interface Floor {
+  ceilings?: Ceiling[] | null
   construction?: Construction | null
   elevation: number
   envelope?: [number, number][] | null
@@ -125,7 +126,17 @@ export interface Floor {
   rooms: Room[]
   slab: number
   stair: Stair | null
+  underfloor?: Underfloor[] | null
   walls: Wall[]
+}
+export interface Ceiling {
+  area: number
+  boundary: [number, number][]
+  height: number
+  id: string
+  materialId?: string | null
+  room: string
+  thickness: number
 }
 export interface Construction {
   boundary: [number, number][]
@@ -188,6 +199,18 @@ export interface Stair {
   width: number
   x: number
   y: number
+}
+export interface Underfloor {
+  area: number
+  elevation: number
+  id: string
+  length: number
+  manifold: string
+  materialId?: string | null
+  path: [number, number][]
+  pipeDiameter: number
+  room: string
+  spacing: number
 }
 export interface Wall {
   alongX: boolean

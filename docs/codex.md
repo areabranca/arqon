@@ -165,6 +165,26 @@ building Alarm {
 
 Do not present detector positions, equipment sizes, solar yield or flues as designed or compliant. See [building systems](../rfcs/0034-building-systems.md) for every type.
 
+### Suspended ceilings and underfloor heating
+
+Use `ceiling` for a suspended panel in a room or part of it. Use `underfloor` for a heating loop. Give the zone and spacing. The compiler lays the serpentine and returns its length.
+
+```arq
+// @arqon 1
+building Interior {
+  material Board { color "#F4F2EC" price 28 EUR/m2 }
+  floor Ground {
+    height 2.8 m
+    room Bath { at (0 m, 0 m) size (3 m, 4 m) }
+    ceiling BathCeiling { room Bath height 2.4 m material Board }
+    point Manifold { type manifold at (2 m, 3.7 m) elevation 300 mm }
+    underfloor BathLoop { room Bath from Manifold diameter 16 mm spacing 100 mm elevation -60 mm }
+  }
+}
+```
+
+`read_project` returns `interior`. For each ceiling, report the `crossing`, `hidden` and `openings` lists to the architect. Do not present loop lengths, spacing or heat output as a heating design. See [interiors](../rfcs/0035-interiors.md).
+
 `import "Structure.arq"` is a Studio and SDK assembly line. The compiler itself expects the expanded source. A fragment such as `examples/team/Architecture.arq` is not a complete building.
 
 See the [language reference](../rfcs/0021-language.md) for semantics and diagnostics, and the [edition 1 grammar](../rfcs/edition-1.ebnf) for every statement.

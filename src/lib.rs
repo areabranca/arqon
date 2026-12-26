@@ -4,6 +4,7 @@ mod construction;
 mod coordination;
 mod expressions;
 mod geometry;
+mod interior;
 mod materials;
 pub mod model;
 mod stairs;
@@ -393,6 +394,7 @@ impl Parser {
                 });
             }
             let construction = plate.map(|p| p.finish(self, well)).transpose()?;
+            let mut interior = interior::Interior::default();
             let members = self.members(
                 &rooms,
                 &walls,
@@ -406,7 +408,10 @@ impl Parser {
                     index: floors.len(),
                     below: floors.last(),
                 },
+                physical,
+                &mut interior,
             )?;
+            let underfloor = self.lay(&mut interior, &floor, &members)?;
             let roof_thickness = if self.peek() == "roof" {
                 self.take("roof")?;
                 self.take("flat")?;
@@ -448,6 +453,8 @@ impl Parser {
                 })
                 .collect();
             floors.push(model::Floor {
+                ceilings: (!interior.ceilings.is_empty()).then_some(interior.ceilings),
+                underfloor: (!underfloor.is_empty()).then_some(underfloor),
                 construction,
                 envelope,
                 extra_slabs: (!extras.is_empty()).then_some(extras),

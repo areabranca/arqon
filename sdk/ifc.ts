@@ -1,6 +1,6 @@
 import { slabs, wallProfile, openingDetail } from './details.js'
 import type { Member, Model, PointType, ServiceSystem } from './model.js'
-import { axisRise, isCable, pipeDiameter, runLength, serviceDiscipline } from './services.js'
+import { axisRise, isCable, loopRuns, pipeDiameter, runLength, serviceDiscipline } from './services.js'
 
 type XY = [number, number]
 const list = (items: string[]) => '(' + items.join(',') + ')'
@@ -251,6 +251,24 @@ export async function exportIFC(model: Model, options: IfcOptions = {}): Promise
     const rep = add('SHAPEREPRESENTATION', body + ",'Body','SweptSolid'," + list(solids))
     return add('PRODUCTDEFINITIONSHAPE', '$,$,(' + rep + ')')
   }
+  /** A round pipe along a serpentine. Each turn is a semicircle between two runs. */
+  function serpentine(path: XY[], z: number, radius: number) {
+    const coords: XY[] = []
+    const segments: string[] = []
+    for (const run of loopRuns(path)) {
+      coords.push(run.from, run.to)
+      const n = coords.length
+      segments.push(`IFCLINEINDEX((${n - 1},${n}))`)
+      if (!run.turn) continue
+      coords.push(run.turn)
+      segments.push(`IFCARCINDEX((${n},${n + 1},${n + 2}))`)
+    }
+    const points = add('CARTESIANPOINTLIST3D', list(coords.map(([x, y]) => list([x, y, z].map(real)))))
+    const curve = add('INDEXEDPOLYCURVE', points + ',' + list(segments) + ',.F.')
+    const disk = add('SWEPTDISKSOLID', [curve, real(radius), '$', '$', '$'].join(','))
+    const rep = add('SHAPEREPRESENTATION', body + ",'Body','AdvancedSweptSolid',(" + disk + ')')
+    return add('PRODUCTDEFINITIONSHAPE', '$,$,(' + rep + ')')
+  }
   const aggregate = (key: string, parent: string, children: string[]) => {
     if (children.length) root('RELAGGREGATES', key, null, parent + ',' + list(children))
   }
@@ -311,6 +329,7 @@ export async function exportIFC(model: Model, options: IfcOptions = {}): Promise
     storeys.push(storey)
     const elements: string[] = [],
       spaces: string[] = []
+    const spaceRefs = new Map<string, string>()
     function product(
       type: string,
       key: string,
@@ -359,6 +378,7 @@ export async function exportIFC(model: Model, options: IfcOptions = {}): Promise
         ].join(','),
       )
       spaces.push(space)
+      spaceRefs.set(r.name, space)
       properties(key, space, {
         Kind: r.kind,
         PlanArea: r.area,
@@ -554,6 +574,52 @@ export async function exportIFC(model: Model, options: IfcOptions = {}): Promise
             system: m.systems![0]!,
           })
         }
+    }
+    for (const c of floor.ceilings ?? []) {
+      const key = f + '.' + c.id
+      const panel = product(
+        'COVERING',
+        key,
+        place(base, 0, 0, c.height),
+        shape(solid(c.boundary, c.thickness)),
+        '.CEILING.',
+      )
+      properties(key, panel, {
+        Kind: 'ceiling',
+        Room: f + '.' + c.room,
+        Height: c.height,
+        Thickness: c.thickness,
+        NetArea: c.area,
+      })
+      root('RELCOVERSSPACES', key, null, spaceRefs.get(c.room) + ',(' + panel + ')')
+      if (c.materialId)
+        root('RELASSOCIATESMATERIAL', key, null, '(' + panel + '),' + materials.get(c.materialId))
+    }
+    for (const u of floor.underfloor ?? []) {
+      const key = f + '.' + u.id
+      const pipe = product(
+        'PIPESEGMENT',
+        key,
+        place(base, 0, 0, u.elevation),
+        serpentine(u.path, u.pipeDiameter / 2, u.pipeDiameter / 2),
+        '.FLEXIBLESEGMENT.',
+      )
+      properties(key, pipe, {
+        Kind: 'underfloor',
+        Discipline: 'HVAC',
+        System: 'heating_flow, heating_return',
+        Room: f + '.' + u.room,
+        Manifold: u.manifold,
+        Diameter: u.pipeDiameter,
+        Spacing: u.spacing,
+        Length: u.length,
+        Elevation: u.elevation,
+        HeatedArea: u.area,
+      })
+      for (const system of ['heating_flow', 'heating_return'] as const)
+        services.set(system, [...(services.get(system) ?? []), pipe])
+      if (u.materialId)
+        root('RELASSOCIATESMATERIAL', key, null, '(' + pipe + '),' + materials.get(u.materialId))
     }
     const s = floor.stair
     if (s) {

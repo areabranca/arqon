@@ -28,7 +28,12 @@ export function idsFromModel(model: Model): ArqIds {
   const stairs: string[] = []
   for (const floor of model.floors) {
     floors.push(floor.name)
-    for (const m of floor.members ?? []) members.push(floor.name + '.' + m.id)
+    for (const m of [
+      ...(floor.members ?? []),
+      ...(floor.ceilings ?? []),
+      ...(floor.underfloor ?? []),
+    ])
+      members.push(floor.name + '.' + m.id)
     for (const room of floor.rooms) rooms.push(floor.name + '.' + room.name)
     for (const wall of floor.walls) {
       walls.push(floor.name + '.' + wall.id)

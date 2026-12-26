@@ -24,7 +24,7 @@ Switch the interface with **EN** and **PT**. On a narrow screen, switch between 
 4. Undo once to restore the original size.
 5. Choose **Save .arq** or press Ctrl/Cmd+S.
 
-Open **Quinta.arq** for a three-storey example. Open **Courtyard.arq** for a small set of named rooms. Open **Physical.arq** to see explicit walls and a slab. Open **Envelope.arq** for the quantity schedule. Open **Networks.arq** for water, drainage, gas, electricity and air conditioning. Open **Points.arq** for sockets, lights, KNX, fixtures and irrigation. Open **Systems.arq** for alarms, data, sound, solar, hot water, heating and air conditioning. Open **Team.arq** for architecture, structure, services and studies.
+Open **Quinta.arq** for a three-storey example. Open **Courtyard.arq** for a small set of named rooms. Open **Physical.arq** to see explicit walls and a slab. Open **Envelope.arq** for the quantity schedule. Open **Networks.arq** for water, drainage, gas, electricity and air conditioning. Open **Points.arq** for sockets, lights, KNX, fixtures and irrigation. Open **Systems.arq** for alarms, data, sound, solar, hot water, heating and air conditioning. Open **Interiors.arq** for suspended ceilings and underfloor heating. Open **Team.arq** for architecture, structure, services and studies.
 
 Studio stores the current draft in this browser when local storage is available. Save the file before switching projects or clearing browser data.
 
@@ -38,6 +38,7 @@ Studio stores the current draft in this browser when local storage is available.
 | Quantities | Review slabs, envelopes and opening schedules when every floor is explicit and no IFC reference is attached |
 | Networks | On projects with typed services, review pipes, ducts and boxes by system and export CSV |
 | All services | On projects with several disciplines, show only one in plan and 3D |
+| Ceilings and floors | Review suspended ceilings, what they hide or cut, and underfloor loops by manifold, and export CSV |
 | Points | Review points and equipment by discipline, with circuits and missing connections, and export CSV |
 | Project files | Assemble sibling `.arq` parts and review team impact |
 | Studies | Responsibilities, measure, north, sun and column compression |

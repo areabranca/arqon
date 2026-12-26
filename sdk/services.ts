@@ -251,3 +251,31 @@ export function pointSchedule(model: Model): PointSchedule {
     }
   return { points, circuits: [...circuits.values()] }
 }
+
+export interface LoopRun {
+  from: [number, number]
+  to: [number, number]
+  /** Outermost point of the semicircle that leads to the next run. */
+  turn: [number, number] | null
+}
+/** Straight runs of an underfloor serpentine. Its path stores the square corners. */
+export function loopRuns(path: [number, number][]): LoopRun[] {
+  const runs: LoopRun[] = []
+  for (let i = 0; i + 1 < path.length; i += 2) {
+    const [ax, ay] = path[i]!,
+      [bx, by] = path[i + 1]!
+    const length = Math.hypot(bx - ax, by - ay)
+    const before = path[i - 1],
+      after = path[i + 2]
+    const cut = (p?: [number, number], q?: [number, number]) =>
+      p && q ? Math.hypot(p[0] - q[0], p[1] - q[1]) / 2 / length : 0
+    const a = cut(before, path[i]),
+      b = 1 - cut(after, path[i + 1])
+    runs.push({
+      from: [ax + (bx - ax) * a, ay + (by - ay) * a],
+      to: [ax + (bx - ax) * b, ay + (by - ay) * b],
+      turn: after ? [(bx + after[0]) / 2, (by + after[1]) / 2] : null,
+    })
+  }
+  return runs
+}

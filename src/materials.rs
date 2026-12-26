@@ -208,6 +208,12 @@ impl Catalog {
             })
         }
     }
+    pub fn panel(&mut self, id: &str, material: &str, area: f64, depth: i64) {
+        self.surface(id, "ceiling", material, area);
+        if let Some(row) = self.rows.last_mut().filter(|r| r.source == id) {
+            row.depth = Some(depth);
+        }
+    }
     pub fn void(&mut self, lower: &str, room: &str, area: f64) {
         for r in &mut self.rows {
             if r.source == room

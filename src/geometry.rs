@@ -66,6 +66,20 @@ pub fn overlap(p: &[Point], q: &[Point]) -> bool {
     }
     false
 }
+/// Whether `q` lies in `p`. Shared edges are allowed.
+pub fn contains(p: &[Point], q: &[Point]) -> bool {
+    edges(q).all(|(a, b)| {
+        let mut points = vec![a, b];
+        points.extend(p.iter().copied().filter(|x| on(a, b, *x)));
+        points.sort();
+        edges(p).all(|(c, d)| !proper(a, b, c, d))
+            && points.windows(2).all(|s| {
+                let mid = (s[0].0 + s[1].0, s[0].1 + s[1].1);
+                inside(mid, p)
+                    || edges(p).any(|(c, d)| on((c.0 * 2, c.1 * 2), (d.0 * 2, d.1 * 2), mid))
+            })
+    })
+}
 pub fn metrics(p: &[Point]) -> (Vec<[f64; 2]>, f64, [f64; 2]) {
     let mut sx = 0i128;
     let mut sy = 0i128;

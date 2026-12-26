@@ -181,6 +181,20 @@ export function diagnosticHintText(hint: string) {
       'Indique uma caixa do tipo panel com o sistema deste ponto, como circuit Luzes from Quadro.',
     'Switches, sensors and detectors can control lights, sockets, actuators, valves, sirens and heating or cooling equipment.':
       'Interruptores, sensores e detetores podem comandar luzes, tomadas, atuadores, válvulas, sirenes e equipamentos de climatização.',
+    'Name an indoor room on this floor and keep the ceiling inside its outline.':
+      'Indique um compartimento interior deste piso e mantenha o teto dentro do seu contorno.',
+    'Lower the ceiling or make it thinner. Its top must stay within the storey height.':
+      'Baixe o teto ou reduza a espessura. O topo tem de ficar dentro da altura do piso.',
+    'Give each suspended ceiling its own area. Use at and size, or boundary.':
+      'Dê a cada teto falso a sua própria área. Use at e size, ou boundary.',
+    'Name an indoor room and keep the heated zone inside it. A polygon room needs at and size.':
+      'Indique um compartimento interior e mantenha a zona aquecida dentro dele. Um compartimento em polígono precisa de at e size.',
+    'Check spacing, margin and zone size. The pipes must lie below the finished floor, such as elevation -60 mm.':
+      'Verifique o espaçamento, a margem e a zona. Os tubos têm de ficar abaixo do pavimento acabado, por exemplo elevation -60 mm.',
+    'Give each loop its own zone and keep it clear of stairwells.':
+      'Dê a cada circuito a sua própria zona e afaste-o das caixas de escada.',
+    'Declare a point of type manifold with heating_flow and heating_return on this floor.':
+      'Declare neste piso um ponto do tipo manifold com heating_flow e heating_return.',
     'Check the grammar and references near this line.':
       'Verifique a gramática e as referências perto desta linha.',
     'Check the declaration JSON, required fields and evidence references.':

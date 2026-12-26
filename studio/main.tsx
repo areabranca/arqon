@@ -12,6 +12,7 @@ import envelope from '../examples/envelope.arq?raw'
 import { EnvelopeStudy } from './EnvelopeStudy'
 import { Networks } from './Networks'
 import { Points } from './Points'
+import { Interiors } from './Interiors'
 import { disciplineLabel } from './services'
 import { serviceDisciplines } from '../sdk/services.js'
 import clip from 'polygon-clipping'
@@ -38,6 +39,7 @@ import coordination from '../examples/coordination.arq?raw'
 import networks from '../examples/networks.arq?raw'
 import points from '../examples/points.arq?raw'
 import systems from '../examples/systems.arq?raw'
+import interiors from '../examples/interiors.arq?raw'
 import { findClashes } from '../sdk/coordination.js'
 import type { Layers } from '../web/view.js'
 const allLayers: Layers = { architecture: true, structure: true, services: true }
@@ -115,6 +117,7 @@ const examples: Record<string, string> = {
   'Networks.arq': networks,
   'Points.arq': points,
   'Systems.arq': systems,
+  'Interiors.arq': interiors,
   'Quinta.arq': quinta,
   'Courtyard.arq': courtyard,
 }
@@ -169,7 +172,8 @@ function Explorer({
     ['beam', 'column', 'deck'].includes(e.kind)
       ? t('Structure', 'Estrutura')
       : e.kind === 'slab' ? t('Slabs', 'Lajes')
-      : ['duct', 'pipe', 'box', 'point'].includes(e.kind)
+      : e.kind === 'ceiling' ? t('Suspended ceilings', 'Tetos falsos')
+      : ['duct', 'pipe', 'box', 'point', 'underfloor'].includes(e.kind)
         ? t('Services', 'Instalações')
         : e.kind === 'wall'
           ? t('Walls', 'Paredes')
@@ -391,7 +395,10 @@ function Studio() {
     () => [
       ...new Set(
         activeModel.floors.flatMap((f) =>
-          (f.members ?? []).filter((m) => m.systems?.length).flatMap(serviceDisciplines),
+          [
+            ...(f.members ?? []).filter((m) => m.systems?.length).flatMap(serviceDisciplines),
+            ...(f.underfloor?.length ? (['HVAC'] as const) : []),
+          ],
         ),
       ),
     ],
@@ -973,7 +980,7 @@ function Studio() {
                       .filter(([k]) => !target || !['Width', 'Depth'].includes(k))
                       .map(([k, v]) => (
                         <div key={k}>
-                          <dt>{({Family:t('Family','Família'),'Rough area':t('Rough area','Área bruta do vão'),'Clear area':t('Clear area','Área livre'),Volume:t('Volume','Volume'),Voids:t('Voids','Aberturas'),Thickness:t('Thickness','Espessura'),'Net area':t('Net area','Área líquida'),System:t('System','Sistema'),Type:t('Type','Tipo'),Material:'Material',Diameter:t('Diameter','Diâmetro'),Insulation:t('Insulation','Isolamento'),Fall:t('Fall','Desnível'),Slope:t('Slope','Pendente'),Start:t('Start','Início'),End:t('End','Fim'),Circuit:t('Circuit','Circuito'),Panel:t('Panel','Quadro'),Controls:t('Controls','Comanda')} as Record<string,string>)[k] ?? k}</dt>
+                          <dt>{({Family:t('Family','Família'),'Rough area':t('Rough area','Área bruta do vão'),'Clear area':t('Clear area','Área livre'),Volume:t('Volume','Volume'),Voids:t('Voids','Aberturas'),Thickness:t('Thickness','Espessura'),'Net area':t('Net area','Área líquida'),System:t('System','Sistema'),Type:t('Type','Tipo'),Material:'Material',Diameter:t('Diameter','Diâmetro'),Insulation:t('Insulation','Isolamento'),Fall:t('Fall','Desnível'),Slope:t('Slope','Pendente'),Start:t('Start','Início'),End:t('End','Fim'),Circuit:t('Circuit','Circuito'),Panel:t('Panel','Quadro'),Controls:t('Controls','Comanda'),Room:t('Room','Compartimento'),Void:t('Void above','Vazio acima'),Manifold:t('Manifold','Coletor'),Spacing:t('Spacing','Espaçamento')} as Record<string,string>)[k] ?? k}</dt>
                           <dd>{v}</dd>
                         </div>
                       ))}
@@ -1091,6 +1098,9 @@ function Studio() {
         )}
         {data.model.floors.some((f) => f.members?.some((m) => m.kind === 'point')) && (
           <Points model={data.model} disabled={!!issue || previewing} />
+        )}
+        {data.model.floors.some((f) => f.ceilings?.length || f.underfloor?.length) && (
+          <Interiors model={data.model} disabled={!!issue || previewing} />
         )}
         {data.model.building === 'Schependomlaan' && (
           <SpaceStudy
