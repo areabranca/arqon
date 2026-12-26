@@ -1,5 +1,7 @@
 # Copy into ~/.codex/config.toml or a trusted project's .codex/config.toml.
 # Replace both absolute paths. Build first with: npm run setup && npm run build:ts
+# Point the server at one complete compilable .arq file.
+# Team projects that still contain import lines must be assembled in Studio first.
 
 [mcp_servers.arqon]
 command = "node"

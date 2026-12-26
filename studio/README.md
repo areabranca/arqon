@@ -6,6 +6,10 @@ Open the hosted demo at [https://arqon-studio.areabranca.pt/](https://arqon-stud
 
 Switch the interface with **EN** and **PT**. Arqon is the studio bridge language. Start with the [studio specification](../docs/studio.md) and the [project team guide](../docs/users.md). For Codex, follow [the MCP and prompt workflow](../docs/codex.md). For Archicad, SketchUp or ZWCAD, use [CAD and BIM exchange](../docs/cad.md).
 
+## Team projects and studies
+
+Open **Team.arq**, or **Project files** with the five files in [examples/team](../examples/team). Architecture, structure, services and a reusable bay stay in sibling `.arq` files. **Studies** records responsibilities, measurements, north, sun and column compression. See [team projects](../docs/studies.md), [team review](../docs/team-review.md) and [measurements](../docs/dimensions.md).
+
 ## Explicit construction and quantities
 
 Open **Physical.arq** for layered walls, hosted openings and a slab. Open **Envelope.arq** and choose **Quantities** to review floor outlines, slabs, voids and the opening schedule. On an explicit floor, a room edit leaves walls and slabs in place. See [construction](../rfcs/0025-construction.md) and [envelope](../rfcs/0026-envelope.md).

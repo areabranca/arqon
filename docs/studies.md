@@ -1,5 +1,7 @@
 # Team projects and design studies · RC.9.1
 
+Sibling `.arq` files let architecture, structure and services work apart and still compile as one building. Codex can draft or review one part. A person assembles the files in Studio, or with `compileProject`, before MCP or IFC export. The compiler reads the expanded source.
+
 ## Split the work
 
 Open **Project files / Ficheiros do projeto** in Studio. The starter project in [examples/team](../examples/team) has a main file and four parts. Architecture places two instances of one component. Structure supplies four columns and a beam. Services supplies a duct. All names, loads and assignments are illustrative.

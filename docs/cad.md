@@ -1,8 +1,8 @@
 # Exchange with Archicad, SketchUp and ZWCAD
 
-Arqon is the studio bridge language. Archicad, SketchUp and ZWCAD receive snapshots of an approved `.arq` model. They stay useful for BIM documentation, visualisation and 2D production. A local IFC can also come back into Studio as a measured reference. The `.arq` file remains the editable source.
+Arqon sits between the studio language and the tools that document, visualise or draw the building. Architects and Codex work on `.arq`. After a person approves that source, Studio exports IFC4 for Archicad and SketchUp. ZWCAD can prepare a survey DXF boundary and keep 2D production drawings. A local IFC can also come back into Studio as a measured reference. The `.arq` file remains the editable source.
 
-There is no live plugin for those tools. Native SKP, Archicad and DWG files stay outside Arqon. Keep the `.arq` project for every later change. Re-export after an approved edit. See the [studio specification](studio.md).
+There is no live plugin for those tools. Native SKP, Archicad and DWG files stay outside Arqon. Keep the `.arq` project for every later change. Re-export after an approved edit. See the [studio specification](studio.md) and the [Codex guide](codex.md).
 
 ## What you can export today
 
@@ -97,12 +97,16 @@ See [RFC 0018](../rfcs/0018-field.md) for the exact DXF limits.
 2. Otherwise use the Studio floor plan and Takeoff CSV as a measured reference and redraw in ZWCAD.
 3. Keep the `.arq` file as the editable source. A ZWCAD drawing is a drawing of the project.
 
+## How Codex fits the exchange
+
+Codex can read the approved `.arq` model and list storeys, a known room size and opening hosts that Archicad or SketchUp should show. It can also draft a source correction after a mismatch is found. Export, import and visual check stay with a person. Codex should not treat an SKP, DWG or Archicad file as the project source.
+
 ## Suggested office sequence
 
-1. Author or edit the building in Arqon Studio. Open a local IFC when you need measured context.
+1. Author or edit the building in `.arq`, in Studio or with a Codex draft that a person compiles.
 2. Review any Codex proposal, IFC conversion or storey reconciliation in Studio before approval.
 3. Save the `.arq` file. Keep the original IFC if a reference is attached.
-4. Export IFC4 for Archicad, and for SketchUp or ZWCAD when those tools can read IFC.
+4. Export IFC4 for Archicad documentation and for SketchUp visualisation when those tools can read IFC.
 5. Prepare survey DXF in ZWCAD only for the Site boundary import.
 6. Record any mismatch as a source correction in Arqon, then export again.
 
