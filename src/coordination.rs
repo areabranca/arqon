@@ -94,6 +94,13 @@ fn point_defaults(t: PointType) -> ([i64; 3], &'static [System]) {
         ),
         PointType::Manifold => ([600, 120, 500], &[HeatingFlow, HeatingReturn]),
         PointType::Thermostat => ([80, 80, 80], &[Electric]),
+        PointType::Oven => ([600, 600, 600], &[Electric]),
+        PointType::Hob => ([600, 520, 60], &[Electric]),
+        PointType::Refrigerator => ([600, 650, 1850], &[Electric]),
+        PointType::Hood => ([600, 500, 300], &[Electric]),
+        PointType::Dryer => ([600, 600, 850], &[Electric]),
+        PointType::EvCharger => ([300, 150, 450], &[Electric]),
+        PointType::Urinal => ([350, 350, 600], &[ColdWater, BlackWater]),
     }
 }
 /// Data, sound and alarm devices.
@@ -115,7 +122,7 @@ fn signal(t: PointType) -> bool {
             | PointType::FloodDetector
     )
 }
-/// Heating, cooling, hot water and solar equipment, and the valves that isolate it.
+/// Heating, cooling, hot water, solar and kitchen equipment, and the valves that isolate it.
 fn plant(t: PointType) -> bool {
     matches!(
         t,
@@ -135,6 +142,12 @@ fn plant(t: PointType) -> bool {
             | PointType::FanCoil
             | PointType::Manifold
             | PointType::Thermostat
+            | PointType::Oven
+            | PointType::Hob
+            | PointType::Refrigerator
+            | PointType::Hood
+            | PointType::Dryer
+            | PointType::EvCharger
     )
 }
 /// Systems carried by cables, in conduit or trunking.
@@ -502,7 +515,7 @@ impl Parser {
             lowest: level.lowest,
         };
         loop {
-            if matches!(self.peek(), "ceiling" | "underfloor") {
+            if matches!(self.peek(), "ceiling" | "underfloor" | "tiling") {
                 self.interior(&shell, &mut ids, interior)?;
                 continue;
             }

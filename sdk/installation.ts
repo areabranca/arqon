@@ -26,6 +26,8 @@ export interface InstallationRow {
   system: ServiceSystem
   material: string | null
   diameterMm: number | null
+  /** Declared section of one cable or wire. */
+  sectionMm2: number | null
   /** Total length. A cable row counts every parallel wire. */
   lengthM: number
   /** The part of the length that comes from estimated runs. */
@@ -123,6 +125,18 @@ function meet(target: Node, from: XYZ, level: number): XYZ {
     : [m.x + r, clamp(from[1], m.y, m.depth), base + r]
 }
 
+/** The rule for a circuit, or the rule for its whole system. */
+export function installationRule(
+  model: Model,
+  system: ServiceSystem,
+  circuit?: string | null,
+): Installation | undefined {
+  const rules = (model.installations ?? []).filter((r) => r.networks.includes(system))
+  return (
+    rules.find((r) => circuit && r.circuits?.includes(circuit)) ?? rules.find((r) => !r.circuits)
+  )
+}
+
 /**
  * Give every point its tube and cable. Declared pipes are measured as they are. A point that
  * no declared pipe reaches gets an estimated run to its panel, manifold or nearest network.
@@ -142,12 +156,8 @@ export function installationSchedule(model: Model): InstallationSchedule {
           floor.elevation + member.elevation + member.height / 2,
         ],
       })
-  function ruleFor(system: ServiceSystem, circuit?: string | null): Installation | undefined {
-    const rules = (model.installations ?? []).filter((r) => r.networks.includes(system))
-    return (
-      rules.find((r) => circuit && r.circuits?.includes(circuit)) ?? rules.find((r) => !r.circuits)
-    )
-  }
+  const ruleFor = (system: ServiceSystem, circuit?: string | null) =>
+    installationRule(model, system, circuit)
   const rows = new Map<string, InstallationRow>()
   function count(
     floor: string,
@@ -158,9 +168,10 @@ export function installationSchedule(model: Model): InstallationSchedule {
     length: number,
     estimated: boolean,
     element: string,
+    sectionMm2: number | null = null,
   ) {
     if (length <= 0) return
-    const key = JSON.stringify([floor, kind, system, material, diameterMm])
+    const key = JSON.stringify([floor, kind, system, material, diameterMm, sectionMm2])
     const priced = material === null ? undefined : materials.get(material)
     const row = rows.get(key) ?? {
       floor,
@@ -168,6 +179,7 @@ export function installationSchedule(model: Model): InstallationSchedule {
       system,
       material,
       diameterMm,
+      sectionMm2,
       lengthM: 0,
       estimatedM: 0,
       rateEUR: priced?.unit === 'm' ? priced.price : null,
@@ -213,7 +225,17 @@ export function installationSchedule(model: Model): InstallationSchedule {
     }
     runs.push(run)
     count(run.floor, 'tube', system, run.tube, diameterMm, lengthM, true, run.from)
-    count(run.floor, 'cable', system, run.cable, null, lengthM * run.wires, true, run.from)
+    count(
+      run.floor,
+      'cable',
+      system,
+      run.cable,
+      null,
+      lengthM * run.wires,
+      true,
+      run.from,
+      rule?.section ?? null,
+    )
     serve(from.key, system)
     serve(to.key, system)
   }
@@ -287,6 +309,7 @@ export function installationSchedule(model: Model): InstallationSchedule {
         lengths.get(pipe)! * (rule?.wires ?? 1),
         false,
         pipe,
+        rule?.section ?? null,
       )
     }
     for (const p of [root, ...joined]) serve(p.key, system)
@@ -315,7 +338,8 @@ export function installationSchedule(model: Model): InstallationSchedule {
     if (cabled.has(key) || !isCable(system)) continue
     const rule = ruleFor(system)
     const wired = length * (rule?.wires ?? 1)
-    count(floor.name, 'cable', system, rule?.cable ?? null, null, wired, false, key)
+    const section = rule?.section ?? null
+    count(floor.name, 'cable', system, rule?.cable ?? null, null, wired, false, key, section)
   }
   // A command without a circuit, such as a KNX button, runs to the nearest thing it controls.
   for (const node of nodes.values()) {

@@ -1,0 +1,337 @@
+import type { BoxType, Material, Member, Model, PointType, ServiceSystem } from './model.js'
+import { slabs } from './details.js'
+import { installationSchedule } from './installation.js'
+import { circuitSystem, isCable, runLength } from './services.js'
+import { roomSurfaces, tiledSurfaces } from './surfaces.js'
+
+export const billChapters = [
+  'electrical',
+  'lighting',
+  'data',
+  'security',
+  'sanitary',
+  'taps',
+  'appliances',
+  'climate',
+  'solar',
+  'cabinets',
+  'tubes',
+  'cables',
+  'ducts',
+  'floors',
+  'tiles',
+  'ceilings',
+  'walls',
+  'openings',
+  'structure',
+] as const
+export type BillChapter = (typeof billChapters)[number]
+/** Items that are not a point, a box or a system. */
+export type BillItem =
+  | PointType
+  | `box_${BoxType}`
+  | `system_${ServiceSystem}`
+  | 'duct'
+  | 'mixer_tap'
+  | 'circuit_breaker'
+  | 'floor_finish'
+  | 'skirting'
+  | 'wall_tiles'
+  | 'suspended_ceiling'
+  | 'ceiling_finish'
+  | 'wall_layer'
+  | 'door'
+  | 'window'
+  | 'beam'
+  | 'column'
+  | 'deck'
+  | 'slab'
+  | 'roof'
+  | 'stair'
+export interface BillRow {
+  chapter: BillChapter
+  item: BillItem
+  floor: string
+  unit: 'un' | 'm' | 'm2' | 'm3'
+  quantity: number
+  /** Quantity to buy, with the waste declared by its material. */
+  withWaste: number
+  /** Whole tiles to buy, when the material declares a tile size. */
+  pieces: number | null
+  material: string | null
+  /** Diameter, section or size. */
+  detail: string | null
+  /** True when Arqon infers the item instead of reading it from the source. */
+  inferred: boolean
+  rateEUR: number | null
+  costEUR: number | null
+  elements: string[]
+}
+const chapters: Record<PointType, BillChapter> = {
+  socket: 'electrical',
+  switch: 'electrical',
+  sensor: 'electrical',
+  actuator: 'electrical',
+  thermostat: 'electrical',
+  ev_charger: 'electrical',
+  light: 'lighting',
+  data_socket: 'data',
+  fibre_socket: 'data',
+  access_point: 'data',
+  camera: 'data',
+  speaker: 'data',
+  motion_detector: 'security',
+  opening_contact: 'security',
+  keypad: 'security',
+  siren: 'security',
+  smoke_detector: 'security',
+  heat_detector: 'security',
+  call_point: 'security',
+  flood_detector: 'security',
+  toilet: 'sanitary',
+  urinal: 'sanitary',
+  basin: 'sanitary',
+  bidet: 'sanitary',
+  shower: 'sanitary',
+  bath: 'sanitary',
+  kitchen_sink: 'sanitary',
+  laundry_sink: 'sanitary',
+  floor_drain: 'sanitary',
+  tap: 'taps',
+  irrigation: 'taps',
+  shutoff_valve: 'taps',
+  washing_machine: 'appliances',
+  dryer: 'appliances',
+  dishwasher: 'appliances',
+  oven: 'appliances',
+  hob: 'appliances',
+  hood: 'appliances',
+  refrigerator: 'appliances',
+  water_heater: 'climate',
+  hot_water_tank: 'climate',
+  heat_pump: 'climate',
+  boiler: 'climate',
+  biomass_boiler: 'climate',
+  stove: 'climate',
+  radiator: 'climate',
+  ac_indoor: 'climate',
+  ac_outdoor: 'climate',
+  fan_coil: 'climate',
+  manifold: 'climate',
+  solar_collector: 'solar',
+  solar_panel: 'solar',
+  inverter: 'solar',
+}
+/** Fixtures that need their own mixer tap. */
+const mixers: PointType[] = ['basin', 'bidet', 'shower', 'bath', 'kitchen_sink', 'laundry_sink']
+const round = (v: number, digits = 3) => Number(v.toFixed(digits))
+const volume = (m: Member) => m.width * m.depth * m.height
+
+/** Count and measure everything the project declares, by chapter and floor. */
+export function billOfQuantities(model: Model): BillRow[] {
+  const materials = new Map(model.materials.map((m) => [m.id, m]))
+  const rows = new Map<string, BillRow>()
+  function add(
+    chapter: BillChapter,
+    item: BillItem,
+    floor: string,
+    unit: BillRow['unit'],
+    quantity: number,
+    element: string | string[],
+    options: { material?: string | null; detail?: string | null; inferred?: boolean } = {},
+  ) {
+    if (quantity <= 0) return
+    const { material = null, detail = null, inferred = false } = options
+    const key = JSON.stringify([chapter, item, floor, unit, material, detail, inferred])
+    const row = rows.get(key) ?? {
+      chapter,
+      item,
+      floor,
+      unit,
+      quantity: 0,
+      withWaste: 0,
+      pieces: null,
+      material,
+      detail,
+      inferred,
+      rateEUR: null,
+      costEUR: null,
+      elements: [],
+    }
+    row.quantity += quantity
+    for (const id of [element].flat()) if (!row.elements.includes(id)) row.elements.push(id)
+    rows.set(key, row)
+  }
+  const circuits = new Map<string, { floor: string; points: Member[]; panel: string }>()
+  const members = new Map<string, Member>()
+  for (const floor of model.floors)
+    for (const m of floor.members ?? []) members.set(floor.name + '.' + m.id, m)
+
+  model.floors.forEach((floor, level) => {
+    const id = (name: string) => floor.name + '.' + name
+    for (const m of floor.members ?? []) {
+      const key = id(m.id)
+      if (m.pointType) {
+        const type = m.pointType
+        add(chapters[type], type, floor.name, 'un', 1, key)
+        if (mixers.includes(type) && m.systems?.some((s) => s === 'cold_water' || s === 'hot_water'))
+          add('taps', 'mixer_tap', floor.name, 'un', 1, key, { inferred: true })
+        if (m.circuit && m.fedFrom) {
+          const name = m.fedFrom + '/' + m.circuit
+          const circuit = circuits.get(name) ?? {
+            floor: m.fedFrom.slice(0, m.fedFrom.indexOf('.')),
+            points: [],
+            panel: m.fedFrom,
+          }
+          circuit.points.push(m)
+          circuits.set(name, circuit)
+        }
+      } else if (m.boxType) {
+        const cable = m.systems?.some(isCable)
+        const chapter = cable ? 'electrical' : 'cabinets'
+        const detail = m.systems?.join(' + ') ?? null
+        add(chapter, `box_${m.boxType}`, floor.name, 'un', 1, key, { detail })
+      } else if (m.kind === 'duct') {
+        const alongX = m.width >= m.depth
+        const section = [alongX ? m.depth : m.width, m.height].map((v) => Math.round(v * 1000))
+        add('ducts', 'duct', floor.name, 'm', runLength(m), key, {
+          detail: [m.systems?.join(' + '), section.join(' x ') + ' mm'].filter(Boolean).join(' · '),
+        })
+      } else if (m.kind === 'beam' || m.kind === 'column' || m.kind === 'deck') {
+        add('structure', m.kind, floor.name, 'm3', volume(m), key)
+      }
+    }
+    // Finished surfaces are measured between wall faces, not along wall axes.
+    const tiled = new Map<string, Set<number>>()
+    for (const t of floor.tiling ?? []) {
+      const faces = tiledSurfaces(floor, t)
+      const area = faces.reduce((n, f) => n + f.area, 0)
+      add('tiles', 'wall_tiles', floor.name, 'm2', area, id(t.id), { material: t.material })
+      if (t.base === 0)
+        for (const e of t.edges) tiled.set(t.room, (tiled.get(t.room) ?? new Set()).add(e))
+    }
+    const upper = model.floors[level + 1]?.stair
+    for (const room of floor.rooms) {
+      if (room.kind === 'pool') continue
+      const key = id(room.name)
+      const { area, edges } = roomSurfaces(floor, room)
+      const well = floor.stair?.room === room.name ? floor.stair.width * floor.stair.depth : 0
+      add('floors', 'floor_finish', floor.name, 'm2', area - well, key, { material: room.finish })
+      if (room.kind !== 'room') continue
+      const skirting = edges.reduce(
+        (n, e, i) =>
+          tiled.get(room.name)?.has(i)
+            ? n
+            : n +
+              e.openings.reduce(
+                (rest, o) => (o.kind === 'door' ? rest - (o.end - o.start) : rest),
+                e.length,
+              ),
+        0,
+      )
+      add('floors', 'skirting', floor.name, 'm', skirting, key, { inferred: true })
+      const hung = (floor.ceilings ?? []).filter((c) => c.room === room.name)
+      let covered = 0
+      for (const c of hung) {
+        const whole = Math.abs(c.area - room.area) < 1e-6
+        covered += c.area
+        add('ceilings', 'suspended_ceiling', floor.name, 'm2', whole ? area : c.area, id(c.id), {
+          material: c.materialId ?? null,
+          detail: Math.round(c.thickness * 1000) + ' mm',
+        })
+      }
+      const open = upper?.room === room.name ? upper.width * upper.depth : 0
+      const bare = hung.length ? Math.max(room.area - covered, 0) * (area / room.area) : area
+      if (room.ceiling)
+        add('ceilings', 'ceiling_finish', floor.name, 'm2', bare - open, key, {
+          material: room.ceiling,
+        })
+    }
+    for (const w of floor.walls)
+      for (const o of w.openings)
+        add('openings', o.kind, floor.name, 'un', 1, id(o.id), {
+          detail: [o.width, o.height].map((v) => Math.round(v * 1000)).join(' x ') + ' mm',
+        })
+    if (floor.construction)
+      for (const s of slabs(floor))
+        add('structure', 'slab', floor.name, 'm3', s.geometry.netArea * s.thickness, id(s.id))
+    else {
+      const indoor = floor.rooms.filter((r) => r.kind !== 'pool')
+      const well = floor.stair ? floor.stair.width * floor.stair.depth : 0
+      const area = indoor.reduce((n, r) => n + r.area, 0) - well
+      add('structure', 'slab', floor.name, 'm3', area * floor.slab, indoor.map((r) => id(r.name)))
+    }
+    if (floor.roofThickness) {
+      const area = floor.rooms.reduce((n, r) => n + (r.kind === 'room' ? r.area : 0), 0)
+      add('structure', 'roof', floor.name, 'm3', area * floor.roofThickness, id('@roof'))
+    }
+    if (floor.stair) add('structure', 'stair', floor.name, 'un', 1, id(floor.stair.id))
+  })
+  for (const [name, c] of circuits)
+    if (circuitSystem(members.get(c.panel), c.points) === 'electric')
+      add('electrical', 'circuit_breaker', c.floor, 'un', 1, name, { inferred: true })
+  for (const q of model.quantities)
+    if (q.kind === 'wall') {
+      const thickness = q.volume === null || !q.area ? null : Math.round((q.volume / q.area) * 1000)
+      add('walls', 'wall_layer', q.floor, 'm2', q.area, q.floor + '.' + q.source, {
+        material: q.material,
+        detail: thickness === null ? null : thickness + ' mm',
+      })
+    }
+  for (const r of installationSchedule(model).rows)
+    add(
+      r.kind === 'tube' ? 'tubes' : 'cables',
+      `system_${r.system}`,
+      r.floor,
+      'm',
+      r.lengthM,
+      r.elements,
+      {
+        material: r.material,
+        detail:
+          r.kind === 'tube' ? 'Ø ' + r.diameterMm + ' mm' : r.sectionMm2 ? r.sectionMm2 + ' mm²' : null,
+        inferred: r.estimatedM > 0,
+      },
+    )
+
+  const price = (row: BillRow, material: Material | undefined) => {
+    if (!material || material.price === null) return null
+    if (material.unit === row.unit) return material.price
+    return null
+  }
+  return [...rows.values()]
+    .map((row) => {
+      const material = row.material === null ? undefined : materials.get(row.material)
+      const waste = 1 + (material?.waste ?? 0) / 100
+      const withWaste = row.quantity * waste
+      const tile = row.unit === 'm2' ? material?.tileSize : null
+      // Layers priced by volume keep the price from the compiled takeoff.
+      const layers =
+        row.item === 'wall_layer' && material?.unit === 'm3'
+          ? model.quantities.filter(
+              (q) =>
+                q.kind === 'wall' &&
+                q.floor === row.floor &&
+                q.material === row.material &&
+                row.elements.includes(q.floor + '.' + q.source) &&
+                row.detail ===
+                  (q.volume === null ? null : Math.round((q.volume / q.area) * 1000) + ' mm'),
+            )
+          : null
+      const rateEUR = layers ? material!.price : price(row, material)
+      const cost = layers
+        ? layers.reduce((n, q) => n + (q.cost ?? 0), 0) * waste
+        : rateEUR === null
+          ? null
+          : rateEUR * withWaste
+      return {
+        ...row,
+        quantity: round(row.quantity),
+        withWaste: round(withWaste),
+        pieces: tile ? Math.ceil(round(withWaste / (tile[0] * tile[1]), 6)) : null,
+        rateEUR,
+        costEUR: rateEUR === null || cost === null ? null : round(cost, 2),
+      }
+    })
+    .sort((a, b) => billChapters.indexOf(a.chapter) - billChapters.indexOf(b.chapter))
+}

@@ -120,7 +120,8 @@ choices!(PointType{
     WaterHeater=>"water_heater",HotWaterTank=>"hot_water_tank",HeatPump=>"heat_pump",
     Boiler=>"boiler",BiomassBoiler=>"biomass_boiler",Stove=>"stove",Radiator=>"radiator",
     AcIndoor=>"ac_indoor",AcOutdoor=>"ac_outdoor",FanCoil=>"fan_coil",Manifold=>"manifold",
-    Thermostat=>"thermostat"
+    Thermostat=>"thermostat",Oven=>"oven",Hob=>"hob",Refrigerator=>"refrigerator",Hood=>"hood",
+    Dryer=>"dryer",EvCharger=>"ev_charger",Urinal=>"urinal"
 });
 choices!(BoxType{Chamber=>"chamber",Junction=>"junction",Panel=>"panel",Meter=>"meter",Equipment=>"equipment"});
 choices!(Downhill{East=>"east",West=>"west",North=>"north",South=>"south"});
@@ -189,7 +190,16 @@ record!(Underfloor {
     length: f64,
     path: Vec<[f64;2]>
 });
+record!(Tiling {
+    id: String,
+    room: String,
+    edges: Vec<u32>,
+    base: f64,
+    height: f64,
+    material: String
+});
 record!(Floor {
+    #[serde(skip_serializing_if="Option::is_none")] tiling: Option<Vec<Tiling>>,
     #[serde(skip_serializing_if="Option::is_none")] ceilings: Option<Vec<Ceiling>>,
     #[serde(skip_serializing_if="Option::is_none")] underfloor: Option<Vec<Underfloor>>,
     #[serde(skip_serializing_if="Option::is_none")] extra_slabs: Option<Vec<Slab>>,
@@ -206,6 +216,8 @@ record!(Floor {
     walls: Vec<Wall>
 });
 record!(Material {
+    #[serde(skip_serializing_if="Option::is_none")] tile_size: Option<[f64;2]>,
+    #[serde(skip_serializing_if="Option::is_none")] waste: Option<f64>,
     id: String,
     color: String,
     texture: Texture,
@@ -240,6 +252,9 @@ record!(Installation {
     #[serde(skip_serializing_if="Option::is_none")] tube: Option<String>,
     #[serde(skip_serializing_if="Option::is_none")] tube_diameter: Option<f64>,
     #[serde(skip_serializing_if="Option::is_none")] cable: Option<String>,
+    #[serde(skip_serializing_if="Option::is_none")] section: Option<f64>,
+    #[serde(skip_serializing_if="Option::is_none")] breaker: Option<f64>,
+    #[serde(skip_serializing_if="Option::is_none")] rcd: Option<f64>,
     id: String,
     networks: Vec<ServiceSystem>,
     wires: u32

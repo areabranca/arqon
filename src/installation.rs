@@ -97,6 +97,9 @@ impl Parser {
                 }
                 wires = n as u32;
             }
+            let section = self.rating("section", &["mm2", "mm²"], wired)?;
+            let breaker = self.rating("breaker", &["A"], wired)?;
+            let rcd = self.rating("rcd", &["mA"], wired)?;
             self.take("}")?;
             rules.push(model::Installation {
                 id,
@@ -106,13 +109,16 @@ impl Parser {
                 tube,
                 tube_diameter,
                 cable,
+                section,
+                breaker,
+                rcd,
                 wires,
             });
         }
         Ok(rules)
     }
     /// Token positions of one item or of a bracketed list.
-    fn items(&mut self) -> Result<Vec<usize>> {
+    pub(super) fn items(&mut self) -> Result<Vec<usize>> {
         if self.peek() != "[" {
             return Ok(vec![self.pos]);
         }
@@ -132,11 +138,30 @@ impl Parser {
         }
     }
     /// Step over the closing bracket of a list that began at `start`.
-    fn close_items(&mut self, start: usize) -> Result<()> {
+    pub(super) fn close_items(&mut self, start: usize) -> Result<()> {
         if self.tokens[start].1 == "[" {
             self.take("]")?;
         }
         Ok(())
+    }
+    /// A declared electrical rating with its unit.
+    fn rating(&mut self, key: &str, units: &[&str], wired: bool) -> Result<Option<f64>> {
+        if self.peek() != key {
+            return Ok(None);
+        }
+        if !wired {
+            return Err(self.error("R001", "Only cable systems have electrical ratings"));
+        }
+        self.take(key)?;
+        let v = self.number()?;
+        if v <= 0. || v > 10_000. || !units.contains(&self.peek()) {
+            return Err(self.error(
+                "R002",
+                &format!("Expected a positive value in {}", units[0]),
+            ));
+        }
+        self.pos += 1;
+        Ok(Some(v))
     }
     /// A material sold by length. Unpriced materials are accepted.
     fn linear(&mut self, key: &str) -> Result<Option<String>> {

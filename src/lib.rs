@@ -457,6 +457,7 @@ impl Parser {
                 })
                 .collect();
             floors.push(model::Floor {
+                tiling: (!interior.tiling.is_empty()).then_some(interior.tiling),
                 ceilings: (!interior.ceilings.is_empty()).then_some(interior.ceilings),
                 underfloor: (!underfloor.is_empty()).then_some(underfloor),
                 construction,

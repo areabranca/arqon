@@ -23,6 +23,7 @@ struct Pending {
 #[derive(Default)]
 pub(super) struct Interior {
     pub ceilings: Vec<model::Ceiling>,
+    pub tiling: Vec<model::Tiling>,
     regions: Vec<Vec<Point>>,
     pending: Vec<Pending>,
 }
@@ -105,19 +106,86 @@ impl Parser {
         ids: &mut BTreeSet<String>,
         found: &mut Interior,
     ) -> Result<()> {
-        let heating = self.peek() == "underfloor";
+        let kind = self.peek().to_owned();
         self.pos += 1;
         let id = self.name()?;
         if !ids.insert(id.clone()) {
             return Err(self.error("C001", "Duplicate coordination element ID on this floor"));
         }
         self.take("{")?;
-        if heating {
-            self.underfloor(shell, id, found)?;
-        } else {
-            self.suspended(shell, id, found)?;
+        match kind.as_str() {
+            "underfloor" => self.underfloor(shell, id, found)?,
+            "tiling" => self.tiled(shell, id, found)?,
+            _ => self.suspended(shell, id, found)?,
         }
         self.take("}")
+    }
+    /// Wall tiles between two heights, on every side of a room or on the named ones.
+    fn tiled(&mut self, shell: &Shell, id: String, found: &mut Interior) -> Result<()> {
+        let room = self.indoor(shell, "T004")?;
+        let mut edges: Vec<u32> = vec![];
+        let start = self.pos + 1;
+        if self.peek() == "side" {
+            self.take("side")?;
+            for token in self.items()? {
+                self.pos = token;
+                let name = self.peek();
+                let index = if room.poly {
+                    name.strip_prefix("edge")
+                        .and_then(|n| n.parse::<usize>().ok())
+                        .filter(|n| (1..=room.points.len()).contains(n))
+                        .map(|n| n - 1)
+                } else {
+                    ["south", "east", "north", "west"]
+                        .iter()
+                        .position(|s| *s == name)
+                };
+                let index = index
+                    .map(|i| i as u32)
+                    .filter(|i| !edges.contains(i))
+                    .ok_or_else(|| self.error("T004", "Unknown or repeated side of the room"))?;
+                edges.push(index);
+                self.pos += 1;
+            }
+            self.close_items(start)?;
+        } else {
+            edges = (0..room.points.len() as u32).collect();
+        }
+        let base = if self.peek() == "base" {
+            self.take("base")?;
+            self.length()?
+        } else {
+            0
+        };
+        let height = if self.peek() == "height" {
+            self.take("height")?;
+            self.length()?
+        } else {
+            shell.height - base
+        };
+        if base < 0 || height <= 0 || base + height > shell.height {
+            return Err(self.error("T005", "Tiles must fit between the floor and the ceiling"));
+        }
+        let clash = found.tiling.iter().any(|t| {
+            t.room == room.name
+                && t.edges.iter().any(|e| edges.contains(e))
+                && base < mm(t.base) + mm(t.height)
+                && mm(t.base) < base + height
+        });
+        if clash {
+            return Err(self.error("T006", "Tiles overlap on one side of the room"));
+        }
+        self.take("material")?;
+        let material = self.surface_material()?;
+        found.tiling.push(model::Tiling {
+            id,
+            room: room.name.clone(),
+            edges,
+            base: m(base),
+            height: m(height),
+            material,
+        });
+        Ok(())
     }
     fn suspended(&mut self, shell: &Shell, id: String, found: &mut Interior) -> Result<()> {
         let room = self.indoor(shell, "T001")?;

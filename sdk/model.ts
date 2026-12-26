@@ -63,6 +63,13 @@ export type PointType =
   | 'fan_coil'
   | 'manifold'
   | 'thermostat'
+  | 'oven'
+  | 'hob'
+  | 'refrigerator'
+  | 'hood'
+  | 'dryer'
+  | 'ev_charger'
+  | 'urinal'
 export type ServiceSystem =
   | 'cold_water'
   | 'hot_water'
@@ -128,6 +135,7 @@ export interface Floor {
   rooms: Room[]
   slab: number
   stair: Stair | null
+  tiling?: Tiling[] | null
   underfloor?: Underfloor[] | null
   walls: Wall[]
 }
@@ -202,6 +210,14 @@ export interface Stair {
   x: number
   y: number
 }
+export interface Tiling {
+  base: number
+  edges: number[]
+  height: number
+  id: string
+  material: string
+  room: string
+}
 export interface Underfloor {
   area: number
   elevation: number
@@ -271,11 +287,14 @@ export interface Solid {
   top: number
 }
 export interface Installation {
+  breaker?: number | null
   cable?: string | null
   circuits?: string[] | null
   id: string
   networks: ServiceSystem[]
+  rcd?: number | null
   route?: RouteLevel | null
+  section?: number | null
   tube?: string | null
   tubeDiameter?: number | null
   wires: number
@@ -288,7 +307,13 @@ export interface Material {
   price: number | null
   roughness: number
   texture: Texture
+  /**
+   * @minItems 2
+   * @maxItems 2
+   */
+  tileSize?: [number, number] | null
   unit: Unit
+  waste?: number | null
 }
 export interface Takeoff {
   area: number

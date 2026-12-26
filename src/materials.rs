@@ -11,6 +11,8 @@ struct Material {
     rate: Option<f64>,
     volume_rate: bool,
     linear: bool,
+    tile: Option<[f64; 2]>,
+    waste: Option<f64>,
 }
 #[derive(Default)]
 pub(super) struct Catalog {
@@ -49,6 +51,8 @@ impl Parser {
                 rate: None,
                 volume_rate: false,
                 linear: false,
+                tile: None,
+                waste: None,
             };
             let mut seen = BTreeSet::new();
             while self.peek() != "}" {
@@ -118,6 +122,20 @@ impl Parser {
                             }
                         };
                         self.pos += 1;
+                    }
+                    "tile" => {
+                        let (w, h) = self.pair()?;
+                        if w <= 0 || h <= 0 {
+                            return Err(self.error("M014", "Tile dimensions must be positive"));
+                        }
+                        m.tile = Some([w as f64 / 1000., h as f64 / 1000.]);
+                    }
+                    "waste" => {
+                        let v = self.number()?;
+                        if !(0.0..=100.).contains(&v) {
+                            return Err(self.error("M014", "Waste is a percentage up to 100"));
+                        }
+                        m.waste = Some(v);
                     }
                     _ => return Err(self.error("M008", "Unknown material property")),
                 }
@@ -261,6 +279,8 @@ impl Catalog {
                 roughness: m.roughness,
                 metalness: m.metalness,
                 density: m.density,
+                tile_size: m.tile,
+                waste: m.waste,
                 price: m.rate,
                 unit: if m.linear {
                     model::Unit::M

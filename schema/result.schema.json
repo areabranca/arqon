@@ -279,6 +279,15 @@
             }
           ]
         },
+        "tiling": {
+          "items": {
+            "$ref": "#/definitions/Tiling"
+          },
+          "type": [
+            "array",
+            "null"
+          ]
+        },
         "underfloor": {
           "items": {
             "$ref": "#/definitions/Underfloor"
@@ -309,6 +318,12 @@
     "Installation": {
       "additionalProperties": false,
       "properties": {
+        "breaker": {
+          "type": [
+            "number",
+            "null"
+          ]
+        },
         "cable": {
           "type": [
             "string",
@@ -333,6 +348,12 @@
           },
           "type": "array"
         },
+        "rcd": {
+          "type": [
+            "number",
+            "null"
+          ]
+        },
         "route": {
           "anyOf": [
             {
@@ -341,6 +362,12 @@
             {
               "type": "null"
             }
+          ]
+        },
+        "section": {
+          "type": [
+            "number",
+            "null"
           ]
         },
         "tube": {
@@ -429,8 +456,25 @@
         "texture": {
           "$ref": "#/definitions/Texture"
         },
+        "tileSize": {
+          "items": {
+            "type": "number"
+          },
+          "maxItems": 2,
+          "minItems": 2,
+          "type": [
+            "array",
+            "null"
+          ]
+        },
         "unit": {
           "$ref": "#/definitions/Unit"
+        },
+        "waste": {
+          "type": [
+            "number",
+            "null"
+          ]
         }
       },
       "required": [
@@ -783,7 +827,14 @@
         "ac_outdoor",
         "fan_coil",
         "manifold",
-        "thermostat"
+        "thermostat",
+        "oven",
+        "hob",
+        "refrigerator",
+        "hood",
+        "dryer",
+        "ev_charger",
+        "urinal"
       ],
       "type": "string"
     },
@@ -1052,6 +1103,42 @@
         "tile"
       ],
       "type": "string"
+    },
+    "Tiling": {
+      "additionalProperties": false,
+      "properties": {
+        "base": {
+          "type": "number"
+        },
+        "edges": {
+          "items": {
+            "minimum": 0,
+            "type": "integer"
+          },
+          "type": "array"
+        },
+        "height": {
+          "type": "number"
+        },
+        "id": {
+          "type": "string"
+        },
+        "material": {
+          "type": "string"
+        },
+        "room": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "base",
+        "edges",
+        "height",
+        "id",
+        "material",
+        "room"
+      ],
+      "type": "object"
     },
     "Underfloor": {
       "additionalProperties": false,
