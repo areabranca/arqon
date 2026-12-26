@@ -2,6 +2,10 @@
 
 The [roadmap](ROADMAP.md) covers the longer term. This plan tracks one working milestone and its successor. At each handoff, record what passed, move incomplete work forward explicitly and update both files.
 
+## v1.0.0-rc.13 · Advanced architectural geometry
+
+[Replay the pavilion and IFC profile checks](rfcs/0042-forms.md). Next, check intersections between profiled and conventional walls, reconcile the remaining 326 walls by cause and compare section drawings with an independent authoring application.
+
 ## v1.0.0-rc.12 · Large projects and visual coordination
 
 [Replay the visual coordination pilot](rfcs/0041-visual.md). Next, verify BCF viewpoints in independent clients, measure large multi-file projects and investigate non-rectangular reference walls.

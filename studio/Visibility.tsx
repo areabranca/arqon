@@ -6,10 +6,11 @@ import type { Layers } from '../web/view'
 import { t } from '../web/locale'
 
 export function Visibility({
-  layers,
+  drawing, layers,
   update,
   disciplines,
 }: {
+  drawing:()=>string|undefined
   layers: Layers
   update: (l: Layers) => void
   disciplines: Discipline[]
@@ -209,6 +210,10 @@ export function Visibility({
               ))}
             </select>
           </label>
+          {section && <button onClick={()=>{try{
+            const svg=drawing();if(!svg)return
+            const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([svg],{type:'image/svg+xml'}));a.download='Section-'+section.axis+'.svg';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000);warn('')
+          }catch{warn(t('No intersection','Sem interseção'))}}}>{t('Section SVG','Corte SVG')}</button>}
           {section && (
             <div className="layer-row">
               <input

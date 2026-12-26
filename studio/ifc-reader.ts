@@ -6,6 +6,7 @@ import type { ReferenceSnapshot } from '../sdk/reference.js'
 export interface Imported extends ReferenceSnapshot {
   groups: ReferenceGroup[]
   catalog: IFCWallCandidate[]
+  profileIds?:string[]
   unsupportedReasons?: Record<string, string>
   skipped: number
   fallback: number
@@ -323,6 +324,7 @@ export async function readIFC(bytes: Uint8Array<ArrayBuffer>, wasm?: string): Pr
     const groups = new Map<string, ReferenceGroup>(),
       catalog: IFCWallCandidate[] = [],
       records: Imported['products'] = []
+    const profileIds:string[]=[]
     const unsupportedReasons: Record<string, string> = {}
     const spacesOnly = Array.from(products.values()).every((p) => p.kind === 'Space')
     for (const p of products.values()) {
@@ -343,6 +345,7 @@ export async function readIFC(bytes: Uint8Array<ArrayBuffer>, wasm?: string): Pr
           products,
           storey.elevationMm,
         )
+        if(w==='Solid volume differs from rectangular wall less cuts'&&!voids.get(p.express)?.length)profileIds.push(p.id)
         if (typeof w === 'string') unsupportedReasons[p.id] = w
         else catalog.push(w)
       }
@@ -374,7 +377,7 @@ export async function readIFC(bytes: Uint8Array<ArrayBuffer>, wasm?: string): Pr
       levels,
       groups: [...groups.values()],
       catalog,
-      unsupportedReasons,
+      profileIds,unsupportedReasons,
       products: records,
       skipped,
       fallback,

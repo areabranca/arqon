@@ -131,6 +131,7 @@ export interface Floor {
   elevation: number
   envelope?: [number, number][] | null
   extraSlabs?: Slab[] | null
+  forms?: Form[] | null
   height: number
   members?: Member[] | null
   name: string
@@ -161,6 +162,26 @@ export interface Construction {
 export interface Slab {
   geometry: Construction
   thickness: number
+}
+export interface Form {
+  at: number
+  boundary: [number, number][]
+  cuts: ProfileCut[]
+  depth: number
+  id: string
+  ifcId?: string | null
+  plane: string
+  role: string
+  /**
+   * @minItems 2
+   * @maxItems 2
+   */
+  shift: [number, number]
+  volume: number
+}
+export interface ProfileCut {
+  boundary: [number, number][]
+  depth: number
 }
 export interface Member {
   alongX: boolean

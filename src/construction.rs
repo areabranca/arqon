@@ -23,7 +23,7 @@ fn intersects(a: &[Point], b: &[Point]) -> bool {
 }
 
 impl Plate {
-    fn accepts(&self, hole: &[Point]) -> bool {
+    pub(super) fn accepts(&self, hole: &[Point]) -> bool {
         let (x, y) = hole[0];
         !self.outer.is_empty()
             && !intersects(&self.outer, hole)

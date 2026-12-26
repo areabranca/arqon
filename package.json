@@ -1,6 +1,6 @@
 {
   "name": "@arqon/core",
-  "version": "1.0.0-rc.12",
+  "version": "1.0.0-rc.13",
   "description": "AI-first language for architecture projects. Compile, query and review .arq buildings, and export IFC4.",
   "type": "module",
   "license": "Apache-2.0",
@@ -122,6 +122,7 @@
     "examples/house.arq",
     "examples/schependomlaan.arq",
     "examples/physical.arq",
+    "examples/advanced.arq",
     "examples/envelope.arq",
     "examples/panel.arq",
     "examples/hosts.arq",
@@ -185,12 +186,13 @@
     }
   },
   "devDependencies": {
-    "fflate": "0.8.4",
+    "@types/earcut": "3.0.0",
     "@types/node": "22.15.30",
     "@types/react": "19.3.4",
     "@types/react-dom": "19.3.0",
     "@types/three": "0.174.0",
     "ajv": "8.20.0",
+    "fflate": "0.8.4",
     "geotiff": "3.0.5",
     "json-schema-to-typescript": "15.0.4",
     "lucide-react": "0.577.0",
@@ -218,6 +220,7 @@
     "arqon-mcp": "dist/sdk/mcp.js"
   },
   "dependencies": {
+    "earcut": "3.0.2",
     "polygon-clipping": "0.15.7",
     "proj4": "2.23.0"
   },

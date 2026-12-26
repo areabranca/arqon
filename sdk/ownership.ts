@@ -62,6 +62,7 @@ export async function inspectTeam(project: ProjectFiles, compile: Compiler) {
           'sill',
           'room',
           'wall',
+          'form',
           'window',
           'door',
         ].includes(s.kind)),
@@ -80,6 +81,7 @@ export async function inspectTeam(project: ProjectFiles, compile: Compiler) {
       const room = floor?.rooms.find((r) => r.name === span.name)
       const named = (m: { id: string }) => m.id === span.name
       const member =
+        floor?.forms?.find(named) ??
         floor?.members?.find(named) ??
         floor?.ceilings?.find(named) ??
         floor?.underfloor?.find(named) ??

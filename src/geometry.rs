@@ -114,6 +114,9 @@ impl Parser {
         if p.first() == p.last() {
             p.pop();
         }
+        self.valid_ring(p)
+    }
+    pub(super) fn valid_ring(&self, p: Vec<Point>) -> Result<Vec<Point>> {
         let n = p.len();
         if !(3..=256).contains(&n) {
             return Err(self.error("P001", "Expected 3 to 256 vertices"));

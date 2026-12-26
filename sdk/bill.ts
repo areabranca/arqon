@@ -50,6 +50,7 @@ export type BillItem =
   | 'suspended_ceiling'
   | 'ceiling_finish'
   | 'wall_layer'
+  | 'profile_wall'
   | `shutter_${ShutterType}`
   | 'window_sill'
   | 'door_sill'
@@ -273,6 +274,7 @@ export function billOfQuantities(model: Model): BillRow[] {
           material: room.ceiling,
         })
     }
+    for(const g of floor.forms??[])add(g.role==='wall'?'walls':'structure',g.role==='wall'?'profile_wall':g.role==='slab'?'slab':'roof',floor.name,'m3',g.volume,id(g.id))
     for (const w of floor.walls)
       for (const o of w.openings)
         add('openings', o.kind, floor.name, 'un', 1, id(o.id), {

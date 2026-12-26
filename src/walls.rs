@@ -249,7 +249,7 @@ fn link(u: &mut Wall, v: &mut Wall) -> bool {
     true
 }
 impl Parser {
-    fn source_ifc(&mut self) -> Result<Option<String>> {
+    pub(super) fn source_ifc(&mut self) -> Result<Option<String>> {
         if self.peek() != "ifc" {
             return Ok(None);
         }

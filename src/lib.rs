@@ -3,6 +3,7 @@ mod components;
 mod construction;
 mod coordination;
 mod expressions;
+mod forms;
 mod geometry;
 mod installation;
 mod interior;
@@ -372,6 +373,7 @@ impl Parser {
             }
             if rooms.is_empty()
                 && self.peek() != "wall"
+                && !(physical && self.peek() == "form")
                 && !(physical && has_slab)
                 && !reference_floor
             {
@@ -431,6 +433,24 @@ impl Parser {
             self.recess(&mut walls, &interior.shutters);
             self.bed(&mut walls, &interior.sills)?;
             let underfloor = self.lay(&mut interior, &floor, &members)?;
+            let forms = if physical { self.forms()? } else { vec![] };
+            for form in &forms {
+                let key = &form.id;
+                if rooms.iter().any(|r| &r.name == key)
+                    || walls
+                        .iter()
+                        .any(|w| &w.id == key || w.openings.iter().any(|o| &o.id == key))
+                    || members.iter().any(|m| &m.id == key)
+                    || stair.as_ref().is_some_and(|s| &s.id == key)
+                    || underfloor.iter().any(|u| &u.id == key)
+                    || interior.ceilings.iter().any(|c| &c.id == key)
+                    || interior.shutters.iter().any(|v| &v.id == key)
+                    || interior.sills.iter().any(|v| &v.id == key)
+                    || interior.tiling.iter().any(|c| &c.id == key)
+                {
+                    return Err(self.error("G013", "Form ID already used on this floor"));
+                }
+            }
             let roof_thickness = if self.peek() == "roof" {
                 self.take("roof")?;
                 self.take("flat")?;
@@ -484,6 +504,7 @@ impl Parser {
                 return Err(self.error("B011", "Interleaved references require a wall-only floor"));
             }
             floors.push(model::Floor {
+                forms: (!forms.is_empty()).then_some(forms),
                 sills: (!interior.sills.is_empty()).then_some(interior.sills),
                 shutters: (!interior.shutters.is_empty()).then_some(interior.shutters),
                 tiling: (!interior.tiling.is_empty()).then_some(interior.tiling),

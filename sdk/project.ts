@@ -8,6 +8,7 @@ import type {
   Opening,
   Stair,
   Member,
+  Form,
   Ceiling,
   Underfloor,
   Tiling,
@@ -24,6 +25,7 @@ interface Elements {
   terrace: Room
   pool: Room
   wall: Wall
+  form: Form
   door: Opening
   window: Opening
   beam: Member
@@ -77,6 +79,7 @@ function collect(floors: Floor[], kind: ElementKind): Elements[ElementKind][] {
       return floors.flatMap((f) => f.tiling ?? [])
     case 'floor':
       return floors
+    case 'form': return floors.flatMap(f=>f.forms??[])
     case 'wall':
       return floors.flatMap((f) => f.walls)
     case 'stair':

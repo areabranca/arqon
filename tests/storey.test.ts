@@ -332,3 +332,82 @@ test('new byte budget supports expanded projects and still rejects oversize sour
   assert.ok(compile(s).success)
   assert.throws(() => compile(s + ' '), RangeError)
 })
+
+import { readFileSync } from 'node:fs'
+import { formMesh, formSchedule, proposeProfiles, attachReference } from '../sdk/index.js'
+
+const pavilion = readFileSync('examples/advanced.arq', 'utf8')
+test('advanced profiles produce closed oriented meshes and net quantities', async () => {
+  const r = compile(pavilion)
+  assert.ok(r.success)
+  const rows = formSchedule(r.model)
+  assert.equal(rows.length, 6)
+  assert.deepEqual(rows[0], {
+    key: 'Gallery.Entrance',
+    role: 'wall',
+    volumeM3: 5.274,
+    openings: 1,
+    recesses: 1,
+  })
+  for (const g of r.model.floors[0]!.forms!) {
+    const { vertices, faces } = formMesh(g)
+    const edges = new Map<string, number>()
+    let volume = 0
+    for (const tri of faces) {
+      const a=vertices[tri[0]]!,b=vertices[tri[1]]!,c=vertices[tri[2]]!
+      for (let j = 0; j < 3; j++) {
+        const u = tri[j]!,
+          v = tri[(j + 1) % 3]!,
+          key = [u, v].sort().join(',')
+        edges.set(key, (edges.get(key) ?? 0) + (u < v ? 1 : -1))
+        volume +=
+          (a[j]! * (b[(j + 1) % 3]! * c[(j + 2) % 3]! - b[(j + 2) % 3]! * c[(j + 1) % 3]!)) / 6
+      }
+    }
+    assert.ok(
+      [...edges.values()].every((n) => n === 0),
+      g.id,
+    )
+    assert.ok(Math.abs(volume - g.volume) < 1e-8, g.id)
+  }
+  const step = await exportIFC(r.model)
+  assert.match(step, /IFCROOF\(/)
+  assert.equal(step.match(/IFCTRIANGULATEDFACESET\(/g)?.length, 6)
+})
+test('invalid cuts, ambiguous IDs and malformed curves fail', () => {
+  for (const [a, b] of [
+    ['120 mm', '240 mm'],
+    ['form Rear', 'form West'],
+    ['segments 36', 'segments 1'],
+    ['sweep 150', 'sweep 360'],
+    ['0.8 m,0.8 m', '0 m,0.8 m'],
+    ['depth 240 mm', 'depth 0 mm'],
+    ['(8 m,3 m),(4 m,4.6 m)', '(0 m,3 m),(4 m,4.6 m)'],
+  ] as const)
+    assert.equal(compile(pavilion.replace(a, b)).success, false, b)
+})
+test('IFC profile selection is digest-bound, reversible and idempotent', () => {
+  const digest = 'a'.repeat(64),
+    guid = id(123)
+  const draft = attachReference(source, {
+    mapping: ['L0', 'L1'],
+    digest,
+    alignment: { x: 0, y: 0, z: 0, rotation: 0 },
+  })
+  const group = {
+    kind: 'Wall',
+    level: 0,
+    ids: [guid],
+    ends: [24],
+    xyz: [0, 0, 0, 1000, 0, 0, 0, 0, -200, 0, 1000, 0, 1000, 1000, 0, 0, 1000, -200],
+    indices: [0, 2, 1, 3, 4, 5, 0, 1, 4, 0, 4, 3, 1, 2, 5, 1, 5, 4, 2, 0, 3, 2, 3, 5],
+  }
+  const ref = { digest, profileIds: [guid], groups: [group] }
+  assert.throws(() => proposeProfiles(draft, { ...ref, digest: 'b'.repeat(64) }, compile))
+  assert.equal(proposeProfiles(draft, ref, compile, [guid]).next, draft)
+  const p = proposeProfiles(draft, ref, compile)
+  assert.equal(p.volume, 0.1)
+  assert.equal(proposeProfiles(p.next, ref, compile).rows.length, 0)
+  group.ends = [21]
+  assert.equal(proposeProfiles(draft, ref, compile).rows.length, 0)
+})

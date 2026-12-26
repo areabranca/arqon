@@ -41,6 +41,7 @@ export function indexProject(text: string, model: Model) {
         facts,
       })
     }
+    for(const g of floor.forms??[])add(g.id,g.role,{Plane:g.plane,Depth:number(g.depth),'Net volume':number(g.volume,'m³'),Cuts:String(g.cuts.length),...(g.ifcId?{GlobalId:g.ifcId}:{})})
     for (const r of floor.rooms)
       add(r.name, r.kind, {
         Width: number(r.width),

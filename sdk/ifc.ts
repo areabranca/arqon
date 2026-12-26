@@ -1,3 +1,4 @@
+import {formMesh} from './forms.js'
 import { CURTAIN, curtainOffset, slabs, wallProfile, openingDetail } from './details.js'
 import type { Member, Model, PointType, ServiceSystem, ShutterType } from './model.js'
 import { axisRise, circuitSystem, isCable, loopRuns, pipeDiameter, runLength, serviceDiscipline } from './services.js'
@@ -204,6 +205,7 @@ export async function exportIFC(model: Model, options: IfcOptions = {}): Promise
           preserved.set(floor.name + '.' + item.id, item.ifcId)
         }
       }
+  for(const f of model.floors)for(const g of f.forms??[])if(g.ifcId){if(!/^[0-3][a-zA-Z0-9_$]{21}$/.test(g.ifcId))throw Error('Invalid IFC GlobalId');preserved.set(f.name+'.'+g.id,g.ifcId)}
   function add(type: string, args: string) {
     const ref = '#' + (rows.length + 1)
     rows.push(ref + '=IFC' + type + '(' + args + ');')
@@ -217,7 +219,7 @@ export async function exportIFC(model: Model, options: IfcOptions = {}): Promise
     const ref = add(type, "'@',$," + (name === null ? '$' : text(name)) + ',$,' + attrs)
     ids.push(
       Promise.resolve(
-        (['WALL', 'WINDOW', 'DOOR'].includes(type) ? preserved.get(key) : undefined) ??
+        (['WALL', 'WINDOW', 'DOOR','SLAB','ROOF'].includes(type) ? preserved.get(key) : undefined) ??
           globalId(identity),
       ).then((id) => {
         if (assigned.has(id)) throw Error('Duplicate IFC GlobalId ' + id)
@@ -361,6 +363,15 @@ export async function exportIFC(model: Model, options: IfcOptions = {}): Promise
       const opening = product('OPENINGELEMENT', key, pos, geometry, '.OPENING.', false)
       root('RELVOIDSELEMENT', key, null, host + ',' + opening)
       return opening
+    }
+    for(const form of floor.forms??[]){
+      const key=f+'.'+form.id
+      const {vertices,faces}=formMesh(form)
+      const points=add('CARTESIANPOINTLIST3D',list(vertices.map(p=>list(p.map(real)))))
+      const mesh=add('TRIANGULATEDFACESET',points+',$,.T.,'+list(faces.map(t=>list(t.map(i=>String(i+1)))))+',$')
+      const rep=add('SHAPEREPRESENTATION',body+",'Body','Tessellation',("+mesh+")")
+      const ref=product(form.role.toUpperCase(),key,place(base),add('PRODUCTDEFINITIONSHAPE','$,$,('+rep+')'),'.NOTDEFINED.')
+      properties(key,ref,{NetVolume:form.volume})
     }
     for (const { geometry: plate, thickness, id } of slabs(floor)) {
       const key = f + '.' + id

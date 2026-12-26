@@ -5,6 +5,9 @@ const moduleURL = (source: string) =>
 const lib = 'node_modules/three/'
 const wasm = readFileSync('arqon.wasm').toString('base64')
 const imports = {
+  earcut: moduleURL(read('node_modules/earcut/src/earcut.js')),
+  '#forms':moduleURL(read('dist/sdk/forms.js')),
+  '#section':moduleURL(read('dist/web/section.js')),
   'three-core': moduleURL(read(lib + 'build/three.core.min.js')),
   three: moduleURL(
     read(lib + 'build/three.module.min.js').replaceAll('./three.core.min.js', 'three-core'),
@@ -28,6 +31,7 @@ const imports = {
   '#study-view': moduleURL(read('dist/web/study-view.js')),
   '#viewer': moduleURL(
     read('dist/web/view.js')
+      .replace('../sdk/forms.js','#forms').replace('./section.js','#section')
       .replace('./study-view.js', '#study-view')
       .replace('../sdk/coordination.js', '#coordination')
       .replace('../sdk/services.js', '#services')

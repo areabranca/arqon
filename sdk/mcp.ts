@@ -130,7 +130,7 @@ for await (const line of createInterface({ input: process.stdin, crlfDelay: Infi
       result: {
         protocolVersion: versions.mcp,
         capabilities: { tools: {} },
-        serverInfo: { name: 'arqon', version: '1.0.0-rc.12' },
+        serverInfo: { name: 'arqon', version: '1.0.0-rc.13' },
       },
     })
   else if (method === 'ping') send(id, { result: {} })

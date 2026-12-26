@@ -173,6 +173,15 @@
             "null"
           ]
         },
+        "forms": {
+          "items": {
+            "$ref": "#/definitions/Form"
+          },
+          "type": [
+            "array",
+            "null"
+          ]
+        },
         "height": {
           "type": "number"
         },
@@ -264,6 +273,72 @@
         "slab",
         "stair",
         "walls"
+      ],
+      "type": "object"
+    },
+    "Form": {
+      "additionalProperties": false,
+      "properties": {
+        "at": {
+          "type": "number"
+        },
+        "boundary": {
+          "items": {
+            "items": {
+              "type": "number"
+            },
+            "maxItems": 2,
+            "minItems": 2,
+            "type": "array"
+          },
+          "type": "array"
+        },
+        "cuts": {
+          "items": {
+            "$ref": "#/definitions/ProfileCut"
+          },
+          "type": "array"
+        },
+        "depth": {
+          "type": "number"
+        },
+        "id": {
+          "type": "string"
+        },
+        "ifcId": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "plane": {
+          "type": "string"
+        },
+        "role": {
+          "type": "string"
+        },
+        "shift": {
+          "items": {
+            "type": "number"
+          },
+          "maxItems": 2,
+          "minItems": 2,
+          "type": "array"
+        },
+        "volume": {
+          "type": "number"
+        }
+      },
+      "required": [
+        "at",
+        "boundary",
+        "cuts",
+        "depth",
+        "id",
+        "plane",
+        "role",
+        "shift",
+        "volume"
       ],
       "type": "object"
     },
@@ -743,6 +818,30 @@
         "shutter_motor"
       ],
       "type": "string"
+    },
+    "ProfileCut": {
+      "additionalProperties": false,
+      "properties": {
+        "boundary": {
+          "items": {
+            "items": {
+              "type": "number"
+            },
+            "maxItems": 2,
+            "minItems": 2,
+            "type": "array"
+          },
+          "type": "array"
+        },
+        "depth": {
+          "type": "number"
+        }
+      },
+      "required": [
+        "boundary",
+        "depth"
+      ],
+      "type": "object"
     },
     "Room": {
       "additionalProperties": false,

@@ -1,3 +1,5 @@
+import advanced from '../examples/advanced.arq?raw'
+import {Profiles} from './Profiles'
 import {Issues} from './Issues'
 import { Studies } from './Studies'
 import { FilePanel, team, readParts } from './ProjectFiles'
@@ -106,6 +108,7 @@ applyLocale()
 const compile = await createCompiler(new Uint8Array(await (await fetch(wasm)).arrayBuffer()))
 const examples: Record<string, string> = {
   'Studios.arq': studios,
+  'Advanced.arq':advanced,
   'Team.arq': assembleProject(team).source,
   'Envelope.arq': envelope,
   'Physical.arq': physical,
@@ -841,7 +844,7 @@ function Studio() {
           </div>
         </section>
         <div className="viewer">
-          <Viewport host={host}><Visibility layers={layers} update={updateLayers} disciplines={disciplines} /></Viewport>
+          <Viewport host={host}><Visibility drawing={()=>viewer.current?.sectionDrawing()} layers={layers} update={updateLayers} disciplines={disciplines} /></Viewport>
           <div className="view-actions">
             <button className="study-open" aria-pressed={tab==='Studies'} onClick={()=>{setTab(tab==='Studies'?'Explorer':'Studies');setPane('Inspect')}}>{t('Studies','Estudos')}</button>
             {coordinated && !issue && (
@@ -1037,6 +1040,7 @@ function Studio() {
         <div className="spacer" />
         {link&&!local&&<button className="space-check" onClick={()=>file.current?.click()}>{t('Reconnect IFC','Religar IFC')}</button>}
         {link&&local&&!mapped&&<span>{t('Check IFC level mapping','Verificar pisos IFC')}</span>}
+        {isStudy&&mapped&&local&&!!local.profileIds?.length&&!issue&&<Profiles source={source} digest={local.digest} groups={mapped.groups} profileIds={local.profileIds} compile={compile} apply={(s,next)=>commit(s,[{start:0,end:s.length,text:next}])}/>}
         {isStudy && mapped && (
           <button className="space-check" disabled={!!issue}
             onClick={() => setStorey(host.current?.querySelector<HTMLSelectElement>('#level')?.value ?? '*')}>
@@ -1132,7 +1136,7 @@ function Studio() {
           commit={commit}
           disabled={previewing}
         />
-        <small>ARQON 1.0.0-rc.12</small>
+        <small>ARQON 1.0.0-rc.13</small>
       </div>
     </div>
   )

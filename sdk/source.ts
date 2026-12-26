@@ -34,6 +34,7 @@ export function declarations(text: string) {
           'terrace',
           'pool',
           'wall',
+          'form',
           'door',
           'window',
           'stair',

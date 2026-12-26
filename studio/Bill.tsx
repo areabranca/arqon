@@ -45,6 +45,7 @@ export function itemLabel(item: BillItem) {
     suspended_ceiling: t('Suspended ceiling', 'Teto falso'),
     ceiling_finish: t('Ceiling finish', 'Acabamento de teto'),
     wall_layer: t('Layer', 'Camada'),
+    profile_wall: t('Profile wall','Parede de perfil'),
     window_sill: t('Window sill', 'Soleira de janela'),
     door_sill: t('Door sill', 'Soleira de porta'),
     sill_stone: t('Sill stone', 'Pedra de soleira'),

@@ -230,7 +230,15 @@ record!(Tiling {
     height: f64,
     material: String
 });
+record!(ProfileCut {boundary: Vec<[f64;2]>,depth:f64});
+record!(Form {
+    id:String,
+    #[serde(skip_serializing_if="Option::is_none")] ifc_id: Option<String>,
+    role:String,plane:String,at:f64,depth:f64,shift:[f64;2],
+    boundary:Vec<[f64;2]>,cuts:Vec<ProfileCut>,volume:f64
+});
 record!(Floor {
+    #[serde(skip_serializing_if="Option::is_none")] forms: Option<Vec<Form>>,
     #[serde(skip_serializing_if="Option::is_none")] sills: Option<Vec<Sill>>,
     #[serde(skip_serializing_if="Option::is_none")] shutters: Option<Vec<Shutter>>,
     #[serde(skip_serializing_if="Option::is_none")] tiling: Option<Vec<Tiling>>,

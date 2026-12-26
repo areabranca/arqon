@@ -30,6 +30,7 @@ export function authoredIds(model: Model) {
         if (entity.ifcId) ids.add(entity.ifcId)
       }
     }
+  for(const f of model.floors)for(const g of f.forms??[])if(g.ifcId)ids.add(g.ifcId)
   return ids
 }
 function length(x: number) {
@@ -137,7 +138,7 @@ export function proposeIFC(
         (s) =>
           s.parent === target &&
           [
-            'stair',
+            'form', 'stair',
             'roof',
             'beam',
             'column',

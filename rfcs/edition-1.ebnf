@@ -22,7 +22,7 @@ installation = "installation", id, "{", "system", (system | "[", system, { ",", 
 wireArea = "mm2" | "mm²" ;
 floor = "floor", id, "{", [ "elevation", length | "above", id ],
         "height", length, (automatic | physical), { space }, { wall },
-        { opening }, [ stair ], { member | interior }, [ "roof", "flat", "thickness", length ], "}" ;
+        { opening }, [ stair ], { member | interior }, { form }, [ "roof", "flat", "thickness", length ], "}" ;
 automatic = [ "slab", length ], [ "thickness", length ], [ "exterior", id ], [ "interior", id ] ;
 physical = "construction", "explicit", [ "reference", [ "interleaved" ] ], { "slab", length, polygon, { "void", polygon } }, [ "envelope", polygon ], [ "wrap" ], [ "thickness", length ] ;
 space = "room", id, "{", footprint, [minimum], [finish], [ceiling], "}"
@@ -104,3 +104,10 @@ letter = ? ASCII upper or lower case letter ? ;
 digit = ? ASCII decimal digit ? ;
 number = ? unsigned decimal token as described in 0021-language.md ? ;
 color = ? six hexadecimal digits preceded by #, optionally enclosed in double quotes ? ;
+
+(* Explicit storeys only. *)
+form = "form", id, "{", ("wall" | "roof" | "slab"), ("xy" | "xz" | "yz"),
+       "at", length, "depth", length, [ "shift", pair ], (polygon | arc),
+       { ("void" | "recess", length), polygon }, [ provenance ], "}" ;
+arc = "arc", "center", pair, "radius", length, "thickness", length,
+      "start", number, "sweep", number, "segments", number ;

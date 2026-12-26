@@ -1,3 +1,6 @@
+import {formMesh} from '../sdk/forms.js'
+import type {Form} from '../sdk/model.js'
+import {sectionSVG} from './section.js'
 import {studyView,type ViewStudy} from './study-view.js'
 import type { Planning, XY } from '../sdk/planning.js'
 import { findClashes, isService } from '../sdk/coordination.js'
@@ -46,7 +49,7 @@ import type {
 type Roof =
   | { kind: 'roof'; area: number; thickness: number }
   | { kind: 'slab'; area: number; thickness: number }
-type Entity = Member | Sill | Shutter | Ceiling | Tiling | Underfloor | Roof | Room | Wall | Opening | Stair
+type Entity = Form | Member | Sill | Shutter | Ceiling | Tiling | Underfloor | Roof | Room | Wall | Opening | Stair
 type Mesh = T.Mesh<T.BufferGeometry, T.MeshStandardMaterial>
 type Label = HTMLDivElement & { point: T.Vector3; span: number }
 interface Elements {
@@ -199,6 +202,7 @@ export interface Snapshot {
   eye:number[];direction:number[];up:number[];height:number;png:string
 }
 export interface ViewerHandle {
+  sectionDrawing():string
   focusIssue(keys:string[],guids:string[]):Snapshot|null
   annotate(layer:AnnotationLayer|null):void
   study(data:ViewStudy):void
@@ -801,7 +805,7 @@ export function mount(
             f.ceilings?.some((c) => c === item) ||
             f.underfloor?.some((u) => u === item) ||
             f.tiling?.some((t) => t === item) ||
-            f.shutters?.some((s) => s === item) ||
+            f.forms?.some(g=>g===item)||f.shutters?.some((s) => s === item) ||
             f.sills?.some((s) => s === item) ||
             f.stair === item ||
             f.walls.some((w) => w === item || w.openings.some((o) => o === item)))
@@ -824,7 +828,7 @@ export function mount(
         level.value !== floor.name &&
         (level.value !== '*' || (floor.elevation < 0 && $('#site').ariaPressed === 'true'))
       if (switchFloor) level.value = floor.name
-      const roof = local === '@roof'
+      const roof = local === '@roof'||!!floor.forms?.some(g=>g.id===local&&g.role==='roof')
       // Suspended ceilings are drawn in the ceiling view only.
       const hung = !!floor.ceilings?.some((c) => c.id === local) && !$('#ceiling').checked
       if (switchFloor || hung || $('#roof').checked !== roof) {
@@ -845,7 +849,7 @@ export function mount(
           floor.ceilings?.find((c) => c.id === local) ??
           floor.underfloor?.find((u) => u.id === local) ??
           floor.tiling?.find((t) => t.id === local) ??
-          floor.shutters?.find((s) => s.id === local) ??
+          floor.forms?.find(g=>g.id===local)??floor.shutters?.find((s) => s.id === local) ??
           floor.sills?.find((s) => s.id === local) ??
           (floor.stair?.id === local ? floor.stair : null))
     select(item, false)
@@ -862,7 +866,7 @@ export function mount(
     const fmt = (n: number) => +n.toFixed(3)
     $('#info').textContent = !item
       ? ''
-      : 'kind' in item && (item.kind === 'roof' || item.kind === 'slab')
+      : 'role' in item?item.id+' · '+fmt(item.volume)+' m³': 'kind' in item && (item.kind === 'roof' || item.kind === 'slab')
         ? (item.kind === 'slab' ? t('Slab', 'Laje') : t('Flat roof', 'Cobertura plana')) +
           ' · ' +
           fmt(item.area) +
@@ -1690,7 +1694,7 @@ export function mount(
       !model.floors.some((f) => f.elevation < 0) ||
       !model.floors.some((f) => f.elevation >= 0)
     $('#roof').disabled = !model.floors.some(
-      (f) => f.roofThickness && (all || f.name === $('#level').value),
+      (f)=>(f.roofThickness||f.forms?.some(g=>g.role==='roof')) && (all || f.name === $('#level').value),
     )
     const focus = Math.max(
       0,
@@ -1717,6 +1721,22 @@ export function mount(
       const covered = thickness && $('#roof').checked
       if (!covered) planes.set(floor.name, base)
       if (layers.architecture) {
+        for(const g of floor.forms??[]){
+          if(g.role==='roof'&&!$('#roof').checked)continue
+          const {vertices,faces}=formMesh(g)
+          const shape=new T.BufferGeometry()
+          shape.setAttribute('position',new T.Float32BufferAttribute(vertices.flatMap(([x,y,z])=>[x,z,-y]),3))
+          shape.setIndex(faces.flat())
+          const geometry=shape.toNonIndexed()
+          shape.dispose()
+          geometry.computeVertexNormals()
+          const material=new T.MeshStandardMaterial({color:g.role==='roof'?0x49746e:g.role==='wall'?0xeee7d8:0xb8b8b2,side:T.DoubleSide,roughness:.85})
+          if(plan||$('#cut').checked){
+            renderer.localClippingEnabled=true
+            material.clippingPlanes=[new T.Plane(new T.Vector3(0,-1,0),base+1.2)]
+          }
+          register(new T.Mesh(geometry,material),g)
+        }
         if (covered && thickness) {
           const roof: Roof = { kind: 'roof', thickness, area: 0 }
           roofs.set(floor, roof)
@@ -2122,6 +2142,7 @@ export function mount(
       drawSite(!plan && $('#level').value === '*' && $('#explode').ariaPressed === 'true')
       fit()
     },
+    sectionDrawing(){const plane=renderer.clippingPlanes[0];if(!plane||!layers.section)throw Error('Select section');return sectionSVG(meshes,plane,layers.section.axis,layers.section.reverse)},
     focusIssue(keys,guids){
       if(plan)$('#plan').click()
       $('#level').value='*'
