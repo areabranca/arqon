@@ -73,12 +73,15 @@ export function reconcileEnvelope(model: Model) {
         clearM2: openingDetail(o).netArea,
       }))
       const openingM2 = sum(openings.map((o) => o.areaM2)),
-        // Shutter boxes in the wall replace its masonry.
-        recessM2 = sum(
-          (f.shutters ?? [])
+        // Shutter boxes and window sills in the wall replace its masonry.
+        recessM2 = sum([
+          ...(f.shutters ?? [])
             .filter((s) => s.wall === w.id && s.mount === 'wall')
             .map((s) => s.width * s.boxHeight),
-        ),
+          ...(f.sills ?? [])
+            .filter((s) => s.wall === w.id && s.embedded)
+            .map((s) => s.width * s.thickness),
+        ]),
         netM2 = grossM2 - openingM2 - recessM2
       const solidM2 = sum(w.solids.map((p) => (p.end - p.start) * (p.top - p.bottom)))
       const volumeM3 = area(wallProfile(w)) * w.height - (openingM2 + recessM2) * w.thickness

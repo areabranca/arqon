@@ -209,6 +209,15 @@
             "null"
           ]
         },
+        "sills": {
+          "items": {
+            "$ref": "#/definitions/Sill"
+          },
+          "type": [
+            "array",
+            "null"
+          ]
+        },
         "slab": {
           "type": "number"
         },
@@ -923,6 +932,64 @@
         "blind"
       ],
       "type": "string"
+    },
+    "Sill": {
+      "additionalProperties": false,
+      "properties": {
+        "across": {
+          "type": "number"
+        },
+        "depth": {
+          "type": "number"
+        },
+        "embedded": {
+          "type": "boolean"
+        },
+        "host": {
+          "type": "string"
+        },
+        "id": {
+          "type": "string"
+        },
+        "kind": {
+          "$ref": "#/definitions/OpeningKind"
+        },
+        "materialId": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "offset": {
+          "type": "number"
+        },
+        "thickness": {
+          "type": "number"
+        },
+        "top": {
+          "type": "number"
+        },
+        "wall": {
+          "type": "string"
+        },
+        "width": {
+          "type": "number"
+        }
+      },
+      "required": [
+        "across",
+        "depth",
+        "embedded",
+        "host",
+        "id",
+        "kind",
+        "offset",
+        "thickness",
+        "top",
+        "wall",
+        "width"
+      ],
+      "type": "object"
     },
     "Slab": {
       "additionalProperties": false,

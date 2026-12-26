@@ -181,6 +181,14 @@ export function diagnosticHintText(hint: string) {
       'Indique uma caixa do tipo panel com o sistema deste ponto, como circuit Luzes from Quadro.',
     'Switches, sensors and detectors can control lights, sockets, actuators, valves, sirens and heating or cooling equipment.':
       'Interruptores, sensores e detetores podem comandar luzes, tomadas, atuadores, válvulas, sirenes e equipamentos de climatização.',
+    'Name a window or door on this floor. Each one takes a single sill.':
+      'Indique uma janela ou porta deste piso. Cada uma leva uma só soleira.',
+    'Use a positive thickness. Only doors and openings at floor level accept raise.':
+      'Use uma espessura positiva. Só portas e vãos ao nível do pavimento aceitam raise.',
+    'Leave masonry below the opening for the thickness, and beside it for the ears.':
+      'Deixe alvenaria por baixo do vão para a espessura, e ao lado para as orelhas.',
+    'Leave out overhang and inside when the opening is between two rooms.':
+      'Retire overhang e inside quando o vão está entre dois compartimentos.',
     'Name a window or door on this floor. Each one takes a single shutter.':
       'Indique uma janela ou porta deste piso. Cada uma leva um só estore.',
     'Use roller, venetian, screen or blind, and mount wall, inside or outside. Closed goes from 0 to 100.':

@@ -31,6 +31,7 @@ export const billChapters = [
   'ceilings',
   'walls',
   'openings',
+  'sills',
   'shutters',
   'structure',
 ] as const
@@ -50,6 +51,9 @@ export type BillItem =
   | 'ceiling_finish'
   | 'wall_layer'
   | `shutter_${ShutterType}`
+  | 'window_sill'
+  | 'door_sill'
+  | 'sill_stone'
   | 'shutter_curtain'
   | 'shutter_box'
   | 'door'
@@ -276,6 +280,19 @@ export function billOfQuantities(model: Model): BillRow[] {
         })
     const size = (...values: number[]) =>
       values.map((v) => Math.round(v * 1000)).join(' x ') + ' mm'
+    for (const s of floor.sills ?? []) {
+      const key = id(s.id)
+      add('sills', s.embedded ? 'window_sill' : 'door_sill', floor.name, 'un', 1, key, {
+        detail: size(s.width, s.depth, s.thickness),
+      })
+      // Stone is sold by length, area or volume. The unit of its price decides.
+      const unit = (s.materialId && materials.get(s.materialId)?.unit) || 'm2'
+      const amount = { m: s.width, m2: s.width * s.depth, m3: s.width * s.depth * s.thickness }
+      add('sills', 'sill_stone', floor.name, unit, amount[unit], key, {
+        material: s.materialId ?? null,
+        detail: size(s.thickness),
+      })
+    }
     for (const s of floor.shutters ?? []) {
       const key = id(s.id)
       add('shutters', `shutter_${s.shutterType}`, floor.name, 'un', 1, key, {

@@ -72,7 +72,7 @@ Select **Interiors.arq** for suspended ceilings and underfloor heating. Turn on 
 
 Select **Circuits.arq** and open **Circuits**. The list compares each circuit with the Portuguese rules. **Apply to the source** separates the circuits by use, and Undo reverses it. See [circuits](../rfcs/0038-circuits.md).
 
-Select **Shutters.arq** for shutters and blinds with boxes in the wall, inside or outside. See [shutters](../rfcs/0039-shutters.md).
+Select **Shutters.arq** for shutters and blinds with boxes in the wall, inside or outside. See [shutters](../rfcs/0039-shutters.md). Select **Sills.arq** for window and door sills. See [sills](../rfcs/0040-sills.md).
 
 ## Export IFC4
 

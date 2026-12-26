@@ -13,7 +13,7 @@ fn m(v: i64) -> f64 {
     v as f64 / 1000.
 }
 /// Whether the indoor side is left (1) or right (-1) of the wall. Zero when it is unclear.
-fn indoor_side(rooms: &[Room], w: &model::Wall, along: f64) -> f64 {
+pub(super) fn indoor_side(rooms: &[Room], w: &model::Wall, along: f64) -> f64 {
     let (dx, dy) = (w.to[0] - w.from[0], w.to[1] - w.from[1]);
     let length = dx.hypot(dy);
     let (dx, dy) = (dx / length, dy / length);

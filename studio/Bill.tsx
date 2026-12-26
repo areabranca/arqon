@@ -26,6 +26,7 @@ function chapterLabel(c: BillChapter) {
     ceilings: t('Ceilings', 'Tetos'),
     walls: t('Wall layers', 'Camadas de parede'),
     openings: t('Doors and windows', 'Portas e janelas'),
+    sills: t('Sills', 'Soleiras'),
     shutters: t('Shutters and boxes', 'Estores e caixas'),
     structure: t('Structure', 'Estrutura'),
   }
@@ -44,6 +45,9 @@ export function itemLabel(item: BillItem) {
     suspended_ceiling: t('Suspended ceiling', 'Teto falso'),
     ceiling_finish: t('Ceiling finish', 'Acabamento de teto'),
     wall_layer: t('Layer', 'Camada'),
+    window_sill: t('Window sill', 'Soleira de janela'),
+    door_sill: t('Door sill', 'Soleira de porta'),
+    sill_stone: t('Sill stone', 'Pedra de soleira'),
     shutter_curtain: t('Shutter curtain', 'Pano do estore'),
     shutter_box: t('Shutter box', 'Caixa de estore'),
     door: t('Door', 'Porta'),

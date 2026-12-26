@@ -98,6 +98,7 @@ async function call(name: string, args: ChangeRequest) {
         rooms: f.rooms,
         members: f.members ?? [],
         ...(f.shutters ? { shutters: f.shutters } : {}),
+        ...(f.sills ? { sills: f.sills } : {}),
         height: f.height,
         openings: f.walls.flatMap((w) => w.openings.map((o) => ({ ...o, host: w.id }))),
       })),

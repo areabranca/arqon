@@ -1,0 +1,34 @@
+// @arqon 1
+// Demonstration only. Sizes and prices are illustrative, not a design.
+building Sills {
+  material Brick { color "#B5714E" density 900 kg/m3 price 62 EUR/m3 }
+  material Render { color "#EFE7D8" density 1700 kg/m3 price 110 EUR/m3 }
+  material Limestone { color "#D8CDB4" density 2600 kg/m3 price 95 EUR/m2 waste 5 }
+  material Granite { color "#8D8F93" density 2700 kg/m3 price 48 EUR/m }
+  assembly Facade { layers { Render 20 mm Brick 220 mm Render 20 mm } }
+
+  floor Ground {
+    height 2.7 m
+    exterior Facade
+    room Living { at (0 m, 0 m) size (6 m, 4.5 m) }
+    room Bedroom { at east Living size (4 m, 4.5 m) }
+    wall LivingSouth { side Living south }
+    wall Division { side Living east }
+    wall BedroomSouth { side Bedroom south }
+    wall BedroomEast { side Bedroom east }
+    door Entrance { host LivingSouth offset 700 mm width 1 m height 2.1 m swing left frame 60 mm }
+    window Garden { host LivingSouth offset 2.6 m width 2 m height 1.2 m sill 900 mm frame 50 mm }
+    door Passage { host Division offset 1.8 m width 900 mm height 2.1 m swing left frame 50 mm }
+    window Bed { host BedroomSouth offset 1.2 m width 1.6 m height 1.2 m sill 900 mm frame 50 mm }
+    window Veranda { host BedroomEast offset 1.4 m width 1.8 m height 2.1 m sill 0 m frame 60 mm }
+
+    // Window sills replace the masonry under the opening. The ears run into the wall on each side.
+    sill GardenSill { host Garden thickness 30 mm overhang 40 mm inside 20 mm ears 50 mm material Limestone }
+    sill BedSill { host Bed ears 50 mm material Limestone }
+
+    // Sills at floor level sit in the floor build-up. The top can rise above the finished floor.
+    sill EntranceSill { host Entrance thickness 30 mm overhang 30 mm raise 15 mm material Granite }
+    sill VerandaSill { host Veranda overhang 40 mm material Granite }
+    sill PassageSill { host Passage thickness 20 mm material Limestone }
+  }
+}

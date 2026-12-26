@@ -24,7 +24,7 @@ Switch the interface with **EN** and **PT**. On a narrow screen, switch between 
 4. Undo once to restore the original size.
 5. Choose **Save .arq** or press Ctrl/Cmd+S.
 
-Open **Quinta.arq** for a three-storey example. Open **Courtyard.arq** for a small set of named rooms. Open **Physical.arq** to see explicit walls and a slab. Open **Envelope.arq** for the quantity schedule. Open **Networks.arq** for water, drainage, gas, electricity and air conditioning. Open **Points.arq** for sockets, lights, KNX, fixtures and irrigation. Open **Systems.arq** for alarms, data, sound, solar, hot water, heating and air conditioning. Open **Interiors.arq** for suspended ceilings and underfloor heating. Open **Shutters.arq** for shutters, boxes and motors. Open **Team.arq** for architecture, structure, services and studies.
+Open **Quinta.arq** for a three-storey example. Open **Courtyard.arq** for a small set of named rooms. Open **Physical.arq** to see explicit walls and a slab. Open **Envelope.arq** for the quantity schedule. Open **Networks.arq** for water, drainage, gas, electricity and air conditioning. Open **Points.arq** for sockets, lights, KNX, fixtures and irrigation. Open **Systems.arq** for alarms, data, sound, solar, hot water, heating and air conditioning. Open **Interiors.arq** for suspended ceilings and underfloor heating. Open **Shutters.arq** for shutters, boxes and motors. Open **Sills.arq** for window and door sills. Open **Team.arq** for architecture, structure, services and studies.
 
 Studio stores the current draft in this browser when local storage is available. Save the file before switching projects or clearing browser data.
 

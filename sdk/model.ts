@@ -100,8 +100,8 @@ export type ServiceSystem =
 export type SpaceKind = 'room' | 'terrace' | 'pool'
 export type Mount = 'wall' | 'inside' | 'outside'
 export type ShutterType = 'roller' | 'venetian' | 'screen' | 'blind'
-export type OpeningFamily = 'single' | 'double'
 export type OpeningKind = 'window' | 'door'
+export type OpeningFamily = 'single' | 'double'
 export type Swing = 'left' | 'right'
 export type RouteLevel = 'ceiling' | 'floor'
 export type Texture = 'plain' | 'wood' | 'stone' | 'tile'
@@ -137,6 +137,7 @@ export interface Floor {
   roofThickness?: number | null
   rooms: Room[]
   shutters?: Shutter[] | null
+  sills?: Sill[] | null
   slab: number
   stair: Stair | null
   tiling?: Tiling[] | null
@@ -217,6 +218,20 @@ export interface Shutter {
   motor?: string | null
   mount: Mount
   shutterType: ShutterType
+  wall: string
+  width: number
+}
+export interface Sill {
+  across: number
+  depth: number
+  embedded: boolean
+  host: string
+  id: string
+  kind: OpeningKind
+  materialId?: string | null
+  offset: number
+  thickness: number
+  top: number
   wall: string
   width: number
 }

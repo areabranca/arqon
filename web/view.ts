@@ -39,13 +39,14 @@ import type {
   Underfloor,
   Tiling,
   Shutter,
+  Sill,
   ServiceSystem,
 } from '../sdk/model.js'
 
 type Roof =
   | { kind: 'roof'; area: number; thickness: number }
   | { kind: 'slab'; area: number; thickness: number }
-type Entity = Member | Shutter | Ceiling | Tiling | Underfloor | Roof | Room | Wall | Opening | Stair
+type Entity = Member | Sill | Shutter | Ceiling | Tiling | Underfloor | Roof | Room | Wall | Opening | Stair
 type Mesh = T.Mesh<T.BufferGeometry, T.MeshStandardMaterial>
 type Label = HTMLDivElement & { point: T.Vector3; span: number }
 interface Elements {
@@ -801,6 +802,7 @@ export function mount(
             f.underfloor?.some((u) => u === item) ||
             f.tiling?.some((t) => t === item) ||
             f.shutters?.some((s) => s === item) ||
+            f.sills?.some((s) => s === item) ||
             f.stair === item ||
             f.walls.some((w) => w === item || w.openings.some((o) => o === item)))
         )
@@ -844,6 +846,7 @@ export function mount(
           floor.underfloor?.find((u) => u.id === local) ??
           floor.tiling?.find((t) => t.id === local) ??
           floor.shutters?.find((s) => s.id === local) ??
+          floor.sills?.find((s) => s.id === local) ??
           (floor.stair?.id === local ? floor.stair : null))
     select(item, false)
   }
@@ -875,6 +878,17 @@ export function mount(
             t(' m of pipe · ', ' m de tubo · ') +
             fmt(item.spacing * 1000) +
             t(' mm spacing', ' mm de espaçamento')
+          : 'embedded' in item
+            ? item.id +
+              ' · ' +
+              item.host +
+              ' · ' +
+              fmt(item.width * 1000) +
+              ' × ' +
+              fmt(item.depth * 1000) +
+              ' × ' +
+              fmt(item.thickness * 1000) +
+              ' mm'
           : 'mount' in item
             ? item.id + ' · ' + item.host + ' · ' + fmt(item.width * 1000) + ' × ' + fmt(item.height * 1000) + ' mm'
           : 'edges' in item
@@ -1365,6 +1379,28 @@ export function mount(
     panel.position.y = plan ? 0.03 : c.height
     register(panel, c)
   }
+  function sillMesh(floor: Floor, s: Sill) {
+    const w = floor.walls.find((w) => w.id === s.wall)
+    if (!w) return
+    const cut = plan
+      ? Math.min(1.2, floor.height * 0.7)
+      : $('#cut').checked
+        ? floor.height * 0.4
+        : Infinity
+    // A hair above the finished floor keeps a flush door sill visible.
+    const top = (w.baseOffset ?? 0) + s.top + (s.embedded ? 0 : 0.004)
+    if (top > cut) return
+    const angle = Math.atan2(w.to[1] - w.from[1], w.to[0] - w.from[0])
+    const along = s.offset + s.width / 2
+    const x = w.from[0] + Math.cos(angle) * along - Math.sin(angle) * s.across,
+      y = w.from[1] + Math.sin(angle) * along + Math.cos(angle) * s.across
+    // The stone is a hair deeper than a wall that it only fills.
+    const depth = s.depth + 0.004
+    const mesh = box(s.width, s.thickness, depth, x, top - s.thickness / 2, -y, 0xc9c4b8, s)
+    if (!mesh) return
+    mesh.rotation.y = angle
+    if (s.materialId) paint(mesh, s.materialId)
+  }
   /** The box above an opening and the lowered part of its curtain. */
   function shutterMesh(floor: Floor, s: Shutter) {
     const w = floor.walls.find((w) => w.id === s.wall)
@@ -1800,6 +1836,7 @@ export function mount(
       if (layers.architecture) {
         if (!covered) for (const t of floor.tiling ?? []) tilingMesh(floor, t)
         for (const s of floor.shutters ?? []) shutterMesh(floor, s)
+        for (const s of floor.sills ?? []) sillMesh(floor, s)
       }
       if ($('#ceiling').checked) {
         if (layers.architecture) for (const c of floor.ceilings ?? []) ceilingMesh(c)

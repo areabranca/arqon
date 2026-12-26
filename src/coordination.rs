@@ -522,6 +522,11 @@ impl Parser {
                 self.interior(&shell, &mut ids, interior)?;
                 continue;
             }
+            if self.peek() == "sill" {
+                let sill = self.sill(rooms, walls, &mut ids, &interior.sills)?;
+                interior.sills.push(sill);
+                continue;
+            }
             if self.peek() == "shutter" {
                 let (shutter, motor) =
                     self.shutter(rooms, walls, level.height, &mut ids, &interior.shutters)?;

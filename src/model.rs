@@ -208,6 +208,20 @@ record!(Shutter {
     indoor: f64,
     closed: f64
 });
+record!(Sill {
+    #[serde(skip_serializing_if="Option::is_none")] material_id: Option<String>,
+    id: String,
+    host: String,
+    wall: String,
+    kind: OpeningKind,
+    offset: f64,
+    width: f64,
+    depth: f64,
+    across: f64,
+    thickness: f64,
+    top: f64,
+    embedded: bool
+});
 record!(Tiling {
     id: String,
     room: String,
@@ -217,6 +231,7 @@ record!(Tiling {
     material: String
 });
 record!(Floor {
+    #[serde(skip_serializing_if="Option::is_none")] sills: Option<Vec<Sill>>,
     #[serde(skip_serializing_if="Option::is_none")] shutters: Option<Vec<Shutter>>,
     #[serde(skip_serializing_if="Option::is_none")] tiling: Option<Vec<Tiling>>,
     #[serde(skip_serializing_if="Option::is_none")] ceilings: Option<Vec<Ceiling>>,

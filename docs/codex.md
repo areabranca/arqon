@@ -233,6 +233,8 @@ building Shaded {
 }
 ```
 
+Use `sill Name { host Garden }` for the stone at the foot of a window or door. Inside a `window`, `sill` is still the height of the opening. See [sills](../rfcs/0040-sills.md).
+
 Do not present the lintel or the thermal behaviour of a box as designed. See [shutters](../rfcs/0039-shutters.md).
 
 ### Quantities and electrical circuits

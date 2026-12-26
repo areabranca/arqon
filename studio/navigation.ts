@@ -110,6 +110,15 @@ export function indexProject(text: string, model: Model) {
         ...(m.endsAt ? { End: m.endsAt } : {}),
         // A motor belongs to the declaration of its shutter.
       }, m.pointType === 'shutter_motor' ? m.id.replace(/_motor$/, '') : undefined)
+    for (const s of floor.sills ?? [])
+      add(s.id, 'sill', {
+        Host: s.host,
+        Width: number(s.width),
+        Depth: number(s.depth),
+        Thickness: number(s.thickness * 1000, 'mm'),
+        Top: number(s.top),
+        ...(s.materialId ? { Material: s.materialId } : {}),
+      })
     for (const s of floor.shutters ?? [])
       add(s.id, 'shutter', {
         Host: s.host,

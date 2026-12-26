@@ -351,8 +351,9 @@ export async function exportIFC(model: Model, options: IfcOptions = {}): Promise
       geometry: string,
       extra: string,
       contained = true,
+      objectType = '$',
     ) {
-      const ref = root(type, key, key, ['$', placement, geometry, text(key), extra].filter(Boolean).join(','))
+      const ref = root(type, key, key, [objectType, placement, geometry, text(key), extra].filter(Boolean).join(','))
       if (contained) elements.push(ref)
       return ref
     }
@@ -446,6 +447,43 @@ export async function exportIFC(model: Model, options: IfcOptions = {}): Promise
           layers.get(w.assembly) + ',.AXIS2.,.POSITIVE.,' + real(-t / 2) + ',$',
         )
         root('RELASSOCIATESMATERIAL', key, null, '(' + wall + '),' + usage)
+      }
+      for (const s of floor.sills ?? []) {
+        if (s.wall !== w.id) continue
+        const id = f + '.' + s.id
+        const at = place(pos, s.offset, 0, s.top - s.thickness)
+        // A window sill replaces masonry. A door sill lies in the floor build-up.
+        if (s.embedded)
+          voidHost(
+            wall,
+            id + '.bed',
+            at,
+            shape(solid(rectangle(0, -t / 2 - 0.01, s.width, t + 0.02), s.thickness)),
+          )
+        const element = product(
+          'COVERING',
+          id,
+          at,
+          shape(solid(rectangle(0, s.across - s.depth / 2, s.width, s.depth), s.thickness)),
+          '.USERDEFINED.',
+          true,
+          text(s.embedded ? 'WINDOW_SILL' : 'DOOR_SILL'),
+        )
+        properties(id, element, {
+          Kind: 'sill',
+          Host: f + '.' + s.host,
+          Width: s.width,
+          Depth: s.depth,
+          Thickness: s.thickness,
+          Top: s.top,
+        })
+        if (s.materialId)
+          root(
+            'RELASSOCIATESMATERIAL',
+            id,
+            null,
+            '(' + element + '),' + materials.get(s.materialId),
+          )
       }
       for (const s of floor.shutters ?? []) {
         const o = w.openings.find((o) => o.id === s.host)

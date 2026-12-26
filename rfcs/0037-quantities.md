@@ -16,6 +16,7 @@
 | Floors | Floor finish and skirting | m², m |
 | Wall tiles, ceilings, wall layers | Areas by material | m² |
 | Doors and windows | Count by size | un |
+| Sills | Window and door sills by size, and their stone in the unit of its price | un, m, m², m³ |
 | Shutters and boxes | Shutters by type, boxes and motors, and the area of the curtain | un, m² |
 | Structure | Beams, columns, decks, slabs and flat roofs, and stairs | m³, un |
 

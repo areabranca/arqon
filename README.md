@@ -153,6 +153,7 @@ Edition 1 is the current language. See the [language reference](rfcs/0021-langua
 | [Interiors.arq](examples/interiors.arq) | Suspended ceilings and underfloor heating, with voids and pipe lengths |
 | [Circuits.arq](examples/circuits.arq) | A mixed electrical circuit to separate, with bathroom checks |
 | [Shutters.arq](examples/shutters.arq) | Roller shutters, screens and blinds with boxes, motors and switches |
+| [Sills.arq](examples/sills.arq) | Window and door sills with overhang, ears and stone quantities |
 | [Portugal.arq](examples/portugal.arq) | Accessibility pre-check |
 | [Schependomlaan.arq](examples/schependomlaan.arq) | Residential spaces with an IFC reference |
 

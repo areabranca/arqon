@@ -66,6 +66,8 @@ interior = "ceiling", id, "{", "room", id, [ polygon | zone ], "height", length,
            [ "margin", length ], "elevation", length, "}"
          | "tiling", id, "{", "room", id, [ "side", (roomSide | "[", roomSide, { ",", roomSide }, "]") ],
            [ "base", length ], [ "height", length ], "material", id, "}"
+         | "sill", id, "{", "host", id, [ "thickness", length ], [ "overhang", length ], [ "inside", length ],
+           [ "ears", length ], [ "raise", length ], [ "material", id ], "}"
          | "shutter", id, "{", "host", id, "type", shutterType, [ "mount", mount ],
            [ "box", length, [ "depth", length ] ], [ "material", id ], [ "closed", number ],
            [ "motor", [ "circuit", id, "from", target ] ], "}" ;

@@ -9,6 +9,7 @@ mod interior;
 mod materials;
 pub mod model;
 mod shutters;
+mod sills;
 mod stairs;
 mod walls;
 use expressions::Quantity;
@@ -428,6 +429,7 @@ impl Parser {
                 &mut interior,
             )?;
             self.recess(&mut walls, &interior.shutters);
+            self.bed(&mut walls, &interior.sills)?;
             let underfloor = self.lay(&mut interior, &floor, &members)?;
             let roof_thickness = if self.peek() == "roof" {
                 self.take("roof")?;
@@ -482,6 +484,7 @@ impl Parser {
                 return Err(self.error("B011", "Interleaved references require a wall-only floor"));
             }
             floors.push(model::Floor {
+                sills: (!interior.sills.is_empty()).then_some(interior.sills),
                 shutters: (!interior.shutters.is_empty()).then_some(interior.shutters),
                 tiling: (!interior.tiling.is_empty()).then_some(interior.tiling),
                 ceilings: (!interior.ceilings.is_empty()).then_some(interior.ceilings),

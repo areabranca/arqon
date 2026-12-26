@@ -150,6 +150,7 @@ export function proposeIFC(
             'underfloor',
             'tiling',
             'shutter',
+            'sill',
           ].includes(s.kind),
       )?.start ??
       target.end - 1,
@@ -316,6 +317,7 @@ export function proposeClearance(
     lower.underfloor?.length ||
     lower.tiling?.length ||
     lower.shutters?.length ||
+    lower.sills?.length ||
     lower.stair ||
     lower.construction?.boundary.length ||
     lower.extraSlabs?.length ||
