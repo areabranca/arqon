@@ -116,7 +116,7 @@ export function proposeIFC(source: string, w: IFCWallCandidate, compile: (s: str
       spans.find(
         (s) =>
           s.parent === target &&
-          ['stair', 'roof', 'beam', 'column', 'deck', 'pipe', 'duct', 'box', 'point', 'ceiling', 'underfloor'].includes(s.kind),
+          ['stair', 'roof', 'beam', 'column', 'deck', 'pipe', 'duct', 'box', 'point', 'ceiling', 'underfloor', 'tiling'].includes(s.kind),
       )?.start ??
       target.end - 1,
     start = after ? anchor : source.slice(0, anchor).trimEnd().length,
@@ -274,6 +274,7 @@ export function proposeClearance(source: string, w: IFCWallCandidate, compile: C
     lower.members?.length ||
     lower.ceilings?.length ||
     lower.underfloor?.length ||
+    lower.tiling?.length ||
     lower.stair ||
     lower.construction?.boundary.length ||
     lower.extraSlabs?.length ||

@@ -1,7 +1,7 @@
 import type { BoxType, Material, Member, Model, PointType, ServiceSystem } from './model.js'
 import { slabs } from './details.js'
 import { installationSchedule } from './installation.js'
-import { circuitSystem, isCable, runLength } from './services.js'
+import { circuitSystem, isCable, runLength, systemDiscipline } from './services.js'
 import { roomSurfaces, tiledSurfaces } from './surfaces.js'
 
 export const billChapters = [
@@ -174,7 +174,10 @@ export function billOfQuantities(model: Model): BillRow[] {
       if (m.pointType) {
         const type = m.pointType
         add(chapters[type], type, floor.name, 'un', 1, key)
-        if (mixers.includes(type) && m.systems?.some((s) => s === 'cold_water' || s === 'hot_water'))
+        if (
+          mixers.includes(type) &&
+          m.systems?.some((s) => s === 'cold_water' || s === 'hot_water')
+        )
           add('taps', 'mixer_tap', floor.name, 'un', 1, key, { inferred: true })
         if (m.circuit && m.fedFrom) {
           const name = m.fedFrom + '/' + m.circuit
@@ -187,8 +190,14 @@ export function billOfQuantities(model: Model): BillRow[] {
           circuits.set(name, circuit)
         }
       } else if (m.boxType) {
-        const cable = m.systems?.some(isCable)
-        const chapter = cable ? 'electrical' : 'cabinets'
+        // The first system decides, so a boiler with a cable stays with the other equipment.
+        const main = m.systems?.[0]
+        const chapter =
+          main && isCable(main)
+            ? (({ Communications: 'data', Security: 'security' } as const)[
+                systemDiscipline(main) as 'Communications' | 'Security'
+              ] ?? 'electrical')
+            : 'cabinets'
         const detail = m.systems?.join(' + ') ?? null
         add(chapter, `box_${m.boxType}`, floor.name, 'un', 1, key, { detail })
       } else if (m.kind === 'duct') {
@@ -259,7 +268,14 @@ export function billOfQuantities(model: Model): BillRow[] {
       const indoor = floor.rooms.filter((r) => r.kind !== 'pool')
       const well = floor.stair ? floor.stair.width * floor.stair.depth : 0
       const area = indoor.reduce((n, r) => n + r.area, 0) - well
-      add('structure', 'slab', floor.name, 'm3', area * floor.slab, indoor.map((r) => id(r.name)))
+      add(
+        'structure',
+        'slab',
+        floor.name,
+        'm3',
+        area * floor.slab,
+        indoor.map((r) => id(r.name)),
+      )
     }
     if (floor.roofThickness) {
       const area = floor.rooms.reduce((n, r) => n + (r.kind === 'room' ? r.area : 0), 0)
@@ -289,7 +305,11 @@ export function billOfQuantities(model: Model): BillRow[] {
       {
         material: r.material,
         detail:
-          r.kind === 'tube' ? 'Ø ' + r.diameterMm + ' mm' : r.sectionMm2 ? r.sectionMm2 + ' mm²' : null,
+          r.kind === 'tube'
+            ? 'Ø ' + r.diameterMm + ' mm'
+            : r.sectionMm2
+              ? r.sectionMm2 + ' mm²'
+              : null,
         inferred: r.estimatedM > 0,
       },
     )

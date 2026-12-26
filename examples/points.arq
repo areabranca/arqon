@@ -7,18 +7,25 @@ building Points {
   material Wire15 { color "#C46A2B" price 0.28 EUR/m }
   material Wire25 { color "#C46A2B" price 0.42 EUR/m }
   material BusCable { color "#3D9140" price 0.95 EUR/m }
+  material Oak { color "#C79662" texture wood price 38 EUR/m2 waste 8 }
+  material FloorTile { color "#CFC8BC" texture tile price 24 EUR/m2 tile (600 mm, 600 mm) waste 10 }
+  material WallTile { color "#DDE8EC" texture tile price 18 EUR/m2 tile (200 mm, 200 mm) waste 10 }
 
   // Points without a declared pipe get an estimated tube and cable from these rules.
-  installation Power { system electric route ceiling tube Conduit diameter 20 mm cable Wire25 wires 3 }
-  installation Lighting { system electric circuit Lights tube Conduit diameter 20 mm cable Wire15 wires 3 }
+  installation Power { system electric route ceiling tube Conduit diameter 20 mm cable Wire25 wires 3 section 2.5 mm2 breaker 16 A rcd 30 mA }
+  installation Lighting { system electric circuit Lights tube Conduit diameter 20 mm cable Wire15 wires 3 section 1.5 mm2 breaker 10 A rcd 30 mA }
   installation Bus { system knx tube Conduit diameter 20 mm cable BusCable }
 
   floor Ground {
     height 2.8 m
-    room Living { at (0 m, 0 m) size (8 m, 4 m) }
-    room Bath { at north Living size (3 m, 2.5 m) }
-    room Laundry { at east Bath size (2 m, 2.5 m) }
-    room Kitchen { at east Laundry size (3 m, 2.5 m) }
+    room Living { at (0 m, 0 m) size (8 m, 4 m) finish Oak }
+    room Bath { at north Living size (3 m, 2.5 m) finish FloorTile }
+    room Laundry { at east Bath size (2 m, 2.5 m) finish FloorTile }
+    room Kitchen { at east Laundry size (3 m, 2.5 m) finish FloorTile }
+
+    // Wall tiles. Doors and windows are left out of the area.
+    tiling BathTiles { room Bath height 2.1 m material WallTile }
+    tiling KitchenSplash { room Kitchen side north base 900 mm height 600 mm material WallTile }
 
     // Sanitary fixtures and appliances. Each type brings its usual systems.
     point Shower { type shower at (100 mm, 5.5 m) elevation 0 m }

@@ -13,8 +13,11 @@ import { EnvelopeStudy } from './EnvelopeStudy'
 import { Networks } from './Networks'
 import { Points } from './Points'
 import { Interiors } from './Interiors'
+import { Bill } from './Bill'
+import { Circuits } from './Circuits'
 import { disciplineLabel } from './services'
 import { serviceDisciplines } from '../sdk/services.js'
+import { circuitUse } from '../sdk/circuits.js'
 import clip from 'polygon-clipping'
 import physical from '../examples/physical.arq?raw'
 import panel from '../examples/panel.arq?raw'
@@ -40,6 +43,7 @@ import networks from '../examples/networks.arq?raw'
 import points from '../examples/points.arq?raw'
 import systems from '../examples/systems.arq?raw'
 import interiors from '../examples/interiors.arq?raw'
+import circuitsExample from '../examples/circuits.arq?raw'
 import { findClashes } from '../sdk/coordination.js'
 import type { Layers } from '../web/view.js'
 const allLayers: Layers = { architecture: true, structure: true, services: true, tubes: true }
@@ -120,6 +124,7 @@ const examples: Record<string, string> = {
   'Points.arq': points,
   'Systems.arq': systems,
   'Interiors.arq': interiors,
+  'Circuits.arq': circuitsExample,
   'Quinta.arq': quinta,
   'Quinta-Plain.arq': quintaPlain,
   'House.arq': house,
@@ -177,6 +182,7 @@ function Explorer({
       ? t('Structure', 'Estrutura')
       : e.kind === 'slab' ? t('Slabs', 'Lajes')
       : e.kind === 'ceiling' ? t('Suspended ceilings', 'Tetos falsos')
+      : e.kind === 'tiling' ? t('Wall tiles', 'Azulejos')
       : ['duct', 'pipe', 'box', 'point', 'underfloor'].includes(e.kind)
         ? t('Services', 'Instalações')
         : e.kind === 'wall'
@@ -1116,6 +1122,15 @@ function Studio() {
         {data.model.floors.some((f) => f.members?.some((m) => m.kind === 'point')) && (
           <Points model={data.model} disabled={!!issue || previewing} />
         )}
+        {data.model.floors.some((f) => f.members?.some((m) => m.circuit || circuitUse(m))) && (
+          <Circuits
+            model={data.model}
+            source={doc.current.good}
+            disabled={!!issue || previewing}
+            commit={commit}
+          />
+        )}
+        <Bill model={data.model} disabled={!!issue || previewing} />
         {data.model.floors.some((f) => f.ceilings?.length || f.underfloor?.length) && (
           <Interiors model={data.model} disabled={!!issue || previewing} />
         )}

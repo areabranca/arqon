@@ -57,6 +57,7 @@ export async function inspectTeam(project: ProjectFiles, compile: Compiler) {
           'point',
           'ceiling',
           'underfloor',
+          'tiling',
           'room',
           'wall',
           'window',
@@ -79,7 +80,8 @@ export async function inspectTeam(project: ProjectFiles, compile: Compiler) {
       const member =
         floor?.members?.find(named) ??
         floor?.ceilings?.find(named) ??
-        floor?.underfloor?.find(named)
+        floor?.underfloor?.find(named) ??
+        floor?.tiling?.find(named)
       const openingIds = template
         ? spans
             .filter(

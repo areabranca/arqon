@@ -1,6 +1,7 @@
 import { openingDetail, slabs } from '../sdk/details.js'
 import type { Model } from '../sdk/model.js'
 import { runLength } from '../sdk/services.js'
+import { tiledSurfaces } from '../sdk/surfaces.js'
 import { boxLabel, pointLabel, systemLabel } from './services.js'
 
 import { declarations, type Span } from '../sdk/source.js'
@@ -116,6 +117,17 @@ export function indexProject(text: string, model: Model) {
         Void: number((floor.height - c.height - c.thickness) * 1000, 'mm'),
         Area: number(c.area, 'm²'),
         ...(c.materialId ? { Material: c.materialId } : {}),
+      })
+    for (const t of floor.tiling ?? [])
+      add(t.id, 'tiling', {
+        Room: t.room,
+        Height: number(t.height),
+        ...(t.base ? { Base: number(t.base) } : {}),
+        Area: number(
+          tiledSurfaces(floor, t).reduce((n, f) => n + f.area, 0),
+          'm²',
+        ),
+        Material: t.material,
       })
     for (const u of floor.underfloor ?? [])
       add(u.id, 'underfloor', {

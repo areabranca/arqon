@@ -37,6 +37,8 @@ Studio stores the current draft in this browser when local storage is available.
 | Takeoff | Review areas, materials, openings and CSV export |
 | Quantities | Review slabs, envelopes and opening schedules when every floor is explicit and no IFC reference is attached |
 | Networks | On projects with typed services, review pipes, ducts and boxes by system and export CSV |
+| Bill of quantities | Count devices, fixtures and machines, measure floors, tiles, tubes and cables, and export CSV |
+| Circuits | Compare electrical circuits with the Portuguese rules for dwellings and separate them by use |
 | Tubes shown | Show or hide pipes, conduits and estimated runs. Takeoff always counts them and their cables |
 | All services | On projects with several disciplines, show only one in plan and 3D |
 | Ceilings and floors | Review suspended ceilings, what they hide or cut, and underfloor loops by manifold, and export CSV |

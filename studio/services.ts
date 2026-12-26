@@ -61,6 +61,13 @@ export function pointLabel(p: PointType) {
     fan_coil: t('Fan coil', 'Ventiloconvetor'),
     manifold: t('Heating manifold', 'Coletor de aquecimento'),
     thermostat: t('Thermostat', 'Termóstato'),
+    oven: t('Oven', 'Forno'),
+    hob: t('Hob', 'Placa'),
+    refrigerator: t('Refrigerator', 'Frigorífico'),
+    hood: t('Extractor hood', 'Exaustor'),
+    dryer: t('Tumble dryer', 'Máquina de secar roupa'),
+    ev_charger: t('Vehicle charger', 'Carregador de veículo elétrico'),
+    urinal: t('Urinal', 'Urinol'),
   }
   return labels[p]
 }

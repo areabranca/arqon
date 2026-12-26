@@ -25,7 +25,7 @@ Open **Points.arq** in Studio, or [examples/points.arq](../examples/points.arq).
 | `irrigation` | cold_water | 100 × 100 × 200 | IfcValve |
 | `floor_drain` | grey_water | 150 × 150 × 100 | IfcWasteTerminal |
 
-[RFC 0034](0034-building-systems.md) adds data, sound, alarm, solar, hot water, heating and cooling types.
+[RFC 0037](0037-quantities.md) adds kitchen appliances, dryers, vehicle chargers and urinals. [RFC 0034](0034-building-systems.md) adds data, sound, alarm, solar, hot water, heating and cooling types.
 
 Default sizes are coordination boxes, not products. The shower box includes the space for its mixer.
 

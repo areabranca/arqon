@@ -47,7 +47,7 @@ building Wiring {
 }
 ```
 
-Fields have a fixed order: `system`, `circuit`, `route`, `tube`, `diameter`, `cable`, `wires`. Only `system` is required.
+Fields have a fixed order: `system`, `circuit`, `route`, `tube`, `diameter`, `cable`, `wires`, and then the [ratings](0038-circuits.md#ratings). Only `system` is required.
 
 - **System.** One system or a list. Cable and pipe systems need separate rules.
 - **Circuit.** One circuit name or a list. A rule with a circuit wins over the rule for its system. The name applies to every panel that uses it.

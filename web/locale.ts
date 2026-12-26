@@ -183,8 +183,16 @@ export function diagnosticHintText(hint: string) {
       'Interruptores, sensores e detetores podem comandar luzes, tomadas, atuadores, válvulas, sirenes e equipamentos de climatização.',
     'Give each system or circuit one installation rule. Name circuits that points already use.':
       'Dê a cada sistema ou circuito uma só regra installation. Indique circuitos que os pontos já usem.',
-    'Use route ceiling or route floor, a positive diameter and 1 to 64 wires after a cable.':
-      'Use route ceiling ou route floor, um diâmetro positivo e 1 a 64 wires depois de cable.',
+    'Use route ceiling or route floor, a positive diameter and 1 to 64 wires after a cable. Ratings use mm2, A and mA.':
+      'Use route ceiling ou route floor, um diâmetro positivo e 1 a 64 wires depois de cable. As características usam mm2, A e mA.',
+    'Use tile (300 mm, 600 mm) for the piece size and waste 10 for ten percent.':
+      'Use tile (300 mm, 600 mm) para o tamanho da peça e waste 10 para dez por cento.',
+    'Name an indoor room and its sides, such as side [north, east]. Polygon rooms use edge1, edge2.':
+      'Indique um compartimento interior e os lados, como side [north, east]. Em polígonos use edge1, edge2.',
+    'Keep base plus height within the storey height.':
+      'Mantenha base mais height dentro da altura do piso.',
+    'Give each stretch of wall one tiling statement. Change base or height.':
+      'Dê a cada zona de parede um só tiling. Altere base ou height.',
     'Price tubes and cables in EUR/m, or leave them without a price.':
       'Indique o preço de tubos e cabos em EUR/m, ou deixe-os sem preço.',
     'Use EUR/m2 or EUR/m3 for surfaces and layers. EUR/m is for tubes and cables.':

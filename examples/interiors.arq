@@ -8,7 +8,10 @@ building Interiors {
   material Conduit { color "#8C8C8C" price 0.45 EUR/m }
   material Wire15 { color "#C46A2B" price 0.28 EUR/m }
 
-  installation Power { system electric tube Conduit diameter 20 mm cable Wire15 wires 3 }
+  material Wire25 { color "#C46A2B" price 0.42 EUR/m }
+
+  installation Power { system electric tube Conduit diameter 20 mm cable Wire25 wires 3 section 2.5 mm2 breaker 16 A rcd 30 mA }
+  installation Lighting { system electric circuit Lights tube Conduit diameter 20 mm cable Wire15 wires 3 section 1.5 mm2 breaker 10 A rcd 30 mA }
 
   floor Ground {
     height 2.8 m

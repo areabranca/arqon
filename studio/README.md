@@ -68,6 +68,10 @@ Select **Interiors.arq** for suspended ceilings and underfloor heating. Turn on 
 
 **Tubes shown** in the status bar shows or hides pipes, conduits and estimated runs. **Takeoff** always counts them, with their cables. See [tubes and cables](../rfcs/0036-installation.md).
 
+**Bill of quantities** counts every device, fixture and machine, and measures floors, wall tiles, tubes and cables. Filter it by floor or chapter. See [quantities](../rfcs/0037-quantities.md).
+
+Select **Circuits.arq** and open **Circuits**. The list compares each circuit with the Portuguese rules. **Apply to the source** separates the circuits by use, and Undo reverses it. See [circuits](../rfcs/0038-circuits.md).
+
 ## Export IFC4
 
 Click **IFC** to download every storey, including hidden levels. The file contains authored geometry. Reference IFC products stay out. IFC export pauses on invalid source or when showing proposed geometry. Approve or discard the proposal before exporting. Use **Save .arq** to retain the editable source. See [IFC exchange](../rfcs/0010-ifc.md).

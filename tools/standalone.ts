@@ -19,6 +19,7 @@ const imports = {
       .replace('./services.js', '#services')
       .replace('./interior.js', '#interior'),
   ),
+  '#surfaces': moduleURL(read('dist/sdk/surfaces.js')),
   '#labels': moduleURL(read('dist/web/labels.js').replace('./locale.js', '#locale')),
   '#coordination': moduleURL(
     read('dist/sdk/coordination.js').replace('./services.js', '#services'),
@@ -32,6 +33,7 @@ const imports = {
       .replace('../sdk/services.js', '#services')
       .replace('../sdk/installation.js', '#installation')
       .replace('./labels.js', '#labels')
+      .replace('../sdk/surfaces.js', '#surfaces')
       .replace('../sdk/details.js', '#details')
       .replace('./locale.js', '#locale'),
   ),

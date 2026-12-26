@@ -117,6 +117,13 @@ const pointClasses: Record<PointType, [string, string]> = {
   fan_coil: ['UNITARYEQUIPMENT', '.NOTDEFINED.'],
   manifold: ['PIPEFITTING', '.JUNCTION.'],
   thermostat: ['UNITARYCONTROLELEMENT', '.THERMOSTAT.'],
+  oven: ['ELECTRICAPPLIANCE', '.ELECTRICCOOKER.'],
+  hob: ['ELECTRICAPPLIANCE', '.ELECTRICCOOKER.'],
+  refrigerator: ['ELECTRICAPPLIANCE', '.REFRIGERATOR.'],
+  hood: ['ELECTRICAPPLIANCE', '.KITCHENMACHINE.'],
+  dryer: ['ELECTRICAPPLIANCE', '.TUMBLEDRYER.'],
+  ev_charger: ['OUTLET', '.POWEROUTLET.'],
+  urinal: ['SANITARYTERMINAL', '.URINAL.'],
 }
 /** Native class and predefined type. An empty type means the class has none. */
 function memberClass(m: Member): [string, string] {

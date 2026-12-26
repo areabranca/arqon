@@ -134,7 +134,7 @@ Edition 1 is the current language. See the [language reference](rfcs/0021-langua
 
 ## Quantities and licensing
 
-**Takeoff** exports the quantity map from the compiled model. It includes the [tubes and cables](rfcs/0036-installation.md) of every point, declared or estimated. Example rates are fictional. Portuguese dwelling screens, parcel checks and field records prepare a licensing pack from declared evidence. Missing evidence stays missing. A professional reviews and submits the pack.
+**Takeoff** exports the quantity map from the compiled model. It includes the [tubes and cables](rfcs/0036-installation.md) of every point, declared or estimated. **Bill of quantities** counts sockets, switches, taps, sanitary ware, machines, doors and other equipment, and measures floors, tiles, tubes and cables. See [quantities](rfcs/0037-quantities.md). **Circuits** compares electrical circuits with the Portuguese rules for dwellings and suggests a separation. See [circuits](rfcs/0038-circuits.md). Example rates are fictional. Portuguese dwelling screens, parcel checks and field records prepare a licensing pack from declared evidence. Missing evidence stays missing. A professional reviews and submits the pack.
 
 ## Examples
 
@@ -151,6 +151,7 @@ Edition 1 is the current language. See the [language reference](rfcs/0021-langua
 | [Points.arq](examples/points.arq) | Sockets, lights, KNX, sanitary fixtures and irrigation with circuits and pipes |
 | [Systems.arq](examples/systems.arq) | Alarms, ethernet, fibre, sound, solar, hot water, heating and air conditioning |
 | [Interiors.arq](examples/interiors.arq) | Suspended ceilings and underfloor heating, with voids and pipe lengths |
+| [Circuits.arq](examples/circuits.arq) | A mixed electrical circuit to separate, with bathroom checks |
 | [Portugal.arq](examples/portugal.arq) | Accessibility pre-check |
 | [Schependomlaan.arq](examples/schependomlaan.arq) | Residential spaces with an IFC reference |
 

@@ -8,7 +8,8 @@ material = "material", id, "{", { property }, "}" ;
 property = "color", color | "texture", ("plain" | "wood" | "stone" | "tile")
          | ("roughness" | "metalness"), number
          | "density", number, "kg", "/", volume
-         | "price", number, "EUR", "/", ("m" | area | volume) ;
+         | "price", number, "EUR", "/", ("m" | area | volume)
+         | "tile", pair | "waste", number ;
 area = "m2" | "m²" ;
 volume = "m3" | "m³" ;
 assembly = "assembly", id, "{", "layers", "{", layer, { layer }, "}", "}" ;
@@ -16,7 +17,9 @@ layer = id, length ;
 component = "component", id, "{", "size", pair, [finish], [ceiling], { localOpening }, "}" ;
 installation = "installation", id, "{", "system", (system | "[", system, { ",", system }, "]"),
                [ "circuit", (id | "[", id, { ",", id }, "]") ], [ "route", ("ceiling" | "floor") ],
-               [ "tube", id ], [ "diameter", length ], [ "cable", id, [ "wires", number ] ], "}" ;
+               [ "tube", id ], [ "diameter", length ], [ "cable", id, [ "wires", number ] ],
+               [ "section", number, wireArea ], [ "breaker", number, "A" ], [ "rcd", number, "mA" ], "}" ;
+wireArea = "mm2" | "mm²" ;
 floor = "floor", id, "{", [ "elevation", length | "above", id ],
         "height", length, (automatic | physical), { space }, { wall },
         { opening }, [ stair ], { member | interior }, [ "roof", "flat", "thickness", length ], "}" ;
@@ -60,8 +63,11 @@ interior = "ceiling", id, "{", "room", id, [ polygon | zone ], "height", length,
            [ "thickness", length ], [ "material", id ], "}"
          | "underfloor", id, "{", "room", id, [ zone ], "from", id, [ "material", id ],
            [ "along", ("x" | "y") ], "diameter", length, "spacing", length,
-           [ "margin", length ], "elevation", length, "}" ;
+           [ "margin", length ], "elevation", length, "}"
+         | "tiling", id, "{", "room", id, [ "side", (roomSide | "[", roomSide, { ",", roomSide }, "]") ],
+           [ "base", length ], [ "height", length ], "material", id, "}" ;
 zone = "at", pair, "size", pair ;
+roomSide = direction | edge ;
 solid = "at", pair, "size", pair, "height", length, "elevation", length ;
 target = id, [ ".", id ] ;
 boxType = "chamber" | "junction" | "panel" | "meter" | "equipment" ;
@@ -72,7 +78,8 @@ pointType = "socket" | "switch" | "light" | "sensor" | "actuator" | "toilet" | "
           | "smoke_detector" | "heat_detector" | "call_point" | "flood_detector" | "shutoff_valve"
           | "solar_panel" | "solar_collector" | "inverter" | "water_heater" | "hot_water_tank"
           | "heat_pump" | "boiler" | "biomass_boiler" | "stove" | "radiator" | "ac_indoor"
-          | "ac_outdoor" | "fan_coil" | "manifold" | "thermostat" ;
+          | "ac_outdoor" | "fan_coil" | "manifold" | "thermostat" | "oven" | "hob" | "refrigerator"
+          | "hood" | "dryer" | "ev_charger" | "urinal" ;
 system = "cold_water" | "hot_water" | "hot_water_return" | "black_water" | "grey_water"
        | "rain_water" | "gas" | "electric" | "knx" | "refrigerant" | "condensate"
        | "supply_air" | "return_air" | "exhaust_air" | "ethernet" | "fibre" | "audio"

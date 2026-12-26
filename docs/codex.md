@@ -214,6 +214,12 @@ building Wiring {
 
 `read_project` returns `installation` with `quantities` and `unrouted`. Always say which part of a length is estimated. Do not present cable sections, wires or tube sizes as an electrical design. See [tubes and cables](../rfcs/0036-installation.md).
 
+### Quantities and electrical circuits
+
+`read_project` returns `bill`, with a row for each item, floor and material. Use it for counts and areas instead of adding them up from the source. Say which rows are `inferred`. Use `tiling` for wall tiles, and `tile` and `waste` in a material to get whole pieces. See [quantities](../rfcs/0037-quantities.md).
+
+When a project has electrical points, `circuits` returns the Portuguese screen. Give each circuit one use: lighting, sockets, each large machine, heating and cooling, or vehicle charging. Keep up to eight points on a circuit and five heating or cooling units. Declare `section`, `breaker` and `rcd` only when a person supplies them. Report `fail`, `review` and `missing` findings with their clause. A passed screen is not a certified installation. See [circuits](../rfcs/0038-circuits.md).
+
 `import "Structure.arq"` is a Studio and SDK assembly line. The compiler itself expects the expanded source. A fragment such as `examples/team/Architecture.arq` is not a complete building.
 
 See the [language reference](../rfcs/0021-language.md) for semantics and diagnostics, and the [edition 1 grammar](../rfcs/edition-1.ebnf) for every statement.
@@ -284,7 +290,7 @@ Point the server at the same complete `.arq` file that is open in Studio. After 
 | `read_project` | Current revision, rooms, openings, clashes, and any declared planning or PT findings |
 | `propose_changes` | The validated request, changed elements, and before and after totals. No file write |
 
-`read_project` takes `{}`. For each floor it returns the height, rooms, members and openings with their host wall. If the file does not compile, it returns the diagnostics instead. It does not return walls, slabs, materials, floor elevations, `@study` notes or takeoff totals. When services declare a system, it adds `services` with counts and axis lengths. Projects with points also return `points`, and projects with suspended ceilings or underfloor heating return `interior`. Tube and cable lengths are in `installation`. Codex can read the declared ones in the `.arq` source. For totals, use **Takeoff** in Studio.
+`read_project` takes `{}`. For each floor it returns the height, rooms, members and openings with their host wall. If the file does not compile, it returns the diagnostics instead. It does not return walls, slabs, materials, floor elevations, `@study` notes or takeoff totals by wall axes. When services declare a system, it adds `services` with counts and axis lengths. Projects with points also return `points`, and projects with suspended ceilings or underfloor heating return `interior`. Tube and cable lengths are in `installation`, the bill of quantities is in `bill`, and electrical findings are in `circuits`. Codex can read the declared ones in the `.arq` source. For totals, use **Takeoff** in Studio.
 
 `propose_changes` takes a revision and 1–32 operations. Dimensions are absolute metres at whole-millimetre precision. It compares room area, wall area, listed volume, priced items and structural clashes.
 

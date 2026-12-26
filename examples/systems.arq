@@ -12,7 +12,7 @@ building Systems {
   material SolarCable { color "#1F3A6E" price 1.1 EUR/m }
 
   // Points without a declared pipe get an estimated tube and cable from these rules.
-  installation Power { system electric tube Conduit diameter 20 mm cable Wire25 wires 3 }
+  installation Power { system electric tube Conduit diameter 20 mm cable Wire25 wires 3 section 2.5 mm2 breaker 16 A rcd 30 mA }
   installation Data { system ethernet tube Conduit diameter 20 mm cable Cat6 }
   installation Fibre { system fibre tube Conduit diameter 20 mm cable FibreCable }
   installation Sound { system audio tube Conduit diameter 20 mm cable SpeakerCable }

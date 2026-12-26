@@ -47,7 +47,9 @@ export function roomSurfaces(floor: Floor, room: Room): RoomSurfaces {
       const run = minus(w.to, w.from)
       if (Math.abs(cross(along, run)) > 1e-6 * Math.hypot(...run)) return false
       const distance = dot(minus(w.from, a), inward)
-      const [u, v] = [dot(minus(w.from, a), along), dot(minus(w.to, a), along)].sort((p, q) => p - q)
+      const [u, v] = [dot(minus(w.from, a), along), dot(minus(w.to, a), along)].sort(
+        (p, q) => p - q,
+      )
       if (Math.min(v!, length) - Math.max(u!, 0) < 0.01) return false
       if (Math.abs(distance) < 0.002) {
         inset = Math.max(inset, w.thickness / 2)
@@ -79,8 +81,10 @@ export function roomSurfaces(floor: Floor, room: Room): RoomSurfaces {
       return w.openings.flatMap((o) => {
         const ends = [o.offset, o.offset + o.width].map(
           (d) =>
-            dot(minus([w.from[0] + (run[0] * d) / size, w.from[1] + (run[1] * d) / size], a), along) -
-            shift,
+            dot(
+              minus([w.from[0] + (run[0] * d) / size, w.from[1] + (run[1] * d) / size], a),
+              along,
+            ) - shift,
         )
         const start = Math.max(Math.min(...ends), 0),
           end = Math.min(Math.max(...ends), length)

@@ -1,0 +1,39 @@
+// @arqon 1
+// Demonstration only. One circuit feeds everything on purpose, so that Circuits can suggest a separation.
+building Circuits {
+  material Conduit { color "#8C8C8C" price 0.45 EUR/m }
+  material Wire25 { color "#C46A2B" price 0.42 EUR/m }
+  material Wire40 { color "#C46A2B" price 0.68 EUR/m }
+  material FloorTile { color "#CFC8BC" texture tile price 24 EUR/m2 tile (600 mm, 600 mm) waste 10 }
+  material WallTile { color "#DDE8EC" texture tile price 18 EUR/m2 tile (200 mm, 200 mm) waste 10 }
+  installation Power { system electric tube Conduit diameter 20 mm cable Wire25 wires 3 section 2.5 mm2 breaker 16 A }
+  installation Oven { system electric circuit Kitchen tube Conduit diameter 25 mm cable Wire40 wires 3 section 4 mm2 breaker 25 A }
+
+  floor Ground {
+    height 2.7 m
+    room Bath { at (0 m, 0 m) size (3 m, 2.5 m) finish FloorTile }
+    room Kitchen { at east Bath size (4 m, 2.5 m) finish FloorTile }
+    wall Division { side Bath east }
+    door Passage { host Division offset 1 m width 800 mm height 2 m }
+
+    tiling BathTiles { room Bath height 2.1 m material WallTile }
+    box Panel { type panel system electric at (6.8 m, 1 m) size (100 mm, 400 mm) height 600 mm elevation 1.3 m }
+
+    point Shower { type shower at (100 mm, 100 mm) elevation 0 m }
+    point Basin { type basin at (1.8 m, 1.9 m) elevation 0 m }
+    point Toilet { type toilet at (1.1 m, 1.7 m) elevation 0 m }
+    // This socket is less than 60 cm from the shower tray.
+    point SocketShower { type socket at (1.3 m, 100 mm) elevation 1.1 m circuit Everything from Panel }
+    point SocketBasin { type socket at (2.7 m, 2.35 m) elevation 1.1 m circuit Everything from Panel }
+    point LightBath { type light at (1.5 m, 1.2 m) elevation 2.5 m circuit Everything from Panel }
+    point SwitchBath { type switch at (2.8 m, 600 mm) elevation 1.1 m circuit Everything from Panel controls LightBath }
+    point LightKitchen { type light at (5 m, 1.2 m) elevation 2.5 m circuit Everything from Panel }
+    point SwitchKitchen { type switch at (3.1 m, 600 mm) elevation 1.1 m circuit Everything from Panel controls LightKitchen }
+    point SocketCounter { type socket at (4.6 m, 2.35 m) elevation 1.1 m circuit Everything from Panel }
+    point Fridge { type refrigerator at (6.2 m, 1.75 m) elevation 0 m circuit Everything from Panel }
+    point Dishwasher { type dishwasher at (4.7 m, 1.8 m) elevation 0 m circuit Everything from Panel }
+    point AirConditioner { type ac_indoor at (5.3 m, 100 mm) elevation 2.2 m circuit Everything from Panel }
+    point Oven { type oven at (3.9 m, 1.8 m) elevation 0 m circuit Kitchen from Panel }
+    point VehicleCharger { type ev_charger at (7.2 m, 1 m) elevation 1 m }
+  }
+}

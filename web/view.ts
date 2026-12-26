@@ -17,6 +17,7 @@ import {
   type InstallationSchedule,
 } from '../sdk/installation.js'
 import { systemLabel } from './labels.js'
+import { tiledSurfaces } from '../sdk/surfaces.js'
 import { slabs, detailSchedule, openingDetail } from '../sdk/details.js'
 import { applyLocale, localizeReport, t } from './locale.js'
 import * as T from 'three'
@@ -36,13 +37,14 @@ import type {
   PointType,
   Ceiling,
   Underfloor,
+  Tiling,
   ServiceSystem,
 } from '../sdk/model.js'
 
 type Roof =
   | { kind: 'roof'; area: number; thickness: number }
   | { kind: 'slab'; area: number; thickness: number }
-type Entity = Member | Ceiling | Underfloor | Roof | Room | Wall | Opening | Stair
+type Entity = Member | Ceiling | Tiling | Underfloor | Roof | Room | Wall | Opening | Stair
 type Mesh = T.Mesh<T.BufferGeometry, T.MeshStandardMaterial>
 type Label = HTMLDivElement & { point: T.Vector3; span: number }
 interface Elements {
@@ -154,6 +156,13 @@ const pointMarks: Record<PointType, [string, string]> = {
   fan_coil: ['FC', 'VT'],
   manifold: ['MF', 'CL'],
   thermostat: ['TH', 'TM'],
+  oven: ['OV', 'FN'],
+  hob: ['HB', 'PL'],
+  refrigerator: ['RF', 'FR'],
+  hood: ['HO', 'EX'],
+  dryer: ['DR', 'MS'],
+  ev_charger: ['EV', 'VE'],
+  urinal: ['UR', 'UR'],
 }
 export const pointMark = (type: PointType) => t(...pointMarks[type])
 export type Layers = {
@@ -780,6 +789,7 @@ export function mount(
           (f.members?.some((m) => m === item) ||
             f.ceilings?.some((c) => c === item) ||
             f.underfloor?.some((u) => u === item) ||
+            f.tiling?.some((t) => t === item) ||
             f.stair === item ||
             f.walls.some((w) => w === item || w.openings.some((o) => o === item)))
         )
@@ -821,6 +831,7 @@ export function mount(
           floor.members?.find((m) => m.id === local) ??
           floor.ceilings?.find((c) => c.id === local) ??
           floor.underfloor?.find((u) => u.id === local) ??
+          floor.tiling?.find((t) => t.id === local) ??
           (floor.stair?.id === local ? floor.stair : null))
     select(item, false)
   }
@@ -852,6 +863,8 @@ export function mount(
             t(' m of pipe · ', ' m de tubo · ') +
             fmt(item.spacing * 1000) +
             t(' mm spacing', ' mm de espaçamento')
+          : 'edges' in item
+            ? item.id + ' · ' + item.material + ' · ' + fmt(item.height) + t(' m high', ' m de altura')
           : 'room' in item && 'boundary' in item
             ? item.id +
               ' · ' +
@@ -1335,6 +1348,64 @@ export function mount(
     panel.position.y = plan ? 0.03 : c.height
     register(panel, c)
   }
+  /** Thin tiled faces, with the door and window openings cut out. */
+  function tilingMesh(floor: Floor, tiling: Tiling) {
+    const cut = plan ? Math.min(1.2, floor.height * 0.7) : $('#cut').checked ? floor.height * 0.4 : floor.height
+    const top = Math.min(tiling.base + tiling.height, cut)
+    if (top <= tiling.base) return
+    for (const { edge, holes } of tiledSurfaces(floor, tiling)) {
+      if (edge.length < 1e-6) continue
+      // Build the face from strips between openings. Openings may touch its border.
+      const marks = [0, edge.length, ...holes.flatMap((h) => [h.start, h.end])].sort((a, b) => a - b)
+      const shapes: T.Shape[] = []
+      const strip = (a: number, b: number, low: number, high: number) => {
+        if (b - a < 1e-6 || high - low < 1e-6) return
+        shapes.push(
+          new T.Shape([
+            new T.Vector2(a, low),
+            new T.Vector2(b, low),
+            new T.Vector2(b, high),
+            new T.Vector2(a, high),
+          ]),
+        )
+      }
+      marks.slice(1).forEach((b, i) => {
+        const a = marks[i]!
+        let low = tiling.base
+        for (const h of holes
+          .filter((h) => h.start < b - 1e-6 && h.end > a + 1e-6)
+          .sort((p, q) => p.bottom - q.bottom)) {
+          strip(a, b, low, Math.min(h.bottom, top))
+          low = Math.max(low, h.top)
+        }
+        strip(a, b, low, top)
+      })
+      if (!shapes.length) continue
+      const mesh = new T.Mesh(
+        new T.ExtrudeGeometry(shapes, { depth: 0.008, bevelEnabled: false }),
+        new T.MeshStandardMaterial({ color: 0xe8eef0, roughness: 0.4 }),
+      )
+      paint(mesh, tiling.material)
+      const [dx, dy] = [edge.to[0] - edge.from[0], edge.to[1] - edge.from[1]]
+      // Local x follows the wall and local z points out of it, into the room.
+      mesh.rotation.y = Math.atan2(dy, dx)
+      const inward = [-dy / edge.length, dx / edge.length] as const
+      const room = floor.rooms.find((r) => r.name === tiling.room)!
+      const turn = Math.sign(
+        room.boundary.reduce((n, [x, y], i) => {
+          const [u, v] = room.boundary[(i + 1) % room.boundary.length]!
+          return n + x * v - u * y
+        }, 0),
+      )
+      const offset = turn > 0 ? 0.008 : 0
+      mesh.position.set(
+        edge.from[0] + inward[0] * offset,
+        0,
+        -(edge.from[1] + inward[1] * offset),
+      )
+      register(mesh, tiling)
+    }
+  }
   /** Flat ribbon just above the finish, from the flow colour to the return colour. */
   function loopMesh(u: Underfloor) {
     const line: [number, number][] = []
@@ -1664,6 +1735,7 @@ export function mount(
         }
       }
       const tubes = layers.services && layers.tubes !== false
+      if (layers.architecture && !covered) for (const t of floor.tiling ?? []) tilingMesh(floor, t)
       if ($('#ceiling').checked) {
         if (layers.architecture) for (const c of floor.ceilings ?? []) ceilingMesh(c)
       } else if (tubes && (!layers.discipline || layers.discipline === 'HVAC'))

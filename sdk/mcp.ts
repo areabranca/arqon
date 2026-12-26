@@ -1,5 +1,7 @@
 #!/usr/bin/env node
 import { interiorSchedule } from './interior.js'
+import { billOfQuantities } from './bill.js'
+import { screenCircuits } from './circuits.js'
 import { installationSchedule } from './installation.js'
 import { changeRequestSchema, versions } from './contracts.js'
 import { fieldReview } from './field-review.js'
@@ -30,7 +32,7 @@ const tools = [
   {
     name: 'read_project',
     description:
-      'Read the current revision, rooms, structure, services, typed service lengths, electrical, plumbing, data, alarm, solar and heating points with circuits, commands and missing connections, suspended ceilings, underfloor heating, tube and cable quantities, clashes, planning, survey reconciliation, municipal PDM and PT findings when declared, and hosted openings. Distances are in metres except PT fields ending in Mm, which use millimetres.',
+      'Read the current revision, rooms, structure, services, typed service lengths, electrical, plumbing, data, alarm, solar and heating points with circuits, commands and missing connections, suspended ceilings, underfloor heating, tube and cable quantities, a bill of quantities, a Portuguese screen of electrical circuits, clashes, planning, survey reconciliation, municipal PDM and PT findings when declared, and hosted openings. Distances are in metres except PT fields ending in Mm, which use millimetres.',
     inputSchema: object({}),
   },
   {
@@ -71,6 +73,7 @@ async function call(name: string, args: ChangeRequest) {
     const points = pointSchedule(model)
     const interior = interiorSchedule(model)
     const { rows: tubesAndCables, unrouted } = installationSchedule(model)
+    const circuits = screenCircuits(model)
     const routes = new Map<string, number | null>()
     function route(service: string) {
       if (!routes.has(service)) routes.set(service, suggestElevation(model, service))
@@ -87,6 +90,8 @@ async function call(name: string, args: ChangeRequest) {
       ...(points.points.length ? { points } : {}),
       ...(interior.ceilings.length || interior.underfloor.length ? { interior } : {}),
       ...(tubesAndCables.length ? { installation: { quantities: tubesAndCables, unrouted } } : {}),
+      ...(circuits.findings.length ? { circuits } : {}),
+      bill: billOfQuantities(model),
       clashes: findClashes(r.model).map((c) => ({ ...c, suggestedElevation: route(c.service) })),
       floors: r.model.floors.map((f) => ({
         name: f.name,
