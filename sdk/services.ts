@@ -1,4 +1,4 @@
-import type { BoxType, Member, Model, ServiceSystem } from './model.js'
+import type { BoxType, Floor, Member, Model, PointType, ServiceSystem } from './model.js'
 
 export type Discipline = 'HVAC' | 'Plumbing' | 'Gas' | 'Electrical'
 const disciplines: Record<ServiceSystem, Discipline> = {
@@ -10,6 +10,7 @@ const disciplines: Record<ServiceSystem, Discipline> = {
   rain_water: 'Plumbing',
   gas: 'Gas',
   electric: 'Electrical',
+  knx: 'Electrical',
   refrigerant: 'HVAC',
   condensate: 'HVAC',
   supply_air: 'HVAC',
@@ -104,4 +105,119 @@ export function serviceSchedule(model: Model): ServiceRow[] {
       rows.set(key, item)
     }
   return [...rows.values()]
+}
+
+/** Something a point still needs. A report for the designer, never a compile error. */
+export type PointIssue =
+  | { kind: 'connection'; system: ServiceSystem }
+  | { kind: 'circuit' }
+  | { kind: 'controller' }
+  | { kind: 'target' }
+export interface PointRow {
+  element: string
+  floor: string
+  room: string | null
+  type: PointType
+  systems: ServiceSystem[]
+  /** Underside above the finished floor, in metres. */
+  elevationM: number
+  circuit: string | null
+  panel: string | null
+  controls: string[]
+  controlledBy: string[]
+  /** Pipes that start or end at this point. */
+  connections: { element: string; systems: ServiceSystem[] }[]
+  missing: PointIssue[]
+}
+export interface CircuitRow {
+  panel: string
+  circuit: string
+  count: number
+  types: Partial<Record<PointType, number>>
+  points: string[]
+}
+export interface PointSchedule {
+  points: PointRow[]
+  circuits: CircuitRow[]
+}
+function roomAt(floor: Floor, x: number, y: number) {
+  const inside = (p: [number, number][]) => {
+    let hit = false
+    for (let i = 0, j = p.length - 1; i < p.length; j = i++) {
+      const [ax, ay] = p[i]!,
+        [bx, by] = p[j]!
+      if (ay > y !== by > y && x < ((bx - ax) * (y - ay)) / (by - ay) + ax) hit = !hit
+    }
+    return hit
+  }
+  return floor.rooms.find((r) => inside(r.boundary))?.name ?? null
+}
+const powered: PointType[] = ['socket', 'light', 'washing_machine', 'dishwasher']
+const conduit = (s: ServiceSystem) => s === 'electric' || s === 'knx'
+/** List every point with its circuit, commands and pipes, and group circuits by panel. */
+export function pointSchedule(model: Model): PointSchedule {
+  const connections = new Map<string, PointRow['connections']>()
+  const controllers = new Map<string, string[]>()
+  const push = <T>(map: Map<string, T[]>, key: string, value: T) =>
+    map.set(key, [...(map.get(key) ?? []), value])
+  for (const floor of model.floors)
+    for (const m of floor.members ?? []) {
+      const element = floor.name + '.' + m.id
+      for (const to of new Set([m.startsAt, m.endsAt]))
+        if (to) push(connections, to, { element, systems: m.systems ?? [] })
+      for (const to of m.controls ?? []) push(controllers, to, element)
+    }
+  const points: PointRow[] = []
+  const circuits = new Map<string, CircuitRow>()
+  for (const floor of model.floors)
+    for (const m of floor.members ?? []) {
+      if (m.kind !== 'point' || !m.pointType) continue
+      const element = floor.name + '.' + m.id
+      const type = m.pointType
+      const systems = m.systems ?? []
+      const joined = connections.get(element) ?? []
+      const controlledBy = controllers.get(element) ?? []
+      const missing: PointIssue[] = systems
+        .filter(
+          (s) =>
+            !conduit(s) &&
+            !joined.some(
+              (c) =>
+                c.systems.includes(s) || (s === 'grey_water' && c.systems.includes('black_water')),
+            ),
+        )
+        .map((system) => ({ kind: 'connection', system }))
+      if (powered.includes(type) && !m.circuit) missing.push({ kind: 'circuit' })
+      if (type === 'light' && !controlledBy.length) missing.push({ kind: 'controller' })
+      if ((type === 'switch' || type === 'sensor') && !m.controls?.length)
+        missing.push({ kind: 'target' })
+      points.push({
+        element,
+        floor: floor.name,
+        room: roomAt(floor, m.x + m.width / 2, m.y + m.depth / 2),
+        type,
+        systems,
+        elevationM: m.elevation,
+        circuit: m.circuit ?? null,
+        panel: m.fedFrom ?? null,
+        controls: m.controls ?? [],
+        controlledBy,
+        connections: joined,
+        missing,
+      })
+      if (!m.circuit || !m.fedFrom) continue
+      const key = m.fedFrom + '/' + m.circuit
+      const row = circuits.get(key) ?? {
+        panel: m.fedFrom,
+        circuit: m.circuit,
+        count: 0,
+        types: {},
+        points: [],
+      }
+      row.count++
+      row.types[type] = (row.types[type] ?? 0) + 1
+      row.points.push(element)
+      circuits.set(key, row)
+    }
+  return { points, circuits: [...circuits.values()] }
 }

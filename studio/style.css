@@ -290,6 +290,15 @@ body {
   padding: 4px 7px;
   border-radius: 4px;
 }
+.tag.point {
+  padding: 0 4px;
+  border: 2px solid;
+  border-radius: 9px;
+  background: #fff;
+  font-size: 9px;
+  font-weight: 650;
+  line-height: 13px;
+}
 .stage :is(.options, .toptools) {
   position: absolute;
   border: 1px solid #d5dfe0;

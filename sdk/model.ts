@@ -15,7 +15,25 @@ export type Result =
     }
 export type BoxType = 'chamber' | 'junction' | 'panel' | 'meter' | 'equipment'
 export type Downhill = 'east' | 'west' | 'north' | 'south'
-export type MemberKind = 'beam' | 'column' | 'deck' | 'duct' | 'pipe' | 'box'
+export type MemberKind = 'beam' | 'column' | 'deck' | 'duct' | 'pipe' | 'box' | 'point'
+export type PointType =
+  | 'socket'
+  | 'switch'
+  | 'light'
+  | 'sensor'
+  | 'actuator'
+  | 'toilet'
+  | 'basin'
+  | 'bidet'
+  | 'shower'
+  | 'bath'
+  | 'kitchen_sink'
+  | 'laundry_sink'
+  | 'washing_machine'
+  | 'dishwasher'
+  | 'tap'
+  | 'irrigation'
+  | 'floor_drain'
 export type ServiceSystem =
   | 'cold_water'
   | 'hot_water'
@@ -25,6 +43,7 @@ export type ServiceSystem =
   | 'rain_water'
   | 'gas'
   | 'electric'
+  | 'knx'
   | 'refrigerant'
   | 'condensate'
   | 'supply_air'
@@ -80,17 +99,21 @@ export interface Slab {
 export interface Member {
   alongX: boolean
   boxType?: BoxType | null
+  circuit?: string | null
+  controls?: string[] | null
   depth: number
   diameter?: number | null
   downhill?: Downhill | null
   elevation: number
   endsAt?: string | null
   fall?: number | null
+  fedFrom?: string | null
   height: number
   id: string
   insulation?: number | null
   kind: MemberKind
   materialId?: string | null
+  pointType?: PointType | null
   startsAt?: string | null
   systems?: ServiceSystem[] | null
   vertical?: boolean | null

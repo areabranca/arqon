@@ -1,5 +1,5 @@
 import { slabs, wallProfile, openingDetail } from './details.js'
-import type { Member, Model, ServiceSystem } from './model.js'
+import type { Member, Model, PointType, ServiceSystem } from './model.js'
 import { axisRise, pipeDiameter, runLength, serviceDiscipline } from './services.js'
 
 type XY = [number, number]
@@ -52,15 +52,36 @@ const networks: Record<ServiceSystem, string> = {
   rain_water: 'RAINWATER',
   gas: 'GAS',
   electric: 'ELECTRICAL',
+  knx: 'CONTROL',
   refrigerant: 'REFRIGERATION',
   condensate: 'DRAINAGE',
   supply_air: 'VENTILATION',
   return_air: 'VENTILATION',
   exhaust_air: 'EXHAUST',
 }
+const pointClasses: Record<PointType, [string, string]> = {
+  socket: ['OUTLET', '.POWEROUTLET.'],
+  switch: ['SWITCHINGDEVICE', '.TOGGLESWITCH.'],
+  light: ['LIGHTFIXTURE', '.POINTSOURCE.'],
+  sensor: ['SENSOR', '.NOTDEFINED.'],
+  actuator: ['ACTUATOR', '.ELECTRICACTUATOR.'],
+  toilet: ['SANITARYTERMINAL', '.TOILETPAN.'],
+  basin: ['SANITARYTERMINAL', '.WASHHANDBASIN.'],
+  bidet: ['SANITARYTERMINAL', '.BIDET.'],
+  shower: ['SANITARYTERMINAL', '.SHOWER.'],
+  bath: ['SANITARYTERMINAL', '.BATH.'],
+  kitchen_sink: ['SANITARYTERMINAL', '.SINK.'],
+  laundry_sink: ['SANITARYTERMINAL', '.SINK.'],
+  washing_machine: ['ELECTRICAPPLIANCE', '.WASHINGMACHINE.'],
+  dishwasher: ['ELECTRICAPPLIANCE', '.DISHWASHER.'],
+  tap: ['VALVE', '.FAUCET.'],
+  irrigation: ['VALVE', '.FAUCET.'],
+  floor_drain: ['WASTETERMINAL', '.FLOORTRAP.'],
+}
 /** Native class and predefined type. An empty type means the class has none. */
 function memberClass(m: Member): [string, string] {
-  const electric = m.systems?.[0] === 'electric'
+  if (m.pointType) return pointClasses[m.pointType]
+  const electric = m.systems?.[0] === 'electric' || m.systems?.[0] === 'knx'
   switch (m.kind) {
     case 'beam':
       return ['BEAM', '.BEAM.']
@@ -229,6 +250,7 @@ export async function exportIFC(model: Model, options: IfcOptions = {}): Promise
   aggregate('site', site, [building])
   const storeys: string[] = []
   const services = new Map<ServiceSystem, string[]>()
+  const circuits = new Map<string, string[]>()
   const elementRefs = new Map<string, string>()
   const joints: { from: string; to: string; key: string; pos: string; system: ServiceSystem }[] = []
   for (const floor of model.floors) {
@@ -442,6 +464,10 @@ export async function exportIFC(model: Model, options: IfcOptions = {}): Promise
           : serviceDiscipline(m),
         System: m.systems?.join(', '),
         BoxType: m.boxType,
+        PointType: m.pointType,
+        Circuit: m.circuit,
+        FedFrom: m.fedFrom,
+        Controls: m.controls?.join(', '),
         Diameter: m.diameter,
         Insulation: m.insulation,
         Fall: m.fall,
@@ -452,6 +478,10 @@ export async function exportIFC(model: Model, options: IfcOptions = {}): Promise
         Depth: m.depth,
       })
       elementRefs.set(key, element)
+      if (m.circuit && m.fedFrom) {
+        const circuit = m.fedFrom + '/' + m.circuit
+        circuits.set(circuit, [...(circuits.get(circuit) ?? []), element])
+      }
       for (const system of m.systems ?? [])
         services.set(system, [...(services.get(system) ?? []), element])
       if (m.materialId)
@@ -516,6 +546,12 @@ export async function exportIFC(model: Model, options: IfcOptions = {}): Promise
   for (const [system, refs] of services) {
     const key = 'system:' + system
     const group = root('DISTRIBUTIONSYSTEM', key, system, '$,$,.' + networks[system] + '.')
+    root('RELASSIGNSTOGROUP', key, null, list(refs) + ',$,' + group)
+    root('RELSERVICESBUILDINGS', key, null, group + ',(' + building + ')')
+  }
+  for (const [circuit, refs] of circuits) {
+    const key = 'circuit:' + circuit
+    const group = root('DISTRIBUTIONCIRCUIT', key, circuit, '$,$,.ELECTRICAL.')
     root('RELASSIGNSTOGROUP', key, null, list(refs) + ',$,' + group)
     root('RELSERVICESBUILDINGS', key, null, group + ',(' + building + ')')
   }

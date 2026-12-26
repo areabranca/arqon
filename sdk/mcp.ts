@@ -11,6 +11,7 @@ import {
   compile,
   revision,
   reviewChanges,
+  pointSchedule,
   serviceSchedule,
   type ChangeRequest,
 } from './index.js'
@@ -27,7 +28,7 @@ const tools = [
   {
     name: 'read_project',
     description:
-      'Read the current revision, rooms, structure, services, typed service lengths, clashes, planning, survey reconciliation, municipal PDM and PT findings when declared, and hosted openings. Distances are in metres except PT fields ending in Mm, which use millimetres.',
+      'Read the current revision, rooms, structure, services, typed service lengths, electrical and plumbing points with circuits, commands and missing connections, clashes, planning, survey reconciliation, municipal PDM and PT findings when declared, and hosted openings. Distances are in metres except PT fields ending in Mm, which use millimetres.',
     inputSchema: object({}),
   },
   {
@@ -65,6 +66,7 @@ async function call(name: string, args: ChangeRequest) {
       }
     }
     const schedule = serviceSchedule(model)
+    const points = pointSchedule(model)
     const routes = new Map<string, number | null>()
     function route(service: string) {
       if (!routes.has(service)) routes.set(service, suggestElevation(model, service))
@@ -78,6 +80,7 @@ async function call(name: string, args: ChangeRequest) {
         : {}),
       ...(/^[ \t]*\/\/[ \t]*@pt\b/m.test(source) ? { portugal: ptScreen() } : {}),
       ...(schedule.length ? { services: schedule } : {}),
+      ...(points.points.length ? { points } : {}),
       clashes: findClashes(r.model).map((c) => ({ ...c, suggestedElevation: route(c.service) })),
       floors: r.model.floors.map((f) => ({
         name: f.name,

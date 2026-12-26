@@ -336,6 +336,21 @@
             }
           ]
         },
+        "circuit": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "controls": {
+          "items": {
+            "type": "string"
+          },
+          "type": [
+            "array",
+            "null"
+          ]
+        },
         "depth": {
           "type": "number"
         },
@@ -370,6 +385,12 @@
             "null"
           ]
         },
+        "fedFrom": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
         "height": {
           "type": "number"
         },
@@ -389,6 +410,16 @@
           "type": [
             "string",
             "null"
+          ]
+        },
+        "pointType": {
+          "anyOf": [
+            {
+              "$ref": "#/definitions/PointType"
+            },
+            {
+              "type": "null"
+            }
           ]
         },
         "startsAt": {
@@ -442,7 +473,8 @@
         "deck",
         "duct",
         "pipe",
-        "box"
+        "box",
+        "point"
       ],
       "type": "string"
     },
@@ -570,6 +602,28 @@
       ],
       "type": "string"
     },
+    "PointType": {
+      "enum": [
+        "socket",
+        "switch",
+        "light",
+        "sensor",
+        "actuator",
+        "toilet",
+        "basin",
+        "bidet",
+        "shower",
+        "bath",
+        "kitchen_sink",
+        "laundry_sink",
+        "washing_machine",
+        "dishwasher",
+        "tap",
+        "irrigation",
+        "floor_drain"
+      ],
+      "type": "string"
+    },
     "Room": {
       "additionalProperties": false,
       "properties": {
@@ -655,6 +709,7 @@
         "rain_water",
         "gas",
         "electric",
+        "knx",
         "refrigerant",
         "condensate",
         "supply_air",

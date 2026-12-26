@@ -1,0 +1,95 @@
+// @arqon 1
+// Demonstration only. Positions, circuits, diameters and falls are illustrative, not a design.
+building Points {
+  material PPR { color "#4E9A57" }
+  material PVC { color "#C8C8C2" }
+
+  floor Ground {
+    height 2.8 m
+    room Living { at (0 m, 0 m) size (8 m, 4 m) }
+    room Bath { at north Living size (3 m, 2.5 m) }
+    room Laundry { at east Bath size (2 m, 2.5 m) }
+    room Kitchen { at east Laundry size (3 m, 2.5 m) }
+
+    // Sanitary fixtures and appliances. Each type brings its usual systems.
+    point Shower { type shower at (100 mm, 5.5 m) elevation 0 m }
+    point Basin { type basin at (1.1 m, 5.95 m) elevation 0 m }
+    point Toilet { type toilet at (1.8 m, 5.75 m) elevation 0 m }
+    point Bidet { type bidet at (2.35 m, 5.85 m) elevation 0 m }
+    point LaundrySink { type laundry_sink at (3.1 m, 5.9 m) elevation 0 m }
+    point Washer { type washing_machine at (3.85 m, 5.8 m) elevation 0 m circuit Washer from Panel }
+    point LaundryDrain { type floor_drain at (4.7 m, 6.04 m) elevation -100 mm }
+    point KitchenSink { type kitchen_sink at (5.2 m, 5.8 m) elevation 0 m }
+    point Dishwasher { type dishwasher at (6.1 m, 5.8 m) elevation 0 m circuit Dishwasher from Panel }
+    point GardenTap { type tap at (4 m, 6.7 m) elevation 600 mm }
+    point Irrigation { type irrigation at (2 m, 8 m) elevation -200 mm }
+
+    // Cold water, from the meter to every fixture
+    box WaterMeter { type meter system cold_water at (8.2 m, 6.2 m) size (300 mm, 250 mm) height 300 mm elevation -300 mm }
+    box Heater { type equipment system [cold_water, hot_water, electric] at (7.2 m, 6 m) size (500 mm, 400 mm) height 800 mm elevation 1.4 m }
+    pipe ColdMain { system cold_water material PPR at (500 mm, 6.3 m) along x length 7.8 m diameter 25 mm elevation -150 mm end WaterMeter }
+    pipe ColdShower { system cold_water material PPR at (600 mm, 6.3 m) vertical length 200 mm diameter 16 mm elevation -140 mm start ColdMain end Shower }
+    pipe ColdBasin { system cold_water material PPR at (1.4 m, 6.3 m) vertical length 200 mm diameter 16 mm elevation -140 mm start ColdMain end Basin }
+    pipe ColdToilet { system cold_water material PPR at (2 m, 6.3 m) vertical length 200 mm diameter 16 mm elevation -140 mm start ColdMain end Toilet }
+    pipe ColdBidet { system cold_water material PPR at (2.5 m, 6.3 m) vertical length 200 mm diameter 16 mm elevation -140 mm start ColdMain end Bidet }
+    pipe ColdLaundry { system cold_water material PPR at (3.4 m, 6.3 m) vertical length 200 mm diameter 16 mm elevation -140 mm start ColdMain end LaundrySink }
+    pipe ColdWasher { system cold_water material PPR at (4.1 m, 6.3 m) vertical length 200 mm diameter 16 mm elevation -140 mm start ColdMain end Washer }
+    pipe ColdKitchen { system cold_water material PPR at (5.6 m, 6.3 m) vertical length 200 mm diameter 16 mm elevation -140 mm start ColdMain end KitchenSink }
+    pipe ColdDishwasher { system cold_water material PPR at (6.4 m, 6.3 m) vertical length 200 mm diameter 16 mm elevation -140 mm start ColdMain end Dishwasher }
+    pipe ColdHeater { system cold_water material PPR at (7.6 m, 6.3 m) vertical length 1600 mm diameter 20 mm elevation -140 mm start ColdMain end Heater }
+    pipe GardenBranch { system cold_water material PPR at (4.04 m, 6.31 m) along y length 450 mm diameter 20 mm elevation -150 mm start ColdMain }
+    pipe GardenRiser { system cold_water material PPR at (4.04 m, 6.74 m) vertical length 800 mm diameter 20 mm elevation -140 mm start GardenBranch end GardenTap }
+    pipe IrrigationRun { system cold_water material PPR at (2.04 m, 6.31 m) along y length 1.74 m diameter 20 mm elevation -150 mm start ColdMain end Irrigation }
+
+    // Hot water, from the heater
+    pipe HotMain { system hot_water material PPR at (500 mm, 6.2 m) along x length 6.9 m diameter 25 mm insulation 13 mm elevation -150 mm }
+    pipe HotRiser { system hot_water material PPR at (7.3 m, 6.2 m) vertical length 1600 mm diameter 20 mm elevation -140 mm start HotMain end Heater }
+    pipe HotShower { system hot_water material PPR at (600 mm, 6.2 m) vertical length 200 mm diameter 16 mm elevation -140 mm start HotMain end Shower }
+    pipe HotBasin { system hot_water material PPR at (1.4 m, 6.2 m) vertical length 200 mm diameter 16 mm elevation -140 mm start HotMain end Basin }
+    pipe HotBidet { system hot_water material PPR at (2.5 m, 6.2 m) vertical length 200 mm diameter 16 mm elevation -140 mm start HotMain end Bidet }
+    pipe HotLaundry { system hot_water material PPR at (3.4 m, 6.2 m) vertical length 200 mm diameter 16 mm elevation -140 mm start HotMain end LaundrySink }
+    pipe HotKitchen { system hot_water material PPR at (5.6 m, 6.2 m) vertical length 200 mm diameter 16 mm elevation -140 mm start HotMain end KitchenSink }
+
+    // Drainage. Toilets carry black water, the other fixtures grey water.
+    box Chamber { type chamber system [black_water, grey_water] at (-1.4 m, 5.6 m) size (600 mm, 600 mm) height 1 m elevation -1 m }
+    pipe BlackDrain { system black_water material PVC at (-800 mm, 5.84 m) along x length 2.85 m diameter 110 mm elevation -500 mm fall 30 mm west start Chamber }
+    pipe BlackToilet { system black_water material PVC at (1.935 m, 5.84 m) vertical length 470 mm diameter 110 mm elevation -420 mm start BlackDrain end Toilet }
+    pipe GreyDrain { system grey_water material PVC at (-800 mm, 6.08 m) along x length 7.3 m diameter 75 mm elevation -450 mm fall 75 mm west start Chamber }
+    pipe GreyShower { system grey_water material PVC at (400 mm, 6.09 m) vertical length 430 mm diameter 50 mm elevation -380 mm start GreyDrain end Shower }
+    pipe GreyBasin { system grey_water material PVC at (1.25 m, 6.09 m) vertical length 430 mm diameter 50 mm elevation -380 mm start GreyDrain end Basin }
+    pipe GreyBidet { system grey_water material PVC at (2.6 m, 6.09 m) vertical length 430 mm diameter 50 mm elevation -380 mm start GreyDrain end Bidet }
+    pipe GreyLaundry { system grey_water material PVC at (3.25 m, 6.09 m) vertical length 430 mm diameter 50 mm elevation -380 mm start GreyDrain end LaundrySink }
+    pipe GreyWasher { system grey_water material PVC at (4.2 m, 6.09 m) vertical length 430 mm diameter 50 mm elevation -380 mm start GreyDrain end Washer }
+    pipe GreyFloor { system grey_water material PVC at (4.75 m, 6.09 m) vertical length 330 mm diameter 50 mm elevation -380 mm start GreyDrain end LaundryDrain }
+    pipe GreyKitchen { system grey_water material PVC at (5.4 m, 6.09 m) vertical length 430 mm diameter 50 mm elevation -380 mm start GreyDrain end KitchenSink }
+    pipe GreyDishwasher { system grey_water material PVC at (6.2 m, 6.09 m) vertical length 430 mm diameter 50 mm elevation -380 mm start GreyDrain end Dishwasher }
+
+    // Electrical points, circuits and local switches
+    box Panel { type panel system [electric, knx] at (7.8 m, 2.8 m) size (120 mm, 500 mm) height 700 mm elevation 1.3 m }
+    point LightLivingWest { type light at (1.9 m, 1.9 m) elevation 2.7 m circuit Lights from Panel }
+    point LightLivingEast { type light at (5.9 m, 1.9 m) elevation 2.7 m circuit Lights from Panel }
+    point LightBath { type light at (1.4 m, 4.6 m) elevation 2.7 m circuit Lights from Panel }
+    point LightLaundry { type light at (3.9 m, 4.6 m) elevation 2.7 m circuit Lights from Panel }
+    point LightKitchen { type light at (6.4 m, 4.6 m) elevation 2.7 m circuit Lights from Panel }
+    point SwitchBath { type switch at (2.8 m, 4.3 m) elevation 1.1 m circuit Lights from Panel controls LightBath }
+    point SwitchLaundry { type switch at (4.8 m, 4.3 m) elevation 1.1 m circuit Lights from Panel controls LightLaundry }
+    point SwitchKitchen { type switch at (5.15 m, 4.3 m) elevation 1.1 m circuit Lights from Panel controls LightKitchen }
+    point SocketLivingWest { type socket at (150 mm, 1 m) elevation 300 mm circuit Sockets from Panel }
+    point SocketLivingSouth { type socket at (4 m, 150 mm) elevation 300 mm circuit Sockets from Panel }
+    point SocketLivingEast { type socket at (7.8 m, 1 m) elevation 300 mm circuit Sockets from Panel }
+    point SocketBath { type socket at (1 m, 4.15 m) elevation 1.1 m circuit WetSockets from Panel }
+    point SocketKitchenA { type socket at (7.75 m, 4.6 m) elevation 1.1 m circuit WetSockets from Panel }
+    point SocketKitchenB { type socket at (7.75 m, 5.4 m) elevation 1.1 m circuit WetSockets from Panel }
+    pipe SocketConduit { system electric at (7.82 m, 1.02 m) along y length 1.8 m diameter 25 mm elevation 1.4 m end Panel }
+    pipe SocketDrop { system electric at (7.82 m, 1.02 m) vertical length 1080 mm diameter 25 mm elevation 340 mm start SocketLivingEast end SocketConduit }
+
+    // KNX. The button and the sensor command an actuator, which switches the lights.
+    point KnxButton { type switch system knx at (3.4 m, 3.8 m) elevation 1.1 m controls KnxLights }
+    point KnxPresence { type sensor at (3.9 m, 1.2 m) elevation 2.7 m controls KnxLights }
+    point KnxLights { type actuator system [knx, electric] at (7.82 m, 2.9 m) elevation 1.5 m circuit Automation from Panel controls [LightLivingWest, LightLivingEast] }
+    point KnxGarden { type actuator system [knx, electric] at (7.82 m, 3.1 m) elevation 1.5 m circuit Automation from Panel controls Irrigation }
+    pipe KnxBus { system knx at (3.43 m, 3.82 m) along x length 4.4 m diameter 20 mm elevation 1.12 m start KnxButton end KnxRiser }
+    pipe KnxRiser { system knx at (7.82 m, 3.82 m) vertical length 700 mm diameter 20 mm elevation 1.1 m }
+    pipe KnxPanel { system knx at (7.82 m, 3.2 m) along y length 640 mm diameter 20 mm elevation 1.7 m start Panel end KnxRiser }
+  }
+}

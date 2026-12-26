@@ -21,12 +21,15 @@ const hints: Record<string, string> = {
   E005: 'Check that the denominator is nonzero.',
   F002: 'Use the immediately preceding floor name after above.',
   M011: 'Declare the material before the building floors.',
-  N001: 'Check the system name. Ducts carry air or electric cables, pipes carry the other systems.',
+  N001: 'Check the system name. Ducts carry air, electric or KNX cables, pipes carry the other systems.',
   N002: 'Use a drop such as fall 40 mm south, along the pipe direction.',
-  N003: 'Name a pipe or box on this floor, or Floor.Element on the floor directly below.',
+  N003: 'Name a pipe, box or point on this floor, or Floor.Element on the floor directly below.',
   N004: 'Move the pipe end onto the connected element. Check x, y and elevation.',
   N005: 'Connect matching systems. Only grey water may join black water.',
   N006: 'Use chamber, junction, panel, meter or equipment.',
+  N007: 'Check the point type. Electrical points use electric or knx, fixtures use water and drainage systems.',
+  N008: 'Name a box of type panel with the electric system, such as circuit Lights from Panel.',
+  N009: 'Switches, sensors and actuators can control lights, sockets, actuators and irrigation points.',
   F004: 'Allow room for the slab below the next finished floor.',
 }
 export function diagnosticHint(code: string) {

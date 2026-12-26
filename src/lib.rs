@@ -14,6 +14,7 @@ use std::collections::BTreeMap;
 type Result<T> = std::result::Result<T, model::Diagnostic>;
 struct Parser {
     ifc_ids: std::collections::BTreeSet<String>,
+    references: Vec<coordination::Reference>,
     catalog: materials::Catalog,
     tokens: Vec<(usize, String)>,
     pos: usize,
@@ -50,6 +51,7 @@ impl Parser {
         tokens.push((source.lines().count().max(1), String::new()));
         Self {
             ifc_ids: Default::default(),
+            references: Default::default(),
             catalog: Default::default(),
             tokens,
             pos: 0,
@@ -401,6 +403,7 @@ impl Parser {
                     height: h,
                     // Typed services may sit in the ground or the floor build-up.
                     lowest: min_base.max(coordination::DEEPEST).min(0),
+                    index: floors.len(),
                     below: floors.last(),
                 },
             )?;
@@ -466,6 +469,7 @@ impl Parser {
         if floors.is_empty() {
             return Err(self.error("F005", "Expected a floor"));
         }
+        self.resolve_references(&mut floors)?;
         self.take("}")?;
         self.take("")?;
         let (materials, assemblies, quantities) = self.catalog.model();

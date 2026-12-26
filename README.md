@@ -123,6 +123,7 @@ Edition 1 is the current language. See the [language reference](rfcs/0021-langua
 | [Envelope.arq](examples/envelope.arq) | Multi-slab envelope and quantity schedule |
 | [Coordination.arq](examples/coordination.arq) | Beam and duct clash |
 | [Networks.arq](examples/networks.arq) | Water, drainage, gas, electricity and air conditioning with connections |
+| [Points.arq](examples/points.arq) | Sockets, lights, KNX, sanitary fixtures and irrigation with circuits and pipes |
 | [Portugal.arq](examples/portugal.arq) | Accessibility pre-check |
 | [Schependomlaan.arq](examples/schependomlaan.arq) | Residential spaces with an IFC reference |
 

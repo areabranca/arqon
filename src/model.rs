@@ -105,18 +105,28 @@ record!(Wall {
     solids: Vec<Solid>,
     openings: Vec<Opening>
 });
-choices!(MemberKind{Beam=>"beam",Column=>"column",Deck=>"deck",Duct=>"duct",Pipe=>"pipe",Box=>"box"});
+choices!(MemberKind{Beam=>"beam",Column=>"column",Deck=>"deck",Duct=>"duct",Pipe=>"pipe",Box=>"box",Point=>"point"});
+choices!(PointType{
+    Socket=>"socket",Switch=>"switch",Light=>"light",Sensor=>"sensor",Actuator=>"actuator",
+    Toilet=>"toilet",Basin=>"basin",Bidet=>"bidet",Shower=>"shower",Bath=>"bath",
+    KitchenSink=>"kitchen_sink",LaundrySink=>"laundry_sink",WashingMachine=>"washing_machine",
+    Dishwasher=>"dishwasher",Tap=>"tap",Irrigation=>"irrigation",FloorDrain=>"floor_drain"
+});
 choices!(BoxType{Chamber=>"chamber",Junction=>"junction",Panel=>"panel",Meter=>"meter",Equipment=>"equipment"});
 choices!(Downhill{East=>"east",West=>"west",North=>"north",South=>"south"});
 choices!(ServiceSystem{
     ColdWater=>"cold_water",HotWater=>"hot_water",HotWaterReturn=>"hot_water_return",
     BlackWater=>"black_water",GreyWater=>"grey_water",RainWater=>"rain_water",
-    Gas=>"gas",Electric=>"electric",Refrigerant=>"refrigerant",Condensate=>"condensate",
+    Gas=>"gas",Electric=>"electric",Knx=>"knx",Refrigerant=>"refrigerant",Condensate=>"condensate",
     SupplyAir=>"supply_air",ReturnAir=>"return_air",ExhaustAir=>"exhaust_air"
 });
 record!(Member {
     #[serde(skip_serializing_if="Option::is_none")] systems: Option<Vec<ServiceSystem>>,
     #[serde(skip_serializing_if="Option::is_none")] box_type: Option<BoxType>,
+    #[serde(skip_serializing_if="Option::is_none")] point_type: Option<PointType>,
+    #[serde(skip_serializing_if="Option::is_none")] circuit: Option<String>,
+    #[serde(skip_serializing_if="Option::is_none")] fed_from: Option<String>,
+    #[serde(skip_serializing_if="Option::is_none")] controls: Option<Vec<String>>,
     #[serde(skip_serializing_if="Option::is_none")] material_id: Option<String>,
     #[serde(skip_serializing_if="Option::is_none")] diameter: Option<f64>,
     #[serde(skip_serializing_if="Option::is_none")] insulation: Option<f64>,

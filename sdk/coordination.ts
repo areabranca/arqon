@@ -18,7 +18,7 @@ export interface Clash {
   center: [number, number, number]
   overlap: [number, number, number]
 }
-export const isService = (m: Member) => m.kind === 'duct' || m.kind === 'pipe' || m.kind === 'box'
+export const isService = (m: Member) => ['duct', 'pipe', 'box', 'point'].includes(m.kind)
 const mm = (v: number) => Math.round(v * 1000)
 const bounds = (v: number, d: number): [number, number] => [mm(v), mm(v) + mm(d)]
 function shared(a: [number, number], b: [number, number]) {

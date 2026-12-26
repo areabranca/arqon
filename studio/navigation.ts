@@ -1,7 +1,7 @@
 import { openingDetail, slabs } from '../sdk/details.js'
 import type { Model } from '../sdk/model.js'
 import { runLength } from '../sdk/services.js'
-import { boxLabel, systemLabel } from './services.js'
+import { boxLabel, pointLabel, systemLabel } from './services.js'
 
 import { declarations, type Span } from '../sdk/source.js'
 export { declarations, type Span } from '../sdk/source.js'
@@ -92,6 +92,10 @@ export function indexProject(text: string, model: Model) {
         Height: number(m.height),
         ...(m.systems ? { System: m.systems.map(systemLabel).join(', ') } : {}),
         ...(m.boxType ? { Type: boxLabel(m.boxType) } : {}),
+        ...(m.pointType ? { Type: pointLabel(m.pointType) } : {}),
+        ...(m.circuit ? { Circuit: m.circuit } : {}),
+        ...(m.fedFrom ? { Panel: m.fedFrom } : {}),
+        ...(m.controls ? { Controls: m.controls.join(', ') } : {}),
         ...(m.materialId ? { Material: m.materialId } : {}),
         ...(m.diameter ? { Diameter: number(m.diameter * 1000, 'mm') } : {}),
         ...(m.insulation ? { Insulation: number(m.insulation * 1000, 'mm') } : {}),

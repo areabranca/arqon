@@ -15,6 +15,7 @@ Open **Networks.arq** in Studio, or [examples/networks.arq](../examples/networks
 | `rain_water` | pipe | Plumbing | RAINWATER |
 | `gas` | pipe | Gas | GAS |
 | `electric` | pipe as conduit, duct as trunking | Electrical | ELECTRICAL |
+| `knx` | pipe as conduit, duct as trunking | Electrical | CONTROL |
 | `refrigerant` | pipe | HVAC | REFRIGERATION |
 | `condensate` | pipe | HVAC | DRAINAGE |
 | `supply_air`, `return_air` | duct | HVAC | VENTILATION |
@@ -47,7 +48,7 @@ Fields have a fixed order. For a pipe: `system`, `material`, `at`, then `along x
 
 ## Connections
 
-`start` is the west, south or lower end of the pipe. `end` is the opposite end. Each names a pipe or box on the same floor. To continue a riser, name the element on the floor directly below, for example `start Ground.Stack`.
+`start` is the west, south or lower end of the pipe. `end` is the opposite end. Each names a pipe, a box or a [point](0033-points.md) on the same floor. To continue a riser, name the element on the floor directly below, for example `start Ground.Stack`.
 
 The compiler checks that the centre of the pipe end lies in or on the outer box of the target, and that both elements share a system. Grey water may join black water. Moving one side without the other fails with `N004`. A proposal can move several connected elements in one request.
 
@@ -57,7 +58,7 @@ A connection does not check flow direction, sizes, fittings or whether a network
 | --- | --- |
 | N001 | Unknown, repeated or missing system, or a system the element cannot carry |
 | N002 | Fall is zero, longer than the run or against its direction |
-| N003 | Connection target is missing, is not a pipe or box, or is on another floor |
+| N003 | Connection target is missing, is not a pipe, box or point, or is on another floor |
 | N004 | Pipe end does not reach its target |
 | N005 | Connected elements carry different systems, or one has none |
 | N006 | Unknown box type |

@@ -1,4 +1,4 @@
-import type { BoxType, ServiceSystem } from '../sdk/model.js'
+import type { BoxType, PointType, ServiceSystem } from '../sdk/model.js'
 import { t } from '../web/locale.js'
 
 export function systemLabel(s: ServiceSystem) {
@@ -11,6 +11,7 @@ export function systemLabel(s: ServiceSystem) {
     rain_water: t('Rain water', 'Águas pluviais'),
     gas: t('Gas', 'Gás'),
     electric: t('Electricity', 'Eletricidade'),
+    knx: 'KNX',
     refrigerant: t('Refrigerant', 'Fluido refrigerante'),
     condensate: t('Condensate', 'Condensados'),
     supply_air: t('Supply air', 'Insuflação'),
@@ -28,4 +29,26 @@ export function boxLabel(b: BoxType) {
     equipment: t('Equipment', 'Equipamento'),
   }
   return labels[b]
+}
+export function pointLabel(p: PointType) {
+  const labels: Record<PointType, string> = {
+    socket: t('Socket', 'Tomada'),
+    switch: t('Switch', 'Interruptor'),
+    light: t('Light', 'Ponto de luz'),
+    sensor: t('Sensor', 'Sensor'),
+    actuator: t('Actuator', 'Atuador'),
+    toilet: t('Toilet', 'Sanita'),
+    basin: t('Basin', 'Lavatório'),
+    bidet: t('Bidet', 'Bidé'),
+    shower: t('Shower', 'Base de duche'),
+    bath: t('Bath', 'Banheira'),
+    kitchen_sink: t('Kitchen sink', 'Lava-louça'),
+    laundry_sink: t('Laundry sink', 'Tanque de lavandaria'),
+    washing_machine: t('Washing machine', 'Máquina de lavar roupa'),
+    dishwasher: t('Dishwasher', 'Máquina de lavar louça'),
+    tap: t('Tap', 'Torneira'),
+    irrigation: t('Irrigation', 'Ponto de rega'),
+    floor_drain: t('Floor drain', 'Ralo de pavimento'),
+  }
+  return labels[p]
 }

@@ -18,6 +18,7 @@ import type {
   Material,
   Assembly,
   Takeoff,
+  PointType,
   ServiceSystem,
 } from '../sdk/model.js'
 
@@ -70,12 +71,34 @@ export const systemColors: Record<ServiceSystem, number> = {
   rain_water: 0x3aa6a0,
   gas: 0xe3b71b,
   electric: 0xe07b1a,
+  knx: 0x3d9140,
   refrigerant: 0x7b56c2,
   condensate: 0x9fc7d9,
   supply_air: 0x038fa1,
   return_air: 0x6aa84f,
   exhaust_air: 0xa0527c,
 }
+/** Short plan marks for points, in English and Portuguese. */
+const pointMarks: Record<PointType, [string, string]> = {
+  socket: ['S', 'T'],
+  switch: ['SW', 'I'],
+  light: ['L', 'L'],
+  sensor: ['SE', 'SE'],
+  actuator: ['AC', 'AT'],
+  toilet: ['WC', 'SN'],
+  basin: ['WB', 'LV'],
+  bidet: ['BD', 'BD'],
+  shower: ['SH', 'DU'],
+  bath: ['BA', 'BN'],
+  kitchen_sink: ['KS', 'LL'],
+  laundry_sink: ['LS', 'TQ'],
+  washing_machine: ['WM', 'MR'],
+  dishwasher: ['DW', 'ML'],
+  tap: ['TP', 'TN'],
+  irrigation: ['IR', 'RG'],
+  floor_drain: ['FD', 'RL'],
+}
+export const pointMark = (type: PointType) => t(...pointMarks[type])
 export type Layers = { architecture: boolean; structure: boolean; services: boolean }
 export interface ReferenceGroup {
   level: number
@@ -983,6 +1006,10 @@ export function mount(
     const color = system ? systemColors[system] : undefined
     if (m.kind !== 'pipe') {
       const plain = m.kind === 'duct' ? 0x038fa1 : 0x56658a
+      if (m.pointType && !m.systems?.some((s) => s === 'electric' || s === 'knx')) {
+        box(m.width, m.height, m.depth, x, y, z, 0xf1f3f1, m)
+        return
+      }
       box(m.width, m.height, m.depth, x, y, z, color ?? plain, m)
       return
     }
@@ -1017,6 +1044,40 @@ export function mount(
       group.remove(line)
     }
     sections.length = 0
+  }
+  /** Plan marks, circuits from their panel and commands. The lines are logical, not routes. */
+  function pointMap(floor: Floor, base: number) {
+    const members = new Map((floor.members ?? []).map((m) => [floor.name + '.' + m.id, m]))
+    const centre = (m: Member) =>
+      new T.Vector3(m.x + m.width / 2, base + floor.height, -m.y - m.depth / 2)
+    const join = (a: Member, b: Member | undefined, dashed: boolean) => {
+      if (!b) return
+      const geometry = new T.BufferGeometry().setFromPoints([centre(a), centre(b)])
+      const material = dashed
+        ? new T.LineDashedMaterial({ color: 0x2c5f8a, dashSize: 0.12, gapSize: 0.08 })
+        : new T.LineBasicMaterial({ color: systemColors.electric, opacity: 0.45 })
+      material.transparent = true
+      material.depthTest = false
+      const line = new T.LineSegments(geometry, material)
+      if (dashed) line.computeLineDistances()
+      line.renderOrder = 5
+      sections.push(line)
+      group.add(line)
+    }
+    for (const m of members.values()) {
+      if (!m.pointType) continue
+      if (m.fedFrom) join(m, members.get(m.fedFrom), false)
+      for (const to of m.controls ?? []) join(m, members.get(to), true)
+      const label = document.createElement('div') as Label
+      label.className = 'tag point'
+      label.point = centre(m)
+      label.span = 9
+      label.textContent = pointMark(m.pointType)
+      label.title = m.id
+      const color = systemColors[m.systems?.[0] ?? 'electric'].toString(16).padStart(6, '0')
+      label.style.borderColor = '#' + color
+      labels.append(label)
+    }
   }
   // Intersect triangles with the view plane. Half-open intervals avoid duplicate
   // hits at vertices. These strokes are presentation only, never wall solids.
@@ -1235,6 +1296,7 @@ export function mount(
       }
       for (const m of floor.members ?? [])
         if (isService(m) ? layers.services : layers.structure) memberMesh(m)
+      if (plan && layers.services && !$('#ceiling').checked) pointMap(floor, base)
       if (layers.structure && layers.services)
         for (const clash of clashes) {
           if (clash.floor !== floor.name) continue

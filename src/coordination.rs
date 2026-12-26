@@ -1,5 +1,5 @@
 use super::{model, Parser, Result, Room};
-use model::{BoxType, Downhill, MemberKind, ServiceSystem as System};
+use model::{BoxType, Downhill, MemberKind, PointType, ServiceSystem as System};
 use std::collections::BTreeSet;
 
 /// Lowest underside of a typed service below the first floor, in millimetres.
@@ -10,6 +10,7 @@ pub(super) struct Level<'a> {
     pub elevation: i64,
     pub height: i64,
     pub lowest: i64,
+    pub index: usize,
     pub below: Option<&'a model::Floor>,
 }
 #[derive(Clone, Copy)]
@@ -24,6 +25,45 @@ struct Link {
     end: bool,
     floor: Option<String>,
     target: String,
+}
+/// A circuit or control reference. It may name an element on any floor.
+pub(super) struct Reference {
+    floor: usize,
+    member: usize,
+    token: usize,
+    circuit: bool,
+}
+/// Nominal outer size in millimetres and the usual systems of a point.
+fn point_defaults(t: PointType) -> ([i64; 3], &'static [System]) {
+    use System::{BlackWater, ColdWater, Electric, GreyWater, HotWater, Knx};
+    match t {
+        PointType::Socket | PointType::Switch => ([80, 80, 80], &[Electric]),
+        PointType::Light => ([200, 200, 80], &[Electric]),
+        PointType::Sensor | PointType::Actuator => ([80, 80, 80], &[Knx]),
+        PointType::Toilet => ([380, 650, 420], &[ColdWater, BlackWater]),
+        PointType::Basin => ([600, 450, 850], &[ColdWater, HotWater, GreyWater]),
+        PointType::Bidet => ([360, 550, 400], &[ColdWater, HotWater, GreyWater]),
+        PointType::Shower => ([900, 900, 1200], &[ColdWater, HotWater, GreyWater]),
+        PointType::Bath => ([1700, 700, 700], &[ColdWater, HotWater, GreyWater]),
+        PointType::KitchenSink => ([800, 600, 900], &[ColdWater, HotWater, GreyWater]),
+        PointType::LaundrySink => ([600, 500, 900], &[ColdWater, HotWater, GreyWater]),
+        PointType::WashingMachine | PointType::Dishwasher => {
+            ([600, 600, 850], &[ColdWater, GreyWater])
+        }
+        PointType::Tap => ([100, 100, 100], &[ColdWater]),
+        PointType::Irrigation => ([100, 100, 200], &[ColdWater]),
+        PointType::FloorDrain => ([150, 150, 100], &[GreyWater]),
+    }
+}
+fn electrical(t: PointType) -> bool {
+    matches!(
+        t,
+        PointType::Socket
+            | PointType::Switch
+            | PointType::Light
+            | PointType::Sensor
+            | PointType::Actuator
+    )
 }
 fn mm(v: f64) -> i64 {
     (v * 1000.).round() as i64
@@ -92,7 +132,7 @@ impl Parser {
         self.take("system")?;
         let start = self.pos;
         let mut all = vec![];
-        if kind == MemberKind::Box && self.peek() == "[" {
+        if matches!(kind, MemberKind::Box | MemberKind::Point) && self.peek() == "[" {
             self.take("[")?;
             loop {
                 let s = self.system()?;
@@ -113,7 +153,7 @@ impl Parser {
         let s = all[0];
         let message = match kind {
             MemberKind::Pipe if air(s) => "Use a duct for an air system",
-            MemberKind::Duct if !air(s) && s != System::Electric => {
+            MemberKind::Duct if !air(s) && !matches!(s, System::Electric | System::Knx) => {
                 "A duct carries air or electric cables"
             }
             _ => return Ok(Some(all)),
@@ -164,9 +204,17 @@ impl Parser {
         };
         let other = pool
             .iter()
-            .find(|m| m.id == link.target && matches!(m.kind, MemberKind::Pipe | MemberKind::Box))
+            .find(|m| {
+                m.id == link.target
+                    && matches!(
+                        m.kind,
+                        MemberKind::Pipe | MemberKind::Box | MemberKind::Point
+                    )
+            })
             .filter(|m| !std::ptr::eq(*m, pipe))
-            .ok_or_else(|| self.error("N003", "Expected another pipe or box to connect to"))?;
+            .ok_or_else(|| {
+                self.error("N003", "Expected another pipe, box or point to connect to")
+            })?;
         match (&pipe.systems, &other.systems) {
             (Some(a), Some(b)) if joins(a, b) => {}
             (Some(_), Some(_)) => {
@@ -187,6 +235,85 @@ impl Parser {
         }
         Ok(format!("{floor}.{}", other.id))
     }
+    fn reference(&mut self, floor: usize, member: usize, circuit: bool) -> Result<()> {
+        let word = self.peek();
+        if !word.starts_with(|c: char| c.is_ascii_alphabetic()) {
+            return Err(self.error("A002", "Expected an identifier"));
+        }
+        self.references.push(Reference {
+            floor,
+            member,
+            token: self.pos,
+            circuit,
+        });
+        self.pos += 1;
+        Ok(())
+    }
+    /// Resolve circuits and controls once every floor is known.
+    pub(super) fn resolve_references(&mut self, floors: &mut [model::Floor]) -> Result<()> {
+        let resume = self.pos;
+        for r in std::mem::take(&mut self.references) {
+            self.pos = r.token;
+            let (name, id) = match self.peek().split_once('.') {
+                Some((f, id)) => (f.to_owned(), id.to_owned()),
+                None => (floors[r.floor].name.clone(), self.peek().to_owned()),
+            };
+            let key = format!("{name}.{id}");
+            let target = floors
+                .iter()
+                .position(|f| f.name == name)
+                .and_then(|i| {
+                    let j = floors[i]
+                        .members
+                        .as_ref()?
+                        .iter()
+                        .position(|m| m.id == id)?;
+                    Some((i, j))
+                })
+                .filter(|t| *t != (r.floor, r.member))
+                .map(|(i, j)| &floors[i].members.as_ref().expect("resolved floor")[j]);
+            let valid = target.is_some_and(|m| {
+                if r.circuit {
+                    m.box_type == Some(BoxType::Panel)
+                        && m.systems
+                            .as_ref()
+                            .is_some_and(|s| s.contains(&System::Electric))
+                } else {
+                    matches!(
+                        m.point_type,
+                        Some(
+                            PointType::Light
+                                | PointType::Socket
+                                | PointType::Actuator
+                                | PointType::Irrigation
+                        )
+                    )
+                }
+            });
+            if !valid {
+                return Err(if r.circuit {
+                    self.error("N008", "A circuit starts from an electric panel")
+                } else {
+                    self.error(
+                        "N009",
+                        "Control a light, socket, actuator or irrigation point",
+                    )
+                });
+            }
+            let own = &mut floors[r.floor].members.as_mut().expect("declared point")[r.member];
+            if r.circuit {
+                own.fed_from = Some(key);
+            } else {
+                let all = own.controls.get_or_insert_with(Vec::new);
+                if all.contains(&key) {
+                    return Err(self.error("N009", "Repeated control target"));
+                }
+                all.push(key);
+            }
+        }
+        self.pos = resume;
+        Ok(())
+    }
     pub(super) fn members(
         &mut self,
         rooms: &[Room],
@@ -194,6 +321,7 @@ impl Parser {
         stair: Option<&model::Stair>,
         level: Level,
     ) -> Result<Vec<model::Member>> {
+        let floor = level.index;
         let mut members: Vec<model::Member> = vec![];
         let mut links = vec![];
         let mut ids = BTreeSet::new();
@@ -225,11 +353,44 @@ impl Parser {
             } else {
                 None
             };
-            let systems = if matches!(kind, MemberKind::Pipe | MemberKind::Duct | MemberKind::Box) {
+            let point_type = if kind == MemberKind::Point {
+                self.take("type")?;
+                let t = PointType::from_token(self.peek())
+                    .ok_or_else(|| self.error("N007", "Unknown point type"))?;
+                self.pos += 1;
+                Some(t)
+            } else {
+                None
+            };
+            let mut systems = if matches!(
+                kind,
+                MemberKind::Pipe | MemberKind::Duct | MemberKind::Box | MemberKind::Point
+            ) {
                 self.systems(kind)?
             } else {
                 None
             };
+            if let Some(t) = point_type {
+                let own = systems.get_or_insert_with(|| point_defaults(t).1.to_vec());
+                let power = |s: &System| matches!(s, System::Electric | System::Knx);
+                let water = |s: &System| {
+                    matches!(
+                        s,
+                        System::ColdWater
+                            | System::HotWater
+                            | System::HotWaterReturn
+                            | System::BlackWater
+                            | System::GreyWater
+                            | System::RainWater
+                    )
+                };
+                if !own
+                    .iter()
+                    .all(|s| if electrical(t) { power(s) } else { water(s) })
+                {
+                    return Err(self.error("N007", "This point cannot use that system"));
+                }
+            }
             if kind == MemberKind::Box && systems.is_none() {
                 return Err(self.error("N001", "A box needs a service system"));
             }
@@ -274,6 +435,9 @@ impl Parser {
                     Run::Y => (d, length, d),
                     Run::Up => (d, d, length),
                 }
+            } else if let Some(t) = point_type.filter(|_| self.peek() != "size") {
+                let [w, d, h] = point_defaults(t).0;
+                (w, d, h)
             } else {
                 self.take("size")?;
                 let (w, d) = self.pair()?;
@@ -333,6 +497,41 @@ impl Parser {
                     links.extend(self.link(word, members.len())?);
                 }
             }
+            let circuit = match point_type {
+                Some(t) if self.peek() == "circuit" => {
+                    if !electrical(t)
+                        && !matches!(t, PointType::WashingMachine | PointType::Dishwasher)
+                    {
+                        return Err(self.error("N008", "This point has no electric circuit"));
+                    }
+                    self.take("circuit")?;
+                    let name = self.name()?;
+                    self.take("from")?;
+                    self.reference(floor, members.len(), true)?;
+                    Some(name)
+                }
+                _ => None,
+            };
+            if let Some(t) = point_type.filter(|_| self.peek() == "controls") {
+                if !matches!(
+                    t,
+                    PointType::Switch | PointType::Sensor | PointType::Actuator
+                ) {
+                    return Err(self.error("N009", "Only switches, sensors and actuators control"));
+                }
+                self.take("controls")?;
+                if self.peek() == "[" {
+                    self.take("[")?;
+                    self.reference(floor, members.len(), false)?;
+                    while self.peek() == "," {
+                        self.take(",")?;
+                        self.reference(floor, members.len(), false)?;
+                    }
+                    self.take("]")?;
+                } else {
+                    self.reference(floor, members.len(), false)?;
+                }
+            }
             self.take("}")?;
             let vertical = matches!(run, Run::Up);
             let detailed = pipe
@@ -353,6 +552,10 @@ impl Parser {
                 elevation: m(z),
                 systems,
                 box_type,
+                point_type,
+                circuit,
+                fed_from: None,
+                controls: None,
                 material_id,
                 diameter: detailed.then_some(m(diameter)),
                 insulation: insulation.map(m),

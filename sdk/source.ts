@@ -43,6 +43,7 @@ export function declarations(text: string) {
           'duct',
           'pipe',
           'box',
+          'point',
         ].includes(kind)
       ) {
         stack.push(undefined)

@@ -127,6 +127,26 @@ building Supply {
 
 A pipe end must touch the element it names. If the check returns `N004`, correct the position, length or elevation. Codex must not present diameters, falls or separations as code compliant. An engineer sizes the network. See [service networks](../rfcs/0032-services.md) for the systems and field order.
 
+### Electrical and plumbing points
+
+Use `point` for sockets, switches, lights, KNX sensors and actuators, sanitary fixtures, appliances, taps and irrigation. The type brings its usual systems and a coordination size.
+
+```arq
+// @arqon 1
+building Wiring {
+  floor Ground {
+    height 2.8 m
+    room Bath { at (0 m, 0 m) size (3 m, 3 m) }
+    box Panel { type panel system [electric, knx] at (100 mm, 100 mm) size (120 mm, 400 mm) height 600 mm elevation 1.3 m }
+    point Light { type light at (1.4 m, 1.4 m) elevation 2.7 m circuit Lights from Panel }
+    point Switch { type switch at (2.8 m, 200 mm) elevation 1.1 m circuit Lights from Panel controls Light }
+    point Basin { type basin at (1 m, 2.4 m) elevation 0 m }
+  }
+}
+```
+
+`read_project` returns `points` with each circuit and a `missing` list, such as a basin with no pipes. Report those items to the architect. Do not invent circuits, loads or KNX addresses, and do not call the installation compliant. See [points](../rfcs/0033-points.md).
+
 `import "Structure.arq"` is a Studio and SDK assembly line. The compiler itself expects the expanded source. A fragment such as `examples/team/Architecture.arq` is not a complete building.
 
 See the [language reference](../rfcs/0021-language.md) for semantics and diagnostics, and the [edition 1 grammar](../rfcs/edition-1.ebnf) for every statement.

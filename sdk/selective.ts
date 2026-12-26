@@ -116,7 +116,7 @@ export function proposeIFC(source: string, w: IFCWallCandidate, compile: (s: str
       spans.find(
         (s) =>
           s.parent === target &&
-          ['stair', 'roof', 'beam', 'column', 'deck', 'pipe', 'duct', 'box'].includes(s.kind),
+          ['stair', 'roof', 'beam', 'column', 'deck', 'pipe', 'duct', 'box', 'point'].includes(s.kind),
       )?.start ??
       target.end - 1,
     start = after ? anchor : source.slice(0, anchor).trimEnd().length,

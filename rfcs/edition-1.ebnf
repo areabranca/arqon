@@ -45,6 +45,10 @@ stair = "stair", id, "{", "room", id, "at", pair, "size", pair, "steps", number,
 member = ("beam" | "column" | "deck"), id, "{", solid, "}"
        | "duct", id, "{", [ "system", system ], solid, "}"
        | "box", id, "{", "type", boxType, "system", (system | "[", system, { ",", system }, "]"), solid, "}"
+       | "point", id, "{", "type", pointType, [ "system", (system | "[", system, { ",", system }, "]") ],
+         "at", pair, [ "size", pair, "height", length ], "elevation", length,
+         [ "circuit", id, "from", target ],
+         [ "controls", (target | "[", target, { ",", target }, "]") ], "}"
        | "pipe", id, "{", [ "system", system ], [ "material", id ], "at", pair,
          ("along", ("x" | "y") | "vertical"), "length", length, "diameter", length,
          [ "insulation", length ], "elevation", length, [ "fall", length, direction ],
@@ -52,8 +56,11 @@ member = ("beam" | "column" | "deck"), id, "{", solid, "}"
 solid = "at", pair, "size", pair, "height", length, "elevation", length ;
 target = id, [ ".", id ] ;
 boxType = "chamber" | "junction" | "panel" | "meter" | "equipment" ;
+pointType = "socket" | "switch" | "light" | "sensor" | "actuator" | "toilet" | "basin" | "bidet"
+          | "shower" | "bath" | "kitchen_sink" | "laundry_sink" | "washing_machine" | "dishwasher"
+          | "tap" | "irrigation" | "floor_drain" ;
 system = "cold_water" | "hot_water" | "hot_water_return" | "black_water" | "grey_water"
-       | "rain_water" | "gas" | "electric" | "refrigerant" | "condensate"
+       | "rain_water" | "gas" | "electric" | "knx" | "refrigerant" | "condensate"
        | "supply_air" | "return_air" | "exhaust_air" ;
 pair = "(", length, ",", length, ")" ;
 length = expression ;
