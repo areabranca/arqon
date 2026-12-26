@@ -279,6 +279,7 @@ function Studio() {
   const [focusWalls,focusOn]=useState<Set<string>|null>(null)
   const [picked, setPicked] = useState<string | null>(null)
   const [parts,setParts]=useState(team)
+  const [baseline,setBaseline]=useState<typeof team|null>(team)
   const [filesOpen,showFiles]=useState(false)
   const [importFile, setImportFile] = useState<File | null>(null)
   const [sources, setSources] = useState(new Map<string, Imported>())
@@ -584,6 +585,7 @@ function Studio() {
       try{
         const files=await readParts(list)
         const entry=Object.keys(files).find(k=>/^\s*building\s/m.test(files[k]!))??f.name
+        setBaseline({entry,files})
         setParts({entry,files})
         showFiles(true)
       }catch(e){setMessage(String(e))}
@@ -596,7 +598,7 @@ function Studio() {
     }
     try {
       const source = await f.text()
-      if(/^\s*import\b/m.test(source)){setParts({entry:f.name,files:{[f.name]:source}});showFiles(true);return}
+      if(/^\s*import\b/m.test(source)){setBaseline(null);setParts({entry:f.name,files:{[f.name]:source}});showFiles(true);return}
       const r = result(source)
       if (!r.success) {
         setMessage(t('Could not open ', 'Não foi possível abrir ') + f.name + ' · ' + r.diagnostics[0]?.message)
@@ -735,7 +737,7 @@ function Studio() {
           {t('Save .arq', 'Guardar .arq')}
         </button>
       </header>
-      {filesOpen&&<FilePanel current={source} project={parts} change={setParts} compile={compile} close={()=>showFiles(false)} open={(file,source)=>{
+      {filesOpen&&<FilePanel current={source} project={parts} baseline={baseline} checkpoint={setBaseline} change={setParts} compile={compile} close={()=>showFiles(false)} open={(file,source)=>{
         let name=file
         for(let i=2;drafts.current.has(name)||Object.hasOwn(examples,name);i++)name=file.replace(/\.arq$/i,'-'+i+'.arq')
         load({name,source,good:source})
@@ -794,24 +796,26 @@ function Studio() {
         </section>
         <div className="viewer">
           <Viewport host={host} />
-          <button className="study-open" aria-pressed={tab==='Studies'} onClick={()=>{setTab(tab==='Studies'?'Explorer':'Studies');setPane('Inspect')}}>{t('Studies','Estudos')}</button>
-          {coordinated && !issue && (
-            <button
-              className={'clashBadge ' + (clashes.length ? 'conflict' : '')}
-              onClick={() => {
-                setTab('AI')
-                setPane('Inspect')
-              }}
-            >
-              {clashes.length === 0
-                ? t('No structural clashes', 'Sem conflitos estruturais')
-                : clashes.length +
-                  ' ' +
-                  t(clashes.length === 1 ? 'clash' : 'clashes', clashes.length === 1 ? 'conflito' : 'conflitos')}
-            </button>
-          )}
-          {previewing && <div className="stale">{t('Proposal · Source unchanged', 'Proposta · Fonte inalterada')}</div>}
-          {issue && <div className="stale">{t('Last valid model · Exports paused', 'Último modelo válido · Exportações em pausa')}</div>}
+          <div className="view-actions">
+            <button className="study-open" aria-pressed={tab==='Studies'} onClick={()=>{setTab(tab==='Studies'?'Explorer':'Studies');setPane('Inspect')}}>{t('Studies','Estudos')}</button>
+            {coordinated && !issue && (
+              <button
+                className={'clashBadge ' + (clashes.length ? 'conflict' : '')}
+                onClick={() => {
+                  setTab('AI')
+                  setPane('Inspect')
+                }}
+              >
+                {clashes.length === 0
+                  ? t('No structural clashes', 'Sem conflitos estruturais')
+                  : clashes.length +
+                    ' ' +
+                    t(clashes.length === 1 ? 'clash' : 'clashes', clashes.length === 1 ? 'conflito' : 'conflitos')}
+              </button>
+            )}
+            {previewing && <div className="stale">{t('Proposal · Source unchanged', 'Proposta · Fonte inalterada')}</div>}
+            {issue && <div className="stale">{t('Last valid model · Exports paused', 'Último modelo válido · Exportações em pausa')}</div>}
+          </div>
         </div>
         <aside className={tab === 'AI' || tab === 'PT' || tab === 'Site' || tab === 'Studies' ? 'reviewing' : ''}>
           <div className="tabs">
@@ -1060,7 +1064,7 @@ function Studio() {
           commit={commit}
           disabled={previewing}
         />
-        <small>ARQON 1.0.0-rc.9.2</small>
+        <small>ARQON 1.0.0-rc.9.3</small>
       </div>
     </div>
   )

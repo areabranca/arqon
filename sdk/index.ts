@@ -64,3 +64,14 @@ export async function pinLanguage(source: string) {
   return (await import('./language.js')).pinEdition(source, compile)
 }
 export * from './dimensions.js'
+export { assignOwner, compareTeam, type TeamSnapshot } from './ownership.js'
+export type { ImportLink } from './modules.js'
+import { inspectTeam } from './ownership.js'
+export function inspectProject(project: ProjectFiles) {
+  return inspectTeam(project, compile)
+}
+import { appendInstance, type InstancePlacement } from './ownership.js'
+export type { InstancePlacement } from './ownership.js'
+export function placeInstance(project: ProjectFiles, input: InstancePlacement) {
+  return appendInstance(project, input, compile)
+}

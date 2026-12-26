@@ -2,6 +2,10 @@
 
 The [roadmap](ROADMAP.md) covers the longer term. This plan tracks one working milestone and its successor. At each handoff, record what passed, move incomplete work forward explicitly and update both files.
 
+## v1.0.0-rc.9.3 · Reusable components and multidisciplinary ownership
+
+[Replay the team review](docs/team-review.md). Compare a shared edit and one local override, then confirm who owns the affected declarations. Next, reconcile adjacent storeys in RC.10.
+
 ## v1.0.0-rc.9.2 · Interactive measurements
 
 [Replay the beam check](docs/dimensions.md). Verify snapping, reloading, constraint alerts and unavailable anchors. Next, evaluate component reuse and source ownership before adjacent-storey reconciliation.

@@ -1,7 +1,8 @@
-# Arqon · 1.0.0-rc.9.2
+# Arqon · 1.0.0-rc.9.3
 
 by [Areabranca](https://areabranca.pt)
 
+[Reusable components, ownership and impact reports](docs/team-review.md) ·
 [Point-to-point measurements and dimensional checks](docs/dimensions.md)
 
 Arqon is the studio bridge language for architecture projects. Architects, specialty consultants, engineers and AI assistants work from one `.arq` source. Studio compiles that source, shows the building in plan and 3D, and derives quantity maps, licensing packs and IFC snapshots from the approved model.
@@ -183,7 +184,7 @@ Install Node 22.12+ and run `npm run setup`. The checked-in WASM binary supports
 - `npm test` builds TypeScript and runs the regression suite.
 - `npm start` serves the classic playground.
 - `npm run standalone` writes `Arqon.html`.
-- `npm pack` builds the package. Then run `node dist/tools/check-package.js arqon-core-1.0.0-rc.9.2.tgz`.
+- `npm pack` builds the package. Then run `node dist/tools/check-package.js arqon-core-1.0.0-rc.9.3.tgz`.
 
 For public model changes, edit `src/model.rs`, run `npm run generate`, and commit the generated contracts with the rebuilt WASM. Rust changes need Rust 1.85.0 and the `wasm32-unknown-unknown` target.
 

@@ -1,3 +1,4 @@
+import { TeamReview } from './TeamReview'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { compileProject, type ProjectFiles } from '../sdk/modules.js'
 import { readStudy } from '../sdk/studies.js'
@@ -27,12 +28,16 @@ export async function readParts(input: File[]) {
 }
 export function FilePanel({
   current,
+  baseline,
+  checkpoint,
   project,
   change,
   open,
   close,
   compile,
 }: {
+  baseline: ProjectFiles | null
+  checkpoint: (p: ProjectFiles) => void
   current: string
   project: ProjectFiles
   change: (p: ProjectFiles) => void
@@ -42,6 +47,7 @@ export function FilePanel({
 }) {
   const ref = useRef<HTMLDialogElement>(null)
   const { entry, files } = project
+  const [teamView, showTeam] = useState(false)
   const [file, select] = useState(entry)
   const [error, setError] = useState('')
   const [newName, rename] = useState('')
@@ -63,6 +69,9 @@ export function FilePanel({
       return { data: null, error: String(e) }
     }
   }, [project, compile])
+  useEffect(() => {
+    if (!baseline && review.data) checkpoint(project)
+  }, [baseline, review, project, checkpoint])
   function download() {
     const a = document.createElement('a')
     a.href = URL.createObjectURL(new Blob([files[file]!], { type: 'text/plain' }))
@@ -79,92 +88,118 @@ export function FilePanel({
     >
       <div className="tools">
         <h2>{t('Project files', 'Ficheiros do projeto')}</h2>
+        <button aria-pressed={!teamView} onClick={() => showTeam(false)}>
+          {t('Sources', 'Fontes')}
+        </button>
+        <button aria-pressed={teamView} disabled={!review.data} onClick={() => showTeam(true)}>
+          {t('Team & impact', 'Equipa e impacto')}
+        </button>
         <button onClick={close}>{t('Close', 'Fechar')}</button>
       </div>
-      <p>
-        {t(
-          'Use import "Structure.arq" on its own line. Keep all parts in one folder. Open a combined copy for 3D and export. Edits to that copy do not update the parts.',
-          'Use import "Structure.arq" numa linha própria. Guarde os ficheiros na mesma pasta. Abra uma cópia combinada para 3D e exportação. Editar essa cópia não altera as partes.',
-        )}
-      </p>
-      <div className="tools">
-        <label>
-          {t('Entry file', 'Ficheiro principal')}{' '}
-          <select
-            value={entry}
-            onChange={(e) => {
-              change({ ...project, entry: e.target.value })
-              select(e.target.value)
-            }}
-          >
-            {Object.keys(files).map((k) => (
-              <option key={k}>{k}</option>
-            ))}
-          </select>
-        </label>
-        <label>
-          {t('Add or replace parts', 'Adicionar ou substituir partes')}{' '}
-          <input
-            type="file"
-            multiple
-            accept=".arq"
-            onChange={async (e) => {
-              const input = Array.from(e.target.files ?? [])
-              e.target.value = ''
-              if (!input.length) return
-              try {
-                const more = await readParts(input)
-                change({ entry, files: { ...files, ...more } })
-                select(input[0]!.name)
-                setError('')
-              } catch (e) {
-                setError(String(e))
-              }
-            }}
-          />
-        </label>
-      </div>
-      <div className="part-editor">
-        <div>
-          {Object.keys(files).map((k) => (
-            <button key={k} aria-pressed={file === k} onClick={() => select(k)}>
-              {k}
-            </button>
-          ))}
-          <input
-            aria-label={t('New file', 'Novo ficheiro')}
-            placeholder="Lighting.arq"
-            value={newName}
-            onChange={(e) => rename(e.target.value)}
-          />
-          <button
-            disabled={
-              !/^[A-Za-z0-9_][A-Za-z0-9_. -]*\.arq$/i.test(newName) || Object.hasOwn(files, newName)
-            }
-            onClick={() => {
-              change({ entry, files: { ...files, [newName]: '' } })
-              select(newName)
-              rename('')
-            }}
-          >
-            + {t('New part', 'Nova parte')}
-          </button>
-        </div>
-        <textarea
-          key={file}
-          spellCheck={false}
-          aria-label={file}
-          value={files[file]}
-          onChange={(e) => change({ entry, files: { ...files, [file]: e.target.value } })}
+      {teamView && review.data ? (
+        <TeamReview
+          project={project}
+          baseline={baseline}
+          checkpoint={checkpoint}
+          compile={compile}
+          change={(next, part) => {
+            select(part)
+            change(next)
+          }}
+          edit={(k) => {
+            select(k)
+            showTeam(false)
+          }}
         />
-      </div>
-      {error && <p role="alert">{error}</p>}
-      {review.error ? (
-        <p role="alert">{review.error}</p>
       ) : (
-        <p>
-          {review.data?.dependencies.length} {t('imports validated', 'importações validadas')}
-        </p>
+        <>
+          <p>
+            {t(
+              'Use import "Structure.arq" on its own line. Keep all parts in one folder. Open a combined copy for 3D and export. Edits to that copy do not update the parts.',
+              'Use import "Structure.arq" numa linha própria. Guarde os ficheiros na mesma pasta. Abra uma cópia combinada para 3D e exportação. Editar essa cópia não altera as partes.',
+            )}
+          </p>
+          <div className="tools">
+            <label>
+              {t('Entry file', 'Ficheiro principal')}{' '}
+              <select
+                value={entry}
+                onChange={(e) => {
+                  change({ ...project, entry: e.target.value })
+                  select(e.target.value)
+                }}
+              >
+                {Object.keys(files).map((k) => (
+                  <option key={k}>{k}</option>
+                ))}
+              </select>
+            </label>
+            <label>
+              {t('Add or replace parts', 'Adicionar ou substituir partes')}{' '}
+              <input
+                type="file"
+                multiple
+                accept=".arq"
+                onChange={async (e) => {
+                  const input = Array.from(e.target.files ?? [])
+                  e.target.value = ''
+                  if (!input.length) return
+                  try {
+                    const more = await readParts(input)
+                    change({ entry, files: { ...files, ...more } })
+                    select(input[0]!.name)
+                    setError('')
+                  } catch (e) {
+                    setError(String(e))
+                  }
+                }}
+              />
+            </label>
+          </div>
+          <div className="part-editor">
+            <div>
+              {Object.keys(files).map((k) => (
+                <button key={k} aria-pressed={file === k} onClick={() => select(k)}>
+                  {k}
+                </button>
+              ))}
+              <input
+                aria-label={t('New file', 'Novo ficheiro')}
+                placeholder="Lighting.arq"
+                value={newName}
+                onChange={(e) => rename(e.target.value)}
+              />
+              <button
+                disabled={
+                  !/^[A-Za-z0-9_][A-Za-z0-9_. -]*\.arq$/i.test(newName) ||
+                  Object.hasOwn(files, newName)
+                }
+                onClick={() => {
+                  change({ entry, files: { ...files, [newName]: '' } })
+                  select(newName)
+                  rename('')
+                }}
+              >
+                + {t('New part', 'Nova parte')}
+              </button>
+            </div>
+            <textarea
+              key={file}
+              spellCheck={false}
+              aria-label={file}
+              value={files[file]}
+              onChange={(e) => change({ entry, files: { ...files, [file]: e.target.value } })}
+            />
+          </div>
+          {error && <p role="alert">{error}</p>}
+          {review.error ? (
+            <p role="alert">{review.error}</p>
+          ) : (
+            <p>
+              {review.data?.dependencies.length} {t('imports validated', 'importações validadas')}
+            </p>
+          )}
+        </>
       )}
       <div className="tools">
         <button
@@ -173,6 +208,7 @@ export function FilePanel({
             if (Object.hasOwn(files, filename)) return
             change({ entry: filename, files: { ...files, [filename]: current } })
             select(filename)
+            showTeam(false)
           }}
           disabled={Object.hasOwn(files, 'Current.arq')}
         >

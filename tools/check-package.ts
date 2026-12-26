@@ -75,6 +75,11 @@ try {
     '@arqon/core',
   )
   const smoke = `
+ import {inspectProject,assignOwner,compareTeam,placeInstance} from '@arqon/core'
+ const pilot={entry:'Main.arq',files:{'Main.arq':'building Pilot {\\nimport "Kit.arq" with (w=3 m)\\nfloor F { height 3 m\\nimport "Rooms.arq"\\n}}','Kit.arq':'// @param w length\\ncomponent Kit { size ($w,3 m) }','Rooms.arq':'instance Lab of Kit { at (0 m,0 m) }'}}
+ const updated=assignOwner(placeInstance(pilot,{file:'Rooms.arq',component:'Kit',name:'Lab2',xMm:5000,yMm:0}),'F.Lab2','Demo')
+ const impact=compareTeam(await inspectProject(pilot),await inspectProject(updated))
+ if(!impact.changes.some(c=>c.after?.owner==='Demo'))throw Error('Packaged team workflow')
  import {compileProject,defaultStudy,solarStudy,columnStress} from '@arqon/core'
  const assembled=compileProject({entry:'main.arq',files:{'main.arq':'building Pilot {\\nimport "Floor.arq"\\n}','Floor.arq':'floor F { height 3 m room Lab { at (0 m,0 m) size (2 m,3 m) } }'}})
  if(!assembled.result.success||columnStress(assembled.result.model,{}).length||!Number.isFinite(solarStudy(defaultStudy()).elevation))throw Error('Study API')

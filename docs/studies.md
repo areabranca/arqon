@@ -6,7 +6,7 @@ Open **Project files / Ficheiros do projeto** in Studio. The starter project in 
 
 ```arq
 building Workshop {
-  import "Components.arq"
+  import "Components.arq" with (name=Bay, span=5 m, depth=7 m)
   floor Ground {
     height 4 m
     thickness 180 mm

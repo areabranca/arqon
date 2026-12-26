@@ -1,4 +1,8 @@
-component Bay {
-  size (5 m, 7 m)
+// @discipline Architecture
+// @param name id
+// @param span length
+// @param depth length
+component $name {
+  size ($span, $depth)
   window Light { side south offset 1 m width 3 m height 1.8 m sill 900 mm }
 }

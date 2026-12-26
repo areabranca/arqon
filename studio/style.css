@@ -246,6 +246,7 @@ body {
   min-width: 0;
 }
 .viewer {
+  container-type: inline-size;
   position: relative;
 }
 .viewerbar .caption {
@@ -332,15 +333,11 @@ body {
   pointer-events: none;
 }
 .stale {
-  position: absolute;
-  top: 104px;
-  left: 50%;
-  transform: translateX(-50%);
   background: #fff1d2;
   color: #8f4e00;
   padding: 8px 13px;
   border-radius: 7px;
-  white-space: nowrap;
+  white-space: normal;
 }
 .studio aside {
   border-left: 1px solid var(--line);
@@ -920,9 +917,6 @@ dialog button {
   }
 }
 .studio button.clashBadge:not(.monaco-editor *) {
-  position: absolute;
-  right: 14px;
-  top: 62px;
   background: #e1f4ec;
   color: #066750;
   border: 1px solid #98d7c6;
@@ -1372,7 +1366,30 @@ dialog button {
 .study-compass {position:absolute;right:18px;top:66px;background:#ffffffdc;border:1px solid #b9cec9;width:58px;height:58px;display:grid;justify-items:center;border-radius:50%;box-shadow:0 3px 8px #1327310a}
 .study-compass span {font:700 11px system-ui;color:#20554f;margin-top:1px}
 .study-compass i {position:absolute;top:15px;width:13px;height:34px;background:linear-gradient(to bottom,#d95427 45%,#284653 45%);clip-path:polygon(50% 0,100% 52%,50% 100%,0 52%)}
-.studio .study-open {position:absolute;left:18px;top:118px;z-index:2;background:white;box-shadow:0 2px 6px #14392a14;border:1px solid #bcd4cf;padding:7px 12px;border-radius:7px}
+/* Keep the room editor in the first row and reserve the right edge for north. */
+.view-actions {
+  position: absolute;
+  inset: 118px 92px auto 18px;
+  z-index: 2;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  pointer-events: none;
+}
+.view-actions > button {
+  flex: none;
+  pointer-events: auto;
+}
+@container (max-width: 345px) {
+  .studio .stage .editroom {
+    right: 8px;
+    padding-inline: 5px;
+  }
+  .stage .toptools {
+    left: 8px;
+  }
+}
+.studio .study-open {background:white;box-shadow:0 2px 6px #14392a14;border:1px solid #bcd4cf;padding:7px 12px;border-radius:7px}
 .studio .study-open[aria-pressed=true] {background:#075e54;color:white}
 .studies {display:grid;gap:12px;min-width:0;font-size:12px;line-height:1.45}
 .studies section {display:grid;gap:10px;padding-bottom:14px;border-bottom:1px solid #dae3e1;min-width:0}
@@ -1417,3 +1434,17 @@ dialog button {
 .dimension-card .study-grid label {display:grid;min-width:0;font-size:11px}
 .dimension-card b {font-weight:600;color:#00645e}
 .dimension-card b[data-pass=false]{color:#a63617}
+
+.team-review {display:grid;gap:12px;margin:16px 0;font-size:13px;overflow-wrap:anywhere;grid-template-columns:minmax(0,1fr)}
+.team-review .tools {align-items:end}
+.team-review strong {margin-right:auto;align-self:center}
+.team-review label {display:grid;gap:4px;flex:1 1 124px;min-width:0}
+.team-review small {display:block;color:#567077}
+.team-review summary {cursor:pointer;font-weight:600;color:#086455}
+.team-review details form {margin-top:12px}
+.team-review .impact-summary {background:#edf6f4;border-left:3px solid #09826e;padding:10px 12px;line-height:1.6;max-height:145px;overflow:auto}
+.team-scroll {overflow:auto;max-height:28vh;border:1px solid #d5e0df;border-radius:8px}
+.team-scroll :is(td,th) {text-align:left;padding:5px 8px}
+.team-scroll th {position:sticky;top:0;background:#f3f7f8}
+.team-scroll button {min-height:26px!important}
+.project-files .tools button[aria-pressed=true] {background:#075e54!important;color:white!important}
