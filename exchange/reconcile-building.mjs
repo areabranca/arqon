@@ -32,7 +32,7 @@ function inventory(data, list, level) {
     wallIds,
     catalog: list.filter((c) => c.level === level),
     unsupportedReasons: data.unsupportedReasons,
-    allowClearance: true,
+    interleaved: true,
   }
 }
 const floors = mapping.map((_, i) => inventory(ref, catalog, i))

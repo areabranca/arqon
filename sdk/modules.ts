@@ -64,13 +64,13 @@ export function resolveProject(entry: string, read: (file: string) => string | u
     const input = read(file)
     if (typeof input !== 'string') throw Error('Missing local .arq file · ' + file)
     size += bytes.encode(input).length
-    if (size > 65536) throw Error('Maximum project size is 64 KiB')
+    if (size > 262144) throw Error('Maximum project size is 256 KiB')
     const params = bindings(input, args, file)
     for (const [i, raw] of input.split(/\r?\n/).entries()) {
       const at = file + ':' + (i + 1)
       if (/^\s*\/\/\s*@param\b/.test(raw)) continue
       // Only replace complete dollar tokens in code, never comments, paths or strings.
-      let budget = 65536
+      let budget = 262144
       const text = raw.replace(
         /"[^"]*"|\/\/.*|\$[A-Za-z][A-Za-z0-9_]*/g,
         (token, index: number) => {
@@ -79,7 +79,7 @@ export function resolveProject(entry: string, read: (file: string) => string | u
           if (!value || /[A-Za-z0-9_.]/.test(raw[index - 1] ?? ''))
             throw Error(at + ' · Invalid parameter ' + token)
           budget -= value.length
-          if (budget < 0) throw Error('Expanded source exceeds 64 KiB')
+          if (budget < 0) throw Error('Expanded source exceeds 256 KiB')
           return value
         },
       )
@@ -95,14 +95,14 @@ export function resolveProject(entry: string, read: (file: string) => string | u
       if (/^\s*import\b/.test(text))
         throw Error(at + ' · Expected import "file.arq" on its own line')
       expanded += bytes.encode(text).length + (lines.length ? 1 : 0)
-      if (expanded > 65536) throw Error('Expanded source exceeds 64 KiB')
+      if (expanded > 262144) throw Error('Expanded source exceeds 256 KiB')
       lines.push(text)
       locations.push({ file, line: i + 1 })
     }
   }
   expand(entry, [], {})
   const source = lines.join('\n')
-  if (bytes.encode(source).length > 65536) throw Error('Expanded source exceeds 64 KiB')
+  if (bytes.encode(source).length > 262144) throw Error('Expanded source exceeds 256 KiB')
   return { source, locations, imports, dependencies: [...dependencies] }
 }
 export function compileProject(project: ProjectFiles, compile: (s: string) => Result) {

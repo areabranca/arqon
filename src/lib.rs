@@ -125,6 +125,7 @@ impl Parser {
         let mut lower = vec![];
         let mut lower_z = 0;
         let mut lower_t = 0;
+        let mut bare_reference = false;
         while self.peek() == "floor" {
             self.values = globals.clone();
             self.take("floor")?;
@@ -160,6 +161,10 @@ impl Parser {
             let reference_floor = physical && self.peek() == "reference";
             if reference_floor {
                 self.take("reference")?;
+            }
+            let interleaved = reference_floor && self.peek() == "interleaved";
+            if interleaved {
+                self.take("interleaved")?;
             }
             let has_slab = self.peek() == "slab";
             let slab = if has_slab {
@@ -371,11 +376,17 @@ impl Parser {
                 return Err(self.error("A010", "Expected a space or independent wall"));
             }
             let walls = self.walls(&rooms, h, t, pending, physical, wrap)?;
-            if walls.iter().any(|w| {
-                w.base_offset
-                    .is_some_and(|z| ((z * 1000.).round() as i64) < min_base)
-            }) {
-                return Err(self.error("B011", "Wall base crosses preceding storey"));
+            for w in &walls {
+                let base = elevation + (w.base_offset.unwrap_or(0.) * 1000.).round() as i64;
+                if !floors.is_empty()
+                    && base - elevation < min_base
+                    && !(interleaved
+                        && bare_reference
+                        && base >= lower_z
+                        && walls::clear_below(w, base - lower_z, floors.last().unwrap()))
+                {
+                    return Err(self.error("B011", "Wall base crosses preceding storey"));
+                }
             }
             let stair = self.stair(
                 &previous,
@@ -456,6 +467,18 @@ impl Parser {
                     }
                 })
                 .collect();
+            bare_reference = reference_floor
+                && !has_slab
+                && rooms.is_empty()
+                && members.is_empty()
+                && stair.is_none()
+                && roof_thickness.is_none()
+                && underfloor.is_empty()
+                && interior.tiling.is_empty()
+                && interior.ceilings.is_empty();
+            if interleaved && !bare_reference {
+                return Err(self.error("B011", "Interleaved references require a wall-only floor"));
+            }
             floors.push(model::Floor {
                 tiling: (!interior.tiling.is_empty()).then_some(interior.tiling),
                 ceilings: (!interior.ceilings.is_empty()).then_some(interior.ceilings),
@@ -499,11 +522,11 @@ impl Parser {
 }
 /// Compile without a JSON round trip for native callers.
 pub fn compile_model(source: &str) -> std::result::Result<model::Model, model::Diagnostic> {
-    if source.len() > 65536 {
+    if source.len() > 262144 {
         return Err(model::Diagnostic {
             line: 1,
             code: "L003".into(),
-            message: "Maximum source size is 64 KiB".into(),
+            message: "Maximum source size is 256 KiB".into(),
         });
     }
     let mut declared = false;

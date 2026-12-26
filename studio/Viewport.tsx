@@ -6,7 +6,9 @@ import { t } from '../web/locale'
 const report = shell.slice(shell.indexOf('<dialog'), shell.indexOf('</dialog>') + 9)
 export const Viewport = memo(function Viewport({
   host,
+  children,
 }: {
+  children?: React.ReactNode
   host: RefObject<HTMLDivElement | null>
 }) {
   return (
@@ -16,6 +18,7 @@ export const Viewport = memo(function Viewport({
           <Box />
           {t('Viewport', 'Vista')}
         </div>
+        {children}
         <select id="level" aria-label={t('Floor', 'Piso')} />
         <button id="takeoff">
           <TableProperties />
@@ -26,7 +29,11 @@ export const Viewport = memo(function Viewport({
         <canvas aria-label={t('Interactive building model', 'Modelo interativo do edifício')} />
         <div className="toptools">
           <button id="plan">{t('Floor plan', 'Planta')}</button>
-          <button id="fit" title={t('Fit model', 'Enquadrar modelo')} aria-label={t('Fit model', 'Enquadrar modelo')}>
+          <button
+            id="fit"
+            title={t('Fit model', 'Enquadrar modelo')}
+            aria-label={t('Fit model', 'Enquadrar modelo')}
+          >
             <Scan />
           </button>
         </div>
@@ -54,7 +61,10 @@ export const Viewport = memo(function Viewport({
           <button id="site">{t('Above ground', 'Acima do solo')}</button>
         </div>
         <div className="orbithelp">
-          {t('Drag to orbit · Scroll to zoom · Right-drag to pan', 'Arraste para orbitar · Roda para ampliar · Arraste com o botão direito para deslocar')}
+          {t(
+            'Drag to orbit · Scroll to zoom · Right-drag to pan',
+            'Arraste para orbitar · Roda para ampliar · Arraste com o botão direito para deslocar',
+          )}
         </div>
       </div>
       <div className="viewbottom">

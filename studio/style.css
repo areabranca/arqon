@@ -1491,3 +1491,15 @@ dialog button {
 .issue-panel article div {flex:1 1 270px;overflow-wrap:anywhere}
 .issue-panel input:not([type=checkbox]),.issue-panel select,.issue-panel button {padding:8px;border-radius:6px;border:1px solid #cfddd6;color:inherit;background:#f7faf9;max-width:180px}
 .issue-panel details {margin-bottom:10px}
+.studio .viewerbar .layers-open {display:flex;align-items:center;gap:5px;color:#0b6554;background:#e6f4ef;border-radius:7px;white-space:nowrap}
+.studio .viewerbar .visibility-panel {position:absolute;z-index:16;top:48px;left:8px;width:min(315px,calc(100% - 16px));max-height:calc(100% - 86px);overflow:auto;padding:12px;box-shadow:0 12px 32px #12383029;font-size:12px;text-align:left;white-space:normal}
+.studio .visibility-panel header {height:auto;padding:0 0 8px}
+.studio .visibility-panel section {display:flex;gap:3px}
+.studio .visibility-panel button {padding:5px 7px!important;height:auto;font-size:11px!important;white-space:normal;overflow-wrap:anywhere}
+.studio .visibility-panel label {padding:5px 0;gap:6px;align-items:center}
+.studio .visibility-panel input[type=checkbox] {width:14px;height:14px;flex-shrink:0}
+.studio .layer-row {display:flex;align-items:center;gap:4px;margin:3px 0}
+.studio .layer-row>:first-child {flex:1;min-width:0}
+.studio .layer-row input[type=text] {border:1px solid #c8d6d3;border-radius:5px;padding:6px}
+@container (max-width:530px){.studio .viewerbar .caption{display:none}.studio .viewerbar {padding:0 6px;gap:5px}.studio .layers-open{margin-right:auto}}
+@container (max-width:370px){.studio .viewerbar .layers-open span{display:none}}

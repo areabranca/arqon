@@ -58,6 +58,6 @@ if (study?.geo) {
 }
 ```
 
-Supported input is a closed two-dimensional Polygon or single-part MultiPolygon, bare or wrapped in a Feature or FeatureCollection. The original v0.9.4 parcel required 3–64 strictly convex vertices. [RFC 0017](0017-survey.md) expands support to simple concave outlines. Use up to 12 simple restriction polygons, each with at most 512 vertices. Holes, multipart parcels, self-intersections, custom CRS tags and unclosed GeoJSON rings require preprocessing. Studio limits each input to 1 MB and the complete source to 64 KiB. No hull substitution or silent simplification occurs.
+Supported input is a closed two-dimensional Polygon or single-part MultiPolygon, bare or wrapped in a Feature or FeatureCollection. The original v0.9.4 parcel required 3–64 strictly convex vertices. [RFC 0017](0017-survey.md) expands support to simple concave outlines. Use up to 12 simple restriction polygons, each with at most 512 vertices. Holes, multipart parcels, self-intersections, custom CRS tags and unclosed GeoJSON rings require preprocessing. Studio limits each input to 1 MB and the complete source to 256 KiB. No hull substitution or silent simplification occurs.
 
 Run `node dist/sdk/planning-cli.js examples/cadastro.arq` after building. Compare with [the regression tests](../tests/geography.test.ts). For independent reproduction, load the fixture with Shapely, transform using pyproj.Transformer.from_crs(4326, 3763, always_xy=True) and measure polygon area and intersection in the projected system.

@@ -38,7 +38,7 @@ instance Design of Bay { at (0 m, 0 m) }
 instance Review of Bay { at (5 m, 0 m) depth 6 m }
 ```
 
-Use identifiers beginning with an ASCII letter followed by letters, digits or underscores. Lengths take decimal values in m, cm or mm. Arguments accept literals only. Forward a parameter explicitly to a nested import with a dollar token. Paths, quoted text and comments are never substituted. Missing, unknown and duplicate bindings are errors. Import resolution stays local to the supplied sibling files, with 24 levels, 1024 imports and 64 KiB limits for expanded text and cumulative input including repeats.
+Use identifiers beginning with an ASCII letter followed by letters, digits or underscores. Lengths take decimal values in m, cm or mm. Arguments accept literals only. Forward a parameter explicitly to a nested import with a dollar token. Paths, quoted text and comments are never substituted. Missing, unknown and duplicate bindings are errors. Import resolution stays local to the supplied sibling files, with 24 levels, 1024 imports and 256 KiB limits for expanded text and cumulative input including repeats.
 
 Use Studio Project files, the SDK project APIs or the Vite plugin to expand these directives. The Edition 1 compiler takes the combined source. The placement form appends to a floor fragment imported once. Use the source editor for other layouts.
 

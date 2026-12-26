@@ -52,7 +52,7 @@ test('imports block traversal, cycles, unknowns, invalid syntax and excessive ex
   assert.throws(() =>
     assembleProject({
       entry: 'x.arq',
-      files: { 'x.arq': 'import "y.arq"\nimport "y.arq"', 'y.arq': ' '.repeat(40000) },
+      files: { 'x.arq': 'import "y.arq"\nimport "y.arq"', 'y.arq': ' '.repeat(140000) },
     }),
   )
 })

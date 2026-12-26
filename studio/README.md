@@ -104,7 +104,7 @@ On narrow screens switch between Code, View and Inspect.
 
 The current draft and its last successful source are stored in browser local storage when available. They stay on this device. Switching projects preserves other drafts in memory for the current page session. Reloading restores only the active draft. Undo history is scoped to the current editing session. Save files before switching projects or clearing browser data. Browser restrictions can prevent persistence for local HTML files.
 
-Studio accepts valid UTF-8 .arq files up to 64 KiB, and local metric IFC files within the reader limits in [RFC 0029](../rfcs/0029-user-ifc.md). Invalid edits show a diagnostic and leave the last valid preview visible. Save and Takeoff are disabled until the source compiles again. Unresolved geometry can point to its owning room. Shared components link to the instance and definition separately. The source index works on validated text and does not change IR 4.
+Studio accepts valid UTF-8 .arq files up to 256 KiB, and local metric IFC files within the reader limits in [RFC 0029](../rfcs/0029-user-ifc.md). Invalid edits show a diagnostic and leave the last valid preview visible. Save and Takeoff are disabled until the source compiles again. Unresolved geometry can point to its owning room. Shared components link to the instance and definition separately. The source index works on validated text and does not change IR 4.
 
 ## Distribution
 

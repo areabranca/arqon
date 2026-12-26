@@ -14,6 +14,6 @@ These are advisory checks on rendered authored geometry. They do not drive edits
 
 ## Data
 
-Up to 100 annotations fit in the optional dimensions array of the existing @study JSON comment, subject to the 64 KiB source cap. Each anchor records an element ID, mesh part, geometry type, vertex counts, three vertex indices and weights. Surface picks use barycentric coordinates. Changes to element positions and dimensions move the anchored points with the vertices. A combined copy has its own study settings.
+Up to 100 annotations fit in the optional dimensions array of the existing @study JSON comment, subject to the 256 KiB source cap. Each anchor records an element ID, mesh part, geometry type, vertex counts, three vertex indices and weights. Surface picks use barycentric coordinates. Changes to element positions and dimensions move the anchored points with the vertices. A combined copy has its own study settings.
 
 The SDK exports DimensionAnnotation, Anchor, validateDimensions and checkDimension. Pass checkDimension the annotation and two resolved [X,Y,Z] project points in metres. It returns mm and pass (null for no rule). readStudy validates stored dimensions. The compiler ignores this editor metadata. Notes are plain text. IFC export does not include them.

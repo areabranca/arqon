@@ -42,7 +42,7 @@ async function main() {
     if (key === 'assessment') assessment = JSON.parse(bytes.toString('utf8'))
     else files[key] = { name: basename(path), bytes }
   }
-  const report = await checkReadiness((await load(project, 65536)).toString('utf8'), compile, {
+  const report = await checkReadiness((await load(project, 262144)).toString('utf8'), compile, {
     files,
     assessment,
   })

@@ -26,8 +26,8 @@ const adjacent = {
 }
 export async function readParts(input: File[]) {
   const files: Record<string, string> = {}
-  if (input.length > 100 || input.reduce((n, f) => n + f.size, 0) > 65536)
-    throw Error('Choose up to 100 .arq files totalling 64 KiB')
+  if (input.length > 100 || input.reduce((n, f) => n + f.size, 0) > 262144)
+    throw Error('Choose up to 100 .arq files totalling 256 KiB')
   for (const f of input) {
     if (!/^[A-Za-z0-9_][A-Za-z0-9_. -]*\.arq$/i.test(f.name) || Object.hasOwn(files, f.name))
       throw Error('Expected distinct .arq filenames')

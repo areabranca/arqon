@@ -22,7 +22,7 @@ building Workshop {
 Each import occupies its own line. The file contributes declarations at that position, in normal Arqon order. Declare a component once, then use multiple instances. A file with its own building wrapper cannot be inserted into another building. Extract the relevant declarations first.
 
 1. Keep the files together. Agree on floor, component and member IDs, units and a common origin.
-2. Select all the files together with **Open**, or open the main file and add the parts. Choose the entry file. Import names are case-sensitive sibling filenames. Nested imports are supported. URLs, parent paths and cycles are rejected. The input and expanded source limits are 64 KiB with a maximum depth of 24 files. Studio accepts up to 100 files per selection.
+2. Select all the files together with **Open**, or open the main file and add the parts. Choose the entry file. Import names are case-sensitive sibling filenames. Nested imports are supported. URLs, parent paths and cycles are rejected. The input and expanded source limits are 256 KiB with a maximum depth of 24 files. Studio accepts up to 100 files per selection.
 3. Edit a part and inspect diagnostics with original file and line numbers. Save each changed part separately. Parts live in the current tab and can be replaced when a teammate returns an updated file.
 4. **Open combined copy** creates an independent editable draft for 3D, quantities and export. **Save .arq** saves that expanded draft. Changes there do not propagate back to the parts. Keep the originals in version control and rebuild from them when integrating revisions.
 

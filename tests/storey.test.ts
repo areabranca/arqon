@@ -308,3 +308,27 @@ test('compact generated labels handle matching suffixes and keep revisions edita
   assert.ok(updated.next.includes('1500 mm'))
   assert.ok(updated.next.includes(b.guid))
 })
+
+test('interleaved IFC floors keep heights and enforce footprint separation in both orders', () => {
+  for (const priority of ['lower', 'upper'] as const)
+    for (const y of [0, 199, 200, 500]) {
+      const { lower, upper } = pair()
+      upper.interleaved = true
+      upper.catalog = [wall(41, -100, 3000, y)]
+      const r = reconcileBuilding(source, { floors: [lower, upper], priority }, compile)
+      assert.equal(r.report.proposed, y >= 200 ? 2 : 1)
+      assert.deepEqual(r.report.clearances, [])
+      if (y >= 200) {
+        assert.match(r.next, /reference interleaved/)
+        assert.equal(compile(r.next.replace(' interleaved', '')).success, false)
+        const again = reconcileBuilding(r.next, { floors: [lower, upper] }, compile)
+        assert.equal(again.report.matched, 2)
+        assert.equal(again.next, r.next)
+      }
+    }
+})
+test('new byte budget supports expanded projects and still rejects oversize sources', () => {
+  const s = source + ' '.repeat(262144 - new TextEncoder().encode(source).length)
+  assert.ok(compile(s).success)
+  assert.throws(() => compile(s + ' '), RangeError)
+})

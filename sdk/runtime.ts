@@ -25,7 +25,7 @@ export async function createCompiler(bytes: Uint8Array<ArrayBuffer>) {
   return function compile(source: string): Result {
     if (typeof source !== 'string') throw new TypeError('Expected source text')
     const input = encoder.encode(source)
-    if (input.length > 65536) throw new RangeError('Maximum source size is 64 KiB')
+    if (input.length > 262144) throw new RangeError('Maximum source size is 256 KiB')
     const offset = wasm.reserve(input.length)
     new Uint8Array(wasm.memory.buffer, offset, input.length).set(input)
     const start = wasm.run()

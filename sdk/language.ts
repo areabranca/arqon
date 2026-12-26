@@ -10,7 +10,7 @@ type Compiler = (s: string) => Result
 const hints: Record<string, string> = {
   L001: 'Use // @arqon 1 on a separate line. Check the original edition before editing.',
   L002: 'Keep a single language declaration.',
-  L003: 'Reduce the UTF-8 source to 65,536 bytes or less.',
+  L003: 'Reduce the UTF-8 source to 262,144 bytes or less.',
   A001: 'Check statement order and matching braces.',
   A002: 'Start names with an ASCII letter. Use letters, digits and underscores.',
   A004: 'Use a length such as 3 m, 30 cm or 150 mm.',
@@ -58,7 +58,7 @@ export async function inspectSource(source: string, compile: Compiler) {
   const diagnostics: Finding[] = []
   const add = (d: Diagnostic, hint = diagnosticHint(d.code)) => diagnostics.push({ ...d, hint })
   const result = bytes <= versions.maxBytes ? compile(source) : undefined
-  if (!result) add({ code: 'L003', line: 1, message: 'Maximum source size is 64 KiB' })
+  if (!result) add({ code: 'L003', line: 1, message: 'Maximum source size is 256 KiB' })
   else if (!result.success) for (const d of result.diagnostics) add(d)
   else {
     const tags = ['parcel', 'survey', 'pdm', 'pt', 'fieldReview'] as const
@@ -112,7 +112,7 @@ export async function pinEdition(source: string, compile: Compiler) {
     throw Error('Pinning changes the review basis. Keep this reviewed project unmarked.')
   const next = '// @arqon 1' + (source.includes('\r\n') ? '\r\n' : '\n') + source
   if (new TextEncoder().encode(next).length > versions.maxBytes)
-    throw Error('No room for edition marker within 64 KiB.')
+    throw Error('No room for edition marker within 256 KiB.')
   const before = compile(source),
     after = compile(next)
   if (

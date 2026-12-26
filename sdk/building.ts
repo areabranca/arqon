@@ -81,19 +81,38 @@ export function verticalContinuity(model: Model) {
   })
 }
 export function buildingIssues(model: Model, rows: (StoreyRow & { floor: string })[] = []) {
-  const items: { id: string; title: string; description: string }[] = []
-  function add(kind: string, target: string, detail: string) {
+  const wallIds = new Map(
+    model.floors.flatMap((f) => f.walls.map((w) => [f.name + '.' + w.id, w.ifcId] as const)),
+  )
+  const items: {
+    id: string
+    title: string
+    description: string
+    targets: string[]
+    guids: string[]
+  }[] = []
+  function add(
+    kind: string,
+    target: string,
+    detail: string,
+    targets = [target],
+    guids = targets.flatMap((k) => (wallIds.get(k) ? [wallIds.get(k)!] : [])),
+  ) {
     items.push({
       id: JSON.stringify([kind, target, detail]),
+      targets,
+      guids,
       title: kind + ' · ' + target,
       description: detail,
     })
   }
   for (const r of rows)
     if (r.status !== 'matched' && r.status !== 'proposed')
-      add(r.status, r.floor + ' / ' + r.guid, r.reason ?? 'IFC')
-  for (const c of findClashes(model)) add('Clash', c.structure + ' × ' + c.service, c.assignedTo)
-  for (const c of buildingChecks(model)) add(c.kind, c.target, c.related.join(', '))
+      add(r.status, r.floor + ' / ' + r.guid, r.reason ?? 'IFC', [], [r.guid])
+  for (const c of findClashes(model))
+    add('Clash', c.structure + ' × ' + c.service, c.assignedTo, [c.structure, c.service])
+  for (const c of buildingChecks(model))
+    add(c.kind, c.target, c.related.join(', '), [c.target, ...c.related])
   for (const p of wallContinuity(model))
     for (const w of p.walls) {
       const gaps = w.intervals.filter((i) => i.gapMm !== p.clearanceMm)
@@ -117,6 +136,7 @@ export function buildingIssues(model: Model, rows: (StoreyRow & { floor: string 
         r.kind + ' / ' + r.status,
         [r.from, r.to].filter(Boolean).join(' → '),
         r.lower + ' → ' + r.upper + (r.gapMm === null ? '' : ' · ' + r.gapMm + ' mm'),
+        [r.from, r.to].filter((x): x is string => !!x),
       )
   return [...new Map(items.map((item) => [item.id, item])).values()]
 }

@@ -18,7 +18,7 @@ building Workshop {
 
 ## Source and tokens
 
-Use UTF-8, LF or CRLF and at most 65,536 bytes including comments. Whitespace separates tokens. Each character in `{}[](),=+-*/` forms a token, even without surrounding spaces. A double slash starts a comment through the end of the line. A standalone comment beginning with the word `@arqon` reserves the entire line for an edition declaration. It may appear once. Only `// @arqon 1` is supported. Unmarked files use the same semantics in this release.
+Use UTF-8, LF or CRLF and at most 262,144 bytes including comments. Whitespace separates tokens. Each character in `{}[](),=+-*/` forms a token, even without surrounding spaces. A double slash starts a comment through the end of the line. A standalone comment beginning with the word `@arqon` reserves the entire line for an edition declaration. It may appear once. Only `// @arqon 1` is supported. Unmarked files use the same semantics in this release.
 
 Names are case-sensitive. Property references form a single token, e.g. `Office.width`. Decimal literals must be finite and at most 1,000,000,000. Use at least one digit, an optional decimal point and an optional unsigned decimal exponent such as `1e3`. Signs are separate operators. Separate a number from its unit with whitespace. Use a scalar for ratios and an explicit unit even for zero length.
 
@@ -38,7 +38,7 @@ The compiler checks syntax and model constraints. The asynchronous checker also 
 | --- | --- | --- |
 | L001 | Unsupported or malformed edition | Check the originating tool before editing the declaration |
 | L002 | Repeated edition | Keep one supported declaration |
-| L003 | Source exceeds 64 KiB | Reduce the UTF-8 byte count |
+| L003 | Source exceeds 256 KiB | Reduce the UTF-8 byte count |
 | L010 | Declaration reader failed | Check JSON and required fields at the indicated tag |
 | L011 | Site checks failed | Inspect the referenced parcel and evidence together |
 

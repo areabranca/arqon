@@ -58,11 +58,11 @@ test('strict inspection catches malformed extension records and missing dependen
   assert.equal((await checkSource(detached)).diagnostics[0]!.code, 'L011')
   await assert.rejects(pinLanguage(bad))
 })
-test('64 KiB is counted in UTF-8 bytes and pinning checks the new size', async () => {
+test('256 KiB is counted in UTF-8 bytes and pinning checks the new size', async () => {
   const start = source + '\n// ç'
-  const full = start + ' '.repeat(65536 - Buffer.byteLength(start))
+  const full = start + ' '.repeat(262144 - Buffer.byteLength(start))
   assert.ok((await checkSource(full)).valid)
-  await assert.rejects(pinLanguage(full), /64 KiB/)
+  await assert.rejects(pinLanguage(full), /256 KiB/)
   assert.equal((await checkSource(full + ' ')).diagnostics[0]!.code, 'L003')
   assert.throws(() => compile(full + ' '), RangeError)
 })

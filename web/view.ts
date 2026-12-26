@@ -172,6 +172,8 @@ export type Layers = {
   /** Show the services of one discipline. */
   discipline?: Discipline | undefined
   hidden?: Discipline[]
+  fade?: ('architecture'|'structure'|Discipline)[]
+  section?: {axis:'X'|'Y'|'Z'; percent:number; reverse:boolean}
   pointsOnly?: boolean
   /** Show pipes, conduits and estimated runs. They count in the quantities either way. */
   tubes?: boolean | undefined
@@ -190,7 +192,11 @@ export interface AnnotationLayer {
   pick(e:MouseEvent):boolean
   dispose():void
 }
+export interface Snapshot {
+  eye:number[];direction:number[];up:number[];height:number;png:string
+}
 export interface ViewerHandle {
+  focusIssue(keys:string[],guids:string[]):Snapshot|null
   annotate(layer:AnnotationLayer|null):void
   study(data:ViewStudy):void
   reference(groups: ReferenceGroup[]): void
@@ -239,7 +245,7 @@ export function mount(
   let viewStudy:ViewStudy={north:0,dimensions:'off'}
   let annotations:AnnotationLayer|null=null
   function refreshAnnotations(){
-    annotations?.update(canvas,camera,meshes,m=>keyOf(owners.get(m)),plan||$('#cut').checked||$('#ceiling').checked||(!$('#explode').disabled&&$('#explode').ariaPressed==='true'))
+    annotations?.update(canvas,camera,meshes,m=>keyOf(owners.get(m)),plan||!!layers.section||$('#cut').checked||$('#ceiling').checked||(!$('#explode').disabled&&$('#explode').ariaPressed==='true'))
   }
   function updateVisual(){
     visual?.configure(viewStudy,meshes,o=>keyOf(owners.get(o)),selected)
@@ -292,7 +298,7 @@ export function mount(
       const v = label.point.clone().project(camera)
       label.style.left = (v.x + 1) * 50 + '%'
       label.style.top = (1 - v.y) * 50 + '%'
-      label.hidden =
+      label.hidden = renderer.clippingPlanes.some(p=>p.distanceToPoint(label.point)<0) ||
         (label.span * canvas.clientWidth * camera.zoom) / (camera.right - camera.left) < 85
     }
   }
@@ -394,8 +400,8 @@ export function mount(
       }
     }
   }
-  function fit() {
-    const bounds = new T.Box3().setFromObject(group).expandByObject(siteLayer)
+  function fit() {frameBounds(new T.Box3().setFromObject(group).expandByObject(siteLayer))}
+  function frameBounds(bounds:T.Box3) {
     if (bounds.isEmpty()) return
     const center = bounds.getCenter(new T.Vector3())
     const span = bounds.getSize(new T.Vector3()).length()
@@ -1333,6 +1339,7 @@ export function mount(
           ),
         )
       })
+      if(layers.fade?.includes(systemDiscipline(system)))mesh.material.opacity=0.15
       mesh.frustumCulled = false
       mesh.renderOrder = 4
       sections.push(mesh)
@@ -1568,6 +1575,7 @@ export function mount(
         if (['Wall', 'Column', 'Door', 'Window'].includes(g.kind)) sectionOutline(g, base, cutMm)
       }
       const mesh = new T.Mesh(geometry, material)
+      mesh.userData.layer=['Beam','Column','Member'].includes(g.kind)?'structure':g.kind==='FlowSegment'?'flow':'architecture'
       if (options.onReferencePick && ['Wall', 'ReviewWall','Door', 'Window'].includes(g.kind))
         references.set(mesh, g)
       else mesh.raycast = () => {}
@@ -1770,7 +1778,12 @@ export function mount(
       for (const obj of meshes.slice(first)) {
         obj.position.y += base
 
-        if (ghost && index > 0) {
+        const owner=owners.get(obj)
+        const fade=layers.fade??[]
+        const faded=owner && 'kind' in owner && ['beam','column','deck','pipe','duct','box','point'].includes(owner.kind)
+          ? isService(owner as Member)? serviceDisciplines(owner as Member).some(d=>enabled(d)&&fade.includes(d)):fade.includes('structure')
+          : fade.includes(owner && 'pipeDiameter' in owner?'HVAC':obj.userData.layer??'architecture')
+        if (faded || (ghost && index > 0)) {
           obj.material.transparent = true
           obj.material.opacity = 0.19
           obj.material.depthWrite = false
@@ -1801,6 +1814,18 @@ export function mount(
         t(' m² combined', ' m² no total') +
         (referenced ? ' · IFC ' + referenced : '') +
         (slabArea ? t(' · Slab ', ' · Laje ') + Number(slabArea.toFixed(5)) + ' m²' : '')
+    renderer.clippingPlanes=[]
+    const section=layers.section
+    if(section&&group.children.length){
+      const bounds=new T.Box3().setFromObject(group)
+      const normal=section.axis==='X'?new T.Vector3(1,0,0):section.axis==='Y'?new T.Vector3(0,0,-1):new T.Vector3(0,1,0)
+      const ends=[normal.dot(bounds.min),normal.dot(bounds.max)].sort((a,b)=>a-b)
+      const offset=ends[0]!+(ends[1]!-ends[0]!)*section.percent/100
+      if(Number.isFinite(offset)){
+        const plane=new T.Plane(normal,-offset)
+        renderer.clippingPlanes=[section.reverse?plane:plane.negate()]
+      }
+    }
     refreshAnnotations()
     highlight(selected)
   }
@@ -1899,6 +1924,7 @@ export function mount(
       camera,
     )
     for (const hit of ray.intersectObjects(meshes)) {
+      if(renderer.clippingPlanes.some(p=>p.distanceToPoint(hit.point)<0))continue
       const g = references.get(hit.object)
       if (!g) {
         select(owners.get(hit.object))
@@ -1915,7 +1941,7 @@ export function mount(
     }
     select(undefined)
   }
-  $('#fit').onclick = fit
+  $('#fit').onclick = ()=>{draw();fit()}
   $('#roof').onchange = () => {
     draw()
     fit()
@@ -1945,8 +1971,8 @@ export function mount(
     const file = $('#file').files?.[0]
     if (!file) return
     $('#file').value = ''
-    if (file.size > 65536) {
-      status.textContent = t('Maximum file size is 64 KiB', 'O tamanho máximo do ficheiro é 64 KiB')
+    if (file.size > 262144) {
+      status.textContent = t('Maximum file size is 256 KiB', 'O tamanho máximo do ficheiro é 256 KiB')
       return
     }
     input.value = await file.text()
@@ -2005,6 +2031,61 @@ export function mount(
       site = report
       drawSite(!plan && $('#level').value === '*' && $('#explode').ariaPressed === 'true')
       fit()
+    },
+    focusIssue(keys,guids){
+      if(plan)$('#plan').click()
+      $('#level').value='*'
+      $('#site').ariaPressed='false'
+      $('#explode').ariaPressed='false'
+      $('#ghost').ariaPressed='false'
+      $('#roof').checked=false
+      $('#cut').checked=false
+      $('#ceiling').checked=model.floors.some(f=>f.ceilings?.some(c=>keys.includes(f.name+'.'+c.id)))
+      draw()
+      const box=new T.Box3()
+      function outlineIssue(geometry:T.BufferGeometry, mesh:Mesh){
+        const edge=new T.LineSegments(new T.EdgesGeometry(geometry,20),new T.LineBasicMaterial({color:0xfa5420,transparent:true,opacity:.94,depthTest:false,depthWrite:false}))
+        edge.applyMatrix4(mesh.matrix)
+        edge.renderOrder=50
+        group.add(edge)
+        sections.push(edge)
+      }
+      for(const mesh of meshes){
+        const owner=owners.get(mesh)
+        if(owner&&keys.includes(keyOf(owner)??'')){
+          box.expandByObject(mesh)
+          mesh.material.emissive.setHex(0xc14d08)
+          outlineIssue(mesh.geometry,mesh)
+        }
+        const g=references.get(mesh)
+        if(!g)continue
+        const attr=mesh.geometry.getAttribute('position')
+        mesh.updateWorldMatrix(true,false)
+        for(const guid of guids){
+          const i=g.ids.indexOf(guid)
+          if(i<0)continue
+          const piece=new T.BufferGeometry()
+          piece.setAttribute('position',attr)
+          piece.setIndex(g.indices.slice(g.ends[i-1]??0,g.ends[i]!))
+          outlineIssue(piece,mesh)
+          piece.dispose()
+          for(let j=g.ends[i-1]??0;j<g.ends[i]!;j++){
+            box.expandByPoint(new T.Vector3().fromBufferAttribute(attr,g.indices[j]!).applyMatrix4(mesh.matrixWorld))
+          }
+        }
+      }
+      if(box.isEmpty()){fit();return null}
+      frameBounds(box.expandByScalar(.35))
+      const coords=(v:T.Vector3)=>[v.x,-v.z,v.y]
+      const preview=document.createElement('canvas')
+      preview.width=Math.min(900,canvas.width)
+      preview.height=Math.max(1,Math.round(canvas.height*preview.width/canvas.width))
+      const ctx=preview.getContext('2d')!
+      ctx.fillStyle='#eff4f3'
+      ctx.fillRect(0,0,preview.width,preview.height)
+      renderer.render(scene,camera)
+      ctx.drawImage(canvas,0,0,preview.width,preview.height)
+      return {eye:coords(camera.position),direction:coords(camera.getWorldDirection(new T.Vector3())),up:coords(new T.Vector3(0,1,0).applyQuaternion(camera.quaternion)),height:(camera.top-camera.bottom)/camera.zoom,png:preview.toDataURL('image/png')}
     },
     layers(next) {
       layers = next

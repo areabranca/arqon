@@ -749,3 +749,30 @@ impl Parser {
         Ok(data)
     }
 }
+
+// Full axis-aligned envelopes, including opening voids. Half-millimetre faces
+// are exact in doubled integer coordinates. Touching is permitted.
+pub(super) fn clear_below(w: &model::Wall, base: i64, lower: &model::Floor) -> bool {
+    fn bounds(w: &model::Wall) -> Option<[(i64, i64); 2]> {
+        let mm = |x: f64| (x * 1000.).round() as i64;
+        if w.ifc_id.is_none()
+            || w.mitre.is_some()
+            || w.solid_start != w.start
+            || w.solid_end != w.end
+            || (w.from[0] != w.to[0] && w.from[1] != w.to[1])
+        {
+            return None;
+        }
+        Some([0, 1].map(|i| {
+            let (a, b) = (2 * mm(w.from[i]), 2 * mm(w.to[i]));
+            let pad = if a == b { mm(w.thickness) } else { 0 };
+            (a.min(b) - pad, a.max(b) + pad)
+        }))
+    }
+    let Some(a) = bounds(w) else { return false };
+    lower.walls.iter().all(|v| {
+        let top = ((v.base_offset.unwrap_or(0.) + v.height) * 1000.).round() as i64;
+        top <= base
+            || bounds(v).is_some_and(|b| (0..2).any(|i| a[i].1 <= b[i].0 || b[i].1 <= a[i].0))
+    })
+}

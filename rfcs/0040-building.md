@@ -1,5 +1,7 @@
 # Whole-building coordination · RC.11
 
+For the current Studio controls and whole-building trial see [RC.12](0041-visual.md).
+
 ## Wall reconciliation
 
 Open a local IFC, create a draft, then choose **Reconcile storey → Review range → Whole building**. Studio includes every model level in elevation order, including empty reference storeys. Check provisional floor height adjustments before applying. These are opt-in changes to accommodate negative wall bases. The preview can change several lower floors. Exclude individual candidates to compare alternatives. Apply once to the working draft and undo as one edit. Use IFC export to exchange the authored model. The original reference remains separate.

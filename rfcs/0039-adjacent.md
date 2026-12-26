@@ -8,7 +8,7 @@ Studio starts both orders from the same source. Each pass applies the first floo
 
 Clearance changes require opt-in. The preceding generated reference level may be outside the chosen pair. For L1 + L2, L0 can also change. The existing clearance guard protects authored walls and dependencies. Each covered host and opening is checked again after the second pass. Diverged, excluded, blocked and unsupported walls stay outside reconciled quantities. Unsupported reasons classify failed wall dimensions, opening relationships and limits, overlapping cuts and net volume mismatches. Products without usable meshes remain outside the displayed inventory.
 
-Apply only after inspecting the draft. The editor records one undoable change. Keep the original IFC to reconnect after reload. Limits include 500 candidates per storey, 64 KiB of source and a two-minute browser worker timeout.
+Apply only after inspecting the draft. The editor records one undoable change. Keep the original IFC to reconnect after reload. Limits include 500 candidates per storey, 256 KiB of source and a two-minute browser worker timeout.
 
 ## Public model replay
 

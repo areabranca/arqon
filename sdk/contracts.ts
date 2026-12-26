@@ -5,7 +5,7 @@ export const versions = Object.freeze({
   model: 4,
   changes: 1,
   mcp: '2025-06-18',
-  maxBytes: 65536,
+  maxBytes: 262144,
   maxOperations: 32,
 } as const)
 const fields = {

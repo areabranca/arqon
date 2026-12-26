@@ -2,6 +2,10 @@
 
 The [roadmap](ROADMAP.md) covers the longer term. This plan tracks one working milestone and its successor. At each handoff, record what passed, move incomplete work forward explicitly and update both files.
 
+## v1.0.0-rc.12 · Large projects and visual coordination
+
+[Replay the visual coordination pilot](rfcs/0041-visual.md). Next, verify BCF viewpoints in independent clients, measure large multi-file projects and investigate non-rectangular reference walls.
+
 ## v1.0.0-rc.11 · Whole-building coordination
 
 [Replay the building trial](rfcs/0040-building.md). Next, investigate blocked basement geometry, compare additional conversion orders and test issue exchange with an independent BCF client.

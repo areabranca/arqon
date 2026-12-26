@@ -91,9 +91,9 @@ export function pdmEdit(source: string, evidence: FeiraEvidence | null) {
       }
   if (
     new TextEncoder().encode(source.slice(0, edit.start) + edit.text + source.slice(edit.end))
-      .length > 65536
+      .length > 262144
   )
-    throw Error('Source exceeds 64 KiB.')
+    throw Error('Source exceeds 256 KiB.')
   return edit
 }
 type Measures = {

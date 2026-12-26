@@ -372,9 +372,9 @@ test('example repricing updates only priced oak floor rows', () => {
   )
 })
 
-test('SDK rejects sources over 64 KiB by UTF-8 byte length', () => {
-  assert.throws(() => compile('é'.repeat(32769)), RangeError)
-  assert.doesNotThrow(() => compile('é'.repeat(32768)))
+test('SDK rejects sources over 256 KiB by UTF-8 byte length', () => {
+  assert.throws(() => compile('é'.repeat(131073)), RangeError)
+  assert.doesNotThrow(() => compile('é'.repeat(131072)))
 })
 test('untyped callers receive a TypeError for non-text input', () => {
   assert.throws(() => Reflect.apply(compile, undefined, [null]), TypeError)

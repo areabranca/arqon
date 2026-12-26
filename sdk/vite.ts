@@ -70,8 +70,8 @@ export function arqon(options: ArqonPluginOptions = {}): Plugin {
           const sibling = join(dirname(file), name)
           dependencies.add(sibling)
           const stat = lstatSync(sibling)
-          if (!stat.isFile() || stat.size > 65536)
-            throw Error('Expected a local .arq part up to 64 KiB')
+          if (!stat.isFile() || stat.size > 262144)
+            throw Error('Expected a local .arq part up to 256 KiB')
           return readFileSync(sibling, 'utf8')
         })
         source = project.source

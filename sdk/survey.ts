@@ -118,9 +118,9 @@ export function surveyEdit(source: string, survey: Survey | null) {
       }
   if (
     new TextEncoder().encode(source.slice(0, edit.start) + edit.text + source.slice(edit.end))
-      .length > 65536
+      .length > 262144
   )
-    throw Error('Source exceeds 64 KiB. Use a smaller extract.')
+    throw Error('Source exceeds 256 KiB. Use a smaller extract.')
   return edit
 }
 function entries(data: unknown): unknown[] {

@@ -24,6 +24,7 @@ const label = (s: StoreyRow['status']) =>
   })[s]
 const unresolved = (r: StoreyRow) => r.status !== 'proposed' && r.status !== 'matched'
 export function Storey({
+  focus,
   compile,
   source,
   reasons,
@@ -35,6 +36,7 @@ export function Storey({
   apply,
   inspect,
 }: {
+  focus: import('../web/view').ViewerHandle['focusIssue']
   compile: (source: string) => import('../sdk/model').Result
   reasons: Record<string, string>
   source: string
@@ -54,6 +56,7 @@ export function Storey({
   const building = range === 'building'
   const [priority, prefer] = useState<NonNullable<AdjacentRequest['priority']>>('volume')
   const above = names[names.indexOf(floor) + 1]
+  const [interleave, interleaveFloors] = useState(false)
   const [allow, setAllow] = useState(false)
   const [exclude, setExclude] = useState<string[]>([])
   const [error, setError] = useState('')
@@ -74,7 +77,8 @@ export function Storey({
         floor: names[level]!,
         wallIds: groups.filter((g) => g.level === level && g.kind === 'Wall').flatMap((g) => g.ids),
         catalog: candidates,
-        allowClearance: allow,
+        allowClearance: allow && !(building && interleave),
+        interleaved: building && interleave,
         exclude: exclude.filter((id) => candidates.some((c) => c.guid === id)),
         unsupportedReasons: reasons,
       }
@@ -111,7 +115,7 @@ export function Storey({
     }
     worker.postMessage({ source, request, wasm: new URL(wasm, document.baseURI).href })
     return stop
-  }, [source, groups, catalog, floor, allow, exclude, range, priority])
+  }, [source, groups, catalog, floor, allow, interleave, exclude, range, priority])
   function reset() {
     setProposal(undefined)
     setError('')
@@ -211,8 +215,26 @@ export function Storey({
               'Paredes verificadas em conjunto, por volume líquido decrescente. Exclua uma parede vizinha para testar outra combinação. As paredes existentes são mantidas.',
             )}
           </p>
+          {building && (
+            <label>
+              <input
+                type="checkbox"
+                checked={interleave}
+                onChange={(e) => {
+                  reset()
+                  interleaveFloors(e.target.checked)
+                  setAllow(false)
+                }}
+              />
+              {t(
+                'Check overlapping storey ranges by wall footprint',
+                'Verificar sobreposição de pisos pela implantação das paredes',
+              )}
+            </label>
+          )}
           <label>
             <input
+              disabled={building && interleave}
               type="checkbox"
               checked={allow}
               onChange={(e) => {
@@ -334,7 +356,12 @@ export function Storey({
                   onChange={(e) => filter(e.target.value)}
                 />
                 {combined && (
-                  <Issues source={proposal.next} compile={compile} rows={combined.rows} />
+                  <Issues
+                    focus={focus}
+                    source={proposal.next}
+                    compile={compile}
+                    rows={combined.rows}
+                  />
                 )}
                 <button onClick={save}>{t('Save storey report', 'Guardar análise')}</button>
               </div>

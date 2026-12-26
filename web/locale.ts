@@ -140,8 +140,8 @@ export function diagnosticHintText(hint: string) {
     'Use // @arqon 1 on a separate line. Check the original edition before editing.':
       'Use // @arqon 1 numa linha própria. Confirme a edição original antes de editar.',
     'Keep a single language declaration.': 'Mantenha uma única declaração de linguagem.',
-    'Reduce the UTF-8 source to 65,536 bytes or less.':
-      'Reduza a fonte UTF-8 para 65 536 bytes ou menos.',
+    'Reduce the UTF-8 source to 262,144 bytes or less.':
+      'Reduza a fonte UTF-8 para 262 144 bytes ou menos.',
     'Check statement order and matching braces.':
       'Verifique a ordem das declarações e o emparelhamento das chavetas.',
     'Start names with an ASCII letter. Use letters, digits and underscores.':

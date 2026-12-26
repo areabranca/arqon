@@ -84,7 +84,7 @@ test('source edits round trip and reject invalid evidence', async () => {
   const edit = surveyEdit(original, s)
   assert.deepEqual(readSurvey(original + edit.text), s)
   assert.throws(() => readSurvey(base + edit.text))
-  assert.throws(() => surveyEdit('x'.repeat(65536), s))
+  assert.throws(() => surveyEdit('x'.repeat(262144), s))
   assert.throws(() => check({ areaToleranceM2: -1 }))
   assert.throws(() =>
     check({

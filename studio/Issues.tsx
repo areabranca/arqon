@@ -1,3 +1,4 @@
+import type { Snapshot, ViewerHandle } from '../web/view'
 import { useRef, useState } from 'react'
 import { zipSync, strToU8 } from 'fflate'
 import { buildingIssues, verticalContinuity } from '../sdk/building'
@@ -12,6 +13,7 @@ type Task = ReturnType<typeof buildingIssues>[number] & {
   status: string
   note: string
   created: string
+  view?: (Snapshot & { guid: string }) | undefined
 }
 const escape = (s: string) =>
   s
@@ -25,16 +27,36 @@ function bcf(items: Task[]) {
       '<Version VersionId="2.1"><DetailedVersion>2.1</DetailedVersion></Version>',
     ),
   }
-  for (const r of items)
+  for (const r of items) {
+    const v = r.view
+    const xyz = (a: number[]) =>
+      '<X>' + Number(a[0]) + '</X><Y>' + Number(a[1]) + '</Y><Z>' + Number(a[2]) + '</Z>'
+    if (v && /^[a-f0-9-]{36}$/.test(v.guid)) {
+      const selected = r.guids.filter((g) => /^[0-3][a-zA-Z0-9_$]{21}$/.test(g))
+      const selection = selected.length
+        ? '<Components><Selection>' +
+          selected.map((g) => '<Component IfcGuid="' + g + '"/>').join('') +
+          '</Selection><Visibility DefaultVisibility="true"/></Components>'
+        : ''
+      files[r.guid + '/viewpoint.bcfv'] = strToU8(
+        `<?xml version="1.0" encoding="UTF-8"?><VisualizationInfo Guid="${v.guid}">${selection}<OrthogonalCamera><CameraViewPoint>${xyz(v.eye)}</CameraViewPoint><CameraDirection>${xyz(v.direction)}</CameraDirection><CameraUpVector>${xyz(v.up)}</CameraUpVector><ViewToWorldScale>${Number(v.height)}</ViewToWorldScale></OrthogonalCamera></VisualizationInfo>`,
+      )
+      files[r.guid + '/snapshot.png'] = Uint8Array.from(atob(v.png.split(',')[1]!), (c) =>
+        c.charCodeAt(0),
+      )
+    }
     files[r.guid + '/markup.bcfm'] = strToU8(`<?xml version="1.0" encoding="UTF-8"?>
-<Markup><Topic Guid="${r.guid}" TopicType="Issue" TopicStatus="${r.status}"><Title>${escape(r.title)}</Title><CreationDate>${r.created}</CreationDate><CreationAuthor>Arqon Studio</CreationAuthor>${r.owner ? '<AssignedTo>' + escape(r.owner) + '</AssignedTo>' : ''}<Description>${escape(r.description + ' ' + r.note)}</Description></Topic></Markup>`)
+<Markup><Topic Guid="${r.guid}" TopicType="Issue" TopicStatus="${r.status}"><Title>${escape(r.title)}</Title><CreationDate>${r.created}</CreationDate><CreationAuthor>Arqon Studio</CreationAuthor>${r.owner ? '<AssignedTo>' + escape(r.owner) + '</AssignedTo>' : ''}<Description>${escape(r.description + ' ' + r.note)}</Description></Topic>${v ? '<Viewpoints Guid="' + escape(v.guid) + '"><Viewpoint>viewpoint.bcfv</Viewpoint><Snapshot>snapshot.png</Snapshot></Viewpoints>' : ''}</Markup>`)
+  }
   return new Uint8Array(zipSync(files))
 }
 export function Issues({
+  focus,
   source,
   compile,
   rows = [],
 }: {
+  focus: ViewerHandle['focusIssue']
   source: string
   compile: (s: string) => Result
   rows?: BuildingProposal['report']['rows']
@@ -105,6 +127,21 @@ export function Issues({
     } catch {
       warn(t('Session only', 'Apenas nesta sessão'))
     }
+  }
+  function locate(x: Task) {
+    warn('')
+    const shot = focus(x.targets, x.guids)
+    if (!shot) {
+      warn(
+        t(
+          'No visible geometry. Check IFC context and layers.',
+          'Sem geometria visível. Verifique a referência IFC e as camadas.',
+        ),
+      )
+      return
+    }
+    change(x, { view: { ...shot, guid: crypto.randomUUID() } })
+    if (!rows.length) dialog.current?.close()
   }
   function save(zip: boolean) {
     const a = document.createElement('a')
@@ -177,6 +214,27 @@ export function Issues({
                   <b>{x.title}</b>
                   <br />
                   {x.description}
+                  <div>
+                    <button onClick={() => locate(x)}>
+                      {t('Focus & capture', 'Focar e capturar')}
+                    </button>
+                    {x.view && (
+                      <>
+                        <button
+                          onClick={() => {
+                            change(x, { view: undefined })
+                          }}
+                        >
+                          {t('Remove view', 'Remover vista')}
+                        </button>
+                        <img
+                          alt={t('Captured view', 'Vista capturada')}
+                          width="155"
+                          src={x.view.png}
+                        />
+                      </>
+                    )}
+                  </div>
                 </div>
                 <input
                   aria-label={t('Assignee', 'Responsável')}

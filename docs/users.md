@@ -91,7 +91,7 @@ Compilation checks syntax, dimensions and geometry. Structure, fire safety, lice
 
 ## Limits that affect daily work
 
-- Expanded source is at most 64 KiB of UTF-8 text. Team projects assemble sibling files into that limit.
+- Expanded source is at most 256 KiB of UTF-8 text. Team projects assemble sibling files into that limit.
 - Rectangular rooms can be edited in the inspector. Other geometry is edited as source.
 - MCP reads one complete compilable `.arq` file. Assemble team imports in Studio first, and carry changes approved on the combined copy back into the original part.
 - IFC conversion is selective. Unsupported shapes stay as reference.

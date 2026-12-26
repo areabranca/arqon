@@ -76,7 +76,7 @@ export function writeStudy(source: string, s: StudySettings) {
   const next = source.match(marker)
     ? source.replace(marker, () => line)
     : source.trimEnd() + '\n' + line + '\n'
-  if (new TextEncoder().encode(next).length > 65536) throw Error('Maximum source size is 64 KiB')
+  if (new TextEncoder().encode(next).length > 262144) throw Error('Maximum source size is 256 KiB')
   return next
 }
 

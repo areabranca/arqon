@@ -129,9 +129,9 @@ export function parcelEdit(source: string, p: Parcel) {
       }
   if (
     new TextEncoder().encode(source.slice(0, edit.start) + edit.text + source.slice(edit.end))
-      .length > 65536
+      .length > 262144
   )
-    throw Error('Source exceeds 64 KiB.')
+    throw Error('Source exceeds 256 KiB.')
   return edit
 }
 // Clip by each inward offset half-plane, preserving either winding.

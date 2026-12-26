@@ -63,9 +63,9 @@ export function Portugal({ compile, source, model, commit, focus, preview }: Pro
       const edit = evidenceEdit(source, value)
       if (
         new TextEncoder().encode(source.slice(0, edit.start) + edit.text + source.slice(edit.end))
-          .length > 65536
+          .length > 262144
       )
-        throw Error('Source exceeds 64 KiB.')
+        throw Error('Source exceeds 256 KiB.')
       commit(source, [edit])
     } catch (e) {
       setError(String(e))

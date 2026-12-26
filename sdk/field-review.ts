@@ -119,7 +119,7 @@ export async function decisionEdit(source: string, d: Decision) {
   validate(entry)
   const nl = source.includes('\r\n') ? '\r\n' : '\n'
   const text = (source.endsWith('\n') ? '' : nl) + '// @fieldReview ' + JSON.stringify(entry) + nl
-  if (new TextEncoder().encode(source + text).length > 65536) throw Error('Source exceeds 64 KiB.')
+  if (new TextEncoder().encode(source + text).length > 262144) throw Error('Source exceeds 256 KiB.')
   await fieldReview(source + text)
   return { start: source.length, end: source.length, text }
 }

@@ -2,7 +2,7 @@
 
 Arqon aims to let architects, engineers and AI tools work on the same reviewable building description. The browser should show how a proposed change affects geometry, quantities and other disciplines before anyone accepts it.
 
-See the [implementation plan](PLAN.md) for the next tasks and checks. Versions after v1.0.0-rc.11 are proposals. Sequence depends on the evidence at each milestone.
+See the [implementation plan](PLAN.md) for the next tasks and checks. Versions after v1.0.0-rc.12 are proposals. Sequence depends on the evidence at each milestone.
 
 ## Implemented in the source tree
 
@@ -45,6 +45,7 @@ See the [implementation plan](PLAN.md) for the next tasks and checks. Versions a
 | 1.0.0-rc.9.3 | Typed imports, component placement, ownership, revision comparison and impact reports |
 | 1.0.0-rc.10 | Paired IFC wall comparison, alignment screening, discipline reports and cross-file proposal previews |
 | 1.0.0-rc.11 | Whole-building wall reconciliation, vertical comparisons, local issue register, BCF topics and discipline visibility |
+| 1.0.0-rc.12 | Larger source files, interleaved IFC references, saved layer presets, section planes and BCF views |
 
 ## Proposed milestones
 

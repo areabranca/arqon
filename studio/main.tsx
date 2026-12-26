@@ -296,6 +296,10 @@ function Studio() {
     setLayers(value)
     viewer.current?.layers(value)
   }
+  function focusIssue(keys:string[],guids:string[]){
+    updateLayers(allLayers)
+    return viewer.current?.focusIssue(keys,guids)??null
+  }
   const [proposal, setProposal] = useState<typeof data.model | null>(null)
   const previewing = !!proposal
   const activeModel = proposal ?? data.model
@@ -630,8 +634,8 @@ function Studio() {
       return
     }
     if(/\.ifc$/i.test(f.name)){setImportFile(f);return}
-    if (f.size > 65536) {
-      setMessage(t('Choose a file up to 64 KiB.', 'Escolha um ficheiro até 64 KiB.'))
+    if (f.size > 262144) {
+      setMessage(t('Choose a file up to 256 KiB.', 'Escolha um ficheiro até 256 KiB.'))
       return
     }
     try {
@@ -833,7 +837,7 @@ function Studio() {
           </div>
         </section>
         <div className="viewer">
-          <Viewport host={host} />
+          <Viewport host={host}><Visibility layers={layers} update={updateLayers} disciplines={disciplines} /></Viewport>
           <div className="view-actions">
             <button className="study-open" aria-pressed={tab==='Studies'} onClick={()=>{setTab(tab==='Studies'?'Explorer':'Studies');setPane('Inspect')}}>{t('Studies','Estudos')}</button>
             {coordinated && !issue && (
@@ -1036,7 +1040,7 @@ function Studio() {
           </button>
         )}
         {isStudy && mapped && storey !== null && !issue && (
-          <Storey
+          <Storey focus={focusIssue}
             compile={compile}
             source={source}
             initial={storey}
@@ -1085,8 +1089,8 @@ function Studio() {
         {!isStudy && data.model.floors.every((f) => f.construction) && (
           <EnvelopeStudy model={data.model} disabled={!!issue || previewing} />
         )}
-        {!issue && !previewing && <Issues source={source} compile={compile}/>}
-        {coordinated && <Visibility layers={layers} update={updateLayers} disciplines={disciplines} />}
+        {!issue && !previewing && <Issues focus={focusIssue} source={source} compile={compile}/>}
+
         {data.model.floors.some((f) => f.members?.some((m) => m.systems?.length)) && (
           <Networks model={data.model} disabled={!!issue || previewing} />
         )}
@@ -1124,7 +1128,7 @@ function Studio() {
           commit={commit}
           disabled={previewing}
         />
-        <small>ARQON 1.0.0-rc.11</small>
+        <small>ARQON 1.0.0-rc.12</small>
       </div>
     </div>
   )

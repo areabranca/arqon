@@ -39,4 +39,4 @@ Each row represents an independent trial. The total is a sum of the selected sub
 
 ## SDK
 
-Call `reconcileStorey(source, { floor, wallIds, catalog, allowClearance, exclude }, compile)` with all displayed wall IDs for one level and its mapped candidates. Clearance is off by default. The return value contains the original source, proposed next source and report. Apply only after review against the same source. The existing 64 KiB source cap applies. The worker limits each analysis to 500 candidates and two minutes. The earlier 20-wall manual batch workflow remains available.
+Call `reconcileStorey(source, { floor, wallIds, catalog, allowClearance, exclude }, compile)` with all displayed wall IDs for one level and its mapped candidates. Clearance is off by default. The return value contains the original source, proposed next source and report. Apply only after review against the same source. The existing 256 KiB source cap applies. The worker limits each analysis to 500 candidates and two minutes. The earlier 20-wall manual batch workflow remains available.

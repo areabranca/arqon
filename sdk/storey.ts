@@ -1,3 +1,4 @@
+import { declarations } from './source.js'
 import type { Model, Result, Wall } from './model.js'
 import { authoredIds, proposeIFC, proposeClearance, type IFCWallCandidate } from './selective.js'
 import { readReference } from './reference.js'
@@ -8,6 +9,7 @@ export interface StoreyRequest {
   wallIds: string[]
   catalog: IFCWallCandidate[]
   exclude?: string[]
+  interleaved?: boolean
   allowClearance?: boolean
   unsupportedReasons?: Record<string, string>
 }
@@ -155,10 +157,23 @@ function reconcileFloor(
     try {
       const lower = current.floors[level - 1]
       const crosses = lower && mm(lower.elevation + lower.height) > mm(target.elevation) + c.base
+      let draft = next
+      if (crosses && request.interleaved) {
+        const span = declarations(next).find((x) => x.kind === 'floor' && x.name === floor)!
+        const header = next.slice(span.start, span.end)
+        const match =
+          /^floor\s+\w+\s*\{\s*elevation\s+-?\d+ mm height \d+ mm construction explicit reference(?!\s+interleaved)\b/.exec(
+            header,
+          )
+        if (match) {
+          const at = span.start + match[0].length
+          draft = next.slice(0, at) + ' interleaved' + next.slice(at)
+        }
+      }
       const proposal =
-        crosses && request.allowClearance
+        crosses && request.allowClearance && !request.interleaved
           ? proposeClearance(next, c, compile, compact)
-          : proposeIFC(next, c, compile, compact)
+          : proposeIFC(draft, c, compile, compact)
       const wall = proposal.model.floors[level]!.walls.find((w) => w.ifcId === c.guid)!
       if (!matches(wall, c)) throw Error('Converted geometry differs from reference')
       row.authoredM3 = volume(wall)
@@ -170,6 +185,7 @@ function reconcileFloor(
       if (
         c.base < 0 &&
         request.allowClearance &&
+        !request.interleaved &&
         current.floors[level - 1] &&
         mm(current.floors[level - 1]!.height + current.floors[level - 1]!.elevation) >
           mm(target.elevation) + c.base
