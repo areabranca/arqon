@@ -25,6 +25,8 @@ Open **Points.arq** in Studio, or [examples/points.arq](../examples/points.arq).
 | `irrigation` | cold_water | 100 × 100 × 200 | IfcValve |
 | `floor_drain` | grey_water | 150 × 150 × 100 | IfcWasteTerminal |
 
+[RFC 0034](0034-building-systems.md) adds data, sound, alarm, solar, hot water, heating and cooling types.
+
 Default sizes are coordination boxes, not products. The shower box includes the space for its mixer.
 
 Points introduce the `knx` system. Pipes carry it as conduit and ducts as trunking. IFC exports it as a `CONTROL` system.
@@ -58,7 +60,7 @@ Fields have a fixed order: `type`, `system`, `at`, `size` with `height`, `elevat
 | Code | Meaning |
 | --- | --- |
 | N007 | Unknown point type, or a system the type cannot use |
-| N008 | The circuit does not start at an electric panel, or the type has no circuit |
+| N008 | The circuit does not start at a panel that carries its system, or the type has no circuit |
 | N009 | The controlled element is missing, repeated or cannot be controlled |
 
 ## Schedule, plan and IFC
@@ -72,7 +74,7 @@ Fields have a fixed order: `type`, `system`, `at`, `size` with `height`, `elevat
 
 These are reminders, not errors, so an early design still compiles. Studio shows the list under **Points** and exports CSV. The MCP `read_project` result includes it as `points`. `serviceSchedule` still covers only pipes, ducts and boxes.
 
-In plan, Studio marks each point with a short code. An orange line joins it to its panel and a dashed line shows what it controls. Both are logical links on the same floor, not cable routes.
+In plan, Studio marks each point with a short code. A solid line joins it to its panel and a dashed line shows what it controls. Both are logical links on the same floor, not cable routes.
 
 IFC4 export adds an `IfcDistributionCircuit` for each circuit. The controlled elements are written as a text property.
 

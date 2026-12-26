@@ -48,6 +48,9 @@ export function serviceDiscipline(m: Member): Discipline {
   const system = m.systems?.[0]
   return system ? disciplines[system] : m.kind === 'pipe' ? 'Plumbing' : 'HVAC'
 }
+/** Every discipline that shares an element, such as electricity and heating for a heat pump. */
+export const serviceDisciplines = (m: Member): Discipline[] =>
+  m.systems?.length ? [...new Set(m.systems.map(systemDiscipline))] : [serviceDiscipline(m)]
 /** Bare diameter in metres. A plain pipe stores it as its height. */
 export const pipeDiameter = (m: Member) => m.diameter ?? m.height
 /** Horizontal length of a run, or the height of a riser, in metres. */

@@ -114,8 +114,8 @@ export function Points({ model, disabled }: { model: Model; disabled: boolean })
             <p>
               {data.points.length
                 ? t(
-                    `${data.points.length} points, ${data.circuits.length} circuits, ${open} with missing connections.`,
-                    `${data.points.length} pontos, ${data.circuits.length} circuitos, ${open} com ligações em falta.`,
+                    `Points: ${data.points.length} · Circuits: ${data.circuits.length} · With missing connections: ${open}`,
+                    `Pontos: ${data.points.length} · Circuitos: ${data.circuits.length} · Com ligações em falta: ${open}`,
                   )
                 : t('This project has no points.', 'Este projeto não tem pontos.')}
             </p>

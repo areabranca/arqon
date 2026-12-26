@@ -1,7 +1,14 @@
 import {studyView,type ViewStudy} from './study-view.js'
 import type { Planning, XY } from '../sdk/planning.js'
 import { findClashes, isService } from '../sdk/coordination.js'
-import { axisRise, isCable, pipeDiameter, runLength } from '../sdk/services.js'
+import {
+  axisRise,
+  isCable,
+  pipeDiameter,
+  runLength,
+  serviceDisciplines,
+  type Discipline,
+} from '../sdk/services.js'
 import { slabs, detailSchedule, openingDetail } from '../sdk/details.js'
 import { applyLocale, localizeReport, t } from './locale.js'
 import * as T from 'three'
@@ -139,7 +146,13 @@ const pointMarks: Record<PointType, [string, string]> = {
   thermostat: ['TH', 'TM'],
 }
 export const pointMark = (type: PointType) => t(...pointMarks[type])
-export type Layers = { architecture: boolean; structure: boolean; services: boolean }
+export type Layers = {
+  architecture: boolean
+  structure: boolean
+  services: boolean
+  /** Show the services of one discipline. */
+  discipline?: Discipline | undefined
+}
 export interface ReferenceGroup {
   level: number
   kind: string
@@ -1038,6 +1051,8 @@ export function mount(
     }
     return point
   }
+  const inDiscipline = (m: Member) =>
+    !layers.discipline || serviceDisciplines(m).includes(layers.discipline)
   function memberMesh(m: Member) {
     const x = m.x + m.width / 2,
       y = m.elevation + m.height / 2,
@@ -1110,7 +1125,7 @@ export function mount(
       group.add(line)
     }
     for (const m of members.values()) {
-      if (!m.pointType) continue
+      if (!m.pointType || !inDiscipline(m)) continue
       if (m.fedFrom) join(m, members.get(m.fedFrom), false)
       for (const to of m.controls ?? []) join(m, members.get(to), true)
       const label = document.createElement('div') as Label
@@ -1340,7 +1355,7 @@ export function mount(
         }
       }
       for (const m of floor.members ?? [])
-        if (isService(m) ? layers.services : layers.structure) memberMesh(m)
+        if (isService(m) ? layers.services && inDiscipline(m) : layers.structure) memberMesh(m)
       if (plan && layers.services && !$('#ceiling').checked) pointMap(floor, base)
       if (layers.structure && layers.services)
         for (const clash of clashes) {

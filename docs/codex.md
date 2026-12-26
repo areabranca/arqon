@@ -147,6 +147,24 @@ building Wiring {
 
 `read_project` returns `points` with each circuit and a `missing` list, such as a basin with no pipes. Report those items to the architect. Do not invent circuits, loads or KNX addresses, and do not call the installation compliant. See [points](../rfcs/0033-points.md).
 
+The same `point` syntax covers data, sound, alarms, solar, hot water, heating and air conditioning. A rack, alarm central or amplifier is a `box` of type `panel` with that system. Use `system` when equipment differs from the usual case, such as an electric radiator. On the last floor, set solar panels above the ceiling height plus the roof thickness.
+
+```arq
+// @arqon 1
+building Alarm {
+  floor Ground {
+    height 2.8 m
+    room Plant { at (0 m, 0 m) size (3 m, 3 m) }
+    box Central { type panel system [fire_alarm, flood_alarm] at (100 mm, 100 mm) size (100 mm, 400 mm) height 400 mm elevation 1.4 m }
+    point Smoke { type smoke_detector at (1.4 m, 1.4 m) elevation 2.7 m circuit Fire from Central }
+    point Valve { type shutoff_valve at (2 m, 2.8 m) elevation 300 mm }
+    point Leak { type flood_detector at (2 m, 2.4 m) elevation 0 m circuit Flood from Central controls Valve }
+  }
+}
+```
+
+Do not present detector positions, equipment sizes, solar yield or flues as designed or compliant. See [building systems](../rfcs/0034-building-systems.md) for every type.
+
 `import "Structure.arq"` is a Studio and SDK assembly line. The compiler itself expects the expanded source. A fragment such as `examples/team/Architecture.arq` is not a complete building.
 
 See the [language reference](../rfcs/0021-language.md) for semantics and diagnostics, and the [edition 1 grammar](../rfcs/edition-1.ebnf) for every statement.

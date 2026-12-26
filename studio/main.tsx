@@ -12,6 +12,8 @@ import envelope from '../examples/envelope.arq?raw'
 import { EnvelopeStudy } from './EnvelopeStudy'
 import { Networks } from './Networks'
 import { Points } from './Points'
+import { disciplineLabel } from './services'
+import { serviceDisciplines } from '../sdk/services.js'
 import clip from 'polygon-clipping'
 import physical from '../examples/physical.arq?raw'
 import panel from '../examples/panel.arq?raw'
@@ -385,6 +387,16 @@ function Studio() {
   }
   const coordinated = !!mapped || activeModel.floors.some((f) => f.members?.length)
   const clashes = useMemo(() => findClashes(activeModel), [activeModel])
+  const disciplines = useMemo(
+    () => [
+      ...new Set(
+        activeModel.floors.flatMap((f) =>
+          (f.members ?? []).filter((m) => m.systems?.length).flatMap(serviceDisciplines),
+        ),
+      ),
+    ],
+    [activeModel],
+  )
   useEffect(() => {
     if (!coordinated) updateLayers(allLayers)
   }, [coordinated])
@@ -1052,6 +1064,27 @@ function Studio() {
         </button>}
         {!isStudy && data.model.floors.every((f) => f.construction) && (
           <EnvelopeStudy model={data.model} disabled={!!issue || previewing} />
+        )}
+        {(disciplines.length > 1 || layers.discipline) && (
+          <select
+            className="space-check"
+            aria-label={t('Visible services', 'Instalações visíveis')}
+            value={layers.discipline ?? ''}
+            onChange={(e) =>
+              updateLayers({
+                ...layers,
+                services: true,
+                discipline: (e.target.value || undefined) as Layers['discipline'],
+              })
+            }
+          >
+            <option value="">{t('All services', 'Todas as instalações')}</option>
+            {disciplines.map((d) => (
+              <option key={d} value={d}>
+                {disciplineLabel(d)}
+              </option>
+            ))}
+          </select>
         )}
         {data.model.floors.some((f) => f.members?.some((m) => m.systems?.length)) && (
           <Networks model={data.model} disabled={!!issue || previewing} />

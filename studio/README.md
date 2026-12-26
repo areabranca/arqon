@@ -62,6 +62,8 @@ Select **Networks.arq** to see pipes, ducts and boxes coloured by system. Hide t
 
 Select **Points.arq** and switch to plan to see the map of sockets, switches, lights, KNX devices, fixtures and irrigation. **Points** lists circuits, commands, connected pipes and anything still missing. See [points](../rfcs/0033-points.md).
 
+Select **Systems.arq** for alarms, data, sound, solar panels, hot water, heating and air conditioning. Use **All services** in the status bar to show one discipline in plan and 3D. **Points** has its own filter for the list and the CSV. See [building systems](../rfcs/0034-building-systems.md).
+
 ## Export IFC4
 
 Click **IFC** to download every storey, including hidden levels. The file contains authored geometry. Reference IFC products stay out. IFC export pauses on invalid source or when showing proposed geometry. Approve or discard the proposal before exporting. Use **Save .arq** to retain the editable source. See [IFC exchange](../rfcs/0010-ifc.md).

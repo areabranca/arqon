@@ -58,10 +58,17 @@ target = id, [ ".", id ] ;
 boxType = "chamber" | "junction" | "panel" | "meter" | "equipment" ;
 pointType = "socket" | "switch" | "light" | "sensor" | "actuator" | "toilet" | "basin" | "bidet"
           | "shower" | "bath" | "kitchen_sink" | "laundry_sink" | "washing_machine" | "dishwasher"
-          | "tap" | "irrigation" | "floor_drain" ;
+          | "tap" | "irrigation" | "floor_drain" | "data_socket" | "fibre_socket" | "access_point"
+          | "camera" | "speaker" | "motion_detector" | "opening_contact" | "keypad" | "siren"
+          | "smoke_detector" | "heat_detector" | "call_point" | "flood_detector" | "shutoff_valve"
+          | "solar_panel" | "solar_collector" | "inverter" | "water_heater" | "hot_water_tank"
+          | "heat_pump" | "boiler" | "biomass_boiler" | "stove" | "radiator" | "ac_indoor"
+          | "ac_outdoor" | "fan_coil" | "manifold" | "thermostat" ;
 system = "cold_water" | "hot_water" | "hot_water_return" | "black_water" | "grey_water"
        | "rain_water" | "gas" | "electric" | "knx" | "refrigerant" | "condensate"
-       | "supply_air" | "return_air" | "exhaust_air" ;
+       | "supply_air" | "return_air" | "exhaust_air" | "ethernet" | "fibre" | "audio"
+       | "intrusion_alarm" | "fire_alarm" | "flood_alarm" | "solar_electric" | "solar_heating"
+       | "heating_flow" | "heating_return" | "flue" ;
 pair = "(", length, ",", length, ")" ;
 length = expression ;
 expression = product, { ("+" | "-"), product } ;

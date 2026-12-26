@@ -21,6 +21,8 @@ Open **Networks.arq** in Studio, or [examples/networks.arq](../examples/networks
 | `supply_air`, `return_air` | duct | HVAC | VENTILATION |
 | `exhaust_air` | duct | HVAC | EXHAUST |
 
+[RFC 0034](0034-building-systems.md) adds systems for data, sound, alarms, solar energy, heating and flues.
+
 Black water comes from toilets. Grey water comes from basins, showers and similar fixtures. Use `material` and `insulation` for variations of the same system, such as copper or PPR hot water.
 
 ## Syntax
@@ -44,7 +46,7 @@ Fields have a fixed order. For a pipe: `system`, `material`, `at`, then `along x
 - **Position.** `at` is the south-west corner of the bare pipe. `elevation` is its lowest underside, relative to the floor. Insulation is added around it.
 - **Fall.** `fall 32 mm south` is the total drop over the length, towards the named direction. It must follow the run. Studio shows the slope as a percentage. The compiled `height` includes the fall and `diameter` keeps the pipe size.
 - **Boxes.** Types are `chamber`, `junction`, `panel`, `meter` and `equipment`. A box needs a system. Equipment can list several, such as `system [cold_water, hot_water, gas]`. Model a machine room as a normal `room` with equipment inside.
-- **Below the floor.** An element with a system can go into the slab on an upper floor, or down to 10 m below the first floor. Use a negative elevation. Ducts and untyped elements stay above the finished floor.
+- **Below the floor.** An element with a system can go into the slab on an upper floor, or down to 10 m below the first floor. Use a negative elevation. On the last floor it can rise up to 5 m above the ceiling. Ducts and untyped elements stay above the finished floor.
 
 ## Connections
 
