@@ -35,6 +35,7 @@ import portugal from '../examples/portugal.arq?raw'
 import coordination from '../examples/coordination.arq?raw'
 import networks from '../examples/networks.arq?raw'
 import points from '../examples/points.arq?raw'
+import systems from '../examples/systems.arq?raw'
 import { findClashes } from '../sdk/coordination.js'
 import type { Layers } from '../web/view.js'
 const allLayers: Layers = { architecture: true, structure: true, services: true }
@@ -111,6 +112,7 @@ const examples: Record<string, string> = {
   'Coordination.arq': coordination,
   'Networks.arq': networks,
   'Points.arq': points,
+  'Systems.arq': systems,
   'Quinta.arq': quinta,
   'Courtyard.arq': courtyard,
 }

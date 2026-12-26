@@ -1,7 +1,7 @@
 import {studyView,type ViewStudy} from './study-view.js'
 import type { Planning, XY } from '../sdk/planning.js'
 import { findClashes, isService } from '../sdk/coordination.js'
-import { axisRise, pipeDiameter, runLength } from '../sdk/services.js'
+import { axisRise, isCable, pipeDiameter, runLength } from '../sdk/services.js'
 import { slabs, detailSchedule, openingDetail } from '../sdk/details.js'
 import { applyLocale, localizeReport, t } from './locale.js'
 import * as T from 'three'
@@ -77,6 +77,17 @@ export const systemColors: Record<ServiceSystem, number> = {
   supply_air: 0x038fa1,
   return_air: 0x6aa84f,
   exhaust_air: 0xa0527c,
+  ethernet: 0x5a6fd8,
+  fibre: 0xd955a8,
+  audio: 0x8f7a12,
+  intrusion_alarm: 0x7a1f3d,
+  fire_alarm: 0xff2d2d,
+  flood_alarm: 0x14b8b8,
+  solar_electric: 0x1f3a6e,
+  solar_heating: 0xb5651d,
+  heating_flow: 0xc2185b,
+  heating_return: 0x8c7bc6,
+  flue: 0x4a4a4a,
 }
 /** Short plan marks for points, in English and Portuguese. */
 const pointMarks: Record<PointType, [string, string]> = {
@@ -97,6 +108,35 @@ const pointMarks: Record<PointType, [string, string]> = {
   tap: ['TP', 'TN'],
   irrigation: ['IR', 'RG'],
   floor_drain: ['FD', 'RL'],
+  data_socket: ['DS', 'DD'],
+  fibre_socket: ['FO', 'FO'],
+  access_point: ['AP', 'AP'],
+  camera: ['CM', 'CM'],
+  speaker: ['SP', 'CS'],
+  motion_detector: ['MD', 'DM'],
+  opening_contact: ['OC', 'CT'],
+  keypad: ['KP', 'TC'],
+  siren: ['SR', 'SR'],
+  smoke_detector: ['SD', 'DF'],
+  heat_detector: ['HD', 'TV'],
+  call_point: ['CP', 'BA'],
+  flood_detector: ['WD', 'DI'],
+  shutoff_valve: ['SV', 'VC'],
+  solar_panel: ['PV', 'PV'],
+  solar_collector: ['SC', 'CO'],
+  inverter: ['IN', 'IV'],
+  water_heater: ['WH', 'ES'],
+  hot_water_tank: ['TK', 'DP'],
+  heat_pump: ['HP', 'BC'],
+  boiler: ['BO', 'CD'],
+  biomass_boiler: ['BB', 'CB'],
+  stove: ['ST', 'SL'],
+  radiator: ['RD', 'RD'],
+  ac_indoor: ['AI', 'UI'],
+  ac_outdoor: ['AO', 'UE'],
+  fan_coil: ['FC', 'VT'],
+  manifold: ['MF', 'CL'],
+  thermostat: ['TH', 'TM'],
 }
 export const pointMark = (type: PointType) => t(...pointMarks[type])
 export type Layers = { architecture: boolean; structure: boolean; services: boolean }
@@ -1006,7 +1046,7 @@ export function mount(
     const color = system ? systemColors[system] : undefined
     if (m.kind !== 'pipe') {
       const plain = m.kind === 'duct' ? 0x038fa1 : 0x56658a
-      if (m.pointType && !m.systems?.some((s) => s === 'electric' || s === 'knx')) {
+      if (m.pointType && !m.systems?.some(isCable)) {
         box(m.width, m.height, m.depth, x, y, z, 0xf1f3f1, m)
         return
       }
@@ -1050,12 +1090,17 @@ export function mount(
     const members = new Map((floor.members ?? []).map((m) => [floor.name + '.' + m.id, m]))
     const centre = (m: Member) =>
       new T.Vector3(m.x + m.width / 2, base + floor.height, -m.y - m.depth / 2)
+    // The colour of the cable system that a point shares with its panel.
+    const wire = (a: Member, b: Member) => {
+      const shared = a.systems?.filter((s) => isCable(s) && b.systems?.includes(s)) ?? []
+      return systemColors[shared.includes('electric') ? 'electric' : (shared[0] ?? 'electric')]
+    }
     const join = (a: Member, b: Member | undefined, dashed: boolean) => {
       if (!b) return
       const geometry = new T.BufferGeometry().setFromPoints([centre(a), centre(b)])
       const material = dashed
         ? new T.LineDashedMaterial({ color: 0x2c5f8a, dashSize: 0.12, gapSize: 0.08 })
-        : new T.LineBasicMaterial({ color: systemColors.electric, opacity: 0.45 })
+        : new T.LineBasicMaterial({ color: wire(a, b), opacity: 0.45 })
       material.transparent = true
       material.depthTest = false
       const line = new T.LineSegments(geometry, material)

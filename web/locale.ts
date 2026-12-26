@@ -163,8 +163,8 @@ export function diagnosticHintText(hint: string) {
       'Deixe espaço para a laje abaixo do piso acabado seguinte.',
     'Declare the material before the building floors.':
       'Declare o material antes dos pisos do edifício.',
-    'Check the system name. Ducts carry air, electric or KNX cables, pipes carry the other systems.':
-      'Verifique o nome do sistema. As condutas levam ar, cabos elétricos ou KNX, os tubos levam os restantes sistemas.',
+    'Check the system name. Ducts carry air or cables, pipes carry cables and the other systems.':
+      'Verifique o nome do sistema. As condutas levam ar ou cabos, os tubos levam cabos e os restantes sistemas.',
     'Use a drop such as fall 40 mm south, along the pipe direction.':
       'Use um desnível como fall 40 mm south, na direção do tubo.',
     'Name a pipe, box or point on this floor, or Floor.Element on the floor directly below.':
@@ -175,12 +175,12 @@ export function diagnosticHintText(hint: string) {
       'Ligue sistemas iguais. Só as águas cinzentas podem ligar às negras.',
     'Use chamber, junction, panel, meter or equipment.':
       'Use chamber, junction, panel, meter ou equipment.',
-    'Check the point type. Electrical points use electric or knx, fixtures use water and drainage systems.':
-      'Verifique o tipo de ponto. Os pontos elétricos usam electric ou knx, as peças sanitárias usam sistemas de água e esgoto.',
-    'Name a box of type panel with the electric system, such as circuit Lights from Panel.':
-      'Indique uma caixa do tipo panel com o sistema electric, como circuit Luzes from Quadro.',
-    'Switches, sensors and actuators can control lights, sockets, actuators and irrigation points.':
-      'Interruptores, sensores e atuadores podem comandar luzes, tomadas, atuadores e pontos de rega.',
+    'Check the point type and its systems. For example, a light uses electric or knx and a basin uses water and drainage.':
+      'Verifique o tipo de ponto e os seus sistemas. Por exemplo, uma luz usa electric ou knx e um lavatório usa água e esgoto.',
+    'Name a box of type panel that carries the system of this point, such as circuit Lights from Panel.':
+      'Indique uma caixa do tipo panel com o sistema deste ponto, como circuit Luzes from Quadro.',
+    'Switches, sensors and detectors can control lights, sockets, actuators, valves, sirens and heating or cooling equipment.':
+      'Interruptores, sensores e detetores podem comandar luzes, tomadas, atuadores, válvulas, sirenes e equipamentos de climatização.',
     'Check the grammar and references near this line.':
       'Verifique a gramática e as referências perto desta linha.',
     'Check the declaration JSON, required fields and evidence references.':

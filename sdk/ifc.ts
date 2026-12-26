@@ -1,6 +1,6 @@
 import { slabs, wallProfile, openingDetail } from './details.js'
 import type { Member, Model, PointType, ServiceSystem } from './model.js'
-import { axisRise, pipeDiameter, runLength, serviceDiscipline } from './services.js'
+import { axisRise, isCable, pipeDiameter, runLength, serviceDiscipline } from './services.js'
 
 type XY = [number, number]
 const list = (items: string[]) => '(' + items.join(',') + ')'
@@ -58,6 +58,17 @@ const networks: Record<ServiceSystem, string> = {
   supply_air: 'VENTILATION',
   return_air: 'VENTILATION',
   exhaust_air: 'EXHAUST',
+  ethernet: 'DATA',
+  fibre: 'COMMUNICATION',
+  audio: 'ELECTROACOUSTIC',
+  intrusion_alarm: 'SECURITY',
+  fire_alarm: 'FIREPROTECTION',
+  flood_alarm: 'SIGNAL',
+  solar_electric: 'POWERGENERATION',
+  solar_heating: 'HEATING',
+  heating_flow: 'HEATING',
+  heating_return: 'HEATING',
+  flue: 'EXHAUST',
 }
 const pointClasses: Record<PointType, [string, string]> = {
   socket: ['OUTLET', '.POWEROUTLET.'],
@@ -77,11 +88,41 @@ const pointClasses: Record<PointType, [string, string]> = {
   tap: ['VALVE', '.FAUCET.'],
   irrigation: ['VALVE', '.FAUCET.'],
   floor_drain: ['WASTETERMINAL', '.FLOORTRAP.'],
+  data_socket: ['OUTLET', '.DATAOUTLET.'],
+  fibre_socket: ['OUTLET', '.COMMUNICATIONSOUTLET.'],
+  access_point: ['COMMUNICATIONSAPPLIANCE', '.NETWORKAPPLIANCE.'],
+  camera: ['AUDIOVISUALAPPLIANCE', '.CAMERA.'],
+  speaker: ['AUDIOVISUALAPPLIANCE', '.SPEAKER.'],
+  motion_detector: ['SENSOR', '.MOVEMENTSENSOR.'],
+  opening_contact: ['SENSOR', '.CONTACTSENSOR.'],
+  keypad: ['SWITCHINGDEVICE', '.KEYPAD.'],
+  siren: ['ALARM', '.SIREN.'],
+  smoke_detector: ['SENSOR', '.SMOKESENSOR.'],
+  heat_detector: ['SENSOR', '.HEATSENSOR.'],
+  call_point: ['ALARM', '.MANUALPULLBOX.'],
+  flood_detector: ['SENSOR', '.MOISTURESENSOR.'],
+  shutoff_valve: ['VALVE', '.ISOLATING.'],
+  solar_panel: ['SOLARDEVICE', '.SOLARPANEL.'],
+  solar_collector: ['SOLARDEVICE', '.SOLARCOLLECTOR.'],
+  inverter: ['TRANSFORMER', '.INVERTER.'],
+  water_heater: ['BOILER', '.WATER.'],
+  hot_water_tank: ['TANK', '.STORAGE.'],
+  heat_pump: ['UNITARYEQUIPMENT', '.NOTDEFINED.'],
+  boiler: ['BOILER', '.WATER.'],
+  biomass_boiler: ['BOILER', '.WATER.'],
+  stove: ['SPACEHEATER', '.NOTDEFINED.'],
+  radiator: ['SPACEHEATER', '.RADIATOR.'],
+  ac_indoor: ['UNITARYEQUIPMENT', '.SPLITSYSTEM.'],
+  ac_outdoor: ['UNITARYEQUIPMENT', '.SPLITSYSTEM.'],
+  fan_coil: ['UNITARYEQUIPMENT', '.NOTDEFINED.'],
+  manifold: ['PIPEFITTING', '.JUNCTION.'],
+  thermostat: ['UNITARYCONTROLELEMENT', '.THERMOSTAT.'],
 }
 /** Native class and predefined type. An empty type means the class has none. */
 function memberClass(m: Member): [string, string] {
   if (m.pointType) return pointClasses[m.pointType]
-  const electric = m.systems?.[0] === 'electric' || m.systems?.[0] === 'knx'
+  const system = m.systems?.[0]
+  const cable = !!system && isCable(system)
   switch (m.kind) {
     case 'beam':
       return ['BEAM', '.BEAM.']
@@ -90,11 +131,11 @@ function memberClass(m: Member): [string, string] {
     case 'deck':
       return ['SLAB', '.FLOOR.']
     case 'duct':
-      return electric
+      return cable
         ? ['CABLECARRIERSEGMENT', '.CABLETRUNKINGSEGMENT.']
         : ['DUCTSEGMENT', '.RIGIDSEGMENT.']
     case 'pipe':
-      return electric
+      return cable
         ? ['CABLECARRIERSEGMENT', '.CONDUITSEGMENT.']
         : ['PIPESEGMENT', '.RIGIDSEGMENT.']
   }
@@ -102,11 +143,16 @@ function memberClass(m: Member): [string, string] {
     case 'chamber':
       return ['DISTRIBUTIONCHAMBERELEMENT', '.INSPECTIONCHAMBER.']
     case 'junction':
-      return electric ? ['JUNCTIONBOX', '.NOTDEFINED.'] : ['PIPEFITTING', '.JUNCTION.']
+      return cable ? ['JUNCTIONBOX', '.NOTDEFINED.'] : ['PIPEFITTING', '.JUNCTION.']
     case 'panel':
+      if (m.systems?.includes('electric')) return ['ELECTRICDISTRIBUTIONBOARD', '.DISTRIBUTIONBOARD.']
+      if (system?.endsWith('_alarm')) return ['UNITARYCONTROLELEMENT', '.ALARMPANEL.']
+      if (system === 'ethernet' || system === 'fibre')
+        return ['COMMUNICATIONSAPPLIANCE', '.NETWORKHUB.']
+      if (system === 'audio') return ['AUDIOVISUALAPPLIANCE', '.AMPLIFIER.']
       return ['ELECTRICDISTRIBUTIONBOARD', '.DISTRIBUTIONBOARD.']
     case 'meter':
-      return electric
+      return cable
         ? ['FLOWMETER', '.ENERGYMETER.']
         : m.systems?.[0] === 'gas'
           ? ['FLOWMETER', '.GASMETER.']
@@ -250,7 +296,7 @@ export async function exportIFC(model: Model, options: IfcOptions = {}): Promise
   aggregate('site', site, [building])
   const storeys: string[] = []
   const services = new Map<ServiceSystem, string[]>()
-  const circuits = new Map<string, string[]>()
+  const circuits = new Map<string, { refs: string[]; systems: ServiceSystem[] }>()
   const elementRefs = new Map<string, string>()
   const joints: { from: string; to: string; key: string; pos: string; system: ServiceSystem }[] = []
   for (const floor of model.floors) {
@@ -480,7 +526,10 @@ export async function exportIFC(model: Model, options: IfcOptions = {}): Promise
       elementRefs.set(key, element)
       if (m.circuit && m.fedFrom) {
         const circuit = m.fedFrom + '/' + m.circuit
-        circuits.set(circuit, [...(circuits.get(circuit) ?? []), element])
+        const group = circuits.get(circuit) ?? { refs: [], systems: m.systems ?? [] }
+        group.refs.push(element)
+        group.systems = group.systems.filter((s) => m.systems?.includes(s))
+        circuits.set(circuit, group)
       }
       for (const system of m.systems ?? [])
         services.set(system, [...(services.get(system) ?? []), element])
@@ -549,9 +598,16 @@ export async function exportIFC(model: Model, options: IfcOptions = {}): Promise
     root('RELASSIGNSTOGROUP', key, null, list(refs) + ',$,' + group)
     root('RELSERVICESBUILDINGS', key, null, group + ',(' + building + ')')
   }
-  for (const [circuit, refs] of circuits) {
+  const members = new Map(
+    model.floors.flatMap((f) => (f.members ?? []).map((m) => [f.name + '.' + m.id, m] as const)),
+  )
+  for (const [circuit, { refs, systems }] of circuits) {
     const key = 'circuit:' + circuit
-    const group = root('DISTRIBUTIONCIRCUIT', key, circuit, '$,$,.ELECTRICAL.')
+    // Use the cable system shared by the source and every point. Appliances have none.
+    const source = members.get(circuit.slice(0, circuit.lastIndexOf('/')))?.systems ?? []
+    const shared = source.filter((s) => isCable(s) && systems.includes(s))
+    const system = shared.includes('electric') ? 'electric' : (shared[0] ?? 'electric')
+    const group = root('DISTRIBUTIONCIRCUIT', key, circuit, '$,$,.' + networks[system] + '.')
     root('RELASSIGNSTOGROUP', key, null, list(refs) + ',$,' + group)
     root('RELSERVICESBUILDINGS', key, null, group + ',(' + building + ')')
   }

@@ -110,7 +110,16 @@ choices!(PointType{
     Socket=>"socket",Switch=>"switch",Light=>"light",Sensor=>"sensor",Actuator=>"actuator",
     Toilet=>"toilet",Basin=>"basin",Bidet=>"bidet",Shower=>"shower",Bath=>"bath",
     KitchenSink=>"kitchen_sink",LaundrySink=>"laundry_sink",WashingMachine=>"washing_machine",
-    Dishwasher=>"dishwasher",Tap=>"tap",Irrigation=>"irrigation",FloorDrain=>"floor_drain"
+    Dishwasher=>"dishwasher",Tap=>"tap",Irrigation=>"irrigation",FloorDrain=>"floor_drain",
+    DataSocket=>"data_socket",FibreSocket=>"fibre_socket",AccessPoint=>"access_point",Camera=>"camera",
+    Speaker=>"speaker",MotionDetector=>"motion_detector",OpeningContact=>"opening_contact",
+    Keypad=>"keypad",Siren=>"siren",SmokeDetector=>"smoke_detector",HeatDetector=>"heat_detector",
+    CallPoint=>"call_point",FloodDetector=>"flood_detector",ShutoffValve=>"shutoff_valve",
+    SolarPanel=>"solar_panel",SolarCollector=>"solar_collector",Inverter=>"inverter",
+    WaterHeater=>"water_heater",HotWaterTank=>"hot_water_tank",HeatPump=>"heat_pump",
+    Boiler=>"boiler",BiomassBoiler=>"biomass_boiler",Stove=>"stove",Radiator=>"radiator",
+    AcIndoor=>"ac_indoor",AcOutdoor=>"ac_outdoor",FanCoil=>"fan_coil",Manifold=>"manifold",
+    Thermostat=>"thermostat"
 });
 choices!(BoxType{Chamber=>"chamber",Junction=>"junction",Panel=>"panel",Meter=>"meter",Equipment=>"equipment"});
 choices!(Downhill{East=>"east",West=>"west",North=>"north",South=>"south"});
@@ -118,7 +127,11 @@ choices!(ServiceSystem{
     ColdWater=>"cold_water",HotWater=>"hot_water",HotWaterReturn=>"hot_water_return",
     BlackWater=>"black_water",GreyWater=>"grey_water",RainWater=>"rain_water",
     Gas=>"gas",Electric=>"electric",Knx=>"knx",Refrigerant=>"refrigerant",Condensate=>"condensate",
-    SupplyAir=>"supply_air",ReturnAir=>"return_air",ExhaustAir=>"exhaust_air"
+    SupplyAir=>"supply_air",ReturnAir=>"return_air",ExhaustAir=>"exhaust_air",
+    Ethernet=>"ethernet",Fibre=>"fibre",Audio=>"audio",IntrusionAlarm=>"intrusion_alarm",
+    FireAlarm=>"fire_alarm",FloodAlarm=>"flood_alarm",SolarElectric=>"solar_electric",
+    SolarHeating=>"solar_heating",HeatingFlow=>"heating_flow",HeatingReturn=>"heating_return",
+    Flue=>"flue"
 });
 record!(Member {
     #[serde(skip_serializing_if="Option::is_none")] systems: Option<Vec<ServiceSystem>>,

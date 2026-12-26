@@ -1,6 +1,6 @@
 import type { BoxType, Floor, Member, Model, PointType, ServiceSystem } from './model.js'
 
-export type Discipline = 'HVAC' | 'Plumbing' | 'Gas' | 'Electrical'
+export type Discipline = 'HVAC' | 'Plumbing' | 'Gas' | 'Electrical' | 'Communications' | 'Security'
 const disciplines: Record<ServiceSystem, Discipline> = {
   cold_water: 'Plumbing',
   hot_water: 'Plumbing',
@@ -16,8 +16,33 @@ const disciplines: Record<ServiceSystem, Discipline> = {
   supply_air: 'HVAC',
   return_air: 'HVAC',
   exhaust_air: 'HVAC',
+  ethernet: 'Communications',
+  fibre: 'Communications',
+  audio: 'Communications',
+  intrusion_alarm: 'Security',
+  fire_alarm: 'Security',
+  flood_alarm: 'Security',
+  solar_electric: 'Electrical',
+  solar_heating: 'HVAC',
+  heating_flow: 'HVAC',
+  heating_return: 'HVAC',
+  flue: 'HVAC',
 }
 export const serviceSystems = Object.freeze(Object.keys(disciplines) as ServiceSystem[])
+const cables: ServiceSystem[] = [
+  'electric',
+  'knx',
+  'ethernet',
+  'fibre',
+  'audio',
+  'intrusion_alarm',
+  'fire_alarm',
+  'flood_alarm',
+  'solar_electric',
+]
+/** Systems carried by cables. Their pipes are conduits and their ducts are trunking. */
+export const isCable = (s: ServiceSystem) => cables.includes(s)
+export const systemDiscipline = (s: ServiceSystem) => disciplines[s]
 /** The first declared system decides. Untyped ducts and pipes keep their original discipline. */
 export function serviceDiscipline(m: Member): Discipline {
   const system = m.systems?.[0]
@@ -153,7 +178,9 @@ function roomAt(floor: Floor, x: number, y: number) {
   return floor.rooms.find((r) => inside(r.boundary))?.name ?? null
 }
 const powered: PointType[] = ['socket', 'light', 'washing_machine', 'dishwasher']
-const conduit = (s: ServiceSystem) => s === 'electric' || s === 'knx'
+/** Commands are complete without a circuit. A light or a socket is not. */
+const commands: PointType[] = ['switch', 'sensor', 'actuator', 'thermostat']
+const commanding: PointType[] = ['switch', 'sensor', 'thermostat']
 /** List every point with its circuit, commands and pipes, and group circuits by panel. */
 export function pointSchedule(model: Model): PointSchedule {
   const connections = new Map<string, PointRow['connections']>()
@@ -180,17 +207,17 @@ export function pointSchedule(model: Model): PointSchedule {
       const missing: PointIssue[] = systems
         .filter(
           (s) =>
-            !conduit(s) &&
+            !isCable(s) &&
             !joined.some(
               (c) =>
                 c.systems.includes(s) || (s === 'grey_water' && c.systems.includes('black_water')),
             ),
         )
         .map((system) => ({ kind: 'connection', system }))
-      if (powered.includes(type) && !m.circuit) missing.push({ kind: 'circuit' })
+      const wired = powered.includes(type) || (systems.some(isCable) && !commands.includes(type))
+      if (wired && !m.circuit) missing.push({ kind: 'circuit' })
       if (type === 'light' && !controlledBy.length) missing.push({ kind: 'controller' })
-      if ((type === 'switch' || type === 'sensor') && !m.controls?.length)
-        missing.push({ kind: 'target' })
+      if (commanding.includes(type) && !m.controls?.length) missing.push({ kind: 'target' })
       points.push({
         element,
         floor: floor.name,

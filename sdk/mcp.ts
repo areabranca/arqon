@@ -28,7 +28,7 @@ const tools = [
   {
     name: 'read_project',
     description:
-      'Read the current revision, rooms, structure, services, typed service lengths, electrical and plumbing points with circuits, commands and missing connections, clashes, planning, survey reconciliation, municipal PDM and PT findings when declared, and hosted openings. Distances are in metres except PT fields ending in Mm, which use millimetres.',
+      'Read the current revision, rooms, structure, services, typed service lengths, electrical, plumbing, data, alarm, solar and heating points with circuits, commands and missing connections, clashes, planning, survey reconciliation, municipal PDM and PT findings when declared, and hosted openings. Distances are in metres except PT fields ending in Mm, which use millimetres.',
     inputSchema: object({}),
   },
   {

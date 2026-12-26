@@ -2,19 +2,30 @@ import { useRef, useState } from 'react'
 import type { Model } from '../sdk/model.js'
 import {
   pointSchedule,
+  systemDiscipline,
+  type Discipline,
   type PointIssue,
   type PointRow,
   type PointSchedule,
 } from '../sdk/services.js'
 import { locale, t } from '../web/locale'
 import { pointMark, systemColors } from '../web/view'
-import { pointLabel, systemLabel } from './services'
+import { disciplineLabel, pointLabel, systemLabel } from './services'
 
 const left = { textAlign: 'left' } as const
 
 export function Points({ model, disabled }: { model: Model; disabled: boolean }) {
   const dialog = useRef<HTMLDialogElement>(null)
-  const [data, setData] = useState<PointSchedule>()
+  const [all, setAll] = useState<PointSchedule>()
+  const [filter, setFilter] = useState<Discipline | ''>('')
+  const disciplines = (p: PointRow) => p.systems.map(systemDiscipline)
+  const available = [...new Set(all?.points.flatMap(disciplines))]
+  const points = all?.points.filter((p) => !filter || disciplines(p).includes(filter)) ?? []
+  const shown = new Set(points.map((p) => p.element))
+  const data = all && {
+    points,
+    circuits: all.circuits.filter((c) => c.points.some((p) => shown.has(p))),
+  }
   const metres = (n: number) =>
     n.toLocaleString(locale() === 'pt' ? 'pt-PT' : 'en-GB', { maximumFractionDigits: 3 })
   const issue = (i: PointIssue) =>
@@ -58,7 +69,7 @@ export function Points({ model, disabled }: { model: Model; disabled: boolean })
     a.click()
     setTimeout(() => URL.revokeObjectURL(a.href), 1000)
   }
-  const title = t('Electrical and plumbing points', 'Pontos elétricos, de água e de esgoto')
+  const title = t('Points and equipment', 'Pontos e equipamentos')
   const open = data?.points.filter((p) => p.missing.length).length ?? 0
   return (
     <>
@@ -66,7 +77,8 @@ export function Points({ model, disabled }: { model: Model; disabled: boolean })
         className="space-check"
         disabled={disabled}
         onClick={() => {
-          setData(pointSchedule(model))
+          setFilter('')
+          setAll(pointSchedule(model))
           dialog.current?.showModal()
         }}
       >
@@ -76,12 +88,26 @@ export function Points({ model, disabled }: { model: Model; disabled: boolean })
         className="space-study"
         aria-label={title}
         ref={dialog}
-        onClose={() => setData(undefined)}
+        onClose={() => setAll(undefined)}
       >
         {data && (
           <>
             <div className="tools">
               <h2>{title}</h2>
+              {available.length > 1 && (
+                <select
+                  aria-label={t('Discipline', 'Especialidade')}
+                  value={filter}
+                  onChange={(e) => setFilter(e.target.value as Discipline | '')}
+                >
+                  <option value="">{t('All disciplines', 'Todas as especialidades')}</option>
+                  {available.map((d) => (
+                    <option key={d} value={d}>
+                      {disciplineLabel(d)}
+                    </option>
+                  ))}
+                </select>
+              )}
               <button onClick={save}>{t('Save CSV', 'Guardar CSV')}</button>
               <button onClick={() => dialog.current?.close()}>{t('Close', 'Fechar')}</button>
             </div>
@@ -162,8 +188,8 @@ export function Points({ model, disabled }: { model: Model; disabled: boolean })
             </div>
             <p>
               {t(
-                'In plan, orange lines join each point to its panel and dashed lines show what each switch controls. They are not cable routes. Loads, protection and sizes need a professional design.',
-                'Na planta, as linhas laranja ligam cada ponto ao quadro e as tracejadas mostram o que cada interruptor comanda. Não são percursos de cabos. Cargas, proteções e dimensões exigem projeto de um técnico.',
+                'In plan, solid lines join each point to its panel and dashed lines show what each device controls. They are not cable routes. Loads, protection and sizes need a professional design.',
+                'Na planta, as linhas contínuas ligam cada ponto ao quadro e as tracejadas mostram o que cada dispositivo comanda. Não são percursos de cabos. Cargas, proteções e dimensões exigem projeto de um técnico.',
               )}
             </p>
           </>

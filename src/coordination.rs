@@ -5,6 +5,9 @@ use std::collections::BTreeSet;
 /// Lowest underside of a typed service below the first floor, in millimetres.
 pub(super) const DEEPEST: i64 = -10_000;
 
+/// How far a typed service may rise above the ceiling of the last floor, in millimetres.
+const ROOFTOP: i64 = 5_000;
+
 pub(super) struct Level<'a> {
     pub name: &'a str,
     pub elevation: i64,
@@ -35,7 +38,11 @@ pub(super) struct Reference {
 }
 /// Nominal outer size in millimetres and the usual systems of a point.
 fn point_defaults(t: PointType) -> ([i64; 3], &'static [System]) {
-    use System::{BlackWater, ColdWater, Electric, GreyWater, HotWater, Knx};
+    use System::{
+        Audio, BlackWater, ColdWater, Condensate, Electric, Ethernet, Fibre, FireAlarm, FloodAlarm,
+        Flue, Gas, GreyWater, HeatingFlow, HeatingReturn, HotWater, IntrusionAlarm, Knx,
+        Refrigerant, SolarElectric, SolarHeating,
+    };
     match t {
         PointType::Socket | PointType::Switch => ([80, 80, 80], &[Electric]),
         PointType::Light => ([200, 200, 80], &[Electric]),
@@ -53,7 +60,163 @@ fn point_defaults(t: PointType) -> ([i64; 3], &'static [System]) {
         PointType::Tap => ([100, 100, 100], &[ColdWater]),
         PointType::Irrigation => ([100, 100, 200], &[ColdWater]),
         PointType::FloorDrain => ([150, 150, 100], &[GreyWater]),
+        PointType::DataSocket => ([80, 80, 80], &[Ethernet]),
+        PointType::FibreSocket => ([80, 80, 80], &[Fibre]),
+        PointType::AccessPoint => ([200, 200, 50], &[Ethernet]),
+        PointType::Camera => ([120, 120, 120], &[Ethernet]),
+        PointType::Speaker => ([200, 200, 100], &[Audio]),
+        PointType::MotionDetector => ([80, 80, 120], &[IntrusionAlarm]),
+        PointType::OpeningContact => ([80, 30, 30], &[IntrusionAlarm]),
+        PointType::Keypad => ([120, 120, 150], &[IntrusionAlarm]),
+        PointType::Siren => ([200, 200, 200], &[IntrusionAlarm]),
+        PointType::SmokeDetector | PointType::HeatDetector => ([120, 120, 60], &[FireAlarm]),
+        PointType::CallPoint => ([100, 100, 100], &[FireAlarm]),
+        PointType::FloodDetector => ([80, 80, 40], &[FloodAlarm]),
+        PointType::ShutoffValve => ([100, 100, 100], &[ColdWater]),
+        PointType::SolarPanel => ([1134, 1762, 40], &[SolarElectric]),
+        PointType::SolarCollector => ([1200, 2000, 100], &[SolarHeating]),
+        PointType::Inverter => ([400, 200, 500], &[SolarElectric, Electric]),
+        PointType::WaterHeater => ([350, 250, 650], &[ColdWater, HotWater, Gas, Flue]),
+        PointType::HotWaterTank => ([600, 600, 1600], &[ColdWater, HotWater]),
+        PointType::HeatPump => ([1000, 400, 900], &[HeatingFlow, HeatingReturn, Electric]),
+        PointType::Boiler => ([450, 350, 750], &[HeatingFlow, HeatingReturn, Gas, Flue]),
+        PointType::BiomassBoiler => ([700, 800, 1400], &[HeatingFlow, HeatingReturn, Flue]),
+        PointType::Stove => ([500, 500, 1000], &[Flue]),
+        PointType::Radiator => ([800, 100, 600], &[HeatingFlow, HeatingReturn]),
+        PointType::AcIndoor => ([800, 200, 300], &[Refrigerant, Condensate, Electric]),
+        PointType::AcOutdoor => ([800, 300, 600], &[Refrigerant, Electric]),
+        PointType::FanCoil => (
+            [1000, 600, 250],
+            &[HeatingFlow, HeatingReturn, Condensate, Electric],
+        ),
+        PointType::Manifold => ([600, 120, 500], &[HeatingFlow, HeatingReturn]),
+        PointType::Thermostat => ([80, 80, 80], &[Electric]),
     }
+}
+/// Data, sound and alarm devices.
+fn signal(t: PointType) -> bool {
+    matches!(
+        t,
+        PointType::DataSocket
+            | PointType::FibreSocket
+            | PointType::AccessPoint
+            | PointType::Camera
+            | PointType::Speaker
+            | PointType::MotionDetector
+            | PointType::OpeningContact
+            | PointType::Keypad
+            | PointType::Siren
+            | PointType::SmokeDetector
+            | PointType::HeatDetector
+            | PointType::CallPoint
+            | PointType::FloodDetector
+    )
+}
+/// Heating, cooling, hot water and solar equipment, and the valves that isolate it.
+fn plant(t: PointType) -> bool {
+    matches!(
+        t,
+        PointType::ShutoffValve
+            | PointType::SolarPanel
+            | PointType::SolarCollector
+            | PointType::Inverter
+            | PointType::WaterHeater
+            | PointType::HotWaterTank
+            | PointType::HeatPump
+            | PointType::Boiler
+            | PointType::BiomassBoiler
+            | PointType::Stove
+            | PointType::Radiator
+            | PointType::AcIndoor
+            | PointType::AcOutdoor
+            | PointType::FanCoil
+            | PointType::Manifold
+            | PointType::Thermostat
+    )
+}
+/// Systems carried by cables, in conduit or trunking.
+fn cable(s: System) -> bool {
+    matches!(
+        s,
+        System::Electric
+            | System::Knx
+            | System::Ethernet
+            | System::Fibre
+            | System::Audio
+            | System::IntrusionAlarm
+            | System::FireAlarm
+            | System::FloodAlarm
+            | System::SolarElectric
+    )
+}
+fn accepts(t: PointType, s: System) -> bool {
+    let drainage = matches!(
+        s,
+        System::BlackWater | System::GreyWater | System::RainWater
+    );
+    if electrical(t) {
+        matches!(s, System::Electric | System::Knx)
+    } else if signal(t) {
+        cable(s) && s != System::SolarElectric
+    } else if plant(t) {
+        !drainage && !matches!(s, System::Fibre | System::Audio)
+    } else {
+        drainage
+            || matches!(
+                s,
+                System::ColdWater | System::HotWater | System::HotWaterReturn
+            )
+    }
+}
+/// A panel feeds points that share one of its cable systems. An electric panel also feeds
+/// appliances and KNX devices. An inverter collects its solar panels.
+fn feeds(source: &model::Member, point: &model::Member) -> bool {
+    let (Some(from), Some(to), Some(t)) = (&source.systems, &point.systems, point.point_type)
+    else {
+        return false;
+    };
+    if source.point_type == Some(PointType::Inverter) {
+        return t == PointType::SolarPanel;
+    }
+    source.box_type == Some(BoxType::Panel)
+        && (from.iter().any(|s| cable(*s) && to.contains(s))
+            || (from.contains(&System::Electric) && !signal(t) && !plant(t)))
+}
+fn controller(t: PointType) -> bool {
+    matches!(
+        t,
+        PointType::Switch
+            | PointType::Sensor
+            | PointType::Actuator
+            | PointType::Thermostat
+            | PointType::Keypad
+            | PointType::MotionDetector
+            | PointType::OpeningContact
+            | PointType::SmokeDetector
+            | PointType::HeatDetector
+            | PointType::CallPoint
+            | PointType::FloodDetector
+    )
+}
+fn controllable(t: PointType) -> bool {
+    matches!(
+        t,
+        PointType::Light
+            | PointType::Socket
+            | PointType::Actuator
+            | PointType::Irrigation
+            | PointType::Siren
+            | PointType::ShutoffValve
+            | PointType::WaterHeater
+            | PointType::HeatPump
+            | PointType::Boiler
+            | PointType::BiomassBoiler
+            | PointType::Stove
+            | PointType::Radiator
+            | PointType::AcIndoor
+            | PointType::FanCoil
+            | PointType::Manifold
+    )
 }
 fn electrical(t: PointType) -> bool {
     matches!(
@@ -153,9 +316,7 @@ impl Parser {
         let s = all[0];
         let message = match kind {
             MemberKind::Pipe if air(s) => "Use a duct for an air system",
-            MemberKind::Duct if !air(s) && !matches!(s, System::Electric | System::Knx) => {
-                "A duct carries air or electric cables"
-            }
+            MemberKind::Duct if !air(s) && !cable(s) => "A duct carries air or cables",
             _ => return Ok(Some(all)),
         };
         self.pos = start;
@@ -272,32 +433,22 @@ impl Parser {
                 })
                 .filter(|t| *t != (r.floor, r.member))
                 .map(|(i, j)| &floors[i].members.as_ref().expect("resolved floor")[j]);
+            let own = &floors[r.floor].members.as_ref().expect("declared point")[r.member];
             let valid = target.is_some_and(|m| {
                 if r.circuit {
-                    m.box_type == Some(BoxType::Panel)
-                        && m.systems
-                            .as_ref()
-                            .is_some_and(|s| s.contains(&System::Electric))
+                    feeds(m, own)
                 } else {
-                    matches!(
-                        m.point_type,
-                        Some(
-                            PointType::Light
-                                | PointType::Socket
-                                | PointType::Actuator
-                                | PointType::Irrigation
-                        )
-                    )
+                    m.point_type.is_some_and(controllable)
                 }
             });
             if !valid {
                 return Err(if r.circuit {
-                    self.error("N008", "A circuit starts from an electric panel")
-                } else {
                     self.error(
-                        "N009",
-                        "Control a light, socket, actuator or irrigation point",
+                        "N008",
+                        "A circuit starts from a panel that carries its system",
                     )
+                } else {
+                    self.error("N009", "Expected a point that can be controlled")
                 });
             }
             let own = &mut floors[r.floor].members.as_mut().expect("declared point")[r.member];
@@ -324,6 +475,7 @@ impl Parser {
         let floor = level.index;
         let mut members: Vec<model::Member> = vec![];
         let mut links = vec![];
+        let mut above = None;
         let mut ids = BTreeSet::new();
         for r in rooms {
             ids.insert(r.name.clone());
@@ -372,22 +524,7 @@ impl Parser {
             };
             if let Some(t) = point_type {
                 let own = systems.get_or_insert_with(|| point_defaults(t).1.to_vec());
-                let power = |s: &System| matches!(s, System::Electric | System::Knx);
-                let water = |s: &System| {
-                    matches!(
-                        s,
-                        System::ColdWater
-                            | System::HotWater
-                            | System::HotWaterReturn
-                            | System::BlackWater
-                            | System::GreyWater
-                            | System::RainWater
-                    )
-                };
-                if !own
-                    .iter()
-                    .all(|s| if electrical(t) { power(s) } else { water(s) })
-                {
+                if !own.iter().all(|s| accepts(t, *s)) {
                     return Err(self.error("N007", "This point cannot use that system"));
                 }
             }
@@ -489,7 +626,13 @@ impl Parser {
                 Run::Up => 0,
                 _ => insulation.unwrap_or(0),
             };
-            if z - wrap < lowest || z + h + wrap > level.height {
+            let top = z + h + wrap;
+            let rooftop = kind != MemberKind::Duct && systems.is_some();
+            if top > level.height && rooftop && above.is_none() {
+                above = Some(self.pos);
+            }
+            let highest = level.height + if rooftop { ROOFTOP } else { 0 };
+            if z - wrap < lowest || top > highest {
                 return Err(self.error("C004", "Element must fit between floor and ceiling"));
             }
             if pipe {
@@ -500,9 +643,11 @@ impl Parser {
             let circuit = match point_type {
                 Some(t) if self.peek() == "circuit" => {
                     if !electrical(t)
+                        && !signal(t)
+                        && !plant(t)
                         && !matches!(t, PointType::WashingMachine | PointType::Dishwasher)
                     {
-                        return Err(self.error("N008", "This point has no electric circuit"));
+                        return Err(self.error("N008", "This point has no circuit"));
                     }
                     self.take("circuit")?;
                     let name = self.name()?;
@@ -513,11 +658,8 @@ impl Parser {
                 _ => None,
             };
             if let Some(t) = point_type.filter(|_| self.peek() == "controls") {
-                if !matches!(
-                    t,
-                    PointType::Switch | PointType::Sensor | PointType::Actuator
-                ) {
-                    return Err(self.error("N009", "Only switches, sensors and actuators control"));
+                if !controller(t) {
+                    return Err(self.error("N009", "This point cannot control others"));
                 }
                 self.take("controls")?;
                 if self.peek() == "[" {
@@ -567,6 +709,13 @@ impl Parser {
             });
         }
         let resume = self.pos;
+        // Only the last floor has open air above it. A roof is always on the last floor.
+        let last = self.peek() == "roof"
+            || (self.peek() == "}" && self.tokens.get(self.pos + 1).is_some_and(|t| t.1 == "}"));
+        if let Some(token) = above.filter(|_| !last) {
+            self.pos = token;
+            return Err(self.error("C004", "Element must fit between floor and ceiling"));
+        }
         for link in &links {
             let id = self.connect(link, &members, &level)?;
             let pipe = &mut members[link.member];
