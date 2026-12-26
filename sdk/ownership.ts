@@ -53,6 +53,7 @@ export async function inspectTeam(project: ProjectFiles, compile: Compiler) {
           'deck',
           'pipe',
           'duct',
+          'box',
           'room',
           'wall',
           'window',

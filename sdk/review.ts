@@ -153,11 +153,11 @@ export async function review(source: string, input: ChangeRequest, compile: Comp
         (s) =>
           s.parent?.kind === 'floor' &&
           s.parent.name + '.' + s.name === op.target &&
-          ['pipe', 'duct'].includes(s.kind),
+          ['pipe', 'duct', 'box'].includes(s.kind),
       )
       if (!span) throw Error('Expected a service declaration.')
       const body = source.slice(span.start, span.end)
-      const literal = /\belevation\s+(\d+(?:\.\d+)?)\s+(mm|cm|m)\s*}$/.exec(
+      const literal = /\belevation\s+(-?\d+(?:\.\d+)?)\s+(mm|cm|m)(?=\s*(?:fall\b|start\b|end\b|}))/.exec(
         body.replace(/\/\/[^\n]*/g, (c) => ' '.repeat(c.length)),
       )
       if (!literal)

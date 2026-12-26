@@ -58,6 +58,8 @@ Open **Portugal.arq** and choose **PT**. Use **Element evidence** to record dedu
 
 Select **Coordination.arq**. The AI tab has architecture, structure and service layers. Click the clash badge to reopen the panel. Try **Preview route** and compare the vertical shift. Inspect headroom and connections separately. See [the coordination guide](../rfcs/0011-coordination.md) for IFC export and BCF assignment.
 
+Select **Networks.arq** to see pipes, ducts and boxes coloured by system. Hide the architecture layer in the AI tab to inspect buried drains and risers. **Networks** lists sizes, counts and lengths. See [service networks](../rfcs/0032-services.md).
+
 ## Export IFC4
 
 Click **IFC** to download every storey, including hidden levels. The file contains authored geometry. Reference IFC products stay out. IFC export pauses on invalid source or when showing proposed geometry. Approve or discard the proposal before exporting. Use **Save .arq** to retain the editable source. See [IFC exchange](../rfcs/0010-ifc.md).

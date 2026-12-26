@@ -161,6 +161,20 @@ export function diagnosticHintText(hint: string) {
       'Use o nome do piso imediatamente anterior depois de above.',
     'Allow room for the slab below the next finished floor.':
       'Deixe espaço para a laje abaixo do piso acabado seguinte.',
+    'Declare the material before the building floors.':
+      'Declare o material antes dos pisos do edifício.',
+    'Check the system name. Ducts carry air or electric cables, pipes carry the other systems.':
+      'Verifique o nome do sistema. As condutas levam ar ou cabos elétricos, os tubos levam os restantes sistemas.',
+    'Use a drop such as fall 40 mm south, along the pipe direction.':
+      'Use um desnível como fall 40 mm south, na direção do tubo.',
+    'Name a pipe or box on this floor, or Floor.Element on the floor directly below.':
+      'Indique um tubo ou caixa deste piso, ou Piso.Elemento do piso imediatamente inferior.',
+    'Move the pipe end onto the connected element. Check x, y and elevation.':
+      'Leve a extremidade do tubo até ao elemento ligado. Verifique x, y e a cota.',
+    'Connect matching systems. Only grey water may join black water.':
+      'Ligue sistemas iguais. Só as águas cinzentas podem ligar às negras.',
+    'Use chamber, junction, panel, meter or equipment.':
+      'Use chamber, junction, panel, meter ou equipment.',
     'Check the grammar and references near this line.':
       'Verifique a gramática e as referências perto desta linha.',
     'Check the declaration JSON, required fields and evidence references.':

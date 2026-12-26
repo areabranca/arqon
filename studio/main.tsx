@@ -10,6 +10,7 @@ import {authoredIds} from '../sdk/selective.js'
 import {loadReference,remaining,reviewWalls} from './reference'
 import envelope from '../examples/envelope.arq?raw'
 import { EnvelopeStudy } from './EnvelopeStudy'
+import { Networks } from './Networks'
 import clip from 'polygon-clipping'
 import physical from '../examples/physical.arq?raw'
 import panel from '../examples/panel.arq?raw'
@@ -31,6 +32,7 @@ import { planning } from '../sdk/planning.js'
 import accessibility from '../examples/accessibility.arq?raw'
 import portugal from '../examples/portugal.arq?raw'
 import coordination from '../examples/coordination.arq?raw'
+import networks from '../examples/networks.arq?raw'
 import { findClashes } from '../sdk/coordination.js'
 import type { Layers } from '../web/view.js'
 const allLayers: Layers = { architecture: true, structure: true, services: true }
@@ -105,6 +107,7 @@ const examples: Record<string, string> = {
   'Portugal.arq': portugal,
   'Accessibility.arq': accessibility,
   'Coordination.arq': coordination,
+  'Networks.arq': networks,
   'Quinta.arq': quinta,
   'Courtyard.arq': courtyard,
 }
@@ -159,7 +162,7 @@ function Explorer({
     ['beam', 'column', 'deck'].includes(e.kind)
       ? t('Structure', 'Estrutura')
       : e.kind === 'slab' ? t('Slabs', 'Lajes')
-      : ['duct', 'pipe'].includes(e.kind)
+      : ['duct', 'pipe', 'box'].includes(e.kind)
         ? t('Services', 'Instalações')
         : e.kind === 'wall'
           ? t('Walls', 'Paredes')
@@ -953,7 +956,7 @@ function Studio() {
                       .filter(([k]) => !target || !['Width', 'Depth'].includes(k))
                       .map(([k, v]) => (
                         <div key={k}>
-                          <dt>{({Family:t('Family','Família'),'Rough area':t('Rough area','Área bruta do vão'),'Clear area':t('Clear area','Área livre'),Volume:t('Volume','Volume'),Voids:t('Voids','Aberturas'),Thickness:t('Thickness','Espessura'),'Net area':t('Net area','Área líquida')} as Record<string,string>)[k] ?? k}</dt>
+                          <dt>{({Family:t('Family','Família'),'Rough area':t('Rough area','Área bruta do vão'),'Clear area':t('Clear area','Área livre'),Volume:t('Volume','Volume'),Voids:t('Voids','Aberturas'),Thickness:t('Thickness','Espessura'),'Net area':t('Net area','Área líquida'),System:t('System','Sistema'),Type:t('Type','Tipo'),Material:'Material',Diameter:t('Diameter','Diâmetro'),Insulation:t('Insulation','Isolamento'),Fall:t('Fall','Desnível'),Slope:t('Slope','Pendente'),Start:t('Start','Início'),End:t('End','Fim')} as Record<string,string>)[k] ?? k}</dt>
                           <dd>{v}</dd>
                         </div>
                       ))}
@@ -1044,6 +1047,9 @@ function Studio() {
         </button>}
         {!isStudy && data.model.floors.every((f) => f.construction) && (
           <EnvelopeStudy model={data.model} disabled={!!issue || previewing} />
+        )}
+        {data.model.floors.some((f) => f.members?.some((m) => m.systems?.length)) && (
+          <Networks model={data.model} disabled={!!issue || previewing} />
         )}
         {data.model.building === 'Schependomlaan' && (
           <SpaceStudy

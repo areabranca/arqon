@@ -12,7 +12,7 @@ macro_rules! record {
 }
 macro_rules! choices {
  ($name:ident {$($variant:ident => $text:literal),+})=>{
- #[derive(Debug,Serialize)]
+ #[derive(Debug,Clone,Copy,PartialEq,Eq,Serialize)]
  #[cfg_attr(not(target_arch="wasm32"), derive(schemars::JsonSchema))]
  pub enum $name {$(#[serde(rename=$text)] $variant),+}
  impl $name{
@@ -105,8 +105,26 @@ record!(Wall {
     solids: Vec<Solid>,
     openings: Vec<Opening>
 });
-choices!(MemberKind{Beam=>"beam",Column=>"column",Deck=>"deck",Duct=>"duct",Pipe=>"pipe"});
+choices!(MemberKind{Beam=>"beam",Column=>"column",Deck=>"deck",Duct=>"duct",Pipe=>"pipe",Box=>"box"});
+choices!(BoxType{Chamber=>"chamber",Junction=>"junction",Panel=>"panel",Meter=>"meter",Equipment=>"equipment"});
+choices!(Downhill{East=>"east",West=>"west",North=>"north",South=>"south"});
+choices!(ServiceSystem{
+    ColdWater=>"cold_water",HotWater=>"hot_water",HotWaterReturn=>"hot_water_return",
+    BlackWater=>"black_water",GreyWater=>"grey_water",RainWater=>"rain_water",
+    Gas=>"gas",Electric=>"electric",Refrigerant=>"refrigerant",Condensate=>"condensate",
+    SupplyAir=>"supply_air",ReturnAir=>"return_air",ExhaustAir=>"exhaust_air"
+});
 record!(Member {
+    #[serde(skip_serializing_if="Option::is_none")] systems: Option<Vec<ServiceSystem>>,
+    #[serde(skip_serializing_if="Option::is_none")] box_type: Option<BoxType>,
+    #[serde(skip_serializing_if="Option::is_none")] material_id: Option<String>,
+    #[serde(skip_serializing_if="Option::is_none")] diameter: Option<f64>,
+    #[serde(skip_serializing_if="Option::is_none")] insulation: Option<f64>,
+    #[serde(skip_serializing_if="Option::is_none")] vertical: Option<bool>,
+    #[serde(skip_serializing_if="Option::is_none")] fall: Option<f64>,
+    #[serde(skip_serializing_if="Option::is_none")] downhill: Option<Downhill>,
+    #[serde(skip_serializing_if="Option::is_none")] starts_at: Option<String>,
+    #[serde(skip_serializing_if="Option::is_none")] ends_at: Option<String>,
     kind: MemberKind,
     id: String,
     along_x: bool,

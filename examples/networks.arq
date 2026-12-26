@@ -1,0 +1,56 @@
+// @arqon 1
+// Demonstration only. Routes, diameters and falls are illustrative, not a design.
+building Networks {
+  material Copper { color "#B87333" }
+  material PPR { color "#4E9A57" }
+  material PVC { color "#C8C8C2" }
+
+  floor Ground {
+    height 2.8 m
+    room Plant { at (0 m, 0 m) size (2 m, 3 m) }
+    room Kitchen { at east Plant size (4 m, 3 m) }
+
+    // Domestic water
+    box WaterMeter { type meter system cold_water at (200 mm, 200 mm) size (300 mm, 200 mm) height 300 mm elevation 1 m }
+    box Heater { type equipment system [cold_water, hot_water, hot_water_return, gas] at (200 mm, 2.2 m) size (500 mm, 500 mm) height 1.2 m elevation 800 mm }
+    box ColdManifold { type junction system cold_water at (4.5 m, 1.9 m) size (300 mm, 250 mm) height 300 mm elevation 1 m }
+    box HotManifold { type junction system [hot_water, hot_water_return] at (4.5 m, 2.35 m) size (300 mm, 250 mm) height 300 mm elevation 1.8 m }
+    pipe ColdMain { system cold_water material PPR at (300 mm, 400 mm) along y length 1.8 m diameter 28 mm elevation 1.1 m start WaterMeter end Heater }
+    pipe ColdKitchen { system cold_water material PPR at (314 mm, 2 m) along x length 4186 mm diameter 22 mm elevation 1103 mm start ColdMain end ColdManifold }
+    pipe HotKitchen { system hot_water material Copper at (700 mm, 2.5 m) along x length 3.8 m diameter 22 mm insulation 20 mm elevation 1.9 m start Heater end HotManifold }
+    pipe HotReturn { system hot_water_return material Copper at (700 mm, 2.42 m) along x length 3.8 m diameter 16 mm insulation 20 mm elevation 1.9 m start Heater end HotManifold }
+
+    // Drainage. The stack continues on the floor above.
+    box Chamber { type chamber system black_water at (1.2 m, -2 m) size (600 mm, 600 mm) height 1 m elevation -1 m }
+    pipe Drain { system black_water material PVC at (1.5 m, -1.4 m) along y length 1.6 m diameter 110 mm elevation -700 mm fall 32 mm south start Chamber end Stack }
+    pipe Stack { system black_water material PVC at (1.5 m, 200 mm) vertical length 3450 mm diameter 110 mm elevation -650 mm }
+    box RainChamber { type chamber system rain_water at (5.9 m, -400 mm) size (500 mm, 500 mm) height 800 mm elevation -900 mm }
+    pipe RainPipe { system rain_water material PVC at (6.1 m, -200 mm) vertical length 3.3 m diameter 100 mm elevation -500 mm start RainChamber }
+
+    // Gas, electricity and air conditioning
+    box GasMeter { type meter system gas at (550 mm, 200 mm) size (300 mm, 200 mm) height 300 mm elevation 1.1 m }
+    pipe GasRun { system gas material Copper at (600 mm, 400 mm) along y length 1.8 m diameter 20 mm elevation 1.2 m start GasMeter end Heater }
+    box Panel { type panel system electric at (1.8 m, 1.2 m) size (120 mm, 400 mm) height 600 mm elevation 1.3 m }
+    pipe Conduit { system electric at (1.85 m, 1.4 m) vertical length 900 mm diameter 32 mm elevation 1.9 m start Panel }
+    box IndoorUnit { type equipment system [supply_air, refrigerant] at (5.1 m, 1.1 m) size (700 mm, 300 mm) height 250 mm elevation 2.2 m }
+    box OutdoorUnit { type equipment system refrigerant at (6.2 m, 900 mm) size (400 mm, 800 mm) height 700 mm elevation 1.9 m }
+    pipe Refrigerant { system refrigerant material Copper at (5.8 m, 1.2 m) along x length 400 mm diameter 16 mm insulation 13 mm elevation 2.3 m start IndoorUnit end OutdoorUnit }
+    duct Supply { system supply_air at (2.3 m, 1.15 m) size (2.8 m, 200 mm) height 200 mm elevation 2.25 m }
+  }
+
+  floor Upper {
+    above Ground
+    height 2.8 m
+    room Bath { at (0 m, 0 m) size (3 m, 3 m) }
+    room Bedroom { at east Bath size (3 m, 3 m) }
+
+    // A negative elevation carries each riser through the 120 mm slab.
+    pipe Stack { system black_water material PVC at (1.5 m, 200 mm) vertical length 2.9 m diameter 110 mm elevation -120 mm start Ground.Stack }
+    pipe ToiletBranch { system black_water material PVC at (1.61 m, 200 mm) along x length 800 mm diameter 110 mm elevation 0 m fall 16 mm west start Stack }
+    pipe ShowerBranch { system grey_water material PVC at (1.53 m, 310 mm) along y length 1.5 m diameter 50 mm elevation 20 mm fall 30 mm south start Stack }
+    pipe RainPipe { system rain_water material PVC at (6.1 m, -200 mm) vertical length 2.9 m diameter 100 mm elevation -120 mm start Ground.RainPipe }
+    box Junction { type junction system electric at (1.8 m, 1.35 m) size (120 mm, 120 mm) height 120 mm elevation 400 mm }
+    pipe Conduit { system electric at (1.85 m, 1.4 m) vertical length 520 mm diameter 32 mm elevation -120 mm start Ground.Conduit end Junction }
+    roof flat thickness 200 mm
+  }
+}

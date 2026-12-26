@@ -20,6 +20,13 @@ const hints: Record<string, string> = {
   E004: 'Add like dimensions. Multiply a length by a scalar.',
   E005: 'Check that the denominator is nonzero.',
   F002: 'Use the immediately preceding floor name after above.',
+  M011: 'Declare the material before the building floors.',
+  N001: 'Check the system name. Ducts carry air or electric cables, pipes carry the other systems.',
+  N002: 'Use a drop such as fall 40 mm south, along the pipe direction.',
+  N003: 'Name a pipe or box on this floor, or Floor.Element on the floor directly below.',
+  N004: 'Move the pipe end onto the connected element. Check x, y and elevation.',
+  N005: 'Connect matching systems. Only grey water may join black water.',
+  N006: 'Use chamber, junction, panel, meter or equipment.',
   F004: 'Allow room for the slab below the next finished floor.',
 }
 export function diagnosticHint(code: string) {

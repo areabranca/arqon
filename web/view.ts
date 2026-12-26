@@ -1,6 +1,7 @@
 import {studyView,type ViewStudy} from './study-view.js'
 import type { Planning, XY } from '../sdk/planning.js'
 import { findClashes, isService } from '../sdk/coordination.js'
+import { axisRise, pipeDiameter, runLength } from '../sdk/services.js'
 import { slabs, detailSchedule, openingDetail } from '../sdk/details.js'
 import { applyLocale, localizeReport, t } from './locale.js'
 import * as T from 'three'
@@ -17,6 +18,7 @@ import type {
   Material,
   Assembly,
   Takeoff,
+  ServiceSystem,
 } from '../sdk/model.js'
 
 type Roof =
@@ -59,6 +61,21 @@ type Button =
 type UI = Elements & Record<Button, HTMLButtonElement>
 export type Point2 = { x: number; y: number }
 export type Projection = { origin: Point2; east: Point2; north: Point2 }
+export const systemColors: Record<ServiceSystem, number> = {
+  cold_water: 0x2f7fd1,
+  hot_water: 0xd8442f,
+  hot_water_return: 0xe79a8a,
+  black_water: 0x6b4a34,
+  grey_water: 0x8a8f94,
+  rain_water: 0x3aa6a0,
+  gas: 0xe3b71b,
+  electric: 0xe07b1a,
+  refrigerant: 0x7b56c2,
+  condensate: 0x9fc7d9,
+  supply_air: 0x038fa1,
+  return_air: 0x6aa84f,
+  exhaust_air: 0xa0527c,
+}
 export type Layers = { architecture: boolean; structure: boolean; services: boolean }
 export interface ReferenceGroup {
   level: number
@@ -962,16 +979,33 @@ export function mount(
     const x = m.x + m.width / 2,
       y = m.elevation + m.height / 2,
       z = -m.y - m.depth / 2
+    const system = m.systems?.[0]
+    const color = system ? systemColors[system] : undefined
     if (m.kind !== 'pipe') {
-      box(m.width, m.height, m.depth, x, y, z, m.kind === 'duct' ? 0x038fa1 : 0x56658a, m)
+      const plain = m.kind === 'duct' ? 0x038fa1 : 0x56658a
+      box(m.width, m.height, m.depth, x, y, z, color ?? plain, m)
       return
     }
-    const pipe = new T.Mesh(
-      new T.CylinderGeometry(m.height / 2, m.height / 2, m.alongX ? m.width : m.depth, 24),
-      new T.MeshStandardMaterial({ color: 0xc07931 }),
-    )
-    if (m.alongX) pipe.rotation.z = Math.PI / 2
-    else pipe.rotation.x = Math.PI / 2
+    const radius = pipeDiameter(m) / 2 + (m.insulation ?? 0),
+      length = runLength(m),
+      slope = axisRise(m) / length
+    const geometry = new T.CylinderGeometry(radius, radius, length, 24)
+    if (!m.vertical) {
+      if (m.alongX) geometry.rotateZ(Math.PI / 2)
+      else geometry.rotateX(Math.PI / 2)
+      // Shear the run so its ends stay vertical, as in the IFC solid. North is -z.
+      if (slope)
+        geometry.applyMatrix4(
+          new T.Matrix4().set(
+            ...([1, 0, 0, 0] as const),
+            ...([m.alongX ? slope : 0, 1, m.alongX ? 0 : -slope, 0] as const),
+            ...([0, 0, 1, 0] as const),
+            ...([0, 0, 0, 1] as const),
+          ),
+        )
+      geometry.computeVertexNormals()
+    }
+    const pipe = new T.Mesh(geometry, new T.MeshStandardMaterial({ color: color ?? 0xc07931 }))
     pipe.position.set(x, y, z)
     register(pipe, m)
   }

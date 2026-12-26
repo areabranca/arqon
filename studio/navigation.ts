@@ -1,5 +1,7 @@
 import { openingDetail, slabs } from '../sdk/details.js'
 import type { Model } from '../sdk/model.js'
+import { runLength } from '../sdk/services.js'
+import { boxLabel, systemLabel } from './services.js'
 
 import { declarations, type Span } from '../sdk/source.js'
 export { declarations, type Span } from '../sdk/source.js'
@@ -88,6 +90,19 @@ export function indexProject(text: string, model: Model) {
         Width: number(m.width),
         Depth: number(m.depth),
         Height: number(m.height),
+        ...(m.systems ? { System: m.systems.map(systemLabel).join(', ') } : {}),
+        ...(m.boxType ? { Type: boxLabel(m.boxType) } : {}),
+        ...(m.materialId ? { Material: m.materialId } : {}),
+        ...(m.diameter ? { Diameter: number(m.diameter * 1000, 'mm') } : {}),
+        ...(m.insulation ? { Insulation: number(m.insulation * 1000, 'mm') } : {}),
+        ...(m.fall
+          ? {
+              Fall: number(m.fall * 1000, 'mm'),
+              Slope: number((m.fall / runLength(m)) * 100, '%'),
+            }
+          : {}),
+        ...(m.startsAt ? { Start: m.startsAt } : {}),
+        ...(m.endsAt ? { End: m.endsAt } : {}),
       })
     if (floor.stair)
       add(floor.stair.id, 'stair', {

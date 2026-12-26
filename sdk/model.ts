@@ -13,7 +13,23 @@ export type Result =
       diagnostics: Diagnostic[]
       success: false
     }
-export type MemberKind = 'beam' | 'column' | 'deck' | 'duct' | 'pipe'
+export type BoxType = 'chamber' | 'junction' | 'panel' | 'meter' | 'equipment'
+export type Downhill = 'east' | 'west' | 'north' | 'south'
+export type MemberKind = 'beam' | 'column' | 'deck' | 'duct' | 'pipe' | 'box'
+export type ServiceSystem =
+  | 'cold_water'
+  | 'hot_water'
+  | 'hot_water_return'
+  | 'black_water'
+  | 'grey_water'
+  | 'rain_water'
+  | 'gas'
+  | 'electric'
+  | 'refrigerant'
+  | 'condensate'
+  | 'supply_air'
+  | 'return_air'
+  | 'exhaust_air'
 export type SpaceKind = 'room' | 'terrace' | 'pool'
 export type OpeningFamily = 'single' | 'double'
 export type OpeningKind = 'window' | 'door'
@@ -63,11 +79,21 @@ export interface Slab {
 }
 export interface Member {
   alongX: boolean
+  boxType?: BoxType | null
   depth: number
+  diameter?: number | null
+  downhill?: Downhill | null
   elevation: number
+  endsAt?: string | null
+  fall?: number | null
   height: number
   id: string
+  insulation?: number | null
   kind: MemberKind
+  materialId?: string | null
+  startsAt?: string | null
+  systems?: ServiceSystem[] | null
+  vertical?: boolean | null
   width: number
   x: number
   y: number

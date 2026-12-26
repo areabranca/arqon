@@ -391,7 +391,19 @@ impl Parser {
                 });
             }
             let construction = plate.map(|p| p.finish(self, well)).transpose()?;
-            let members = self.members(&rooms, &walls, stair.as_ref(), h)?;
+            let members = self.members(
+                &rooms,
+                &walls,
+                stair.as_ref(),
+                coordination::Level {
+                    name: &floor,
+                    elevation,
+                    height: h,
+                    // Typed services may sit in the ground or the floor build-up.
+                    lowest: min_base.max(coordination::DEEPEST).min(0),
+                    below: floors.last(),
+                },
+            )?;
             let roof_thickness = if self.peek() == "roof" {
                 self.take("roof")?;
                 self.take("flat")?;

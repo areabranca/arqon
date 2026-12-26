@@ -1,5 +1,6 @@
 import { slabs, wallProfile, openingDetail } from './details.js'
-import type { Model } from './model.js'
+import type { Member, Model, ServiceSystem } from './model.js'
+import { axisRise, pipeDiameter, runLength, serviceDiscipline } from './services.js'
 
 type XY = [number, number]
 const list = (items: string[]) => '(' + items.join(',') + ')'
@@ -40,6 +41,58 @@ async function globalId(key: string) {
     n >>= 6n
   }
   return out
+}
+
+const networks: Record<ServiceSystem, string> = {
+  cold_water: 'DOMESTICCOLDWATER',
+  hot_water: 'DOMESTICHOTWATER',
+  hot_water_return: 'DOMESTICHOTWATER',
+  black_water: 'SEWAGE',
+  grey_water: 'WASTEWATER',
+  rain_water: 'RAINWATER',
+  gas: 'GAS',
+  electric: 'ELECTRICAL',
+  refrigerant: 'REFRIGERATION',
+  condensate: 'DRAINAGE',
+  supply_air: 'VENTILATION',
+  return_air: 'VENTILATION',
+  exhaust_air: 'EXHAUST',
+}
+/** Native class and predefined type. An empty type means the class has none. */
+function memberClass(m: Member): [string, string] {
+  const electric = m.systems?.[0] === 'electric'
+  switch (m.kind) {
+    case 'beam':
+      return ['BEAM', '.BEAM.']
+    case 'column':
+      return ['COLUMN', '.COLUMN.']
+    case 'deck':
+      return ['SLAB', '.FLOOR.']
+    case 'duct':
+      return electric
+        ? ['CABLECARRIERSEGMENT', '.CABLETRUNKINGSEGMENT.']
+        : ['DUCTSEGMENT', '.RIGIDSEGMENT.']
+    case 'pipe':
+      return electric
+        ? ['CABLECARRIERSEGMENT', '.CONDUITSEGMENT.']
+        : ['PIPESEGMENT', '.RIGIDSEGMENT.']
+  }
+  switch (m.boxType) {
+    case 'chamber':
+      return ['DISTRIBUTIONCHAMBERELEMENT', '.INSPECTIONCHAMBER.']
+    case 'junction':
+      return electric ? ['JUNCTIONBOX', '.NOTDEFINED.'] : ['PIPEFITTING', '.JUNCTION.']
+    case 'panel':
+      return ['ELECTRICDISTRIBUTIONBOARD', '.DISTRIBUTIONBOARD.']
+    case 'meter':
+      return electric
+        ? ['FLOWMETER', '.ENERGYMETER.']
+        : m.systems?.[0] === 'gas'
+          ? ['FLOWMETER', '.GASMETER.']
+          : ['FLOWMETER', m.systems?.[0]?.endsWith('water') ? '.WATERMETER.' : '.NOTDEFINED.']
+    default:
+      return ['DISTRIBUTIONFLOWELEMENT', '']
+  }
 }
 
 export interface IfcOptions {
@@ -175,6 +228,9 @@ export async function exportIFC(model: Model, options: IfcOptions = {}): Promise
   aggregate('project', project, [site])
   aggregate('site', site, [building])
   const storeys: string[] = []
+  const services = new Map<ServiceSystem, string[]>()
+  const elementRefs = new Map<string, string>()
+  const joints: { from: string; to: string; key: string; pos: string; system: ServiceSystem }[] = []
   for (const floor of model.floors) {
     const f = floor.name,
       base = place(buildingPos, 0, 0, floor.elevation)
@@ -195,7 +251,7 @@ export async function exportIFC(model: Model, options: IfcOptions = {}): Promise
       extra: string,
       contained = true,
     ) {
-      const ref = root(type, key, key, ['$', placement, geometry, text(key), extra].join(','))
+      const ref = root(type, key, key, ['$', placement, geometry, text(key), extra].filter(Boolean).join(','))
       if (contained) elements.push(ref)
       return ref
     }
@@ -346,37 +402,79 @@ export async function exportIFC(model: Model, options: IfcOptions = {}): Promise
     }
     for (const m of floor.members ?? []) {
       const key = f + '.' + m.id
-      const types = {
-        beam: ['BEAM', '.BEAM.'],
-        column: ['COLUMN', '.COLUMN.'],
-        deck: ['SLAB', '.FLOOR.'],
-        duct: ['DUCTSEGMENT', '.RIGIDSEGMENT.'],
-        pipe: ['PIPESEGMENT', '.RIGIDSEGMENT.'],
-      } as const
-      const [type, usage] = types[m.kind]
+      const [type, usage] = memberClass(m)
+      const radius = pipeDiameter(m) / 2,
+        rise = axisRise(m),
+        length = runLength(m)
+      // Pipe ends relative to the member origin, on its axis.
+      const startZ = m.vertical ? 0 : radius + Math.max(-rise, 0)
+      const ends = {
+        start: [m.alongX ? 0 : radius, m.alongX || m.vertical ? radius : 0, startZ],
+        end: [
+          m.alongX ? length : radius,
+          m.alongX || m.vertical ? radius : length,
+          m.vertical ? length : startZ + rise,
+        ],
+      }
       let geometry: string
-      if (m.kind === 'pipe') {
-        const radius = m.height / 2
+      if (m.kind === 'pipe' && m.vertical) {
         const profile = add('CIRCLEPROFILEDEF', '.AREA.,$,$,' + real(radius))
-        const origin = point(m.alongX ? 0 : radius, m.alongX ? radius : 0, radius)
+        geometry = shape(
+          add('EXTRUDEDAREASOLID', [profile, axis(radius, radius), up, real(length)].join(',')),
+        )
+      } else if (m.kind === 'pipe') {
+        const profile = add('CIRCLEPROFILEDEF', '.AREA.,$,$,' + real(radius))
+        const origin = point(...ends.start)
         const normal = m.alongX ? east : direction(0, 1, 0)
         const rotation = add('AXIS2PLACEMENT3D', [origin, normal, up].join(','))
+        // The local X axis points up. A fall shears the run and keeps both ends vertical.
+        const span = Math.hypot(length, rise)
+        const along = rise ? direction(rise / span, 0, length / span) : up
         geometry = shape(
-          add(
-            'EXTRUDEDAREASOLID',
-            [profile, rotation, up, real(m.alongX ? m.width : m.depth)].join(','),
-          ),
+          add('EXTRUDEDAREASOLID', [profile, rotation, along, real(span)].join(',')),
         )
       } else geometry = shape(solid(rectangle(0, 0, m.width, m.depth), m.height))
       const element = product(type, key, place(base, m.x, m.y, m.elevation), geometry, usage)
       properties(key, element, {
         Kind: m.kind,
-        Discipline: m.kind === 'duct' ? 'HVAC' : m.kind === 'pipe' ? 'Plumbing' : 'Structure',
+        Discipline: ['beam', 'column', 'deck'].includes(m.kind)
+          ? 'Structure'
+          : serviceDiscipline(m),
+        System: m.systems?.join(', '),
+        BoxType: m.boxType,
+        Diameter: m.diameter,
+        Insulation: m.insulation,
+        Fall: m.fall,
+        Downhill: m.downhill,
         Elevation: m.elevation,
         Height: m.height,
         Width: m.width,
         Depth: m.depth,
       })
+      elementRefs.set(key, element)
+      for (const system of m.systems ?? [])
+        services.set(system, [...(services.get(system) ?? []), element])
+      if (m.materialId)
+        root(
+          'RELASSOCIATESMATERIAL',
+          key,
+          null,
+          '(' + element + '),' + materials.get(m.materialId),
+        )
+      for (const [end, to] of [
+        ['start', m.startsAt],
+        ['end', m.endsAt],
+      ] as const)
+        if (to) {
+          const [x, y, z] = ends[end] as [number, number, number]
+          joints.push({
+            from: key,
+            to,
+            key: key + '.' + end,
+            pos: place(base, m.x + x, m.y + y, m.elevation + z),
+            system: m.systems![0]!,
+          })
+        }
     }
     const s = floor.stair
     if (s) {
@@ -398,6 +496,29 @@ export async function exportIFC(model: Model, options: IfcOptions = {}): Promise
       root('RELCONTAINEDINSPATIALSTRUCTURE', f, null, list(elements) + ',' + storey)
   }
   aggregate('building', building, storeys)
+  const ports = new Map<string, string[]>()
+  for (const j of joints) {
+    const [a, b] = [j.from, j.to].map((owner, i) => {
+      const id = j.key + (i ? '.target' : '')
+      const port = root(
+        'DISTRIBUTIONPORT',
+        id,
+        id,
+        ['$', j.pos, '$', '.NOTDEFINED.', '.NOTDEFINED.', '.' + networks[j.system] + '.'].join(','),
+      )
+      ports.set(owner, [...(ports.get(owner) ?? []), port])
+      return port
+    })
+    root('RELCONNECTSPORTS', j.key, null, a + ',' + b + ',$')
+  }
+  for (const [owner, refs] of ports)
+    root('RELNESTS', owner, null, elementRefs.get(owner) + ',' + list(refs))
+  for (const [system, refs] of services) {
+    const key = 'system:' + system
+    const group = root('DISTRIBUTIONSYSTEM', key, system, '$,$,.' + networks[system] + '.')
+    root('RELASSIGNSTOGROUP', key, null, list(refs) + ',$,' + group)
+    root('RELSERVICESBUILDINGS', key, null, group + ',(' + building + ')')
+  }
   await Promise.all(ids)
   return [
     'ISO-10303-21;',

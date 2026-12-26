@@ -6,6 +6,7 @@ const files = [
   'dist/sdk/ifc.js',
   'dist/sdk/portugal.js',
   'dist/sdk/coordination.js',
+  'dist/sdk/services.js',
   'dist/sdk/project.js',
   'dist/sdk/units.js',
   'dist/sdk/details.js',

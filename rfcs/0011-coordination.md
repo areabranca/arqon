@@ -42,7 +42,7 @@ The MCP read_project response exposes members, clash pairs and suggested elevati
 
 Checks compare each service with structural members on the same storey in millimetres. Face contact is allowed. Pipes use the circular cross-section for detection. Reported centres and dimensions refer to bounding overlaps. Suggested moves try the nearest available vertical interval, preferring the lower one on ties. The default 100 mm margin applies vertically to members with overlapping footprints. The SDK accepts another margin in metres. Manually requested moves are checked for envelope intersections without enforcing this demonstration margin.
 
-The solver shifts a whole straight segment. It does not generate fittings, preserve connections, check wall crossings, calculate headroom, inspect service-to-service clashes globally, check supports or verify regulations. Review all clearances and endpoints before using a route. Existing architectural takeoffs exclude new members.
+The solver shifts a whole straight segment. It does not generate fittings, preserve connections, check wall crossings, calculate headroom, inspect service-to-service clashes globally, check supports or verify regulations. Review all clearances and endpoints before using a route. Existing architectural takeoffs exclude new members. [RFC 0032](0032-services.md) adds typed systems, risers, falls and declared connections.
 
 ## IFC and BCF
 

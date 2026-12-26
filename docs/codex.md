@@ -64,7 +64,7 @@ The compiler expects statements in a fixed order. A duct placed before a wall, f
 3. After those: rooms and other spaces, walls, openings, one stair, members, then the roof.
 4. In an opening: `host`, `offset`, `width`, `height`, then `sill` for a window. `swing` and `frame` come last.
 
-Members are `beam`, `column`, `deck`, `duct` and `pipe`. This example uses most of that order:
+Members are `beam`, `column`, `deck`, `duct`, `pipe` and `box`. This example uses most of that order:
 
 ```arq
 // @arqon 1
@@ -106,6 +106,26 @@ building Pavilion {
 ```
 
 This shows the syntax only. A real pavilion also needs its other three walls.
+
+### Service networks
+
+Give each pipe, duct and box a `system`, such as `cold_water`, `black_water`, `grey_water`, `gas` or `electric`. Pipes can be `vertical`, can `fall` towards a direction, and can `start` or `end` at another pipe or box. Boxes are chambers, junctions, panels, meters and equipment.
+
+```arq
+// @arqon 1
+building Supply {
+  material PPR { color "#4E9A57" }
+  floor Ground {
+    height 2.8 m
+    room Plant { at (0 m, 0 m) size (3 m, 3 m) }
+    box Meter { type meter system cold_water at (200 mm, 200 mm) size (300 mm, 200 mm) height 300 mm elevation 1 m }
+    box Heater { type equipment system [cold_water, hot_water] at (200 mm, 2.2 m) size (500 mm, 500 mm) height 1.2 m elevation 800 mm }
+    pipe ColdMain { system cold_water material PPR at (300 mm, 400 mm) along y length 1.8 m diameter 28 mm elevation 1.1 m start Meter end Heater }
+  }
+}
+```
+
+A pipe end must touch the element it names. If the check returns `N004`, correct the position, length or elevation. Codex must not present diameters, falls or separations as code compliant. An engineer sizes the network. See [service networks](../rfcs/0032-services.md) for the systems and field order.
 
 `import "Structure.arq"` is a Studio and SDK assembly line. The compiler itself expects the expanded source. A fragment such as `examples/team/Architecture.arq` is not a complete building.
 
@@ -177,7 +197,7 @@ Point the server at the same complete `.arq` file that is open in Studio. After 
 | `read_project` | Current revision, rooms, openings, clashes, and any declared planning or PT findings |
 | `propose_changes` | The validated request, changed elements, and before and after totals. No file write |
 
-`read_project` takes `{}`. For each floor it returns the height, rooms, members and openings with their host wall. If the file does not compile, it returns the diagnostics instead. It does not return walls, slabs, materials, floor elevations, `@study` notes or takeoff totals. Codex can read the declared ones in the `.arq` source. For totals, use **Takeoff** in Studio.
+`read_project` takes `{}`. For each floor it returns the height, rooms, members and openings with their host wall. If the file does not compile, it returns the diagnostics instead. It does not return walls, slabs, materials, floor elevations, `@study` notes or takeoff totals. When services declare a system, it adds `services` with counts and axis lengths. Codex can read the declared ones in the `.arq` source. For totals, use **Takeoff** in Studio.
 
 `propose_changes` takes a revision and 1–32 operations. Dimensions are absolute metres at whole-millimetre precision. It compares room area, wall area, listed volume, priced items and structural clashes.
 
@@ -194,9 +214,9 @@ Supported targets:
 
 - `room`: `x`, `y`, `width`, `depth` on a rectangular room
 - `opening`: `width`, `height`, `offset`, `sill`, `frame` on a door or window declared directly on the floor
-- `service`: `elevation` of a straight duct or pipe, measured to the underside
+- `service`: `elevation` of a duct, pipe or box, measured to its lowest underside
 
-An opening field must already be a literal value in the source. A proposal cannot add a missing `frame`, or edit an opening that comes from a component. A service elevation must also be a literal, and the new height must clear structure and other services.
+An opening field must already be a literal value in the source. A proposal cannot add a missing `frame`, or edit an opening that comes from a component. A service elevation must also be a literal, and the new height must clear structure and other services. Move connected elements in the same request, or the connection fails.
 
 The schema is [changes.schema.json](../schema/changes.schema.json). Expressions, shared component definitions, polygons and anchors stay protected. If the needed edit is outside those operations, Codex should return a candidate `.arq` for a person to inspect, or explain why the change is infeasible.
 

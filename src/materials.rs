@@ -145,7 +145,7 @@ impl Parser {
         }
         Ok(())
     }
-    fn material_name(&mut self) -> Result<String> {
+    pub(super) fn material_name(&mut self) -> Result<String> {
         let id = self.name()?;
         if !self.catalog.materials.contains_key(&id) {
             return Err(self.error("M011", &format!("Unknown material {id}")));

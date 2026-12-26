@@ -102,6 +102,7 @@
       "assignOwner",
       "attachReference",
       "authoredIds",
+      "axisRise",
       "centimeters",
       "changeRequestSchema",
       "checkDimension",
@@ -130,6 +131,7 @@
       "origin",
       "parseChangeRequest",
       "pinLanguage",
+      "pipeDiameter",
       "placeInstance",
       "project",
       "proposeBatch",
@@ -143,6 +145,11 @@
       "resolveIFC",
       "reviewChanges",
       "revision",
+      "runLength",
+      "serviceDiscipline",
+      "serviceEnvelope",
+      "serviceSchedule",
+      "serviceSystems",
       "slabs",
       "solarStudy",
       "squareMeters",
@@ -251,14 +258,14 @@
   },
   "schemas": {
     "./changes.schema.json": "8ac3c5fb8badb927c026154fbdd9cf77dfa2207af790a7260ea219e4adbc2590",
-    "./model.schema.json": "68616c3c053d3186e32722ae67fd8750c8dcfe7f423bb5016bc3a62689cfd0ce",
-    "./result.schema.json": "555a0438e57931dbff08b9b8ebf723b1635e495956ee8d5af97dd77ad9948aab"
+    "./model.schema.json": "4c5c4900254732305cc25de9d9f62669e87a433096528b6a6f331f1852cf2e93",
+    "./result.schema.json": "e1400915b38fe5da312d350fde3322e1676abe9cf5beca2d14056a2bd85800c3"
   },
   "declarations": {
-    "dist/sdk/index.d.ts": "a3d3eb89ef803c580b5b0c2f63505b49c4748f014c5aa8f6cb8ecdb5af603a96",
+    "dist/sdk/index.d.ts": "de7b6f71e3cfd66b041a10116cd4575cbdcc6aae2ea3f786fb4549dae478655b",
     "dist/sdk/studies.d.ts": "3e5071375d4eff3954fcca58275a1e772b81b8698dfad30a422df552d767bebf",
     "dist/sdk/dimensions.d.ts": "8fd68d6d4bb11f489384f3232c0fad22857820d66b0de0537cb2cdb1a5ddd106",
-    "dist/sdk/model.d.ts": "88df95f8b582fddc6ca564e0a726657136204a738d9f62412433921b632ea46f",
+    "dist/sdk/model.d.ts": "2afe1b59b184aa9752f48f8cfb4ad46f8afa582c2a4f42e83425fa8ae4de5bf1",
     "dist/sdk/modules.d.ts": "04306474131f95641d6b1703b179d2d27cacaffc38cd979c7b45419fe0f3d436",
     "dist/sdk/storey.d.ts": "db79c0eb28e457169da606deb2991bb09e485f6b55bbbe7667726fa1435ce1b0",
     "dist/sdk/selective.d.ts": "bc69ab1eef6ce5bfa8c22f663d9c317233c188c808b5347183a949f7c57f7f7a",
@@ -266,9 +273,10 @@
     "dist/sdk/contracts.d.ts": "d92179bd9da9f5e449fba301d4c58c4fbc86dc0ca440122991c545f2edb4dfc1",
     "dist/sdk/review.d.ts": "307da2ba95fb325bd1785d2905bd29700a7a48eb99e2661a3f431133dbcd27e8",
     "dist/sdk/room-edit.d.ts": "077fa70f75b735a565baf210d093a086e37c824d5c5f194592bc69b4191f005c",
-    "dist/sdk/coordination.d.ts": "991b9bbbe48e9e168431609bf62edd9634fa4440fa33612ba3aab5ff414cee33",
+    "dist/sdk/coordination.d.ts": "daeb2522df28edce0d22b1cce4c1abc4d1e71f1327d60b1feffa8be50bbaaa68",
+    "dist/sdk/services.d.ts": "27bc6f373421827565301a1f4747d5967ad34aae31269d02e1ad730d5501265c",
     "dist/sdk/ifc.d.ts": "533b2f424dc5d2ac2cf57c553c76dfe917756daf049a1087f069b491f92643d3",
-    "dist/sdk/project.d.ts": "162490fc28ce80fcc06f3fc9ae5be8cbd54425984033bf2ac15560dcd61db13f",
+    "dist/sdk/project.d.ts": "3a8e8890c855dd9e5770a5396936b9f0b841a05c246758aaae47d0cf9ae6c101",
     "dist/sdk/units.d.ts": "aae7dfa14eb3610f34489e3913f873537229db5dcfdad0a9bb59639ebdfaceba",
     "dist/sdk/details.d.ts": "1e87e3e76e2b5cc26d61b0114adcb9dc040dda7f880a3b4097840970f603759b",
     "dist/sdk/ownership.d.ts": "a2be486725b30a65374fc7233b7b89fd67ebad43ff96ac92e971704061c41b41",
@@ -289,5 +297,5 @@
     "dist/sdk/vite.d.ts": "4bca8b411515b00255b389733a741a68a74edc71983aadba5820050cc8f9a127",
     "dist/sdk/arq.d.ts": "b8d0bb1f9ae3eb877095ab4b177232d5f23d9105b7a71e30de27d29180757051"
   },
-  "grammar": "116bfb8b149a3b79315f793dc6209d3daa5d925c8c9c68e5d7091dec89df0a8f"
+  "grammar": "ad98f6554cf2392cc602b7904cdfedef3188aea0cecae4636b2eaa3eb587e4c8"
 }

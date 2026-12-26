@@ -26,6 +26,7 @@ interface Elements {
   deck: Member
   duct: Member
   pipe: Member
+  box: Member
   stair: Stair
 }
 export type ElementKind = keyof Elements
@@ -50,6 +51,7 @@ function collect(floors: Floor[], kind: ElementKind): Elements[ElementKind][] {
     case 'deck':
     case 'duct':
     case 'pipe':
+    case 'box':
       return floors.flatMap((f) => (f.members ?? []).filter((m) => m.kind === kind))
     case 'floor':
       return floors

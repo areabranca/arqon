@@ -42,10 +42,19 @@ doorBody = dimensions, [ "swing", ("left" | "right") ], [ "frame", length, [ "fa
 windowBody = dimensions, "sill", length, [ "frame", length, [ "family", ("single" | "double") ] ] ;
 dimensions = "offset", length, "width", length, "height", length ;
 stair = "stair", id, "{", "room", id, "at", pair, "size", pair, "steps", number, "}" ;
-member = ("beam" | "column" | "deck" | "duct"), id, "{", "at", pair, "size", pair,
-         "height", length, "elevation", length, "}"
-       | "pipe", id, "{", "at", pair, "along", ("x" | "y"), "length", length,
-         "diameter", length, "elevation", length, "}" ;
+member = ("beam" | "column" | "deck"), id, "{", solid, "}"
+       | "duct", id, "{", [ "system", system ], solid, "}"
+       | "box", id, "{", "type", boxType, "system", (system | "[", system, { ",", system }, "]"), solid, "}"
+       | "pipe", id, "{", [ "system", system ], [ "material", id ], "at", pair,
+         ("along", ("x" | "y") | "vertical"), "length", length, "diameter", length,
+         [ "insulation", length ], "elevation", length, [ "fall", length, direction ],
+         [ "start", target ], [ "end", target ], "}" ;
+solid = "at", pair, "size", pair, "height", length, "elevation", length ;
+target = id, [ ".", id ] ;
+boxType = "chamber" | "junction" | "panel" | "meter" | "equipment" ;
+system = "cold_water" | "hot_water" | "hot_water_return" | "black_water" | "grey_water"
+       | "rain_water" | "gas" | "electric" | "refrigerant" | "condensate"
+       | "supply_air" | "return_air" | "exhaust_air" ;
 pair = "(", length, ",", length, ")" ;
 length = expression ;
 expression = product, { ("+" | "-"), product } ;

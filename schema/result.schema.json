@@ -66,6 +66,16 @@
       ],
       "type": "object"
     },
+    "BoxType": {
+      "enum": [
+        "chamber",
+        "junction",
+        "panel",
+        "meter",
+        "equipment"
+      ],
+      "type": "string"
+    },
     "Construction": {
       "additionalProperties": false,
       "properties": {
@@ -125,6 +135,15 @@
         "message"
       ],
       "type": "object"
+    },
+    "Downhill": {
+      "enum": [
+        "east",
+        "west",
+        "north",
+        "south"
+      ],
+      "type": "string"
     },
     "Floor": {
       "additionalProperties": false,
@@ -307,11 +326,49 @@
         "alongX": {
           "type": "boolean"
         },
+        "boxType": {
+          "anyOf": [
+            {
+              "$ref": "#/definitions/BoxType"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
         "depth": {
           "type": "number"
         },
+        "diameter": {
+          "type": [
+            "number",
+            "null"
+          ]
+        },
+        "downhill": {
+          "anyOf": [
+            {
+              "$ref": "#/definitions/Downhill"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
         "elevation": {
           "type": "number"
+        },
+        "endsAt": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "fall": {
+          "type": [
+            "number",
+            "null"
+          ]
         },
         "height": {
           "type": "number"
@@ -319,8 +376,41 @@
         "id": {
           "type": "string"
         },
+        "insulation": {
+          "type": [
+            "number",
+            "null"
+          ]
+        },
         "kind": {
           "$ref": "#/definitions/MemberKind"
+        },
+        "materialId": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "startsAt": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "systems": {
+          "items": {
+            "$ref": "#/definitions/ServiceSystem"
+          },
+          "type": [
+            "array",
+            "null"
+          ]
+        },
+        "vertical": {
+          "type": [
+            "boolean",
+            "null"
+          ]
         },
         "width": {
           "type": "number"
@@ -351,7 +441,8 @@
         "column",
         "deck",
         "duct",
-        "pipe"
+        "pipe",
+        "box"
       ],
       "type": "string"
     },
@@ -553,6 +644,24 @@
         "y"
       ],
       "type": "object"
+    },
+    "ServiceSystem": {
+      "enum": [
+        "cold_water",
+        "hot_water",
+        "hot_water_return",
+        "black_water",
+        "grey_water",
+        "rain_water",
+        "gas",
+        "electric",
+        "refrigerant",
+        "condensate",
+        "supply_air",
+        "return_air",
+        "exhaust_air"
+      ],
+      "type": "string"
     },
     "Slab": {
       "additionalProperties": false,
