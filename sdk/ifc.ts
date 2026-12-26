@@ -1,4 +1,4 @@
-import {formMesh} from './forms.js'
+import {formMesh,hostedParts} from './forms.js'
 import { CURTAIN, curtainOffset, slabs, wallProfile, openingDetail } from './details.js'
 import type { Member, Model, PointType, ServiceSystem, ShutterType } from './model.js'
 import { axisRise, circuitSystem, isCable, loopRuns, pipeDiameter, runLength, serviceDiscipline } from './services.js'
@@ -364,13 +364,33 @@ export async function exportIFC(model: Model, options: IfcOptions = {}): Promise
       root('RELVOIDSELEMENT', key, null, host + ',' + opening)
       return opening
     }
+    const formRefs=new Map<string,string>()
     for(const form of floor.forms??[]){
       const key=f+'.'+form.id
-      const {vertices,faces}=formMesh(form)
-      const points=add('CARTESIANPOINTLIST3D',list(vertices.map(p=>list(p.map(real)))))
-      const mesh=add('TRIANGULATEDFACESET',points+',$,.T.,'+list(faces.map(t=>list(t.map(i=>String(i+1)))))+',$')
-      const rep=add('SHAPEREPRESENTATION',body+",'Body','Tessellation',("+mesh+")")
-      const ref=product(form.role.toUpperCase(),key,place(base),add('PRODUCTDEFINITIONSHAPE','$,$,('+rep+')'),'.NOTDEFINED.')
+      function bodyMesh(...parts:ReturnType<typeof formMesh>[]){
+        const items=parts.map(({vertices,faces})=>{
+          const points=add('CARTESIANPOINTLIST3D',list(vertices.map(p=>list(p.map(real)))))
+          return add('TRIANGULATEDFACESET',points+',$,.T.,'+list(faces.map(t=>list(t.map(i=>String(i+1)))))+',$')
+        })
+        const rep=add('SHAPEREPRESENTATION',body+",'Body','Tessellation',"+list(items))
+        return add('PRODUCTDEFINITIONSHAPE','$,$,('+rep+')')
+      }
+      const pos=place(base)
+      const ref=product(form.role.toUpperCase(),key,pos,bodyMesh(formMesh(form)),form.pitch?(form.pitch.kind==='hip'?'.HIP_ROOF.':'.FREEFORM.'):'.NOTDEFINED.')
+      formRefs.set(form.id,ref)
+      for(const join of form.detailing?.joins??[])root("RELCONNECTSELEMENTS",key+"."+join.side,null,"$,"+formRefs.get(join.host)+","+ref)
+      for(const {opening:o,fill:f,voidMesh,frame,panel,lintel} of hostedParts(form)){
+        const id=key+'.'+o.id,type=f.kind.toUpperCase()
+        const hole=voidHost(ref,id+'.void',place(pos),bodyMesh(voidMesh))
+        const fill=product(type,id,place(pos),bodyMesh(...frame,panel),real(o.head-o.sill)+','+real(f.width)+',.'+type+'.,.NOTDEFINED.,$')
+        root('RELFILLSELEMENT',id,null,hole+','+fill)
+        properties(id,fill,{Host:key,Frame:f.frame,Sill:o.sill,Depth:f.depth})
+        if(lintel){
+          const lintelKey=id+'.lintel'
+          const beam=product('BEAM',lintelKey,place(pos),bodyMesh(lintel),'.LINTEL.')
+          properties(lintelKey,beam,{Host:key,Bearing:f.bearing,Height:f.lintel})
+        }
+      }
       properties(key,ref,{NetVolume:form.volume,...(form.detailing?{Assembly:form.detailing.assembly,Openings:String(form.detailing.openings.length)}: {})})
       if(form.detailing)root('RELASSOCIATESMATERIAL',key,null,'('+ref+'),'+layers.get(form.detailing.assembly))
     }

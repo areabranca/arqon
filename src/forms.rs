@@ -68,6 +68,10 @@ impl Parser {
             }
             self.take("{")?;
             let role = self.name()?;
+            if role == "roof" && matches!(self.peek(), "hip" | "cross") {
+                forms.push(self.pitch(id)?);
+                continue;
+            }
             if role == "wall" && matches!(self.peek(), "path" | "curve") {
                 let wall = self.detailed_wall(id, &forms)?;
                 if let Some(detail) = &wall.detailing {
@@ -143,6 +147,7 @@ impl Parser {
             let ifc_id = self.source_ifc()?;
             self.take("}")?;
             forms.push(Form {
+                pitch: None,
                 detailing: None,
                 id,
                 role,

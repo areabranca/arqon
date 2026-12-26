@@ -1,6 +1,7 @@
 //! Arqon alpha. Geometry uses integer millimetres until JSON export.
 mod components;
 mod construction;
+mod connections;
 mod detailing;
 mod coordination;
 mod expressions;

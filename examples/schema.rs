@@ -13,6 +13,7 @@ fn normalize(v: &mut Value) {
                 let keys = fields
                     .keys()
                     .filter(|k| {
+                        if k.as_str()=="frame" && fields.contains_key("innerStart"){return true;}
                         !matches!(
                             k.as_str(),
                             "swing"
@@ -39,6 +40,7 @@ fn normalize(v: &mut Value) {
                                 | "sills"
                                 | "forms"
                                 | "detailing"
+                                | "pitch" | "joins" | "hosted"
                                 | "motor"
                                 | "underfloor"
                                 | "systems"

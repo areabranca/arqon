@@ -1,7 +1,7 @@
 // Sweep an assembly along a centre line. All layers share station indices.
 use super::{
     geometry::{cross, dist, metrics, Point},
-    model::{Aperture, Detailing, Form, WallBand},
+    model::{Aperture, Detailing, Form, Hosted, WallBand},
     Parser, Result,
 };
 
@@ -75,7 +75,7 @@ impl Parser {
             .collect())
     }
     pub(super) fn detailed_wall(&mut self, id: String, forms: &[Form]) -> Result<Form> {
-        let path = self.centerline()?;
+        let mut path = self.centerline()?;
         if !(2..=128).contains(&path.len()) || path.windows(2).any(|p| p[0] == p[1]) {
             return Err(self.error("G014", "Use 2–128 distinct successive centre line points"));
         }
@@ -89,6 +89,7 @@ impl Parser {
         if h <= 0 {
             return Err(self.error("G014", "Expected positive wall height"));
         }
+        let joins = self.join_run(&mut path, width, forms)?;
         let mut distances = vec![0];
         for p in path.windows(2) {
             distances.push(distances.last().unwrap() + dist(p[0], p[1]).round() as i64);
@@ -163,26 +164,65 @@ impl Parser {
             trim = Some(key);
         }
         let mut holes = vec![];
+        let mut fills = std::collections::BTreeMap::new();
         while self.peek() == "opening" {
             self.take("opening")?;
             let name = self.name()?;
             self.take("at")?;
-            let start = self.length()?;
+            let start = self.length()?
+                - joins
+                    .iter()
+                    .find(|j| j.side == "start")
+                    .map_or(0, |j| mm(j.setback));
             self.take("width")?;
             let end = start + self.length()?;
             self.take("sill")?;
             let sill = self.length()?;
             self.take("height")?;
             let head = sill + self.length()?;
+            let mut margin = 0;
+            if self.peek() == "fill" {
+                self.take("fill")?;
+                let kind = self.name()?;
+                self.take("frame")?;
+                let frame = self.length()?;
+                self.take("depth")?;
+                let depth = self.length()?;
+                let mut lintel = 0;
+                if self.peek() == "lintel" {
+                    self.take("lintel")?;
+                    lintel = self.length()?;
+                    self.take("bearing")?;
+                    margin = self.length()?;
+                    if lintel <= 0 || margin <= 0 {
+                        return Err(self.error("G015", "Use positive lintel height and bearing"));
+                    }
+                }
+                if !matches!(kind.as_str(), "door" | "window")
+                    || (kind == "door" && sill != 0)
+                    || frame <= 0
+                    || frame * 2 >= end - start
+                    || frame * 2 >= head - sill
+                    || depth <= 0
+                    || depth > width
+                {
+                    return Err(self.error(
+                        "G015",
+                        "Check fill kind, door sill, frame clearance and depth",
+                    ));
+                }
+                stops.extend([start + frame, end - frame, start - margin, end + margin]);
+                fills.insert(name.clone(), (kind, frame, depth, lintel, margin));
+            }
             if holes.len() >= 32
-                || start <= 0
+                || start - margin <= 0
                 || end <= start
-                || end >= length
+                || end + margin >= length
                 || sill < 0
                 || head <= sill
-                || holes
-                    .iter()
-                    .any(|(k, a, b, _, _)| *k == name || (start <= *b && end >= *a))
+                || holes.iter().any(|(k, a, b, _, _, m)| {
+                    *k == name || (start - margin <= *b + *m && end + margin >= *a - *m)
+                })
             {
                 return Err(self.error(
                     "G014",
@@ -190,16 +230,33 @@ impl Parser {
                 ));
             }
             stops.extend([start, end]);
-            holes.push((name, start, end, sill, head));
+            holes.push((name, start, end, sill, head, margin));
         }
         self.take("}")?;
         stops.sort();
         stops.dedup();
         let mut openings = vec![];
         let mut highest = 0;
-        for (name, a, b, sill, head) in holes {
+        for (name, a, b, sill, head, _) in holes {
+            let at = |d| stops.binary_search(&d).unwrap();
+            let hosted = fills.remove(&name).map(|(kind, f, d, h, e)| {
+                highest = highest.max(head + h);
+                Hosted {
+                    kind,
+                    width: m(b - a),
+                    frame: m(f),
+                    depth: m(d),
+                    inner_start: at(a + f),
+                    inner_end: at(b - f),
+                    lintel: m(h),
+                    bearing: m(e),
+                    left: at(a - e),
+                    right: at(b + e),
+                }
+            });
             highest = highest.max(head);
             openings.push(Aperture {
+                hosted,
                 id: name,
                 start: stops.binary_search(&a).unwrap(),
                 end: stops.binary_search(&b).unwrap(),
@@ -285,6 +342,12 @@ impl Parser {
                     .iter()
                     .find(|o| o.start <= i && i < o.end)
                     .map_or(0, |o| mm(o.head - o.sill));
+                let cut = cut
+                    + openings
+                        .iter()
+                        .filter_map(|o| o.hosted.as_ref())
+                        .find(|f| f.left <= i && i < f.right)
+                        .map_or(0, |f| mm(f.lintel));
                 let u = heights[i] - cut;
                 let v = heights[i + 1] - cut;
                 net += (s * (u + 2 * v) as i128 + t * (2 * u + v) as i128) as f64 / 6e9;
@@ -305,6 +368,7 @@ impl Parser {
             right = left;
         }
         Ok(Form {
+            pitch: None,
             id,
             role: "wall".into(),
             plane: "xy".into(),
@@ -316,6 +380,7 @@ impl Parser {
             volume,
             ifc_id: None,
             detailing: Some(Detailing {
+                joins: (!joins.is_empty()).then_some(joins),
                 assembly,
                 trim,
                 layers,

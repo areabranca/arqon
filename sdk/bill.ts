@@ -52,6 +52,7 @@ export type BillItem =
   | 'wall_layer'
   | 'profile_wall'
   | `shutter_${ShutterType}`
+  | 'lintel'
   | 'window_sill'
   | 'door_sill'
   | 'sill_stone'
@@ -273,6 +274,13 @@ export function billOfQuantities(model: Model): BillRow[] {
         add('ceilings', 'ceiling_finish', floor.name, 'm2', bare - open, key, {
           material: room.ceiling,
         })
+    }
+    for(const g of floor.forms??[])for(const o of g.detailing?.openings??[]){
+      const f=o.hosted
+      if(!f)continue
+      const key=id(g.id)
+      add('openings',f.kind==='door'?'door':'window',floor.name,'un',1,key,{detail:[f.width,o.head-o.sill].map(v=>Math.round(v*1000)).join(' x ')+' mm'})
+      if(f.lintel)add('structure','lintel',floor.name,'un',1,key,{detail:[f.width+2*f.bearing,f.lintel].map(v=>Math.round(v*1000)).join(' x ')+' mm'})
     }
     for(const g of floor.forms??[])add(g.role==='wall'?'walls':'structure',g.role==='wall'?'profile_wall':g.role==='slab'?'slab':'roof',floor.name,'m3',g.volume,id(g.id))
     for (const w of floor.walls)

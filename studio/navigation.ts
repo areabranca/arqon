@@ -65,6 +65,8 @@ export function indexProject(text: string, model: Model) {
         Cuts: String(g.detailing?.openings.length ?? g.cuts.length),
         ...(g.detailing
           ? {
+              Connections: g.detailing.joins?.map(j=>j.side+' → '+j.host+' ('+number(j.setback)+')').join(', ')??'—',
+              Fills:g.detailing.openings.filter(o=>o.hosted).map(o=>o.id+' · '+o.hosted!.kind+' · '+number(o.hosted!.width)).join(', ')||'—',
               Assembly: g.detailing.assembly,
               Trim: g.detailing.trim ?? '—',
               Layers: g.detailing.layers
@@ -240,19 +242,6 @@ export function atOffset(entries: Entry[], offset: number, preferred?: string) {
 
 export function placement(text: string, model: Model, component: string, floorName: string) {
   const spans = declarations(text)
-  const conflicts = new Map<string, string[]>()
-  if (model.floors.some((f) => f.forms?.length))
-    for (const { a, b, overlapM3 } of wallIntersections(model)) {
-      for (const [key, other] of [
-        [a, b],
-        [b, a],
-      ] as const) {
-        if (!conflicts.has(key)) conflicts.set(key, [])
-        conflicts
-          .get(key)!
-          .push(other + (overlapM3 === null ? ' (?)' : ' · ' + overlapM3.toPrecision(4)+' m³'))
-      }
-    }
   const floor = model.floors.find((f) => f.name === floorName)!
   const target = spans.find((s) => s.kind === 'floor' && s.name === floorName)!
   const rooms = spans.filter(

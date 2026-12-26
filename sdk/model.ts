@@ -171,6 +171,7 @@ export interface Form {
   detailing?: Detailing | null
   id: string
   ifcId?: string | null
+  pitch?: Pitch | null
   plane: string
   role: string
   /**
@@ -186,9 +187,15 @@ export interface ProfileCut {
 }
 export interface Detailing {
   assembly: string
+  joins?: Join[] | null
   layers: WallBand[]
   openings: Aperture[]
   trim: string | null
+}
+export interface Join {
+  host: string
+  setback: number
+  side: string
 }
 export interface WallBand {
   material: string
@@ -199,9 +206,26 @@ export interface WallBand {
 export interface Aperture {
   end: number
   head: number
+  hosted?: Hosted | null
   id: string
   sill: number
   start: number
+}
+export interface Hosted {
+  bearing: number
+  depth: number
+  frame: number
+  innerEnd: number
+  innerStart: number
+  kind: string
+  left: number
+  lintel: number
+  right: number
+  width: number
+}
+export interface Pitch {
+  kind: string
+  rise: number
 }
 export interface Member {
   alongX: boolean

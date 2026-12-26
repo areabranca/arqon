@@ -2,6 +2,10 @@
 
 The [roadmap](ROADMAP.md) covers the longer term. This plan tracks one working milestone and its successor. At each handoff, record what passed, move incomplete work forward explicitly and update both files.
 
+## v1.0.0-rc.15 · Architectural connections and hosted elements
+
+[Replay the T junction, hosted openings and roof studies](rfcs/0044-connections.md). Next, check angled junctions, extend trimming to compound roofs and verify the hosted elements in an independent authoring application. The public-model intersections still require review.
+
 ## v1.0.0-rc.14 · Architectural intersections and construction detailing
 
 [Replay the workshop and recovery trials](rfcs/0043-detailing.md). Next, investigate the 13 flagged pairs, test T junctions between separate runs and check hosted IFC door and window exchange on curved walls.

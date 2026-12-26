@@ -1,4 +1,4 @@
-import {formMesh} from '../sdk/forms.js'
+import {formMesh,hostedParts} from '../sdk/forms.js'
 import type {Form} from '../sdk/model.js'
 import {sectionSVG} from './section.js'
 import {studyView,type ViewStudy} from './study-view.js'
@@ -1723,20 +1723,26 @@ export function mount(
       if (layers.architecture) {
         for(const g of floor.forms??[]){
           if(g.role==='roof'&&!$('#roof').checked)continue
-          for(const [index,band] of (g.detailing?.layers??[null]).entries()){
-          const {vertices,faces}=formMesh(g,index)
+          const renderPart=({vertices,faces}:ReturnType<typeof formMesh>,color:string|number,glass=false)=>{
           const shape=new T.BufferGeometry()
           shape.setAttribute('position',new T.Float32BufferAttribute(vertices.flatMap(([x,y,z])=>[x,z,-y]),3))
           shape.setIndex(faces.flat())
           const geometry=shape.toNonIndexed()
           shape.dispose()
           geometry.computeVertexNormals()
-          const material=new T.MeshStandardMaterial({color:band?materials.get(band.material)!.color:g.role==='roof'?0x49746e:g.role==='wall'?0xeee7d8:0xb8b8b2,side:T.DoubleSide,roughness:.85})
+          const material=new T.MeshStandardMaterial({color,transparent:glass,opacity:glass?.42:1,depthWrite:!glass,side:T.DoubleSide,roughness:.85})
           if(plan||$('#cut').checked){
             renderer.localClippingEnabled=true
             material.clippingPlanes=[new T.Plane(new T.Vector3(0,-1,0),base+1.2)]
           }
           register(new T.Mesh(geometry,material),g)
+          }
+          for(const [index,band] of (g.detailing?.layers??[null]).entries())
+            renderPart(formMesh(g,index),band?materials.get(band.material)!.color:g.role==='roof'?0x49746e:g.role==='wall'?0xeee7d8:0xb8b8b2)
+          for(const {frame,panel,lintel,fill} of hostedParts(g)){
+            for(const piece of frame)renderPart(piece,0x354549)
+            renderPart(panel,fill.kind==='window'?0x8bc5df:0x98603f,fill.kind==='window')
+            if(lintel)renderPart(lintel,0xb4aca0)
           }
         }
         if (covered && thickness) {

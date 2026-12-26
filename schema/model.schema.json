@@ -12,6 +12,16 @@
         "head": {
           "type": "number"
         },
+        "hosted": {
+          "anyOf": [
+            {
+              "$ref": "#/definitions/Hosted"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
         "id": {
           "type": "string"
         },
@@ -151,6 +161,15 @@
       "properties": {
         "assembly": {
           "type": "string"
+        },
+        "joins": {
+          "items": {
+            "$ref": "#/definitions/Join"
+          },
+          "type": [
+            "array",
+            "null"
+          ]
         },
         "layers": {
           "items": {
@@ -384,6 +403,16 @@
             "null"
           ]
         },
+        "pitch": {
+          "anyOf": [
+            {
+              "$ref": "#/definitions/Pitch"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
         "plane": {
           "type": "string"
         },
@@ -412,6 +441,58 @@
         "role",
         "shift",
         "volume"
+      ],
+      "type": "object"
+    },
+    "Hosted": {
+      "additionalProperties": false,
+      "properties": {
+        "bearing": {
+          "type": "number"
+        },
+        "depth": {
+          "type": "number"
+        },
+        "frame": {
+          "type": "number"
+        },
+        "innerEnd": {
+          "minimum": 0,
+          "type": "integer"
+        },
+        "innerStart": {
+          "minimum": 0,
+          "type": "integer"
+        },
+        "kind": {
+          "type": "string"
+        },
+        "left": {
+          "minimum": 0,
+          "type": "integer"
+        },
+        "lintel": {
+          "type": "number"
+        },
+        "right": {
+          "minimum": 0,
+          "type": "integer"
+        },
+        "width": {
+          "type": "number"
+        }
+      },
+      "required": [
+        "bearing",
+        "depth",
+        "frame",
+        "innerEnd",
+        "innerStart",
+        "kind",
+        "left",
+        "lintel",
+        "right",
+        "width"
       ],
       "type": "object"
     },
@@ -491,6 +572,26 @@
         "id",
         "networks",
         "wires"
+      ],
+      "type": "object"
+    },
+    "Join": {
+      "additionalProperties": false,
+      "properties": {
+        "host": {
+          "type": "string"
+        },
+        "setback": {
+          "type": "number"
+        },
+        "side": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "host",
+        "setback",
+        "side"
       ],
       "type": "object"
     },
@@ -832,6 +933,22 @@
         "door"
       ],
       "type": "string"
+    },
+    "Pitch": {
+      "additionalProperties": false,
+      "properties": {
+        "kind": {
+          "type": "string"
+        },
+        "rise": {
+          "type": "number"
+        }
+      },
+      "required": [
+        "kind",
+        "rise"
+      ],
+      "type": "object"
     },
     "PointType": {
       "enum": [

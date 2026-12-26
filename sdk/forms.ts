@@ -4,6 +4,7 @@ import type { Form, Model } from './model.js'
 type Point = [number, number, number]
 type Ring = [number, number][]
 export function formMesh(form: Form, layer?: number) {
+  if (form.pitch) return pitched(form)
   if (form.detailing) return sweptMesh(form.detailing, layer)
   const vertices: Point[] = [],
     faces: Point[] = [],
@@ -84,9 +85,12 @@ function sweptMesh(detail: NonNullable<Form['detailing']>, layer?: number) {
     triangle(reverse ? [a, c, b] : [a, b, c])
     triangle(reverse ? [a, d, c] : [a, c, d])
   }
-  const levels = [...new Set([0, ...detail.openings.flatMap((o) => [o.sill, o.head])])].sort(
-    (a, b) => a - b,
-  )
+  const levels = [
+    ...new Set([
+      0,
+      ...detail.openings.flatMap((o) => [o.sill, o.head, o.head + (o.hosted?.lintel ?? 0)]),
+    ]),
+  ].sort((a, b) => a - b)
   const layers = layer === undefined ? detail.layers : [detail.layers[layer]]
   for (const band of layers) {
     if (!band) throw Error('Unknown wall layer')
@@ -94,6 +98,18 @@ function sweptMesh(detail: NonNullable<Form['detailing']>, layer?: number) {
     const cut = stations.map((_, i) => detail.openings.find((o) => o.start <= i && i < o.end))
     function solid(i: number, j: number) {
       if (i < 0 || i >= stations.length - 1 || j < 0 || j >= levels.length) return false
+      const z0 = levels[j]!
+      if (
+        detail.openings.some(
+          (o) =>
+            o.hosted &&
+            o.hosted.left <= i &&
+            i < o.hosted.right &&
+            z0 >= o.head &&
+            z0 < o.head + o.hosted.lintel,
+        )
+      )
+        return false
       const opening = cut[i],
         z = levels[j]!
       return !opening || z < opening.sill || z >= opening.head
@@ -119,4 +135,121 @@ function sweptMesh(detail: NonNullable<Form['detailing']>, layer?: number) {
       }
   }
   return { vertices, faces: [...surface.values()] }
+}
+
+// A roof is a single watertight shell, with a vertical thickness. Each
+// underside triangle has a matching top face, even across a valley.
+function pitched(form: Form) {
+  const [x, y] = form.boundary[0]!,
+    [X, Y] = form.boundary[2]!,
+    z = form.at
+  const a = (x + X) / 2,
+    b = (y + Y) / 2,
+    h = z + form.pitch!.rise
+  const points: Point[] = [
+    [x, y, z],
+    [X, y, z],
+    [X, Y, z],
+    [x, Y, z],
+  ]
+  const skin: Point[] = []
+  let rim = [0, 1, 2, 3]
+  if (form.pitch!.kind === 'cross') {
+    points.push([a, y, h], [X, b, h], [a, Y, h], [x, b, h], [a, b, h])
+    rim = [0, 4, 1, 5, 2, 6, 3, 7]
+    rim.forEach((v, i) => skin.push([v, rim[(i + 1) % rim.length]!, 8]))
+  } else {
+    const w = X - x,
+      d = Y - y
+    if (Math.abs(w - d) < 1e-8) {
+      points.push([a, b, h])
+      rim.forEach((v, i) => skin.push([v, (i + 1) % 4, 4]))
+    } else if (w > d) {
+      points.push([x + d / 2, b, h], [X - d / 2, b, h])
+      skin.push([0, 1, 5], [0, 5, 4], [1, 2, 5], [2, 3, 4], [2, 4, 5], [3, 0, 4])
+    } else {
+      points.push([a, y + w / 2, h], [a, Y - w / 2, h])
+      skin.push([0, 1, 4], [1, 2, 5], [1, 5, 4], [2, 3, 5], [3, 0, 4], [3, 4, 5])
+    }
+  }
+  const n = points.length,
+    vertices = points.concat(points.map(([u, v, t]): Point => [u, v, t + form.depth]))
+  const faces: Point[] = []
+  for (const [i, j, k] of skin) faces.push([i, k, j], [i + n, j + n, k + n])
+  rim.forEach((i, k) => {
+    const j = rim[(k + 1) % rim.length]!
+    faces.push([i, j, j + n], [i, j + n, i + n])
+  })
+  return { vertices, faces }
+}
+
+// Reuse the host's actual stations for the reveals, curved fills and bearings.
+export function hostedParts(form: Form) {
+  const detail = form.detailing
+  if (!detail) return []
+  const first = detail.layers[0]!,
+    last = detail.layers.at(-1)!
+  const width = detail.layers.reduce((n, l) => n + l.thickness, 0)
+  function piece(start: number, end: number, base: number, top: number, depth = width) {
+    const layers =
+      depth === width
+        ? detail!.layers.map((b) => ({
+            ...b,
+            stations: b.stations
+              .slice(start, end + 1)
+              .map(
+                ([x, y, u, v]) =>
+                  [x, y, u, v, top - base] as [number, number, number, number, number],
+              ),
+          }))
+        : [
+            {
+              ...first,
+              stations: first.stations.slice(start, end + 1).map(([x, y], j) => {
+                const [, , u, v] = last.stations[j + start]!
+                const r = (1 - depth / width) / 2
+                return [
+                  x + r * (u - x),
+                  y + r * (v - y),
+                  u - r * (u - x),
+                  v - r * (v - y),
+                  top - base,
+                ] as [number, number, number, number, number]
+              }),
+            },
+          ]
+    const mesh = sweptMesh({ ...detail!, layers, openings: [] })
+    for (const p of mesh.vertices) p[2] += base
+    return mesh
+  }
+  return detail.openings.flatMap((o) => {
+    const f = o.hosted
+    if (!f) return []
+    const { innerStart: i, innerEnd: j, frame: r, depth: d } = f
+    const frame = [
+      piece(o.start, i, o.sill, o.head, d),
+      piece(j, o.end, o.sill, o.head, d),
+      piece(i, j, o.head - r, o.head, d),
+    ]
+    const window = f.kind === 'window'
+    if (window) frame.push(piece(i, j, o.sill, o.sill + r, d))
+    const panel = piece(
+      i,
+      j,
+      o.sill + (window ? r : 0),
+      o.head - r,
+      Math.min(window ? 0.012 : 0.045, d),
+    )
+    const lintel = f.lintel ? piece(f.left, f.right, o.head, o.head + f.lintel) : null
+    return [
+      {
+        opening: o,
+        fill: f,
+        frame,
+        panel,
+        lintel,
+        voidMesh: piece(o.start, o.end, o.sill, o.head),
+      },
+    ]
+  })
 }

@@ -1,0 +1,11 @@
+// @arqon 1
+// Turn on Roof to compare a hipped roof and two crossing gables.
+building Pitches {
+  floor Gallery {
+    height 6 m construction explicit
+    slab 200 mm boundary [(0 m,0 m),(8 m,0 m),(8 m,6 m),(0 m,6 m)]
+    slab 200 mm boundary [(10 m,0 m),(18 m,0 m),(18 m,6 m),(10 m,6 m)]
+    form Pavilion { roof hip at (0 m,0 m) size (8 m,6 m) eaves 3 m rise 2 m depth 200 mm }
+    form GalleryRoof { roof cross at (10 m,0 m) size (8 m,6 m) eaves 3 m rise 2 m depth 200 mm }
+  }
+}

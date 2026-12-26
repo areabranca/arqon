@@ -1,3 +1,6 @@
+import {Connections} from './Connections'
+import connections from '../examples/connections.arq?raw'
+import roofs from '../examples/roofs.arq?raw'
 import detailing from '../examples/detailing.arq?raw'
 import advanced from '../examples/advanced.arq?raw'
 import {Profiles} from './Profiles'
@@ -111,6 +114,8 @@ const examples: Record<string, string> = {
   'Studios.arq': studios,
   'Advanced.arq':advanced,
   'Detailing.arq': detailing,
+  'Connections.arq': connections,
+  'Roofs.arq':roofs,
   'Team.arq': assembleProject(team).source,
   'Envelope.arq': envelope,
   'Physical.arq': physical,
@@ -622,7 +627,7 @@ function Studio() {
     const root = host.current!
     const level = root.querySelector<HTMLSelectElement>('#level')!
     level.value = '*'
-    root.querySelector<HTMLInputElement>('#roof')!.checked = false
+    root.querySelector<HTMLInputElement>('#roof')!.checked = next.name==='Roofs.arq'
     if (next.good !== next.source) refresh(next.good, true)
     refresh(next.source, true)
     a.ed.setScrollTop(0)
@@ -1042,6 +1047,7 @@ function Studio() {
         <div className="spacer" />
         {link&&!local&&<button className="space-check" onClick={()=>file.current?.click()}>{t('Reconnect IFC','Religar IFC')}</button>}
         {link&&local&&!mapped&&<span>{t('Check IFC level mapping','Verificar pisos IFC')}</span>}
+        {!issue&&activeModel.floors.some(f=>(f.forms??[]).filter(g=>g.detailing).length>1)&&<Connections source={source} compile={compile} apply={commit}/>}
         {isStudy&&mapped&&local&&!!local.profileIds?.length&&!issue&&<Profiles source={source} digest={local.digest} groups={mapped.groups} profileIds={local.profileIds} compile={compile} apply={(s,next)=>commit(s,[{start:0,end:s.length,text:next}])}/>}
         {isStudy && mapped && (
           <button className="space-check" disabled={!!issue}
@@ -1138,7 +1144,7 @@ function Studio() {
           commit={commit}
           disabled={previewing}
         />
-        <small>ARQON 1.0.0-rc.14</small>
+        <small>ARQON 1.0.0-rc.15</small>
       </div>
     </div>
   )

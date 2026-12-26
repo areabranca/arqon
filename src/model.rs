@@ -232,6 +232,7 @@ record!(Tiling {
 });
 record!(ProfileCut {boundary: Vec<[f64;2]>,depth:f64});
 record!(Form {
+    #[serde(skip_serializing_if="Option::is_none")] pitch: Option<Pitch>,
     #[serde(skip_serializing_if="Option::is_none")] detailing: Option<Detailing>,
     id:String,
     #[serde(skip_serializing_if="Option::is_none")] ifc_id: Option<String>,
@@ -368,7 +369,13 @@ record!(WallBand {
     material:String, thickness:f64, volume:f64,
     stations:Vec<[f64;5]>
 });
-record!(Aperture {id:String, start:usize, end:usize, sill:f64, head:f64});
+record!(Aperture {
+    #[serde(skip_serializing_if="Option::is_none")] hosted: Option<Hosted>,
+    id:String, start:usize, end:usize, sill:f64, head:f64});
 record!(Detailing {
+    #[serde(skip_serializing_if="Option::is_none")] joins: Option<Vec<Join>>,
     assembly:String, trim:Option<String>, layers:Vec<WallBand>, openings:Vec<Aperture>
 });
+record!(Join {side:String, host:String, setback:f64});
+record!(Hosted {kind:String,width:f64,frame:f64,depth:f64,inner_start:usize,inner_end:usize,lintel:f64,bearing:f64,left:usize,right:usize});
+record!(Pitch {kind:String,rise:f64});

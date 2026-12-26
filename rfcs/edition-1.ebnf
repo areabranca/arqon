@@ -106,15 +106,19 @@ number = ? unsigned decimal token as described in 0021-language.md ? ;
 color = ? six hexadecimal digits preceded by #, optionally enclosed in double quotes ? ;
 
 (* Explicit storeys only. *)
-form = "form", id, "{", (detailedWall | profile), "}" ;
+form = "form", id, "{", (detailedWall | pitchedRoof | profile), "}" ;
 profile = ("wall" | "roof" | "slab"), ("xy" | "xz" | "yz"),
        "at", length, "depth", length, [ "shift", pair ], (polygon | arc),
        { ("void" | "recess", length), polygon }, [ provenance ] ;
 detailedWall = "wall", (path | curve), "assembly", id, "height", length,
-               [ "trim", id ], { aperture } ;
+               { "join", ("start" | "end"), id }, [ "trim", id ], { aperture } ;
 path = "path", "[", pair, ",", pair, { ",", pair }, "]" ;
 curve = "curve", "center", pair, "radius", length, "start", number,
         "sweep", number, "segments", number ;
-aperture = "opening", id, "at", length, "width", length, "sill", length, "height", length ;
+aperture = "opening", id, "at", length, "width", length, "sill", length, "height", length, [ hosted ] ;
 arc = "arc", "center", pair, "radius", length, "thickness", length,
       "start", number, "sweep", number, "segments", number ;
+hosted = "fill", ("door" | "window"), "frame", length, "depth", length,
+         [ "lintel", length, "bearing", length ] ;
+pitchedRoof = "roof", ("hip" | "cross"), "at", pair, "size", pair,
+              "eaves", length, "rise", length, "depth", length ;

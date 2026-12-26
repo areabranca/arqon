@@ -252,3 +252,92 @@ test('wall intersections distinguish face contact and uncertain openings from pr
     null,
   )
 })
+
+import { connectionEdits, hostedParts } from '../sdk/index.js'
+import { billOfQuantities } from '../sdk/bill.js'
+const connected = readFileSync('examples/connections.arq', 'utf8')
+const roofs = readFileSync('examples/roofs.arq', 'utf8')
+test('T connection preserves host layers and branch opening placement', () => {
+  const detached = connected.replace('join start Entrance', '')
+  const [edit] = connectionEdits(detached, compile)
+  assert.ok(edit && !edit.remove)
+  assert.ok(Math.abs(edit.deltaM3 + 0.05488) < 1e-8)
+  const joined = detached.slice(0, edit.start) + edit.text + detached.slice(edit.end)
+  const a = build(detached),
+    b = build(joined)
+  assert.equal(wallIntersections(a).length, 1)
+  assert.deepEqual(wallIntersections(b), [])
+  assert.deepEqual(a.floors[0]!.forms![1], b.floors[0]!.forms![1])
+  const panel = (m: typeof a) => hostedParts(m.floors[0]!.forms![3]!)[0]!.panel
+  assert.deepEqual(panel(a), panel(b))
+  assert.equal(connectionEdits(joined, compile)[0]!.remove, true)
+  assert.equal(reconcileEnvelope(b).balanced, true)
+})
+test('hosted details follow segmented walls and replace masonry for the bearing span', async () => {
+  const model = build(connected)
+  const alcove = model.floors[0]!.forms!.at(-1)!
+  const [ribbon] = hostedParts(alcove)
+  assert.ok(ribbon?.lintel && ribbon.panel.vertices.length > 16)
+  assert.equal(ribbon.frame.length, 4)
+  const entrance = model.floors[0]!.forms![1]!
+  const noLintel = build(connected.replaceAll(' lintel 160 mm bearing 140 mm', ''))
+  assert.ok(
+    Math.abs(
+      noLintel.floors[0]!.forms![1]!.volume - entrance.volume - 0.16 * 0.28 * (5.2 + 6 * 0.14),
+    ) < 1e-8,
+  )
+  const rows = billOfQuantities(model)
+  for (const [item, count] of [
+    ['door', 2],
+    ['window', 4],
+    ['lintel', 6],
+  ] as const)
+    assert.equal(
+      rows.filter((r) => r.item === item).reduce((n, r) => n + r.quantity, 0),
+      count,
+    )
+  const step = await exportIFC(model)
+  assert.equal(step.match(/IFCRELFILLSELEMENT\(/g)?.length, 6)
+  assert.equal(step.match(/IFCRELVOIDSELEMENT\(/g)?.length, 6)
+  assert.equal(step.match(/IFCRELCONNECTSELEMENTS\(/g)?.length, 1)
+  assert.equal(step.match(/\.LINTEL\./g)?.length, 6)
+})
+test('hip and valley roofs have closed faces and correct signed volume', () => {
+  for (const size of ['(8 m,6 m)', '(6 m,8 m)', '(6 m,6 m)']) {
+    for (const roof of build(roofs.replaceAll('(8 m,6 m) eaves', size + ' eaves')).floors[0]!
+      .forms!) {
+      const { vertices, faces } = formMesh(roof)
+      const edges = new Set<string>()
+      let volume = 0
+      for (const [a, b, c] of faces) {
+        const [x, y, z] = vertices[a]!,
+          [u, v, w] = vertices[b]!,
+          [i, j, k] = vertices[c]!
+        volume += (x * (v * k - w * j) + y * (w * i - u * k) + z * (u * j - v * i)) / 6
+        for (const pair of [
+          [a, b],
+          [b, c],
+          [c, a],
+        ])
+          edges.add(pair.join(','))
+      }
+      assert.equal(edges.size, faces.length * 3)
+      for (const key of edges) assert.ok(edges.has(key.split(',').reverse().join(',')))
+      assert.ok(Math.abs(roof.volume - volume) < 1e-8)
+    }
+  }
+})
+test('reject invalid bearings, fills, roofs and unresolved wall joins', () => {
+  for (const [a, b] of [
+    ['join start Entrance', 'join start Missing'],
+    ['join start Entrance', 'join start Entrance join start Entrance'],
+    ['3.1 m,', '2.1 m,'],
+    ['frame 60 mm', 'frame 1 m'],
+    ['depth 80 mm', 'depth 300 mm'],
+    ['fill window', 'fill door'],
+    ['bearing 140 mm', 'bearing 800 mm'],
+    ['lintel 160 mm', 'lintel 1 m'],
+  ] as const)
+    assert.equal(compile(connected.replaceAll(a, b)).success, false, b)
+  assert.equal(compile(roofs.replace('rise 2 m', 'rise 0 mm')).success, false)
+})

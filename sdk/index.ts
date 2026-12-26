@@ -91,3 +91,4 @@ export function previewProjectChanges(project: ProjectFiles, request: ChangeRequ
 export * from './building.js'
 export * from './forms.js'
 export * from './profiles.js'
+export * from './connections.js'

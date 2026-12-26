@@ -2,7 +2,7 @@
 
 Arqon aims to let architects, engineers and AI tools work on the same reviewable building description. The browser should show how a proposed change affects geometry, quantities and other disciplines before anyone accepts it.
 
-See the [implementation plan](PLAN.md) for the next tasks and checks. Versions after v1.0.0-rc.14 are proposals. Sequence depends on the evidence at each milestone.
+See the [implementation plan](PLAN.md) for the next tasks and checks. Versions after v1.0.0-rc.15 are proposals. Sequence depends on the evidence at each milestone.
 
 ## Implemented in the source tree
 
@@ -48,6 +48,7 @@ See the [implementation plan](PLAN.md) for the next tasks and checks. Versions a
 | 1.0.0-rc.12 | Larger source files, interleaved IFC references, saved layer presets, section planes and BCF views |
 | 1.0.0-rc.13 | Polygonal and faceted profiles, cuts, slopes, dimensioned SVG sections and selective IFC prism recovery |
 | 1.0.0-rc.14 | Layered wall runs, mitred corners, gable trimming, curved openings and cross-storey intersection review |
+| 1.0.0-rc.15 | Editable T junctions, hosted doors and windows, lintel deductions, hipped roofs and crossing gables |
 
 ## Proposed milestones
 
