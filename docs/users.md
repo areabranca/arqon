@@ -1,6 +1,6 @@
 # Arqon for project teams
 
-Arqon is the studio bridge language. Architects, specialty consultants, engineers and Codex work from `.arq` source. Studio compiles that source locally, shows the rooms in 3D and plan, and derives quantity maps, licensing packs and IFC4 snapshots for Archicad and other tools that import IFC. The compiler stays on your machine. No account is required.
+Arqon is an AI-first language for architecture projects. You describe the building as text, an assistant such as Codex helps to write and check it, and you approve the result. Architects, specialty consultants, engineers and Codex work from `.arq` source. Studio compiles that source locally, shows the rooms in 3D and plan, and derives quantity maps, licensing packs and IFC4 snapshots for Archicad and other tools that import IFC. The compiler stays on your machine. No account is required.
 
 Read the [studio specification](studio.md) for roles and tool boundaries. This guide is the day-to-day path. Language details live in the [language reference](../rfcs/0021-language.md). Developer setup lives in the [README](../README.md).
 

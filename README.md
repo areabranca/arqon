@@ -2,13 +2,40 @@
 
 by [Areabranca](https://areabranca.pt)
 
-Arqon is the studio bridge language for architecture projects. Architects write the building in `.arq`. Codex and other assistants read that same text, ask the compiler to check it, and return a proposal. Studio shows plan, 3D, quantities and findings. After a person approves the source, IFC4 carries the model to Archicad, SketchUp and other BIM or 3D tools. ZWCAD can supply a survey boundary. The `.arq` file stays the source of truth.
+Arqon is an AI-first language for architecture projects. It is designed so that an assistant such as Codex can write, read, check and change a building as text, and an architect can review every step.
+
+It is also the bridge between that text and the tools a studio already uses. IFC4 carries the approved model to Archicad, SketchUp and other BIM or 3D tools. A local IFC can come back as a reference, with selected walls and openings converted to `.arq`. ZWCAD supplies survey boundaries as DXF. The `.arq` file stays the source of truth.
 
 [Studio demo](https://arqon-studio.areabranca.pt/) · [Studio specification](docs/studio.md) · [Project team guide](docs/users.md) · [Codex and AI](docs/codex.md) · [CAD exchange](docs/cad.md) · [Team projects](docs/studies.md) · [Language](rfcs/0021-language.md) · [Plan](PLAN.md) · [Roadmap](ROADMAP.md)
 
-## Why `.arq` helps the studio
+## An AI-first language
 
-A drawing or a mesh is hard for an assistant to edit safely. An `.arq` project is named text with units, floors and element IDs. The compiler rejects impossible geometry. Studio lets a person see the change before it is saved. CAD, BIM and SketchUp then receive a snapshot of that approved model.
+A drawing or a mesh is hard for an assistant to edit safely. Arqon makes the building something it can reason about:
+
+| Design choice | What it gives the assistant |
+| --- | --- |
+| Plain text with one [small grammar](rfcs/edition-1.ebnf) | A complete building fits in one prompt, up to 64 KiB |
+| Named floors and elements, such as `Ground.East` | A change points at one element, not at coordinates on a sheet |
+| Units on every length | No guessing between metres and millimetres |
+| A strict compiler | Each error returns a line, a code and often a repair hint, so the assistant can correct its own draft |
+| Intent instead of geometry | One line can declare a room, a circuit or a heating loop. The compiler derives walls, areas and pipe lengths |
+| Read-only [MCP tools](docs/codex.md) and JSON schemas | Structured rooms, services, clashes and open items instead of a screenshot |
+| Proposals bound to a revision | A person compares Original and Proposed before anything is saved |
+
+The assistant drafts and proposes. A person decides.
+
+## One source, many tools
+
+| Tool | From Arqon | Into Arqon |
+| --- | --- | --- |
+| Archicad | IFC4 model | IFC exported from Archicad, as a reference. Selected walls and openings convert to `.arq` |
+| SketchUp | IFC4 model, when the edition can import IFC | IFC exported from SketchUp, under the same limits |
+| ZWCAD | IFC4 model, when the edition or an add-on can import IFC | DXF with one closed survey boundary |
+| Codex and other assistants | Source, MCP results and diagnostics | A draft `.arq` or a proposal for review |
+
+There is no native plugin. Arqon does not read or write DWG, SKP or Archicad project files, and it does not export building drawings as DXF. See [how elements map between formats](docs/cad.md#how-elements-map).
+
+## Who does what
 
 | Who | Uses Arqon to | Leaves to a person |
 | --- | --- | --- |
@@ -17,8 +44,6 @@ A drawing or a mesh is hard for an assistant to edit safely. An `.arq` project i
 | Archicad | Document and coordinate the IFC snapshot | Native BIM editing of the issued model |
 | SketchUp | Visualise the IFC snapshot in 3D | Presentation and visual studies |
 | ZWCAD | Prepare a survey DXF boundary and 2D production drawings | The coordinated building source |
-
-There is no native plugin for those tools. Exchange goes through `.arq`, IFC4 and a survey DXF. See [CAD and BIM exchange](docs/cad.md).
 
 ## Open Studio
 

@@ -1,8 +1,42 @@
 # Exchange with Archicad, SketchUp and ZWCAD
 
-Arqon sits between the studio language and the tools that document, visualise or draw the building. Architects and Codex work on `.arq`. After a person approves that source, Studio exports IFC4 for Archicad and SketchUp. ZWCAD can prepare a survey DXF boundary and keep 2D production drawings. A local IFC can also come back into Studio as a measured reference. The `.arq` file remains the editable source.
+Arqon is an AI-first language that maps a building to and from the formats a studio already uses. Assistants work on named text instead of drawings or meshes. Architects and Codex work on `.arq`. After a person approves that source, Studio exports IFC4 for Archicad and SketchUp. ZWCAD can prepare a survey DXF boundary and keep 2D production drawings. A local IFC can also come back into Studio as a measured reference. The `.arq` file remains the editable source.
 
 There is no live plugin for those tools. Native SKP, Archicad and DWG files stay outside Arqon. Keep the `.arq` project for every later change. Re-export after an approved edit. See the [studio specification](studio.md) and the [Codex guide](codex.md).
+
+## How elements map
+
+The mapping uses open formats. IFC4 carries the model out. IFC and DXF bring selected data in.
+
+### From `.arq` to IFC4
+
+| `.arq` | IFC4 | In the receiving tool |
+| --- | --- | --- |
+| `floor` | IfcBuildingStorey | Storey with its elevation |
+| `room`, `terrace`, `pool` | IfcSpace | Zone or space with its area |
+| `wall` | IfcWall with material layers | Wall with openings |
+| `door`, `window` | IfcDoor, IfcWindow and IfcOpeningElement | Hosted opening |
+| `slab`, `roof flat` | IfcSlab | Slab or roof |
+| `stair` | IfcStairFlight | Stair |
+| `beam`, `column`, `deck` | IfcBeam, IfcColumn, IfcSlab | Structure |
+| `ceiling` | IfcCovering | Suspended ceiling of its space |
+| `pipe`, `duct`, `box` | Pipe, duct, cable carrier, chamber, board and similar classes | Services, grouped by system |
+| `point` | Sanitary, electrical, alarm, solar and heating classes | Equipment, grouped by circuit |
+| `underfloor` | IfcPipeSegment | Heating loop |
+
+Each product keeps its `.arq` name in the `Arqon_Identity` property set. An assistant or a person can trace an object in Archicad or SketchUp to one line of source. The [IFC contract](../rfcs/0010-ifc.md) has the details.
+
+### Into `.arq`
+
+| From | Format | What becomes `.arq` | What stays outside |
+| --- | --- | --- | --- |
+| Archicad, SketchUp or another BIM tool | Metric IFC | Storeys, and selected rectangular walls with their doors and windows, after review | Other products stay visible as a reference |
+| ZWCAD or another CAD tool | ASCII DXF | One closed boundary for the Site study | Building drawings, blocks and text |
+| A brief, room list or schedule | Text given to an assistant | A complete draft that the compiler checks | Anything the text does not state |
+
+An assistant can also read an IFC or DXF text file that a person supplies and write a new `.arq` draft from it. Treat that result as a redraw, not as a conversion. Compare rooms, levels and openings with the original before you accept it.
+
+DWG, SKP and Archicad project files need an IFC or DXF export first.
 
 ## What you can export today
 

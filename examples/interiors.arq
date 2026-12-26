@@ -29,7 +29,7 @@ building Interiors {
     point LightHallWest { type light at (4 m, 4.6 m) elevation 2.31 m circuit Lights from Panel }
     point LightHallEast { type light at (6.8 m, 4.6 m) elevation 2.31 m circuit Lights from Panel }
     point LightKitchen { type light at (6.4 m, 3.3 m) elevation 2.46 m circuit Lights from Panel }
-    point LightLiving { type light at (2.4 m, 3.4 m) elevation 2.46 m circuit Lights from Panel }
+    point LightLiving { type light at (900 mm, 3.4 m) elevation 2.46 m circuit Lights from Panel }
     point SwitchBath { type switch at (2.8 m, 4.3 m) elevation 1.1 m circuit Lights from Panel controls LightBath }
     point SwitchHall { type switch at (3.15 m, 4.3 m) elevation 1.1 m circuit Lights from Panel controls [LightHallWest, LightHallEast] }
     point SwitchKitchen { type switch at (5.15 m, 3.8 m) elevation 1.1 m circuit Lights from Panel controls LightKitchen }

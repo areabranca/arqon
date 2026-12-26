@@ -30,7 +30,7 @@ Both statements go with the members of a floor, after its walls, openings and st
 
 Order: `room`, `at` with `size` or `boundary`, `height`, `thickness`, `material`.
 
-- **Area.** Without `at` or `boundary`, the ceiling covers the whole room. Several ceilings in one room can have different heights. They can share an edge but cannot overlap.
+- **Area.** Without `at` or `boundary`, the ceiling covers the whole room. Several ceilings in one room can have different heights. They can share an edge but cannot overlap. With derived walls, a whole-room ceiling follows the wall axes, like the other finishes.
 - **Height.** The finished underside, measured from the finished floor. The default `thickness` is 13 mm. The top of the panel must stay within the storey height.
 - **Material.** Optional. It adds the panel to the material takeoff as `ceiling`, with its area, volume, mass and cost. The room `ceiling` field is still the finish of the slab above.
 - **Void.** The space between the panel and the storey height. Hangers and the frame are not modelled.

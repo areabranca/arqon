@@ -1138,6 +1138,8 @@ export function mount(
     }
     sections.length = 0
   }
+  /** The ceiling plan keeps only what hangs near the ceiling. */
+  const overhead = (m: Member, floor: Floor) => m.elevation >= floor.height * 0.7
   function ceilingMesh(c: Ceiling) {
     const panel = new T.Mesh(
       new T.ExtrudeGeometry(outline(c.boundary, []), { depth: c.thickness, bevelEnabled: false }),
@@ -1145,7 +1147,8 @@ export function mount(
     )
     if (c.materialId) paint(panel, c.materialId)
     panel.rotation.x = -Math.PI / 2
-    panel.position.y = c.height
+    // Outlines may follow wall axes. In plan, keep the panel below the wall cut.
+    panel.position.y = plan ? 0.03 : c.height
     register(panel, c)
   }
   /** Flat ribbon just above the finish, from the flow colour to the return colour. */
@@ -1222,9 +1225,9 @@ export function mount(
     }
   }
   /** Plan marks, circuits from their panel and commands. The lines are logical, not routes.
-   * The ceiling view keeps only what hangs near the ceiling. */
+   * The ceiling plan leaves the links out. */
   function pointMap(floor: Floor, base: number) {
-    const overhead = $('#ceiling').checked
+    const ceiling = $('#ceiling').checked
     const members = new Map((floor.members ?? []).map((m) => [floor.name + '.' + m.id, m]))
     const centre = (m: Member) =>
       new T.Vector3(m.x + m.width / 2, base + floor.height, -m.y - m.depth / 2)
@@ -1249,9 +1252,9 @@ export function mount(
     }
     for (const m of members.values()) {
       if (!m.pointType || !inDiscipline(m)) continue
-      if (overhead && m.elevation < floor.height * 0.7) continue
-      if (m.fedFrom && !overhead) join(m, members.get(m.fedFrom), false)
-      if (!overhead) for (const to of m.controls ?? []) join(m, members.get(to), true)
+      if (ceiling && !overhead(m, floor)) continue
+      if (m.fedFrom && !ceiling) join(m, members.get(m.fedFrom), false)
+      if (!ceiling) for (const to of m.controls ?? []) join(m, members.get(to), true)
       const label = document.createElement('div') as Label
       label.className = 'tag point'
       label.point = centre(m)
@@ -1508,7 +1511,8 @@ export function mount(
           if (plan) loopLeads(floor, u, base)
         }
       for (const m of floor.members ?? [])
-        if (isService(m) ? layers.services && inDiscipline(m) : layers.structure) memberMesh(m)
+        if (isService(m) ? layers.services && inDiscipline(m) : layers.structure)
+          if (!plan || !$('#ceiling').checked || overhead(m, floor)) memberMesh(m)
       if (plan && layers.services) pointMap(floor, base)
       if (layers.structure && layers.services)
         for (const clash of clashes) {

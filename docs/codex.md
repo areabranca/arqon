@@ -1,12 +1,20 @@
 # Use Codex with Arqon
 
-Codex helps an architecture studio by working on `.arq`, the shared project language. It can draft a building, read the compiled model, ask Arqon to validate a change, and prepare quantities or licensing findings. A person reviews the result in Studio, saves the `.arq` file, and only then exports IFC for Archicad, SketchUp or other BIM and 3D tools.
+Arqon is an AI-first language. Its grammar, names, units and diagnostics are designed for assistants such as Codex, and stay readable for architects. Codex helps an architecture studio by working on `.arq`, the shared project language. It can draft a building, read the compiled model, ask Arqon to validate a change, and prepare quantities or licensing findings. A person reviews the result in Studio, saves the `.arq` file, and only then exports IFC for Archicad, SketchUp or other BIM and 3D tools.
 
 Studio itself makes no AI network calls. Codex may send project text, comments and prices to its provider. Share only projects you are allowed to disclose.
 
 Read the [studio specification](studio.md) for roles. This guide is the working contract for assistants.
 
-## Why `.arq` is the right surface for Codex
+## Why an AI-first language
+
+A CAD file asks an assistant to interpret lines. A `.arq` file states what the building is. That makes the work shorter and easier to check:
+
+1. **Write.** Codex turns a brief into a complete `.arq` draft.
+2. **Check.** The compiler returns each error with its line, a code and often a hint. Codex corrects the draft until it is valid.
+3. **Understand.** `read_project` returns rooms, services, clashes and open items as structured data.
+4. **Propose.** Codex returns a change bound to one revision. A person approves it in Studio.
+5. **Map.** The approved model goes to Archicad, SketchUp and other tools as IFC4. See [how elements map](cad.md#how-elements-map).
 
 Codex should treat the project as a named model:
 
@@ -64,7 +72,7 @@ The compiler expects statements in a fixed order. A duct placed before a wall, f
 3. After those: rooms and other spaces, walls, openings, one stair, members, then the roof.
 4. In an opening: `host`, `offset`, `width`, `height`, then `sill` for a window. `swing` and `frame` come last.
 
-Members are `beam`, `column`, `deck`, `duct`, `pipe` and `box`. This example uses most of that order:
+Members are `beam`, `column`, `deck`, `duct`, `pipe`, `box` and `point`. Suspended ceilings and underfloor loops go in the same place. This example uses most of that order:
 
 ```arq
 // @arqon 1
@@ -255,7 +263,7 @@ Point the server at the same complete `.arq` file that is open in Studio. After 
 | `read_project` | Current revision, rooms, openings, clashes, and any declared planning or PT findings |
 | `propose_changes` | The validated request, changed elements, and before and after totals. No file write |
 
-`read_project` takes `{}`. For each floor it returns the height, rooms, members and openings with their host wall. If the file does not compile, it returns the diagnostics instead. It does not return walls, slabs, materials, floor elevations, `@study` notes or takeoff totals. When services declare a system, it adds `services` with counts and axis lengths. Codex can read the declared ones in the `.arq` source. For totals, use **Takeoff** in Studio.
+`read_project` takes `{}`. For each floor it returns the height, rooms, members and openings with their host wall. If the file does not compile, it returns the diagnostics instead. It does not return walls, slabs, materials, floor elevations, `@study` notes or takeoff totals. When services declare a system, it adds `services` with counts and axis lengths. Projects with points also return `points`, and projects with suspended ceilings or underfloor heating return `interior`. Codex can read the declared ones in the `.arq` source. For totals, use **Takeoff** in Studio.
 
 `propose_changes` takes a revision and 1–32 operations. Dimensions are absolute metres at whole-millimetre precision. It compares room area, wall area, listed volume, priced items and structural clashes.
 
@@ -272,7 +280,7 @@ Supported targets:
 
 - `room`: `x`, `y`, `width`, `depth` on a rectangular room
 - `opening`: `width`, `height`, `offset`, `sill`, `frame` on a door or window declared directly on the floor
-- `service`: `elevation` of a duct, pipe or box, measured to its lowest underside
+- `service`: `elevation` of a duct, pipe, box or point, measured to its lowest underside
 
 An opening field must already be a literal value in the source. A proposal cannot add a missing `frame`, or edit an opening that comes from a component. A service elevation must also be a literal, and the new height must clear structure and other services. Move connected elements in the same request, or the connection fails.
 
@@ -324,6 +332,15 @@ Read before proposing:
 ```text
 Call read_project. List Floor.Element IDs, room sizes and any clashes.
 Do not propose a change yet.
+```
+
+Draft from an existing schedule or export:
+
+```text
+Read the attached room schedule as data. Write one complete Arqon building with the same
+room names, sizes and levels. Run the compiler check until valid is true.
+List every dimension you assumed and every item you left out.
+Do not call the result a conversion of the original drawing.
 ```
 
 Prepare a CAD or BIM handoff:

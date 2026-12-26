@@ -1,6 +1,6 @@
-# Arqon as the studio bridge language
+# Arqon in the architecture studio
 
-An architecture studio needs one description that people and assistants can both use. Arqon is that language: named `.arq` source that architects, specialty consultants, engineers and Codex can read, check and propose against. Studio is the review desk. Archicad, SketchUp and ZWCAD receive snapshots of the approved model.
+Arqon is an AI-first language for architecture projects, and the bridge between a studio and its tools. An architecture studio needs one description that people and assistants can both use. Arqon is that language: named `.arq` source that architects, specialty consultants, engineers and Codex can read, check and propose against. Studio is the review desk. Archicad, SketchUp and ZWCAD receive snapshots of the approved model.
 
 A local IFC can be opened in Studio as a measured reference. Converted walls and openings become authored `.arq` geometry. The `.arq` file stays the source of truth.
 
@@ -94,7 +94,7 @@ Unsupported shapes stay as reference. Storey reconciliation currently covers dis
 
 ## AI contract
 
-AI is useful here because the project is text with stable names, units and a compiler.
+The language is AI-first. A project is text with stable names, explicit units and one small grammar, so an assistant can write it. The compiler answers with a line, a code and often a hint, so the assistant can correct it. Proposals are tied to a revision, so a person can review them.
 
 | Task | AI may do | Studio or a person must do |
 | --- | --- | --- |
@@ -146,7 +146,7 @@ The approved `.arq` project is the only source of truth. Each tool works from it
 | SketchUp | 3D visualisation, when the edition can import IFC | Presentation views |
 | ZWCAD | 2D production and survey DXF preparation | Drawings and survey outlines |
 
-Exchange steps are in [docs/cad.md](cad.md). There is no native plugin. Arqon does not import SKP, Archicad or DWG files.
+Exchange steps, and the way each element maps to and from IFC and DXF, are in [docs/cad.md](cad.md). There is no native plugin. Arqon does not import SKP, Archicad or DWG files.
 
 ## Specialty packages
 

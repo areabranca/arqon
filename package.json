@@ -1,7 +1,7 @@
 {
   "name": "@arqon/core",
   "version": "1.0.0-rc.9.3",
-  "description": "Compile Arqon building descriptions and query the resulting model.",
+  "description": "AI-first language for architecture projects. Compile, query and review .arq buildings, and export IFC4.",
   "type": "module",
   "license": "Apache-2.0",
   "repository": {
