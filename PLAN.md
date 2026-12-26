@@ -2,6 +2,10 @@
 
 The [roadmap](ROADMAP.md) covers the longer term. This plan tracks one working milestone and its successor. At each handoff, record what passed, move incomplete work forward explicitly and update both files.
 
+## v1.0.0-rc.9.2 · Interactive measurements
+
+[Replay the beam check](docs/dimensions.md). Verify snapping, reloading, constraint alerts and unavailable anchors. Next, evaluate component reuse and source ownership before adjacent-storey reconciliation.
+
 ## v1.0.0-rc.9.1 · Team projects and design studies
 
 [Replay the five-file workshop](docs/studies.md). Check a changed part in Vite, confirm source attribution, compare summer and winter shadows, and review entered axial forces with a structural specialist. RC.10 remains focused on adjacent-storey reconciliation.

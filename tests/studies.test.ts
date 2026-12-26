@@ -124,3 +124,74 @@ test('polar day and night, skipped or repeated clocks and invalid dates', () => 
   assert.throws(() => solarStudy({ ...s, date: '2026-03-29', minute: 90 }))
   assert.equal(solarStudy({ ...s, date: '2026-10-25', minute: 90 }).utc, '2026-10-25T00:30:00.000Z')
 })
+
+import {
+  checkDimension,
+  validateDimensions,
+  type DimensionAnnotation,
+  type Anchor,
+} from '../sdk/index.js'
+const end: Anchor = {
+  key: 'Ground.North',
+  geometry: 'BoxGeometry',
+  part: 0,
+  parts: 1,
+  vertices: 24,
+  indices: [1, 1, 1],
+  weights: [1, 0, 0],
+  snap: 'vertex',
+}
+const dim: DimensionAnnotation = {
+  from: end,
+  to: { ...end, indices: [2, 2, 2] },
+  axis: '3D',
+  rule: 'equal',
+  targetMm: 5000,
+  toleranceMm: 5,
+  label: 'Beam $&',
+}
+test('annotations round trip in one study without touching geometry', () => {
+  const source = writeStudy(combined.source, { ...readStudy(combined.source), dimensions: [dim] })
+  assert.deepEqual(readStudy(source).dimensions, [dim])
+  assert.deepEqual(compile(source), combined.result)
+  assert.equal(writeStudy(source, readStudy(source)), source)
+})
+test('3D and projected distances use absolute whole millimetres', () => {
+  for (const [axis, mm] of [
+    ['3D', 5000],
+    ['X', 3000],
+    ['Y', 0],
+    ['Z', 4000],
+  ] as const)
+    assert.deepEqual(checkDimension({ ...dim, axis, rule: 'none' }, [3, 1, 0], [0, 1, 4]), {
+      mm,
+      pass: null,
+    })
+  assert.throws(() => checkDimension(dim, [NaN, 0, 0], [0, 0, 0]))
+})
+test('dimensional checks include both tolerance boundaries', () => {
+  for (const rule of ['min', 'max', 'equal'] as const) {
+    const ok = (x: number) => checkDimension({ ...dim, rule }, [0, 0, 0], [x, 0, 0]).pass
+    assert.equal(ok(4.995), true)
+    assert.equal(ok(5.005), true)
+    assert.equal(ok(4.994), rule === 'max')
+    assert.equal(ok(5.006), rule === 'min')
+  }
+})
+test('reject invalid measurement references and invalid constraints', () => {
+  for (const patch of [
+    { from: { ...end, indices: [24, 0, 0] } },
+    { from: { ...end, weights: [0, 0, 0] } },
+    { from: { ...end, parts: 0 } },
+    { toleranceMm: -1 },
+    { targetMm: 1.5 },
+    { axis: 'A' },
+    { rule: 'other' },
+    { label: 'a'.repeat(81) },
+  ])
+    assert.throws(
+      () => readStudy('// @study ' + JSON.stringify({ dimensions: [{ ...dim, ...patch }] })),
+      /Invalid dimensions/,
+    )
+  assert.throws(() => validateDimensions(Array(101).fill(dim)))
+})

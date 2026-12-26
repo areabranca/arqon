@@ -103,6 +103,7 @@
       "authoredIds",
       "centimeters",
       "changeRequestSchema",
+      "checkDimension",
       "checkSource",
       "columnStress",
       "compareAuthored",
@@ -142,6 +143,7 @@
       "solarStudy",
       "squareMeters",
       "suggestElevation",
+      "validateDimensions",
       "versions",
       "wallProfile",
       "writeStudy"
@@ -249,8 +251,9 @@
     "./result.schema.json": "555a0438e57931dbff08b9b8ebf723b1635e495956ee8d5af97dd77ad9948aab"
   },
   "declarations": {
-    "dist/sdk/index.d.ts": "c8cef1e7bd5cbb21ffaaf2b7e9b58414edda14ba72310da82a7556ebcce0711e",
-    "dist/sdk/studies.d.ts": "332da1707836e7d08336b74035dc6fa1b2a126ff86fbf2616c505ce812486881",
+    "dist/sdk/index.d.ts": "c565d4206af06d1dd271fb3ea5fd139fd78edfe7c898bd9a4eefc9513a59c9c4",
+    "dist/sdk/studies.d.ts": "3e5071375d4eff3954fcca58275a1e772b81b8698dfad30a422df552d767bebf",
+    "dist/sdk/dimensions.d.ts": "8fd68d6d4bb11f489384f3232c0fad22857820d66b0de0537cb2cdb1a5ddd106",
     "dist/sdk/model.d.ts": "88df95f8b582fddc6ca564e0a726657136204a738d9f62412433921b632ea46f",
     "dist/sdk/modules.d.ts": "a8125ef0fe4da63fd6105e807a408ec51f125ee73a2622127fea8c839f8330d0",
     "dist/sdk/storey.d.ts": "db79c0eb28e457169da606deb2991bb09e485f6b55bbbe7667726fa1435ce1b0",

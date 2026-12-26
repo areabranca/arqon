@@ -63,3 +63,4 @@ export async function checkSource(source: string) {
 export async function pinLanguage(source: string) {
   return (await import('./language.js')).pinEdition(source, compile)
 }
+export * from './dimensions.js'

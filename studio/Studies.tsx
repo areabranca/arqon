@@ -1,3 +1,4 @@
+import { Measurements } from './Measurements'
 import { useEffect, useMemo, useState, type RefObject } from 'react'
 import {
   columnStress,
@@ -98,7 +99,30 @@ export function Studies({
     else delete responsible[key]
     patch({ responsible })
   }
-  if (!visible) return null
+  function apply() {
+    if (!calc) {
+      notify(t('Check study settings', 'Verifique os estudos'))
+      return
+    }
+    try {
+      save(writeStudy(source, s))
+      notify(t('Settings applied to source.', 'Configuração aplicada à fonte.'))
+    } catch (e) {
+      notify(String(e))
+    }
+  }
+  const ruler = (
+    <Measurements
+      viewer={viewer}
+      source={source}
+      apply={apply}
+      visible={visible}
+      disabled={disabled || !initial}
+      items={s.dimensions}
+      change={(dimensions) => patch({ dimensions })}
+    />
+  )
+  if (!visible) return <div hidden>{ruler}</div>
   if (!initial)
     return (
       <p role="alert">
@@ -110,6 +134,8 @@ export function Studies({
     )
   return (
     <div className="studies">
+      {ruler}
+      {notice && <small role="status">{notice}</small>}
       <section>
         <div className="study-title">
           <strong>{t('3D dimensions', 'Medidas 3D')}</strong>
@@ -358,18 +384,7 @@ export function Studies({
           {t('Assign', 'Atribuir')}
         </button>
       </section>
-      <button
-        className="primary"
-        disabled={disabled || !calc}
-        onClick={() => {
-          try {
-            save(writeStudy(source, s))
-            notify(t('Settings applied to source.', 'Configuração aplicada à fonte.'))
-          } catch (e) {
-            notify(String(e))
-          }
-        }}
-      >
+      <button className="primary" disabled={disabled || !calc} onClick={apply}>
         {t('Apply settings to .arq', 'Aplicar configurações ao .arq')}
       </button>
       <small>

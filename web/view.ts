@@ -68,7 +68,14 @@ export interface ReferenceGroup {
   xyz: number[]
   indices: number[]
 }
+export interface AnnotationLayer {
+  update(canvas:HTMLCanvasElement,camera:T.Camera,meshes:Mesh[],key:(m:Mesh)=>string|null,blocked:boolean):void
+  frame():void
+  pick(e:MouseEvent):boolean
+  dispose():void
+}
 export interface ViewerHandle {
+  annotate(layer:AnnotationLayer|null):void
   study(data:ViewStudy):void
   reference(groups: ReferenceGroup[]): void
   parcel(report: Planning | null): void
@@ -114,6 +121,10 @@ export function mount(
   scene.add(light,sky)
   const visual=options.root?studyView(canvas,camera,scene,renderer,light,sky):null
   let viewStudy:ViewStudy={north:0,dimensions:'off'}
+  let annotations:AnnotationLayer|null=null
+  function refreshAnnotations(){
+    annotations?.update(canvas,camera,meshes,m=>keyOf(owners.get(m)),plan||$('#cut').checked||$('#ceiling').checked||(!$('#explode').disabled&&$('#explode').ariaPressed==='true'))
+  }
   function updateVisual(){
     visual?.configure(viewStudy,meshes,o=>keyOf(owners.get(o)),selected)
   }
@@ -159,6 +170,7 @@ export function mount(
   function render() {
     renderer.render(scene, camera)
     visual?.frame()
+    annotations?.frame()
     listeners.forEach((fn) => fn())
     for (const label of Array.from(labels.children) as Label[]) {
       const v = label.point.clone().project(camera)
@@ -1236,6 +1248,7 @@ export function mount(
         t(' m² combined', ' m² no total') +
         (referenced ? ' · IFC ' + referenced : '') +
         (slabArea ? t(' · Slab ', ' · Laje ') + Number(slabArea.toFixed(5)) + ' m²' : '')
+    refreshAnnotations()
     highlight(selected)
   }
   $('#site').onclick = () => {
@@ -1322,6 +1335,7 @@ export function mount(
   }
   canvas.onclick = (e) => {
     if (start && Math.hypot(e.clientX - start[0], e.clientY - start[1]) > 4) return
+    if(annotations?.pick(e))return
     const rect = canvas.getBoundingClientRect()
     const ray = new T.Raycaster()
     ray.setFromCamera(
@@ -1414,6 +1428,12 @@ export function mount(
   $('#reset').click()
   return {
     show,
+    annotate(layer){
+      annotations?.dispose()
+      annotations=layer
+      refreshAnnotations()
+      annotations?.frame()
+    },
     study(data){viewStudy=data;updateVisual();render()},
     reference(groups) {
       const review=groups.find(g=>g.kind==='ReviewWall')
@@ -1466,6 +1486,7 @@ export function mount(
       input.oninput = null
       controls.removeEventListener('change', render)
       controls.dispose()
+      annotations?.dispose()
       visual?.dispose()
       renderer.dispose()
       labels.remove()

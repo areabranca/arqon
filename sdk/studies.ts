@@ -1,6 +1,8 @@
+import { validateDimensions, type DimensionAnnotation } from './dimensions.js'
 import type { Model } from './model.js'
 
 export interface StudySettings {
+  dimensions?: DimensionAnnotation[]
   latitude: number
   longitude: number
   /** Clockwise from model +Y to true north. */
@@ -37,6 +39,7 @@ function dateMs(date: string) {
 }
 function validate(s: StudySettings) {
   dateMs(s.date)
+  if (s.dimensions !== undefined) validateDimensions(s.dimensions)
   if (
     ![s.latitude, s.longitude, s.north].every(Number.isFinite) ||
     Math.abs(s.latitude) > 90 ||

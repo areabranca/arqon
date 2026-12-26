@@ -2,7 +2,7 @@
 
 Arqon aims to let architects, engineers and AI tools work on the same reviewable building description. The browser should show how a proposed change affects geometry, quantities and other disciplines before anyone accepts it.
 
-See the [implementation plan](PLAN.md) for the next tasks and checks. Versions after v1.0.0-rc.9.1 are proposals. Sequence depends on the evidence at each milestone.
+See the [implementation plan](PLAN.md) for the next tasks and checks. Versions after v1.0.0-rc.9.2 are proposals. Sequence depends on the evidence at each milestone.
 
 ## Implemented in the source tree
 
@@ -41,11 +41,13 @@ See the [implementation plan](PLAN.md) for the next tasks and checks. Versions a
 | 1.0.0-rc.8 | Rigid placement, batch conversion, provisional floor clearance and per-host revision choices |
 | 1.0.0-rc.9 | Whole-storey wall proposals, vertical junction checks, 3D review and six independent IFC4 reimports |
 | 1.0.0-rc.9.1 | Sibling .arq imports, responsibilities, 3D dimensions, north and solar studies, axial compression display |
+| 1.0.0-rc.9.2 | Point-to-point 3D dimensions, snap previews, saved annotations and tolerance checks |
 
 ## Proposed milestones
 
 | Version | Outcome                 | Demonstration required                                                                                                                                  |
 | ------- | ----------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 1.0.0-rc.9.3 | Reusable components and discipline ownership | Track parameterised imports and cross-file changes |
 | 1.0.0-rc.10 | Adjacent storeys and coverage | Classify unsupported wall geometry, resolve competing heights and verify combined volumes across adjacent floors |
 | Pre-stable | Independent pilot | Replay external projects, measure browser performance and compare survey, official constraints and professional findings |
 | 1.0     | Stable public contracts | Publish compatibility guarantees for syntax, IDs, IR and SDK. Run migration fixtures and reproduce a reviewed project from a clean checkout             |
