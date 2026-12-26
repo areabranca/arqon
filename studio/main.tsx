@@ -1,3 +1,6 @@
+import { Studies } from './Studies'
+import { FilePanel, team, readParts } from './ProjectFiles'
+import { assembleProject } from '../sdk/modules.js'
 import {Storey} from './Storey'
 import { ImportIFC } from './ImportIFC'
 import type {Imported} from './ifc-reader'
@@ -85,6 +88,7 @@ applyLocale()
 const compile = await createCompiler(new Uint8Array(await (await fetch(wasm)).arrayBuffer()))
 const examples: Record<string, string> = {
   'Studios.arq': studios,
+  'Team.arq': assembleProject(team).source,
   'Envelope.arq': envelope,
   'Physical.arq': physical,
   'Panel.arq': panel,
@@ -274,6 +278,8 @@ function Studio() {
   const [storey,setStorey]=useState<string|null>(null)
   const [focusWalls,focusOn]=useState<Set<string>|null>(null)
   const [picked, setPicked] = useState<string | null>(null)
+  const [parts,setParts]=useState(team)
+  const [filesOpen,showFiles]=useState(false)
   const [importFile, setImportFile] = useState<File | null>(null)
   const [sources, setSources] = useState(new Map<string, Imported>())
   const source = doc.current.good
@@ -427,7 +433,7 @@ function Studio() {
       a.ed.setPosition(a.model.getPositionAt(e.source.start))
       changing.current = false
     }
-    if (mode === 'model') setTab((t) => (t === 'AI' || t === 'PT' || t === 'Site' ? t : 'Explorer'))
+    if (mode === 'model') setTab((t) => (t === 'AI' || t === 'PT' || t === 'Site' || t === 'Studies' ? t : 'Explorer'))
   }
   function navigate(span?: Span) {
     if (!span || invalid.current) return
@@ -570,9 +576,19 @@ function Studio() {
     a.ed.setScrollTop(0)
   }
   async function open(event: ChangeEvent<HTMLInputElement>) {
-    const f = event.target.files?.[0]
+    const list=Array.from(event.target.files??[])
+    const f=list[0]
     event.target.value = ''
     if (!f) return
+    if(list.length>1){
+      try{
+        const files=await readParts(list)
+        const entry=Object.keys(files).find(k=>/^\s*building\s/m.test(files[k]!))??f.name
+        setParts({entry,files})
+        showFiles(true)
+      }catch(e){setMessage(String(e))}
+      return
+    }
     if(/\.ifc$/i.test(f.name)){setImportFile(f);return}
     if (f.size > 65536) {
       setMessage(t('Choose a file up to 64 KiB.', 'Escolha um ficheiro até 64 KiB.'))
@@ -580,6 +596,7 @@ function Studio() {
     }
     try {
       const source = await f.text()
+      if(/^\s*import\b/m.test(source)){setParts({entry:f.name,files:{[f.name]:source}});showFiles(true);return}
       const r = result(source)
       if (!r.success) {
         setMessage(t('Could not open ', 'Não foi possível abrir ') + f.name + ' · ' + r.diagnostics[0]?.message)
@@ -698,7 +715,7 @@ function Studio() {
             PT
           </button>
         </div>
-        <input hidden ref={file} type="file" accept=".arq,.ifc" onChange={open} />
+        <input hidden ref={file} multiple type="file" accept=".arq,.ifc" onChange={open} />
         <button className="open" disabled={previewing} title={t("Open .arq or .ifc","Abrir .arq ou .ifc")} onClick={() => file.current?.click()}>
           <FolderOpen />
           {t('Open', 'Abrir')}<span> .arq / IFC</span>
@@ -718,6 +735,13 @@ function Studio() {
           {t('Save .arq', 'Guardar .arq')}
         </button>
       </header>
+      {filesOpen&&<FilePanel current={source} project={parts} change={setParts} compile={compile} close={()=>showFiles(false)} open={(file,source)=>{
+        let name=file
+        for(let i=2;drafts.current.has(name)||Object.hasOwn(examples,name);i++)name=file.replace(/\.arq$/i,'-'+i+'.arq')
+        load({name,source,good:source})
+        showFiles(false)
+        setTab('Studies')
+      }}/>}
       {importFile&&<ImportIFC source={source} compile={compile} file={importFile} model={data.model} link={link} baseline={local} apply={applyReference} close={()=>setImportFile(null)}/>}
       <nav className="mobile">
         {(
@@ -738,6 +762,7 @@ function Studio() {
             <CodeXml />
             {t('Source', 'Fonte')}
             <div className="spacer" />
+            <button disabled={previewing} onClick={()=>showFiles(true)}>{t('Project files','Ficheiros do projeto')}</button>
             <button aria-label={t('Undo', 'Anular')} title={t('Undo', 'Anular')} disabled={!undo} onClick={() => history('undo')}>
               <Undo2 />
             </button>
@@ -769,6 +794,7 @@ function Studio() {
         </section>
         <div className="viewer">
           <Viewport host={host} />
+          <button className="study-open" aria-pressed={tab==='Studies'} onClick={()=>{setTab(tab==='Studies'?'Explorer':'Studies');setPane('Inspect')}}>{t('Studies','Estudos')}</button>
           {coordinated && !issue && (
             <button
               className={'clashBadge ' + (clashes.length ? 'conflict' : '')}
@@ -787,7 +813,7 @@ function Studio() {
           {previewing && <div className="stale">{t('Proposal · Source unchanged', 'Proposta · Fonte inalterada')}</div>}
           {issue && <div className="stale">{t('Last valid model · Exports paused', 'Último modelo válido · Exportações em pausa')}</div>}
         </div>
-        <aside className={tab === 'AI' || tab === 'PT' || tab === 'Site' ? 'reviewing' : ''}>
+        <aside className={tab === 'AI' || tab === 'PT' || tab === 'Site' || tab === 'Studies' ? 'reviewing' : ''}>
           <div className="tabs">
             {['Explorer', 'Library', 'AI', 'PT', 'Site'].map((name) => (
               <button key={name} aria-pressed={tab === name} onClick={() => setTab(name)}>
@@ -811,7 +837,9 @@ function Studio() {
             ))}
           </div>
           <div className="panel" inert={!!issue}>
-            {tab === 'Site' ? (
+            <Studies key={docName} source={source} model={activeModel} selected={key} visible={tab==='Studies'} disabled={previewing||!!issue} viewer={viewer}
+              save={next=>{if(next!==source)commit(source,[{start:0,end:source.length,text:next}])}}/>
+            {tab==='Studies'?null:tab === 'Site' ? (
               issue || previewing ? (
                 <p>{t('Resolve source errors or finish the proposal to inspect the site.', 'Corrija os erros da fonte ou conclua a proposta para inspecionar o terreno.')}</p>
               ) : (
@@ -887,7 +915,7 @@ function Studio() {
               </div>
             )}
           </div>
-          {tab !== 'AI' && tab !== 'PT' && tab !== 'Site' && (
+          {tab !== 'AI' && tab !== 'PT' && tab !== 'Site' && tab !== 'Studies' && (
             <section className="properties" inert={!!issue}>
               <h3>
                 <PanelRight />
@@ -1032,7 +1060,7 @@ function Studio() {
           commit={commit}
           disabled={previewing}
         />
-        <small>ARQON 1.0.0-rc.9</small>
+        <small>ARQON 1.0.0-rc.9.1</small>
       </div>
     </div>
   )

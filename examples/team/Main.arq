@@ -1,0 +1,13 @@
+// @arqon 1
+// @study {"latitude":40.926,"longitude":-8.542,"north":20,"zone":"Europe/Lisbon","date":"2026-06-21","minute":600,"loadsKN":{"Ground.C1":180,"Ground.C2":320,"Ground.C3":140},"responsible":{"Architecture":"Ana (demo)","Structure":"Rui (demo)","Services":"Inês (demo)"}}
+// Demonstration only. Fictional assignments and axial forces.
+building Workshop {
+  import "Components.arq"
+  floor Ground {
+    height 4 m
+    thickness 180 mm
+    import "Architecture.arq"
+    import "Structure.arq"
+    import "Services.arq"
+  }
+}

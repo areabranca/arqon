@@ -142,3 +142,32 @@ test('production builds fail on invalid .arq input', () => {
     writeFileSync(file, original)
   }
 })
+
+test('Vite expands a sibling project and regenerates types when a part changes', async () => {
+  const root = realpathSync(mkdtempSync(join(tmpdir(), 'arqon-parts-')))
+  cpSync('examples/team', root, { recursive: true })
+  const projectModule = join(process.cwd(), 'dist/sdk/query.js')
+  const server = await createServer({
+    configFile: false,
+    root,
+    plugins: [arqon({ projectModule })],
+    server: { middlewareMode: true, fs: { allow: [root, process.cwd()] } },
+  })
+  try {
+    const first = await server.transformRequest('/Main.arq')
+    assert.match(first?.code ?? '', /Ground\.C1|C1/)
+    const part = join(root, 'Structure.arq')
+    writeFileSync(part, readFileSync(part, 'utf8').replace('column C1', 'column West'))
+    for (
+      let i = 0;
+      i < 60 && !readFileSync(join(root, 'Main.arq.d.ts'), 'utf8').includes('Ground.West');
+      i++
+    )
+      await new Promise((r) => setTimeout(r, 50))
+    assert.match(readFileSync(join(root, 'Main.arq.d.ts'), 'utf8'), /Ground\.West/)
+    assert.match((await server.transformRequest('/Main.arq'))?.code ?? '', /column West/)
+  } finally {
+    await server.close()
+    rmSync(root, { recursive: true, force: true })
+  }
+})

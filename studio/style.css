@@ -1363,3 +1363,45 @@ dialog button {
 .storey-stats strong {display:block;font-size:20px;color:#056451}
 .storey-stats div:last-child {background:#f8efe2}
 .storey-review .primary {margin-left:auto}
+
+/* Design studies and project file assembly */
+.study-overlay { position:absolute; inset:0; pointer-events:none; overflow:hidden }
+.study-overlay svg {width:100%;height:100%}
+.study-overlay path {stroke:#03685e;stroke-width:1.35;fill:none}
+.study-overlay text {text-anchor:middle;dominant-baseline:middle;fill:#0a544b;font:600 12px system-ui;paint-order:stroke;stroke:#fff;stroke-width:5px;stroke-linejoin:round}
+.study-compass {position:absolute;right:18px;top:66px;background:#ffffffdc;border:1px solid #b9cec9;width:58px;height:58px;display:grid;justify-items:center;border-radius:50%;box-shadow:0 3px 8px #1327310a}
+.study-compass span {font:700 11px system-ui;color:#20554f;margin-top:1px}
+.study-compass i {position:absolute;top:15px;width:13px;height:34px;background:linear-gradient(to bottom,#d95427 45%,#284653 45%);clip-path:polygon(50% 0,100% 52%,50% 100%,0 52%)}
+.studio .study-open {position:absolute;left:18px;top:118px;z-index:2;background:white;box-shadow:0 2px 6px #14392a14;border:1px solid #bcd4cf;padding:7px 12px;border-radius:7px}
+.studio .study-open[aria-pressed=true] {background:#075e54;color:white}
+.studies {display:grid;gap:12px;min-width:0;font-size:12px;line-height:1.45}
+.studies section {display:grid;gap:10px;padding-bottom:14px;border-bottom:1px solid #dae3e1;min-width:0}
+.studies p {margin:0}
+.studies small {color:#516c74;font-size:11px}
+.studies .study-title,.owner {display:flex;align-items:center;justify-content:space-between;gap:5px}
+.studies .study-title strong,.studies section>strong {font-size:13px;color:#193e42}
+.studies input,.studies select,.project-files select {border:1px solid #cddbd9;min-width:0;border-radius:5px;background:white;padding:6px;color:#18323a;accent-color:#077366;box-sizing:border-box;font:inherit}
+.studies input[type=checkbox] {width:17px;height:17px}
+.studies input[type=range] {width:100%;padding:0}
+.studies .study-grid,.studies .day-times {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}
+.study-grid label {display:grid;gap:3px;color:#566b74}
+.day-times div {background:#fff3dc;color:#815415;padding:8px 10px;border-radius:7px}
+.day-times b {display:block;font-size:19px;color:#593a0a}
+.studies .annual {display:grid;grid-template-columns:repeat(12,1fr);gap:2px}
+.studio .annual button {padding:0;display:grid;gap:4px;justify-items:stretch;min-width:0;font-size:10px;color:#506372}
+.annual button span {position:relative;background:#354d64;height:61px;border-radius:4px;overflow:hidden}
+.annual i {position:absolute;left:0;right:0;background:#f8bf5b}
+.annual button[aria-pressed=true] span {outline:2px solid #098a76;outline-offset:1px}
+.stress-line {display:grid;grid-template-columns:1fr 30% auto;gap:4px;align-items:center;font-size:11px}
+.studio .stress-line button,.studio .owner button {white-space:normal;overflow-wrap:anywhere;min-width:0;font-size:11px;padding:3px;text-align:left;color:#086c62}
+.stress-key {display:flex;align-items:center;gap:6px}
+.stress-key span {flex:1;background:linear-gradient(to right,#30abbe,#a68974,#e44f21);height:8px;border-radius:9px}
+.project-files .tools {flex-wrap:wrap}
+.project-files h2,.project-files .tools button:first-child {margin-right:auto}
+.project-files .part-editor {display:grid;grid-template-columns:minmax(110px,25%) 1fr;gap:10px;margin:15px 0}
+.project-files .part-editor button {width:100%;padding:7px;justify-content:start;overflow-wrap:anywhere;white-space:normal}
+.part-editor button[aria-pressed=true] {background:#e2f5ee;color:#06685c}
+.part-editor textarea {min-width:0;height:36vh;padding:14px;font:13px/1.6 monospace;color:#e4f5f2;background:#142731;border:0;border-radius:7px;resize:vertical}
+.project-files [role=alert],.studies [role=alert] {color:#ac4026}
+.project-files input {max-width:100%;box-sizing:border-box}
+@media(min-width:1021px){.studio main:has(.studies){grid-template-columns:clamp(285px,25vw,460px) minmax(0,1fr) clamp(315px,24vw,390px)}}

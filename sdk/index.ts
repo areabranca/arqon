@@ -1,3 +1,9 @@
+export * from './studies.js'
+export { assembleProject, type ProjectFiles } from './modules.js'
+import { compileProject as assembleAndCompile, type ProjectFiles } from './modules.js'
+export function compileProject(project: ProjectFiles) {
+  return assembleAndCompile(project, compile)
+}
 export * from './storey.js'
 export * from './reference.js'
 export * from './selective.js'
@@ -24,6 +30,7 @@ export const compile: (source: string) => Result = await createCompiler(bytes)
 export const project = (source: string): Project => new Project(compile(source))
 export const Arqon = Object.freeze({
   compile,
+  compileProject,
   project,
   proposeRoomEdit,
   revision,

@@ -14,8 +14,10 @@ const imports = {
   ),
   '#coordination': moduleURL(read('dist/sdk/coordination.js')),
   '#locale': moduleURL(read('dist/web/locale.js')),
+  '#study-view': moduleURL(read('dist/web/study-view.js')),
   '#viewer': moduleURL(
     read('dist/web/view.js')
+      .replace('./study-view.js', '#study-view')
       .replace('../sdk/coordination.js', '#coordination')
       .replace('../sdk/details.js', '#details')
       .replace('./locale.js', '#locale'),

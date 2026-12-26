@@ -1,3 +1,4 @@
+import {studyView,type ViewStudy} from './study-view.js'
 import type { Planning, XY } from '../sdk/planning.js'
 import { findClashes, isService } from '../sdk/coordination.js'
 import { slabs, detailSchedule, openingDetail } from '../sdk/details.js'
@@ -68,6 +69,7 @@ export interface ReferenceGroup {
   indices: number[]
 }
 export interface ViewerHandle {
+  study(data:ViewStudy):void
   reference(groups: ReferenceGroup[]): void
   parcel(report: Planning | null): void
   layers(next: Layers): void
@@ -108,7 +110,13 @@ export function mount(
   controls.maxPolarAngle = Math.PI / 2
   const light = new T.DirectionalLight(0xfffaf0, 2.1)
   light.position.set(-5, 9, 4)
-  scene.add(light, new T.HemisphereLight(0xffffff, 0xc0cfdd, 1.8))
+  const sky=new T.HemisphereLight(0xffffff,0xc0cfdd,1.8)
+  scene.add(light,sky)
+  const visual=options.root?studyView(canvas,camera,scene,renderer,light,sky):null
+  let viewStudy:ViewStudy={north:0,dimensions:'off'}
+  function updateVisual(){
+    visual?.configure(viewStudy,meshes,o=>keyOf(owners.get(o)),selected)
+  }
   const group = new T.Group()
   let layers: Layers = { architecture: true, structure: true, services: true }
   let reference: ReferenceGroup[] = []
@@ -150,6 +158,7 @@ export function mount(
   }
   function render() {
     renderer.render(scene, camera)
+    visual?.frame()
     listeners.forEach((fn) => fn())
     for (const label of Array.from(labels.children) as Label[]) {
       const v = label.point.clone().project(camera)
@@ -565,6 +574,7 @@ export function mount(
     }
     for (const obj of meshes)
       obj.material.emissive.setHex(item && owners.get(obj) === item ? 0x22584c : 0)
+    updateVisual()
     const fmt = (n: number) => +n.toFixed(3)
     $('#info').textContent = !item
       ? ''
@@ -1404,6 +1414,7 @@ export function mount(
   $('#reset').click()
   return {
     show,
+    study(data){viewStudy=data;updateVisual();render()},
     reference(groups) {
       const review=groups.find(g=>g.kind==='ReviewWall')
       if(review&&model.floors[review.level]){
@@ -1455,6 +1466,7 @@ export function mount(
       input.oninput = null
       controls.removeEventListener('change', render)
       controls.dispose()
+      visual?.dispose()
       renderer.dispose()
       labels.remove()
     },

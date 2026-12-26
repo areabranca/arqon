@@ -75,6 +75,9 @@ try {
     '@arqon/core',
   )
   const smoke = `
+ import {compileProject,defaultStudy,solarStudy,columnStress} from '@arqon/core'
+ const assembled=compileProject({entry:'main.arq',files:{'main.arq':'building Pilot {\\nimport "Floor.arq"\\n}','Floor.arq':'floor F { height 3 m room Lab { at (0 m,0 m) size (2 m,3 m) } }'}})
+ if(!assembled.result.success||columnStress(assembled.result.model,{}).length||!Number.isFinite(solarStudy(defaultStudy()).elevation))throw Error('Study API')
  import {referenceDraft,readReference,alignXY,proposeBatch,resolveIFC,proposeClearance,reconcileStorey} from '@arqon/core'
  if(alignXY(10,20,{x:20,y:10,z:0,rotation:90}).join()!=='0,20'||![proposeBatch,resolveIFC,proposeClearance,reconcileStorey].every(f=>typeof f==='function'))throw Error('IFC resolution API')
  if(readReference(referenceDraft([{id:'storey',name:'Level',elevationMm:0}]))!==null)throw Error('IFC draft')

@@ -6,6 +6,10 @@ SketchUp, Archicad and ZWCAD remain production and viewing tools. They receive s
 
 This document specifies that studio use. It separates the intended operating model from what the current release already supports.
 
+## Shared files and design studies
+
+Use **Project files** to review separate component, architecture, structure and services files together. Each combined draft is a snapshot. Use **Studies** for responsibility assignments, dimensions, north, sun and column loads. [Review the workflow and calculation assumptions](studies.md).
+
 ## Purpose
 
 Use Arqon so that:
