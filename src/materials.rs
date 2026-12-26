@@ -10,6 +10,7 @@ struct Material {
     density: Option<f64>,
     rate: Option<f64>,
     volume_rate: bool,
+    linear: bool,
 }
 #[derive(Default)]
 pub(super) struct Catalog {
@@ -47,6 +48,7 @@ impl Parser {
                 density: None,
                 rate: None,
                 volume_rate: false,
+                linear: false,
             };
             let mut seen = BTreeSet::new();
             while self.peek() != "}" {
@@ -105,10 +107,15 @@ impl Parser {
                         m.rate = Some(self.number()?);
                         self.take("EUR")?;
                         self.take("/")?;
-                        m.volume_rate = match self.peek() {
-                            "m2" | "m²" => false,
-                            "m3" | "m³" => true,
-                            _ => return Err(self.error("M007", "Expected EUR/m2 or EUR/m3")),
+                        (m.linear, m.volume_rate) = match self.peek() {
+                            "m" => (true, false),
+                            "m2" | "m²" => (false, false),
+                            "m3" | "m³" => (false, true),
+                            _ => {
+                                return Err(
+                                    self.error("M007", "Expected EUR/m, EUR/m2 or EUR/m3")
+                                )
+                            }
                         };
                         self.pos += 1;
                     }
@@ -129,7 +136,7 @@ impl Parser {
             self.take("{")?;
             let mut layers = vec![];
             while self.peek() != "}" {
-                let material = self.material_name()?;
+                let material = self.surface_material()?;
                 let depth = self.length()?;
                 if depth <= 0 || layers.len() >= 32 {
                     return Err(self.error("M010", "Use 1 to 32 layers with positive thickness"));
@@ -152,13 +159,23 @@ impl Parser {
         }
         Ok(id)
     }
+    /// Prices per metre belong to tubes and cables.
+    pub(super) fn surface_material(&mut self) -> Result<String> {
+        let token = self.pos;
+        let id = self.material_name()?;
+        if self.catalog.materials[&id].linear {
+            self.pos = token;
+            return Err(self.error("M012", "Panels and layers need an area or volume price"));
+        }
+        Ok(id)
+    }
     pub(super) fn finish(&mut self, key: &str) -> Result<String> {
         if self.peek() != key {
             return Ok(String::new());
         }
         self.take(key)?;
         let id = self.material_name()?;
-        if self.catalog.materials[&id].volume_rate {
+        if self.catalog.materials[&id].volume_rate || self.catalog.materials[&id].linear {
             return Err(self.error("M012", "Surface finishes require an area price"));
         }
         Ok(id)
@@ -176,6 +193,9 @@ impl Parser {
     }
 }
 impl Catalog {
+    pub fn by_length(&self, id: &str) -> bool {
+        self.materials[id].linear || self.materials[id].rate.is_none()
+    }
     pub fn thickness(&self, id: &str) -> i64 {
         self.assemblies[id].iter().map(|(_, d)| d).sum()
     }
@@ -242,7 +262,9 @@ impl Catalog {
                 metalness: m.metalness,
                 density: m.density,
                 price: m.rate,
-                unit: if m.volume_rate {
+                unit: if m.linear {
+                    model::Unit::M
+                } else if m.volume_rate {
                     model::Unit::M3
                 } else {
                     model::Unit::M2

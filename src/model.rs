@@ -32,6 +32,7 @@ choices!(Usage{Wall=>"wall",Finish=>"finish",Ceiling=>"ceiling"});
 #[cfg_attr(not(target_arch = "wasm32"), derive(schemars::JsonSchema))]
 #[serde(rename_all = "lowercase")]
 pub enum Unit {
+    M,
     M2,
     M3,
 }
@@ -232,7 +233,19 @@ record!(Takeoff {
     mass: Option<f64>,
     cost: Option<f64>
 });
+choices!(RouteLevel{Ceiling=>"ceiling",Floor=>"floor"});
+record!(Installation {
+    #[serde(skip_serializing_if="Option::is_none")] circuits: Option<Vec<String>>,
+    #[serde(skip_serializing_if="Option::is_none")] route: Option<RouteLevel>,
+    #[serde(skip_serializing_if="Option::is_none")] tube: Option<String>,
+    #[serde(skip_serializing_if="Option::is_none")] tube_diameter: Option<f64>,
+    #[serde(skip_serializing_if="Option::is_none")] cable: Option<String>,
+    id: String,
+    networks: Vec<ServiceSystem>,
+    wires: u32
+});
 record!(Model {
+    #[serde(skip_serializing_if="Option::is_none")] installations: Option<Vec<Installation>>,
     version: Version,
     building: String,
     materials: Vec<Material>,

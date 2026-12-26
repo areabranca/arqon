@@ -42,6 +42,13 @@ const cables: ServiceSystem[] = [
 ]
 /** Systems carried by cables. Their pipes are conduits and their ducts are trunking. */
 export const isCable = (s: ServiceSystem) => cables.includes(s)
+/** The cable system shared by a source and all points of one circuit. Appliances have none. */
+export function circuitSystem(source: Member | undefined, points: Member[]): ServiceSystem {
+  const shared = (source?.systems ?? []).filter(
+    (s) => isCable(s) && points.every((p) => p.systems?.includes(s)),
+  )
+  return shared.includes('electric') ? 'electric' : (shared[0] ?? 'electric')
+}
 export const systemDiscipline = (s: ServiceSystem) => disciplines[s]
 /** The first declared system decides. Untyped ducts and pipes keep their original discipline. */
 export function serviceDiscipline(m: Member): Discipline {

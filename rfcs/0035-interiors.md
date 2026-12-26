@@ -66,7 +66,7 @@ Order: `room`, `at` with `size`, `from`, `material`, `along`, `diameter`, `spaci
 
 These are reminders, not errors. Structural clashes do not include ceilings.
 
-For each loop, the schedule gives the length in the zone and the length of both leads to the manifold. Leads are estimated along x and y. Totals are grouped by manifold. The pipe is not in the material takeoff.
+For each loop, the schedule gives the length in the zone and the length of both leads to the manifold. Leads are estimated along x, y and z. Totals are grouped by manifold. **Takeoff** lists the pipe under tubes and cables.
 
 Studio shows both lists under **Ceilings and floors** and exports CSV. The plan and 3D view draw each loop from the flow colour to the return colour. Turn on **Ceilings** to see the suspended panels with their heights, lights and detectors. The MCP `read_project` result includes the schedule as `interior`.
 

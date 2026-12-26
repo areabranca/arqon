@@ -13,6 +13,13 @@ const imports = {
     read(lib + 'examples/jsm/controls/OrbitControls.js'),
   ),
   '#services': moduleURL(read('dist/sdk/services.js')),
+  '#interior': moduleURL(read('dist/sdk/interior.js').replace('./services.js', '#services')),
+  '#installation': moduleURL(
+    read('dist/sdk/installation.js')
+      .replace('./services.js', '#services')
+      .replace('./interior.js', '#interior'),
+  ),
+  '#labels': moduleURL(read('dist/web/labels.js').replace('./locale.js', '#locale')),
   '#coordination': moduleURL(
     read('dist/sdk/coordination.js').replace('./services.js', '#services'),
   ),
@@ -23,6 +30,8 @@ const imports = {
       .replace('./study-view.js', '#study-view')
       .replace('../sdk/coordination.js', '#coordination')
       .replace('../sdk/services.js', '#services')
+      .replace('../sdk/installation.js', '#installation')
+      .replace('./labels.js', '#labels')
       .replace('../sdk/details.js', '#details')
       .replace('./locale.js', '#locale'),
   ),

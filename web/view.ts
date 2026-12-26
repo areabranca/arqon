@@ -8,8 +8,15 @@ import {
   pipeDiameter,
   runLength,
   serviceDisciplines,
+  systemDiscipline,
   type Discipline,
 } from '../sdk/services.js'
+import {
+  installationSchedule,
+  type InstallationRow,
+  type InstallationSchedule,
+} from '../sdk/installation.js'
+import { systemLabel } from './labels.js'
 import { slabs, detailSchedule, openingDetail } from '../sdk/details.js'
 import { applyLocale, localizeReport, t } from './locale.js'
 import * as T from 'three'
@@ -155,6 +162,8 @@ export type Layers = {
   services: boolean
   /** Show the services of one discipline. */
   discipline?: Discipline | undefined
+  /** Show pipes, conduits and estimated runs. They count in the quantities either way. */
+  tubes?: boolean | undefined
 }
 export interface ReferenceGroup {
   level: number
@@ -475,6 +484,123 @@ export function mount(
     const scope = $('#scope').value
     return model.quantities.filter((r) => scope === '*' || scope === r.floor)
   }
+  /** Tubes and cables for the selected floors, with equal items added together. */
+  function installationRows() {
+    const scope = $('#scope').value
+    const merged = new Map<string, InstallationRow>()
+    for (const r of installation().rows) {
+      if (scope !== '*' && scope !== r.floor) continue
+      const key = [r.kind, r.system, r.material, r.diameterMm].join('/')
+      const row = merged.get(key)
+      if (!row) merged.set(key, { ...r })
+      else {
+        row.lengthM += r.lengthM
+        row.estimatedM += r.estimatedM
+        row.costEUR = row.costEUR === null ? null : row.costEUR + (r.costEUR ?? 0)
+      }
+    }
+    return [...merged.values()].sort((a, b) => b.kind.localeCompare(a.kind))
+  }
+  function reportInstallation(rows: InstallationRow[], euro: Intl.NumberFormat) {
+    let box = report.querySelector<HTMLElement>('#installation')
+    if (!box) {
+      box = document.createElement('section')
+      box.id = 'installation'
+      report.querySelector('#items')!.closest('div')!.after(box)
+    }
+    box.replaceChildren()
+    box.hidden = !rows.length
+    if (!rows.length) return
+    const tools = document.createElement('div')
+    tools.className = 'tools'
+    tools.style.marginTop = '24px'
+    const title = document.createElement('h3')
+    title.textContent = t('Tubes and cables', 'Tubos e cabos')
+    const csv = document.createElement('button')
+    csv.textContent = t('Tubes and cables CSV', 'CSV de tubos e cabos')
+    csv.onclick = () => {
+      const scope = $('#scope').value
+      const lines = [
+        'Floor,Kind,System,Material,Diameter_mm,Length_m,Estimated_m,Rate_EUR_m,Cost_EUR,Elements',
+      ]
+      for (const r of installation().rows)
+        if (scope === '*' || scope === r.floor)
+          lines.push(
+            [
+              r.floor,
+              r.kind,
+              r.system,
+              r.material ?? '',
+              r.diameterMm ?? '',
+              r.lengthM,
+              r.estimatedM,
+              r.rateEUR ?? '',
+              r.costEUR ?? '',
+              r.elements.join(' '),
+            ].join(','),
+          )
+      download(lines, 'tubes-cables')
+    }
+    tools.append(title, csv)
+    const wrap = document.createElement('div')
+    wrap.style.overflow = 'auto'
+    const table = document.createElement('table')
+    const line = (values: string[], cell: 'td' | 'th', color?: number) => {
+      const tr = document.createElement('tr')
+      for (const [i, value] of values.entries()) {
+        const td = document.createElement(cell)
+        td.textContent = value
+        if (i < 3) td.style.textAlign = 'left'
+        tr.append(td)
+      }
+      if (color !== undefined)
+        (tr.firstElementChild as HTMLElement).style.borderLeft =
+          '6px solid #' + color.toString(16).padStart(6, '0')
+      table.append(tr)
+    }
+    line(
+      [
+        t('System', 'Sistema'),
+        t('Item', 'Artigo'),
+        'Material',
+        'Ø mm',
+        'm',
+        t('Estimated m', 'm estimados'),
+        t('Rate', 'Preço'),
+        t('Subtotal', 'Subtotal'),
+      ],
+      'th',
+    )
+    for (const r of rows)
+      line(
+        [
+          systemLabel(r.system),
+          r.kind === 'tube' ? t('Tube', 'Tubo') : t('Cable', 'Cabo'),
+          r.material ?? '—',
+          r.diameterMm === null ? '—' : String(r.diameterMm),
+          r.lengthM.toFixed(1),
+          r.estimatedM ? r.estimatedM.toFixed(1) : '—',
+          r.rateEUR === null ? '—' : euro.format(r.rateEUR) + '/m',
+          r.costEUR === null ? t('Unpriced', 'Sem preço') : euro.format(r.costEUR),
+        ],
+        'td',
+        systemColors[r.system],
+      )
+    wrap.append(table)
+    const note = document.createElement('p')
+    note.textContent = t(
+      'Estimated runs follow the ceiling or floor in straight lines, around no obstacles. Hidden tubes are counted. Waste, bends and fittings are not included.',
+      'Os troços estimados seguem o teto ou o pavimento em linhas retas, sem desvios de obstáculos. Os tubos ocultos também contam. Não inclui desperdícios, curvas nem acessórios.',
+    )
+    const open = installation().unrouted
+    if (open.length)
+      note.textContent +=
+        ' ' +
+        t('No source on the floor for: ', 'Sem origem no piso para: ') +
+        open.map((u) => u.element + ' (' + systemLabel(u.system) + ')').join(', ') +
+        '.'
+    box.append(tools, wrap, note)
+  }
   const plates = new Map<string, Roof>()
   const roofs = new Map<Floor, Roof>()
   const details = () =>
@@ -573,7 +699,10 @@ export function mount(
       tr.cells[0]!.style.borderLeft = '6px solid ' + m.color
       body.append(tr)
     }
-    $('#sum').textContent = rows.length
+    const installed = installationRows()
+    subtotal += installed.reduce((n, r) => n + (r.costEUR ?? 0), 0)
+    reportInstallation(installed, euro)
+    $('#sum').textContent = rows.length || installed.some((r) => r.costEUR !== null)
       ? euro.format(subtotal)
       : t('No assignments', 'Sem atribuições')
     const floors = model.floors.filter(
@@ -1129,14 +1258,69 @@ export function mount(
     pipe.position.set(x, y, z)
     register(pipe, m)
   }
-  const sections: T.LineSegments<T.BufferGeometry, T.LineBasicMaterial>[] = []
+  const sections: (T.LineSegments<T.BufferGeometry, T.LineBasicMaterial> | T.InstancedMesh)[] = []
   function clearSections() {
     for (const line of sections) {
       line.geometry.dispose()
-      line.material.dispose()
+      for (const material of [line.material].flat()) material.dispose()
+      if (line instanceof T.InstancedMesh) line.dispose()
       group.remove(line)
     }
     sections.length = 0
+  }
+  let installed: { model: Model; schedule: InstallationSchedule } | null = null
+  function installation() {
+    if (installed?.model !== model) installed = { model, schedule: installationSchedule(model) }
+    return installed.schedule
+  }
+  /** Estimated tubes from each point to its panel or network. They cannot be selected. */
+  function runMeshes(floor: Floor, base: number) {
+    const groups = new Map<ServiceSystem, { a: T.Vector3; b: T.Vector3; radius: number }[]>()
+    for (const run of installation().runs) {
+      if (run.floor !== floor.name) continue
+      if (layers.discipline && systemDiscipline(run.system) !== layers.discipline) continue
+      if ($('#ceiling').checked && !run.path.some((p) => p[2] >= floor.height * 0.7)) continue
+      const list = groups.get(run.system) ?? []
+      run.path.slice(1).forEach(([x, y, z], i) => {
+        const [u, v, w] = run.path[i]!
+        list.push({
+          a: new T.Vector3(u, base + w, -v),
+          b: new T.Vector3(x, base + z, -y),
+          // Thin tubes stay visible in plan.
+          radius: Math.max(run.diameterMm / 2000, plan ? 0.013 : 0),
+        })
+      })
+      groups.set(run.system, list)
+    }
+    const up = new T.Vector3(0, 1, 0)
+    for (const [system, segments] of groups) {
+      const mesh = new T.InstancedMesh(
+        new T.CylinderGeometry(1, 1, 1, 10),
+        new T.MeshStandardMaterial({
+          color: systemColors[system],
+          transparent: true,
+          opacity: 0.75,
+          depthTest: !plan,
+        }),
+        segments.length,
+      )
+      segments.forEach(({ a, b, radius }, i) => {
+        const along = b.clone().sub(a)
+        const length = along.length()
+        mesh.setMatrixAt(
+          i,
+          new T.Matrix4().compose(
+            a.clone().add(b).multiplyScalar(0.5),
+            new T.Quaternion().setFromUnitVectors(up, along.normalize()),
+            new T.Vector3(radius, length, radius),
+          ),
+        )
+      })
+      mesh.frustumCulled = false
+      mesh.renderOrder = 4
+      sections.push(mesh)
+      group.add(mesh)
+    }
   }
   /** The ceiling plan keeps only what hangs near the ceiling. */
   const overhead = (m: Member, floor: Floor) => m.elevation >= floor.height * 0.7
@@ -1199,31 +1383,6 @@ export function mount(
     mesh.position.y = 0.02
     register(mesh, u)
   }
-  /** Leads from both ends of a loop to its manifold. Logical links, not routes. */
-  function loopLeads(floor: Floor, u: Underfloor, base: number) {
-    const m = floor.members?.find((m) => floor.name + '.' + m.id === u.manifold)
-    if (!m) return
-    const end = new T.Vector3(m.x + m.width / 2, base + floor.height, -m.y - m.depth / 2)
-    for (const [system, corner] of [
-      ['heating_flow', u.path[0]!],
-      ['heating_return', u.path.at(-1)!],
-    ] as const) {
-      const start = new T.Vector3(corner[0], end.y, -corner[1])
-      const material = new T.LineDashedMaterial({
-        color: systemColors[system],
-        dashSize: 0.08,
-        gapSize: 0.08,
-        transparent: true,
-        opacity: 0.6,
-        depthTest: false,
-      })
-      const line = new T.LineSegments(new T.BufferGeometry().setFromPoints([start, end]), material)
-      line.computeLineDistances()
-      line.renderOrder = 5
-      sections.push(line)
-      group.add(line)
-    }
-  }
   /** Plan marks, circuits from their panel and commands. The lines are logical, not routes.
    * The ceiling plan leaves the links out. */
   function pointMap(floor: Floor, base: number) {
@@ -1253,7 +1412,8 @@ export function mount(
     for (const m of members.values()) {
       if (!m.pointType || !inDiscipline(m)) continue
       if (ceiling && !overhead(m, floor)) continue
-      if (m.fedFrom && !ceiling) join(m, members.get(m.fedFrom), false)
+      // The estimated tubes replace the straight links to the panel.
+      if (m.fedFrom && !ceiling && layers.tubes === false) join(m, members.get(m.fedFrom), false)
       if (!ceiling) for (const to of m.controls ?? []) join(m, members.get(to), true)
       const label = document.createElement('div') as Label
       label.className = 'tag point'
@@ -1503,15 +1663,18 @@ export function mount(
           }
         }
       }
+      const tubes = layers.services && layers.tubes !== false
       if ($('#ceiling').checked) {
         if (layers.architecture) for (const c of floor.ceilings ?? []) ceilingMesh(c)
-      } else if (layers.services && (!layers.discipline || layers.discipline === 'HVAC'))
-        for (const u of floor.underfloor ?? []) {
-          loopMesh(u)
-          if (plan) loopLeads(floor, u, base)
-        }
+      } else if (tubes && (!layers.discipline || layers.discipline === 'HVAC'))
+        for (const u of floor.underfloor ?? []) loopMesh(u)
+      if (tubes) runMeshes(floor, base)
       for (const m of floor.members ?? [])
-        if (isService(m) ? layers.services && inDiscipline(m) : layers.structure)
+        if (
+          isService(m)
+            ? layers.services && inDiscipline(m) && (tubes || m.kind !== 'pipe')
+            : layers.structure
+        )
           if (!plan || !$('#ceiling').checked || overhead(m, floor)) memberMesh(m)
       if (plan && layers.services) pointMap(floor, base)
       if (layers.structure && layers.services)

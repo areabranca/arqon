@@ -107,6 +107,7 @@
       "changeRequestSchema",
       "checkDimension",
       "checkSource",
+      "circuitSystem",
       "columnStress",
       "compareAuthored",
       "compareReferences",
@@ -119,10 +120,12 @@
       "exportIFC",
       "findClashes",
       "inspectProject",
+      "installationSchedule",
       "interiorSchedule",
       "isCable",
       "isChangeRequest",
       "isService",
+      "loopLeads",
       "loopRuns",
       "mapCandidates",
       "mapReference",
@@ -264,14 +267,14 @@
   },
   "schemas": {
     "./changes.schema.json": "8ac3c5fb8badb927c026154fbdd9cf77dfa2207af790a7260ea219e4adbc2590",
-    "./model.schema.json": "17e9e3f5d87f9ee84252e5d7dee6d607953819abf54f1621179e21110a06c147",
-    "./result.schema.json": "01e25c148c580fc0cc33fd4803306c8437d1455bb87f273f301d90ba90a71116"
+    "./model.schema.json": "c5073e78afa6f35593dd49a578c892d2ce926f1e8c8aeca7c063675c0cb902d0",
+    "./result.schema.json": "4ff43fc8251e64dd221559bb1769d6ab1e689d97271da0241f6cb6d97d4d59dc"
   },
   "declarations": {
-    "dist/sdk/index.d.ts": "664ce5b0327cbcf018327d6c46386697130456624f0b16f134ae4f3c19284029",
+    "dist/sdk/index.d.ts": "af9ce82e18dca285c8a1a9188384bc9000959e77d339dcaa2d4e2d8962b3513d",
     "dist/sdk/studies.d.ts": "3e5071375d4eff3954fcca58275a1e772b81b8698dfad30a422df552d767bebf",
     "dist/sdk/dimensions.d.ts": "8fd68d6d4bb11f489384f3232c0fad22857820d66b0de0537cb2cdb1a5ddd106",
-    "dist/sdk/model.d.ts": "cffab46a994e58985103b7faf81d62dc7ece0621eca5221a84bb83b43e2429c1",
+    "dist/sdk/model.d.ts": "a86ad516c12787038c27b27202b0c2f6573804b3ec054e5d7adf0b1f8e06baa4",
     "dist/sdk/modules.d.ts": "04306474131f95641d6b1703b179d2d27cacaffc38cd979c7b45419fe0f3d436",
     "dist/sdk/storey.d.ts": "db79c0eb28e457169da606deb2991bb09e485f6b55bbbe7667726fa1435ce1b0",
     "dist/sdk/selective.d.ts": "bc69ab1eef6ce5bfa8c22f663d9c317233c188c808b5347183a949f7c57f7f7a",
@@ -280,8 +283,9 @@
     "dist/sdk/review.d.ts": "f8bf6755a4d3af1a95300c52315ed8af482756a3a62ce9a1ad7e650d3e06d18b",
     "dist/sdk/room-edit.d.ts": "077fa70f75b735a565baf210d093a086e37c824d5c5f194592bc69b4191f005c",
     "dist/sdk/coordination.d.ts": "daeb2522df28edce0d22b1cce4c1abc4d1e71f1327d60b1feffa8be50bbaaa68",
-    "dist/sdk/services.d.ts": "9bb90d58641a38a8cc81c1274054173b2ebefe5269d24352efff7048230a6eb4",
-    "dist/sdk/interior.d.ts": "d1345694ab783c0afb52c5328f6e7b26205e73bdef5cc32d4fea7f43cf2b7446",
+    "dist/sdk/services.d.ts": "c80a77abf73c33643372c60ddb8058961505313739bd35c6c70e032734cdcfb7",
+    "dist/sdk/interior.d.ts": "a5a7817e3358064a14b360363a548b58e06792c75437784a39f1fda802aadb87",
+    "dist/sdk/installation.d.ts": "f74202d7405a374925d09338f409ed22d95b0e24700d433ac24cf064bdf94217",
     "dist/sdk/ifc.d.ts": "533b2f424dc5d2ac2cf57c553c76dfe917756daf049a1087f069b491f92643d3",
     "dist/sdk/project.d.ts": "3f345b6a8e2851e2e5d9d8892b6c6678c18de025e7020e89bad612d3451392ee",
     "dist/sdk/units.d.ts": "aae7dfa14eb3610f34489e3913f873537229db5dcfdad0a9bb59639ebdfaceba",
@@ -304,5 +308,5 @@
     "dist/sdk/vite.d.ts": "4bca8b411515b00255b389733a741a68a74edc71983aadba5820050cc8f9a127",
     "dist/sdk/arq.d.ts": "b8d0bb1f9ae3eb877095ab4b177232d5f23d9105b7a71e30de27d29180757051"
   },
-  "grammar": "f4a94c4176d9ba48bef2ae7c97093416ffaa1020fc8b0c744da2e10d2a7b572a"
+  "grammar": "2f29ef2095d5548771a04a78ba7c3357f42b0f8926de08cedf3039c0da876e4d"
 }

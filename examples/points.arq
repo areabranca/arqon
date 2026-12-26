@@ -1,8 +1,17 @@
 // @arqon 1
 // Demonstration only. Positions, circuits, diameters and falls are illustrative, not a design.
 building Points {
-  material PPR { color "#4E9A57" }
-  material PVC { color "#C8C8C2" }
+  material PPR { color "#4E9A57" price 2.2 EUR/m }
+  material PVC { color "#C8C8C2" price 5.4 EUR/m }
+  material Conduit { color "#8C8C8C" price 0.45 EUR/m }
+  material Wire15 { color "#C46A2B" price 0.28 EUR/m }
+  material Wire25 { color "#C46A2B" price 0.42 EUR/m }
+  material BusCable { color "#3D9140" price 0.95 EUR/m }
+
+  // Points without a declared pipe get an estimated tube and cable from these rules.
+  installation Power { system electric route ceiling tube Conduit diameter 20 mm cable Wire25 wires 3 }
+  installation Lighting { system electric circuit Lights tube Conduit diameter 20 mm cable Wire15 wires 3 }
+  installation Bus { system knx tube Conduit diameter 20 mm cable BusCable }
 
   floor Ground {
     height 2.8 m

@@ -148,7 +148,7 @@ impl Parser {
         }
         let material_id = if self.peek() == "material" {
             self.take("material")?;
-            Some(self.material_name()?)
+            Some(self.surface_material()?)
         } else {
             None
         };

@@ -4,7 +4,11 @@ building Interiors {
   material Plasterboard { color "#F4F2EC" density 750 kg/m3 price 28 EUR/m2 }
   material MoistureBoard { color "#CFE3D6" density 850 kg/m3 price 34 EUR/m2 }
   material OakSlats { color "#B98A56" density 650 kg/m3 price 95 EUR/m2 }
-  material PEX { color "#D8D8D8" }
+  material PEX { color "#D8D8D8" price 1.1 EUR/m }
+  material Conduit { color "#8C8C8C" price 0.45 EUR/m }
+  material Wire15 { color "#C46A2B" price 0.28 EUR/m }
+
+  installation Power { system electric tube Conduit diameter 20 mm cable Wire15 wires 3 }
 
   floor Ground {
     height 2.8 m

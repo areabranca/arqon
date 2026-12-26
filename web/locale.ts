@@ -181,6 +181,14 @@ export function diagnosticHintText(hint: string) {
       'Indique uma caixa do tipo panel com o sistema deste ponto, como circuit Luzes from Quadro.',
     'Switches, sensors and detectors can control lights, sockets, actuators, valves, sirens and heating or cooling equipment.':
       'Interruptores, sensores e detetores podem comandar luzes, tomadas, atuadores, válvulas, sirenes e equipamentos de climatização.',
+    'Give each system or circuit one installation rule. Name circuits that points already use.':
+      'Dê a cada sistema ou circuito uma só regra installation. Indique circuitos que os pontos já usem.',
+    'Use route ceiling or route floor, a positive diameter and 1 to 64 wires after a cable.':
+      'Use route ceiling ou route floor, um diâmetro positivo e 1 a 64 wires depois de cable.',
+    'Price tubes and cables in EUR/m, or leave them without a price.':
+      'Indique o preço de tubos e cabos em EUR/m, ou deixe-os sem preço.',
+    'Use EUR/m2 or EUR/m3 for surfaces and layers. EUR/m is for tubes and cables.':
+      'Use EUR/m2 ou EUR/m3 em superfícies e camadas. EUR/m é para tubos e cabos.',
     'Name an indoor room on this floor and keep the ceiling inside its outline.':
       'Indique um compartimento interior deste piso e mantenha o teto dentro do seu contorno.',
     'Lower the ceiling or make it thinner. Its top must stay within the storey height.':

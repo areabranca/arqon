@@ -134,7 +134,7 @@ Edition 1 is the current language. See the [language reference](rfcs/0021-langua
 
 ## Quantities and licensing
 
-**Takeoff** exports the quantity map from the compiled model. Example rates are fictional. Portuguese dwelling screens, parcel checks and field records prepare a licensing pack from declared evidence. Missing evidence stays missing. A professional reviews and submits the pack.
+**Takeoff** exports the quantity map from the compiled model. It includes the [tubes and cables](rfcs/0036-installation.md) of every point, declared or estimated. Example rates are fictional. Portuguese dwelling screens, parcel checks and field records prepare a licensing pack from declared evidence. Missing evidence stays missing. A professional reviews and submits the pack.
 
 ## Examples
 

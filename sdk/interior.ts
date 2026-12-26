@@ -1,4 +1,4 @@
-import type { Ceiling, Floor, Model, PointType } from './model.js'
+import type { Ceiling, Floor, Member, Model, PointType, Underfloor } from './model.js'
 import { serviceEnvelope } from './services.js'
 
 export interface CeilingRow {
@@ -33,7 +33,7 @@ export interface UnderfloorRow {
   areaM2: number
   /** Pipe in the zone, with semicircular turns. */
   loopM: number
-  /** Both leads to the manifold, measured along x and y. */
+  /** Both leads to the manifold, measured along x, y and z. */
   leadM: number
   totalM: number
 }
@@ -126,6 +126,22 @@ function ceilingRow(floor: Floor, above: Floor | undefined, c: Ceiling): Ceiling
         if (mm(w.baseOffset ?? 0) + mm(o.sill) + mm(o.height) > low) row.openings.push(id(o.id))
   return row
 }
+/** Flow and return leads from the ends of a loop, at pipe level, then up to the manifold. */
+export function loopLeads(u: Underfloor, manifold: Member) {
+  const z = u.elevation + u.pipeDiameter / 2
+  const x = manifold.x + manifold.width / 2,
+    y = manifold.y + manifold.depth / 2
+  const lead = ([a, b]: [number, number]): [number, number, number][] => [
+    [a, b, z],
+    [x, b, z],
+    [x, y, z],
+    [x, y, manifold.elevation + manifold.height / 2],
+  ]
+  return [
+    { system: 'heating_flow' as const, path: lead(u.path[0]!) },
+    { system: 'heating_return' as const, path: lead(u.path.at(-1)!) },
+  ]
+}
 /** Suspended ceilings with their voids, and underfloor loops by manifold. */
 export function interiorSchedule(model: Model): InteriorSchedule {
   const ceilings: CeilingRow[] = []
@@ -135,13 +151,12 @@ export function interiorSchedule(model: Model): InteriorSchedule {
     for (const c of floor.ceilings ?? []) ceilings.push(ceilingRow(floor, model.floors[i + 1], c))
     for (const u of floor.underfloor ?? []) {
       const source = floor.members?.find((m) => floor.name + '.' + m.id === u.manifold)
-      const lead = [u.path[0]!, u.path.at(-1)!].reduce(
-        (n, [x, y]) =>
-          source
-            ? n +
-              Math.abs(x - source.x - source.width / 2) +
-              Math.abs(y - source.y - source.depth / 2)
-            : n,
+      const lead = (source ? loopLeads(u, source) : []).reduce(
+        (n, { path }) =>
+          n +
+          path
+            .slice(1)
+            .reduce((m, p, i) => m + p.reduce((k, v, j) => k + Math.abs(v - path[i]![j]!), 0), 0),
         0,
       )
       const row: UnderfloorRow = {

@@ -42,7 +42,7 @@ import systems from '../examples/systems.arq?raw'
 import interiors from '../examples/interiors.arq?raw'
 import { findClashes } from '../sdk/coordination.js'
 import type { Layers } from '../web/view.js'
-const allLayers: Layers = { architecture: true, structure: true, services: true }
+const allLayers: Layers = { architecture: true, structure: true, services: true, tubes: true }
 import { exportIFC } from '../sdk/ifc.js'
 import { Review } from './Review'
 import { RoomTools } from './RoomTools'
@@ -1075,6 +1075,19 @@ function Studio() {
         </button>}
         {!isStudy && data.model.floors.every((f) => f.construction) && (
           <EnvelopeStudy model={data.model} disabled={!!issue || previewing} />
+        )}
+        {disciplines.length > 0 && (
+          <button
+            className="space-check"
+            aria-pressed={layers.tubes !== false}
+            title={t(
+              'Show or hide tubes and conduits. They always count in the takeoff.',
+              'Mostrar ou ocultar tubos e condutas elétricas. Contam sempre nas medições.',
+            )}
+            onClick={() => updateLayers({ ...layers, tubes: layers.tubes === false })}
+          >
+            {layers.tubes === false ? t('Tubes hidden', 'Tubos ocultos') : t('Tubes shown', 'Tubos visíveis')}
+          </button>
         )}
         {(disciplines.length > 1 || layers.discipline) && (
           <select

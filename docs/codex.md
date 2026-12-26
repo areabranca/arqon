@@ -67,7 +67,7 @@ Follow these rules:
 
 The compiler expects statements in a fixed order. A duct placed before a wall, for example, fails with `A001`.
 
-1. In the building: `let`, `material`, `assembly`, `component`, then `floor`.
+1. In the building: `let`, `material`, `assembly`, `component`, `installation`, then `floor`.
 2. In a floor: `elevation` or `above`, then `height`, then the construction settings.
 3. After those: rooms and other spaces, walls, openings, one stair, members, then the roof.
 4. In an opening: `host`, `offset`, `width`, `height`, then `sill` for a window. `swing` and `frame` come last.
@@ -193,6 +193,27 @@ building Interior {
 
 `read_project` returns `interior`. For each ceiling, report the `crossing`, `hidden` and `openings` lists to the architect. Do not present loop lengths, spacing or heat output as a heating design. See [interiors](../rfcs/0035-interiors.md).
 
+### Tubes and cables
+
+Do not draw a conduit for every point. Arqon estimates the missing runs and counts tubes and cables. Add an `installation` rule for each system, with materials priced in `EUR/m`. Declare a `pipe` only when its route matters.
+
+```arq
+// @arqon 1
+building Wiring {
+  material Conduit { color "#8C8C8C" price 0.45 EUR/m }
+  material Wire { color "#C46A2B" price 0.42 EUR/m }
+  installation Power { system electric route ceiling tube Conduit diameter 20 mm cable Wire wires 3 }
+  floor Ground {
+    height 2.8 m
+    room Office { at (0 m, 0 m) size (4 m, 3 m) }
+    box Panel { type panel system electric at (100 mm, 100 mm) size (120 mm, 400 mm) height 600 mm elevation 1.3 m }
+    point Socket { type socket at (3.8 m, 2 m) elevation 300 mm circuit Sockets from Panel }
+  }
+}
+```
+
+`read_project` returns `installation` with `quantities` and `unrouted`. Always say which part of a length is estimated. Do not present cable sections, wires or tube sizes as an electrical design. See [tubes and cables](../rfcs/0036-installation.md).
+
 `import "Structure.arq"` is a Studio and SDK assembly line. The compiler itself expects the expanded source. A fragment such as `examples/team/Architecture.arq` is not a complete building.
 
 See the [language reference](../rfcs/0021-language.md) for semantics and diagnostics, and the [edition 1 grammar](../rfcs/edition-1.ebnf) for every statement.
@@ -263,7 +284,7 @@ Point the server at the same complete `.arq` file that is open in Studio. After 
 | `read_project` | Current revision, rooms, openings, clashes, and any declared planning or PT findings |
 | `propose_changes` | The validated request, changed elements, and before and after totals. No file write |
 
-`read_project` takes `{}`. For each floor it returns the height, rooms, members and openings with their host wall. If the file does not compile, it returns the diagnostics instead. It does not return walls, slabs, materials, floor elevations, `@study` notes or takeoff totals. When services declare a system, it adds `services` with counts and axis lengths. Projects with points also return `points`, and projects with suspended ceilings or underfloor heating return `interior`. Codex can read the declared ones in the `.arq` source. For totals, use **Takeoff** in Studio.
+`read_project` takes `{}`. For each floor it returns the height, rooms, members and openings with their host wall. If the file does not compile, it returns the diagnostics instead. It does not return walls, slabs, materials, floor elevations, `@study` notes or takeoff totals. When services declare a system, it adds `services` with counts and axis lengths. Projects with points also return `points`, and projects with suspended ceilings or underfloor heating return `interior`. Tube and cable lengths are in `installation`. Codex can read the declared ones in the `.arq` source. For totals, use **Takeoff** in Studio.
 
 `propose_changes` takes a revision and 1–32 operations. Dimensions are absolute metres at whole-millimetre precision. It compares room area, wall area, listed volume, priced items and structural clashes.
 

@@ -39,7 +39,7 @@ Point MCP at one complete compilable `.arq` file. The MCP server does not expand
 
 - Use ASCII names that start with a letter. Keep issued names stable.
 - Put units on every length. Compiled lengths are metres at whole-millimetre precision.
-- Keep statements in order. Building: `let`, materials, assemblies, components, floors. Floor: `elevation` or `above`, `height`, construction settings, spaces, walls, openings, stair, members, roof. Suspended ceilings and underfloor loops go with the members.
+- Keep statements in order. Building: `let`, materials, assemblies, components, installation rules, floors. Floor: `elevation` or `above`, `height`, construction settings, spaces, walls, openings, stair, members, roof. Suspended ceilings and underfloor loops go with the members.
 - Declare a `system` on pipes, ducts and boxes. Pipe ends must touch the element named by `start` or `end`. Never claim that sizes, falls or separations meet a code.
 - Use `construction explicit` when spaces and physical construction are independent.
 - Stay within 64 KiB of expanded UTF-8 source.

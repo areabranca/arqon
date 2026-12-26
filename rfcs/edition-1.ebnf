@@ -1,22 +1,25 @@
 (* Arqon edition 1. Braces repeat, brackets make a phrase optional.
    Quoted text is literal. See 0021-language.md for lexical and semantic rules. *)
 project = { binding }, catalog, "building", id, "{", { binding }, catalog,
-          { component }, floor, { floor }, "}" ;
+          { component }, { installation }, floor, { floor }, "}" ;
 binding = "let", id, "=", expression ;
 catalog = { material }, { assembly } ;
 material = "material", id, "{", { property }, "}" ;
 property = "color", color | "texture", ("plain" | "wood" | "stone" | "tile")
          | ("roughness" | "metalness"), number
          | "density", number, "kg", "/", volume
-         | "price", number, "EUR", "/", (area | volume) ;
+         | "price", number, "EUR", "/", ("m" | area | volume) ;
 area = "m2" | "m²" ;
 volume = "m3" | "m³" ;
 assembly = "assembly", id, "{", "layers", "{", layer, { layer }, "}", "}" ;
 layer = id, length ;
 component = "component", id, "{", "size", pair, [finish], [ceiling], { localOpening }, "}" ;
+installation = "installation", id, "{", "system", (system | "[", system, { ",", system }, "]"),
+               [ "circuit", (id | "[", id, { ",", id }, "]") ], [ "route", ("ceiling" | "floor") ],
+               [ "tube", id ], [ "diameter", length ], [ "cable", id, [ "wires", number ] ], "}" ;
 floor = "floor", id, "{", [ "elevation", length | "above", id ],
         "height", length, (automatic | physical), { space }, { wall },
-        { opening }, [ stair ], { member }, [ "roof", "flat", "thickness", length ], "}" ;
+        { opening }, [ stair ], { member | interior }, [ "roof", "flat", "thickness", length ], "}" ;
 automatic = [ "slab", length ], [ "thickness", length ], [ "exterior", id ], [ "interior", id ] ;
 physical = "construction", "explicit", [ "reference" ], { "slab", length, polygon, { "void", polygon } }, [ "envelope", polygon ], [ "wrap" ], [ "thickness", length ] ;
 space = "room", id, "{", footprint, [minimum], [finish], [ceiling], "}"

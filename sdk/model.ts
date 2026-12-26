@@ -93,14 +93,16 @@ export type SpaceKind = 'room' | 'terrace' | 'pool'
 export type OpeningFamily = 'single' | 'double'
 export type OpeningKind = 'window' | 'door'
 export type Swing = 'left' | 'right'
+export type RouteLevel = 'ceiling' | 'floor'
 export type Texture = 'plain' | 'wood' | 'stone' | 'tile'
-export type Unit = 'm2' | 'm3'
+export type Unit = 'm' | 'm2' | 'm3'
 export type Usage = 'wall' | 'finish' | 'ceiling'
 
 export interface Model {
   assemblies: Assembly[]
   building: string
   floors: Floor[]
+  installations?: Installation[] | null
   materials: Material[]
   quantities: Takeoff[]
   version: 4
@@ -267,6 +269,16 @@ export interface Solid {
   end: number
   start: number
   top: number
+}
+export interface Installation {
+  cable?: string | null
+  circuits?: string[] | null
+  id: string
+  networks: ServiceSystem[]
+  route?: RouteLevel | null
+  tube?: string | null
+  tubeDiameter?: number | null
+  wires: number
 }
 export interface Material {
   color: string

@@ -95,7 +95,7 @@ The diagnostics N007, N008, N009 and C004 cover these rules.
 
 `pointSchedule(model)` includes the new types. It reports a missing circuit for data, alarm, solar and electric equipment, and a missing pipe for each water, gas, heating, refrigerant, condensate or flue connection. Thermostats need a target.
 
-In Studio, **All services** in the status bar limits the plan and 3D view to one discipline. **Points** can filter its list and CSV in the same way. In plan, the line to each panel uses the colour of its system.
+In Studio, **All services** in the status bar limits the plan and 3D view to one discipline. **Points** can filter its list and CSV in the same way. In plan, tubes and links use the colour of their system.
 
 IFC4 export uses native classes for the new equipment. Racks, alarm centrals and amplifiers use IfcCommunicationsAppliance, IfcUnitaryControlElement and IfcAudioVisualAppliance. Each circuit takes the type of its system.
 

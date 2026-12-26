@@ -74,7 +74,7 @@ Fields have a fixed order: `type`, `system`, `at`, `size` with `height`, `elevat
 
 These are reminders, not errors, so an early design still compiles. Studio shows the list under **Points** and exports CSV. The MCP `read_project` result includes it as `points`. `serviceSchedule` still covers only pipes, ducts and boxes.
 
-In plan, Studio marks each point with a short code. A solid line joins it to its panel and a dashed line shows what it controls. Both are logical links on the same floor, not cable routes.
+In plan, Studio marks each point with a short code and draws its declared or estimated tube. With tubes hidden, a straight line joins the point to its panel. A dashed line shows what it controls. See [tubes and cables](0036-installation.md).
 
 IFC4 export adds an `IfcDistributionCircuit` for each circuit. The controlled elements are written as a text property.
 

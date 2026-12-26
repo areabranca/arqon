@@ -1,6 +1,6 @@
 import { slabs, wallProfile, openingDetail } from './details.js'
 import type { Member, Model, PointType, ServiceSystem } from './model.js'
-import { axisRise, isCable, loopRuns, pipeDiameter, runLength, serviceDiscipline } from './services.js'
+import { axisRise, circuitSystem, isCable, loopRuns, pipeDiameter, runLength, serviceDiscipline } from './services.js'
 
 type XY = [number, number]
 const list = (items: string[]) => '(' + items.join(',') + ')'
@@ -314,7 +314,7 @@ export async function exportIFC(model: Model, options: IfcOptions = {}): Promise
   aggregate('site', site, [building])
   const storeys: string[] = []
   const services = new Map<ServiceSystem, string[]>()
-  const circuits = new Map<string, { refs: string[]; systems: ServiceSystem[] }>()
+  const circuits = new Map<string, { refs: string[]; points: Member[] }>()
   const elementRefs = new Map<string, string>()
   const joints: { from: string; to: string; key: string; pos: string; system: ServiceSystem }[] = []
   for (const floor of model.floors) {
@@ -546,9 +546,9 @@ export async function exportIFC(model: Model, options: IfcOptions = {}): Promise
       elementRefs.set(key, element)
       if (m.circuit && m.fedFrom) {
         const circuit = m.fedFrom + '/' + m.circuit
-        const group = circuits.get(circuit) ?? { refs: [], systems: m.systems ?? [] }
+        const group = circuits.get(circuit) ?? { refs: [], points: [] }
         group.refs.push(element)
-        group.systems = group.systems.filter((s) => m.systems?.includes(s))
+        group.points.push(m)
         circuits.set(circuit, group)
       }
       for (const system of m.systems ?? [])
@@ -667,12 +667,9 @@ export async function exportIFC(model: Model, options: IfcOptions = {}): Promise
   const members = new Map(
     model.floors.flatMap((f) => (f.members ?? []).map((m) => [f.name + '.' + m.id, m] as const)),
   )
-  for (const [circuit, { refs, systems }] of circuits) {
+  for (const [circuit, { refs, points }] of circuits) {
     const key = 'circuit:' + circuit
-    // Use the cable system shared by the source and every point. Appliances have none.
-    const source = members.get(circuit.slice(0, circuit.lastIndexOf('/')))?.systems ?? []
-    const shared = source.filter((s) => isCable(s) && systems.includes(s))
-    const system = shared.includes('electric') ? 'electric' : (shared[0] ?? 'electric')
+    const system = circuitSystem(members.get(circuit.slice(0, circuit.lastIndexOf('/'))), points)
     const group = root('DISTRIBUTIONCIRCUIT', key, circuit, '$,$,.' + networks[system] + '.')
     root('RELASSIGNSTOGROUP', key, null, list(refs) + ',$,' + group)
     root('RELSERVICESBUILDINGS', key, null, group + ',(' + building + ')')

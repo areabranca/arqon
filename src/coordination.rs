@@ -138,7 +138,7 @@ fn plant(t: PointType) -> bool {
     )
 }
 /// Systems carried by cables, in conduit or trunking.
-fn cable(s: System) -> bool {
+pub(super) fn cable(s: System) -> bool {
     matches!(
         s,
         System::Electric
@@ -285,7 +285,7 @@ fn reaches(p: [i64; 3], m: &model::Member, shift: i64) -> bool {
 }
 
 impl Parser {
-    fn system(&mut self) -> Result<System> {
+    pub(super) fn system(&mut self) -> Result<System> {
         let s = System::from_token(self.peek())
             .ok_or_else(|| self.error("N001", "Unknown service system"))?;
         self.pos += 1;

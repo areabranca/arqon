@@ -73,6 +73,8 @@ Clash checks still compare services with beams, columns and decks on one storey.
 
 IFC4 export uses native classes for conduits, trunking, chambers, junctions, panels and meters. Equipment is a generic distribution flow element. Each system becomes an `IfcDistributionSystem`, and each declared connection becomes a pair of connected ports.
 
+Points without a declared pipe get estimated tubes and cables. See [RFC 0036](0036-installation.md).
+
 ## Outside this release
 
 Minimum falls, separation between networks, insulation thickness, ventilation of drains and code compliance are not checked. The responsible engineer sizes and approves each network.

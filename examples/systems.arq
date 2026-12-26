@@ -1,8 +1,23 @@
 // @arqon 1
 // Demonstration only. Positions, sizes, circuits and routes are illustrative, not a design.
 building Systems {
-  material Copper { color "#B87333" }
-  material Steel { color "#9AA0A3" }
+  material Copper { color "#B87333" price 9.5 EUR/m }
+  material Steel { color "#9AA0A3" price 24 EUR/m }
+  material Conduit { color "#8C8C8C" price 0.45 EUR/m }
+  material Wire25 { color "#C46A2B" price 0.42 EUR/m }
+  material Cat6 { color "#5A6FD8" price 0.7 EUR/m }
+  material FibreCable { color "#D955A8" price 0.9 EUR/m }
+  material SpeakerCable { color "#8F7A12" price 0.8 EUR/m }
+  material AlarmCable { color "#7A1F3D" price 0.5 EUR/m }
+  material SolarCable { color "#1F3A6E" price 1.1 EUR/m }
+
+  // Points without a declared pipe get an estimated tube and cable from these rules.
+  installation Power { system electric tube Conduit diameter 20 mm cable Wire25 wires 3 }
+  installation Data { system ethernet tube Conduit diameter 20 mm cable Cat6 }
+  installation Fibre { system fibre tube Conduit diameter 20 mm cable FibreCable }
+  installation Sound { system audio tube Conduit diameter 20 mm cable SpeakerCable }
+  installation Alarms { system [intrusion_alarm, fire_alarm, flood_alarm] tube Conduit cable AlarmCable }
+  installation SolarStrings { system solar_electric tube Conduit diameter 25 mm cable SolarCable wires 2 }
 
   floor Ground {
     height 2.8 m

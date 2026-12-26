@@ -240,6 +240,67 @@
       ],
       "type": "object"
     },
+    "Installation": {
+      "additionalProperties": false,
+      "properties": {
+        "cable": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "circuits": {
+          "items": {
+            "type": "string"
+          },
+          "type": [
+            "array",
+            "null"
+          ]
+        },
+        "id": {
+          "type": "string"
+        },
+        "networks": {
+          "items": {
+            "$ref": "#/definitions/ServiceSystem"
+          },
+          "type": "array"
+        },
+        "route": {
+          "anyOf": [
+            {
+              "$ref": "#/definitions/RouteLevel"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "tube": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "tubeDiameter": {
+          "type": [
+            "number",
+            "null"
+          ]
+        },
+        "wires": {
+          "minimum": 0,
+          "type": "integer"
+        }
+      },
+      "required": [
+        "id",
+        "networks",
+        "wires"
+      ],
+      "type": "object"
+    },
     "Joint": {
       "additionalProperties": false,
       "properties": {
@@ -680,6 +741,13 @@
       ],
       "type": "object"
     },
+    "RouteLevel": {
+      "enum": [
+        "ceiling",
+        "floor"
+      ],
+      "type": "string"
+    },
     "ServiceSystem": {
       "enum": [
         "cold_water",
@@ -924,6 +992,7 @@
     },
     "Unit": {
       "enum": [
+        "m",
         "m2",
         "m3"
       ],
@@ -1077,6 +1146,15 @@
         "$ref": "#/definitions/Floor"
       },
       "type": "array"
+    },
+    "installations": {
+      "items": {
+        "$ref": "#/definitions/Installation"
+      },
+      "type": [
+        "array",
+        "null"
+      ]
     },
     "materials": {
       "items": {

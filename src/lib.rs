@@ -4,6 +4,7 @@ mod construction;
 mod coordination;
 mod expressions;
 mod geometry;
+mod installation;
 mod interior;
 mod materials;
 pub mod model;
@@ -16,6 +17,7 @@ type Result<T> = std::result::Result<T, model::Diagnostic>;
 struct Parser {
     ifc_ids: std::collections::BTreeSet<String>,
     references: Vec<coordination::Reference>,
+    circuits: Vec<installation::Named>,
     catalog: materials::Catalog,
     tokens: Vec<(usize, String)>,
     pos: usize,
@@ -53,6 +55,7 @@ impl Parser {
         Self {
             ifc_ids: Default::default(),
             references: Default::default(),
+            circuits: Default::default(),
             catalog: Default::default(),
             tokens,
             pos: 0,
@@ -113,6 +116,7 @@ impl Parser {
         self.bindings()?;
         self.catalog()?;
         let components = self.components()?;
+        let installations = self.installations()?;
         let globals = self.values.clone();
         let mut floors = Vec::new();
         let mut names = std::collections::BTreeSet::new();
@@ -477,10 +481,12 @@ impl Parser {
             return Err(self.error("F005", "Expected a floor"));
         }
         self.resolve_references(&mut floors)?;
+        self.check_circuits(&floors)?;
         self.take("}")?;
         self.take("")?;
         let (materials, assemblies, quantities) = self.catalog.model();
         Ok(model::Model {
+            installations: (!installations.is_empty()).then_some(installations),
             version: model::Version,
             building,
             materials,
