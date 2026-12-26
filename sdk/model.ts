@@ -168,6 +168,7 @@ export interface Form {
   boundary: [number, number][]
   cuts: ProfileCut[]
   depth: number
+  detailing?: Detailing | null
   id: string
   ifcId?: string | null
   plane: string
@@ -182,6 +183,25 @@ export interface Form {
 export interface ProfileCut {
   boundary: [number, number][]
   depth: number
+}
+export interface Detailing {
+  assembly: string
+  layers: WallBand[]
+  openings: Aperture[]
+  trim: string | null
+}
+export interface WallBand {
+  material: string
+  stations: [number, number, number, number, number][]
+  thickness: number
+  volume: number
+}
+export interface Aperture {
+  end: number
+  head: number
+  id: string
+  sill: number
+  start: number
 }
 export interface Member {
   alongX: boolean

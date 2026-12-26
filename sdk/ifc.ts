@@ -306,7 +306,7 @@ export async function exportIFC(model: Model, options: IfcOptions = {}): Promise
       if (value == null) return []
       const v =
         typeof value === 'number'
-          ? (name.endsWith('Area') ? 'IFCAREAMEASURE' : 'IFCLENGTHMEASURE') +
+          ? (name.endsWith('Volume') ? 'IFCVOLUMEMEASURE' : name.endsWith('Area') ? 'IFCAREAMEASURE' : 'IFCLENGTHMEASURE') +
             '(' +
             real(value) +
             ')'
@@ -371,7 +371,8 @@ export async function exportIFC(model: Model, options: IfcOptions = {}): Promise
       const mesh=add('TRIANGULATEDFACESET',points+',$,.T.,'+list(faces.map(t=>list(t.map(i=>String(i+1)))))+',$')
       const rep=add('SHAPEREPRESENTATION',body+",'Body','Tessellation',("+mesh+")")
       const ref=product(form.role.toUpperCase(),key,place(base),add('PRODUCTDEFINITIONSHAPE','$,$,('+rep+')'),'.NOTDEFINED.')
-      properties(key,ref,{NetVolume:form.volume})
+      properties(key,ref,{NetVolume:form.volume,...(form.detailing?{Assembly:form.detailing.assembly,Openings:String(form.detailing.openings.length)}: {})})
+      if(form.detailing)root('RELASSOCIATESMATERIAL',key,null,'('+ref+'),'+layers.get(form.detailing.assembly))
     }
     for (const { geometry: plate, thickness, id } of slabs(floor)) {
       const key = f + '.' + id

@@ -354,7 +354,9 @@ test('advanced profiles produce closed oriented meshes and net quantities', asyn
     const edges = new Map<string, number>()
     let volume = 0
     for (const tri of faces) {
-      const a=vertices[tri[0]]!,b=vertices[tri[1]]!,c=vertices[tri[2]]!
+      const a = vertices[tri[0]]!,
+        b = vertices[tri[1]]!,
+        c = vertices[tri[2]]!
       for (let j = 0; j < 3; j++) {
         const u = tri[j]!,
           v = tri[(j + 1) % 3]!,
@@ -408,6 +410,10 @@ test('IFC profile selection is digest-bound, reversible and idempotent', () => {
   const p = proposeProfiles(draft, ref, compile)
   assert.equal(p.volume, 0.1)
   assert.equal(proposeProfiles(p.next, ref, compile).rows.length, 0)
+  group.level = 1
+  group.xyz = group.xyz.map((x, i) => (i % 3 === 1 ? x - 100 : x))
+  assert.equal(proposeProfiles(draft, ref, compile).rows.length, 0)
+  assert.equal(proposeProfiles(draft, ref, compile, [], true).rows[0]?.baseMm, -100)
   group.ends = [21]
   assert.equal(proposeProfiles(draft, ref, compile).rows.length, 0)
 })

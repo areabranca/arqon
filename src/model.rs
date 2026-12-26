@@ -232,6 +232,7 @@ record!(Tiling {
 });
 record!(ProfileCut {boundary: Vec<[f64;2]>,depth:f64});
 record!(Form {
+    #[serde(skip_serializing_if="Option::is_none")] detailing: Option<Detailing>,
     id:String,
     #[serde(skip_serializing_if="Option::is_none")] ifc_id: Option<String>,
     role:String,plane:String,at:f64,depth:f64,shift:[f64;2],
@@ -362,3 +363,12 @@ pub enum Compilation {
         diagnostics: Vec<Diagnostic>,
     },
 }
+
+record!(WallBand {
+    material:String, thickness:f64, volume:f64,
+    stations:Vec<[f64;5]>
+});
+record!(Aperture {id:String, start:usize, end:usize, sill:f64, head:f64});
+record!(Detailing {
+    assembly:String, trim:Option<String>, layers:Vec<WallBand>, openings:Vec<Aperture>
+});

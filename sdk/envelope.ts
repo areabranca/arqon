@@ -4,6 +4,93 @@ import { measure } from './survey.js'
 import type { Floor, Model, Wall } from './model.js'
 import type { XY } from './planning.js'
 
+import { formMesh } from './forms.js'
+import type { Form } from './model.js'
+
+function projection(g: Form) {
+  const vertices = formMesh(g).vertices
+  const xs = vertices.map((p) => p[0]),
+    ys = vertices.map((p) => p[1]),
+    zs = vertices.map((p) => p[2])
+  const x = Math.min(...xs),
+    X = Math.max(...xs),
+    y = Math.min(...ys),
+    Y = Math.max(...ys)
+  const vertical = g.plane === 'xy' && g.shift.every((n) => n === 0)
+  const ring: XY[] = vertical
+    ? g.boundary
+    : [
+        [x, y],
+        [X, y],
+        [X, Y],
+        [x, Y],
+      ]
+  return {
+    ring,
+    low: Math.min(...zs),
+    high: Math.max(...zs),
+    exact: vertical && !g.cuts.length && !g.detailing?.openings.length && !g.detailing?.trim,
+  }
+}
+
+// Positive intersections involving at least one profile. Only plain vertical
+// prisms have an exact overlap volume. Other pairs require visual review.
+export function wallIntersections(model: Model) {
+  const solids = model.floors
+    .flatMap((f) => {
+      const rows = f.walls.map((w) => ({
+        id: w.id,
+        profile: false,
+        ring: footprint(w),
+        low: w.baseOffset ?? 0,
+        high: (w.baseOffset ?? 0) + w.height,
+        exact: !w.openings.length,
+      }))
+      for (const g of f.forms ?? [])
+        if (g.role === 'wall') rows.push({ id: g.id, profile: true, ...projection(g) })
+      return rows.map(({ ring, id, low, high, ...flags }) => {
+        const x = ring.map((p) => p[0]),
+          y = ring.map((p) => p[1])
+        return {
+          key: f.name + '.' + id,
+          ring,
+          ...flags,
+          low: f.elevation + low,
+          high: f.elevation + high,
+          left: Math.min(...x),
+          right: Math.max(...x),
+          bottom: Math.min(...y),
+          top: Math.max(...y),
+        }
+      })
+    })
+    .sort((a, b) => a.left - b.left)
+  const pairs: { a: string; b: string; areaM2: number; overlapM3: number | null }[] = []
+  solids.forEach((a, i) => {
+    for (let j = i + 1; j < solids.length; j++) {
+      const b = solids[j]!
+      if (b.left >= a.right - tolerance) break
+      const h = Math.min(a.high, b.high) - Math.max(a.low, b.low)
+      if (
+        !(a.profile || b.profile) ||
+        h <= tolerance ||
+        a.bottom >= b.top - tolerance ||
+        a.top <= b.bottom + tolerance
+      )
+        continue
+      const areaM2 = measure(clip.intersection([a.ring], [b.ring]))
+      if (areaM2 > tolerance)
+        pairs.push({
+          a: a.key,
+          b: b.key,
+          areaM2,
+          overlapM3: a.exact && b.exact ? h * areaM2 : null,
+        })
+    }
+  })
+  return pairs
+}
+
 const tolerance = 1e-6
 const sum = (values: number[]) => values.reduce((a, b) => a + b, 0)
 const area = (p: XY[]) => measure([[p]])
@@ -21,6 +108,7 @@ export function outsideEnvelope(f: Floor) {
     ...slabs(f).map((p) => p.geometry.boundary),
     ...f.rooms.filter((r) => r.kind === 'room').map((r) => r.boundary),
     ...f.walls.map(footprint),
+    ...(f.forms ?? []).filter((g) => g.role !== 'roof').map((g) => projection(g).ring),
   ]
   return shapes.reduce((max, p) => Math.max(max, measure(clip.difference([p], [outer]))), 0)
 }
@@ -136,6 +224,21 @@ export function reconcileEnvelope(model: Model) {
         layerDeltaM3: layeredM3 === null ? null : check(key + '.volume', layeredM3 - volumeM3),
       }
     })
+    const profiles = (f.forms ?? []).filter((g) => g.role === 'wall')
+    for (const g of profiles) {
+      const key = name + '.' + g.id
+      const layers = byHost.get(key) ?? []
+      byHost.delete(key)
+      if (!g.detailing) continue
+      if (layers.length !== g.detailing.layers.length) issues.push(key + '.layers')
+      for (const [i, l] of g.detailing.layers.entries()) {
+        const row = layers[i]
+        if (!row || row.material !== l.material || row.volume === null)
+          issues.push(key + '.layer' + i)
+        else check(key + '.layer' + i, row.volume - l.volume)
+      }
+      check(key + '.volume', sum(layers.map((l) => l.volume ?? 0)) - g.volume)
+    }
     const rooms = f.rooms
       .filter((r) => r.kind === 'room')
       .map((r) => ({
@@ -155,7 +258,7 @@ export function reconcileEnvelope(model: Model) {
       roomM2: sum(rooms.map((r) => r.areaM2)),
       slabM2: sum(plates.map((p) => p.netM2)),
       slabM3: sum(plates.map((p) => p.volumeM3)),
-      wallM3: sum(walls.map((w) => w.volumeM3)),
+      wallM3: sum(walls.map((w) => w.volumeM3)) + sum(profiles.map((g) => g.volume)),
       openingM2: sum(walls.map((w) => w.openingM2)),
     }
   })
@@ -165,6 +268,9 @@ export function reconcileEnvelope(model: Model) {
     rings.length === above.length &&
     !!rings.length &&
     floors.every((f) => f.maxOutsideM2 !== null && f.maxOutsideM2 <= tolerance)
+  if (model.floors.some((f) => f.forms?.length))
+    for (const p of wallIntersections(model))
+      issues.push(p.a + ' / ' + p.b + (p.overlapM3 === null ? '.review' : '.overlap'))
   for (const key of byHost.keys()) issues.push(key + '.unknownHost')
   return {
     building: model.building,
@@ -180,7 +286,15 @@ export function reconcileEnvelope(model: Model) {
     slabM3: sum(floors.map((f) => f.slabM3)),
     wallM3: sum(floors.map((f) => f.wallM3)),
     openingM2: sum(floors.map((f) => f.openingM2)),
-    unlayeredWalls: sum(floors.map((f) => f.walls.filter((w) => w.layeredM3 === null).length)),
+    unlayeredWalls: sum(
+      floors.map(
+        (f) =>
+          f.walls.filter((w) => w.layeredM3 === null).length +
+          (model.floors.find((x) => x.name === f.name)?.forms ?? []).filter(
+            (g) => g.role === 'wall' && !g.detailing,
+          ).length,
+      ),
+    ),
     unpricedLayers: rows.filter((r) => r.cost === null).length,
     pricedWallLayersEUR: sum(rows.map((r) => r.cost ?? 0)),
   }

@@ -2,6 +2,10 @@
 
 The [roadmap](ROADMAP.md) covers the longer term. This plan tracks one working milestone and its successor. At each handoff, record what passed, move incomplete work forward explicitly and update both files.
 
+## v1.0.0-rc.14 · Architectural intersections and construction detailing
+
+[Replay the workshop and recovery trials](rfcs/0043-detailing.md). Next, investigate the 13 flagged pairs, test T junctions between separate runs and check hosted IFC door and window exchange on curved walls.
+
 ## v1.0.0-rc.13 · Advanced architectural geometry
 
 [Replay the pavilion and IFC profile checks](rfcs/0042-forms.md). Next, check intersections between profiled and conventional walls, reconcile the remaining 326 walls by cause and compare section drawings with an independent authoring application.

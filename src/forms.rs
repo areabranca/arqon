@@ -55,6 +55,7 @@ impl Parser {
     }
     pub(super) fn forms(&mut self) -> Result<Vec<Form>> {
         let mut forms = vec![];
+        let mut cells = 0;
         let mut ids = BTreeSet::new();
         while self.peek() == "form" {
             self.take("form")?;
@@ -67,6 +68,19 @@ impl Parser {
             }
             self.take("{")?;
             let role = self.name()?;
+            if role == "wall" && matches!(self.peek(), "path" | "curve") {
+                let wall = self.detailed_wall(id, &forms)?;
+                if let Some(detail) = &wall.detailing {
+                    cells += detail.layers.len()
+                        * detail.layers[0].stations.len()
+                        * (2 * detail.openings.len() + 1);
+                    if cells > 100000 {
+                        return Err(self.error("G014","Reduce the number of wall stations, layers or opening levels on this floor"));
+                    }
+                }
+                forms.push(wall);
+                continue;
+            }
             let plane = self.name()?;
             if !matches!(role.as_str(), "wall" | "roof" | "slab")
                 || !matches!(plane.as_str(), "xy" | "xz" | "yz")
@@ -129,6 +143,7 @@ impl Parser {
             let ifc_id = self.source_ifc()?;
             self.take("}")?;
             forms.push(Form {
+                detailing: None,
                 id,
                 role,
                 plane,

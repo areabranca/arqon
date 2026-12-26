@@ -1,3 +1,4 @@
+import detailing from '../examples/detailing.arq?raw'
 import advanced from '../examples/advanced.arq?raw'
 import {Profiles} from './Profiles'
 import {Issues} from './Issues'
@@ -109,6 +110,7 @@ const compile = await createCompiler(new Uint8Array(await (await fetch(wasm)).ar
 const examples: Record<string, string> = {
   'Studios.arq': studios,
   'Advanced.arq':advanced,
+  'Detailing.arq': detailing,
   'Team.arq': assembleProject(team).source,
   'Envelope.arq': envelope,
   'Physical.arq': physical,
@@ -1136,7 +1138,7 @@ function Studio() {
           commit={commit}
           disabled={previewing}
         />
-        <small>ARQON 1.0.0-rc.13</small>
+        <small>ARQON 1.0.0-rc.14</small>
       </div>
     </div>
   )

@@ -11,12 +11,21 @@ if (!pavilion.success) throw Error(JSON.stringify(pavilion.diagnostics))
 save('Pavilion.ifc', await exportIFC(pavilion.model))
 save('Volumes.json', formSchedule(pavilion.model))
 const original = await readIFC(readFileSync(input))
-const p = proposeProfiles(readFileSync(draft, 'utf8'), original, compile)
+const p = proposeProfiles(
+  readFileSync(draft, 'utf8'),
+  original,
+  compile,
+  [],
+  process.argv.includes('--below'),
+)
 if (!p.rows.length) throw Error('No profiles')
 save('Profiles.arq', p.next)
 save('Profiles.json', p.selected)
 const result = compile(p.next)
-if (!result.success || proposeProfiles(p.next, original, compile).rows.length)
+if (
+  !result.success ||
+  proposeProfiles(p.next, original, compile, [], process.argv.includes('--below')).rows.length
+)
   throw Error('Not stable')
 const step = await exportIFC(result.model)
 save('Profiles.ifc', step)

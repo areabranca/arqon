@@ -112,6 +112,7 @@ export function proposeProfiles(
   reference: { digest: string; groups: Group[]; profileIds: string[] },
   compile: (s: string) => Result,
   exclude: string[] = [],
+  includeBelow = false,
 ) {
   const link = readReference(source)
   if (!link || link.digest !== reference.digest) throw Error('Different IFC reference')
@@ -120,7 +121,7 @@ export function proposeProfiles(
   const taken = authoredIds(r.model),
     allowed = new Set(reference.profileIds),
     skip = new Set(exclude)
-  const rows: { floor: string; guid: string; plane: string; volume: number }[] = []
+  const rows: { floor: string; guid: string; plane: string; volume: number; baseMm: number }[] = []
   const inserts = new Map<string, string[]>()
   for (const g of reference.groups) {
     const f = r.model.floors[g.level]
@@ -131,8 +132,19 @@ export function proposeProfiles(
       if (!shape) return
       const { plane, at, depth, ring, volume } = shape
       const heights = plane === 'xy' ? [at, at + depth] : ring.map((p) => p[1])
-      if (Math.min(...heights) < 0 || Math.max(...heights) > Math.round(f.height * 1000)) return
-      rows.push({ floor: f.name, guid, plane, volume })
+      const baseMm = Math.min(...heights)
+      const lower = r.model.floors[g.level - 1]
+      const limit =
+        includeBelow && lower
+          ? Math.max(-1000, Math.round((lower.elevation - f.elevation) * 1000))
+          : 0
+      if (
+        baseMm < limit ||
+        Math.max(...heights) <= 0 ||
+        Math.max(...heights) > Math.round(f.height * 1000)
+      )
+        return
+      rows.push({ floor: f.name, guid, plane, volume, baseMm })
       taken.add(guid)
       if (skip.has(guid)) return
       const id = 'Profile' + guid.replaceAll('_', '_u').replaceAll('$', '_s')

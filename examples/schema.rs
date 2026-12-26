@@ -38,6 +38,7 @@ fn normalize(v: &mut Value) {
                                 | "shutters"
                                 | "sills"
                                 | "forms"
+                                | "detailing"
                                 | "motor"
                                 | "underfloor"
                                 | "systems"

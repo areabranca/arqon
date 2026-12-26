@@ -217,6 +217,9 @@ impl Catalog {
     pub fn thickness(&self, id: &str) -> i64 {
         self.assemblies[id].iter().map(|(_, d)| d).sum()
     }
+    pub fn band(&mut self, id:&str, material:&str, depth:i64, volume:f64) {
+        self.rows.push(Row{floor:self.floor.clone(),source:id.into(),kind:"wall",material:material.into(),area:volume*1000./depth as f64, depth:Some(depth)});
+    }
     pub fn wall(&mut self, id: &str, assembly: &str, area: f64, taper: f64) {
         if let Some(layers) = self.assemblies.get(assembly) {
             let mut offset = -layers.iter().map(|(_, d)| *d).sum::<i64>() as f64 / 2000.;

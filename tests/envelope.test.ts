@@ -154,3 +154,101 @@ test('continuous corners preserve the volume of each host pair and extend outer 
   assert.ok(Math.abs(reconcileEnvelope(wrapped).wallM3 - reconcileEnvelope(simple).wallM3) < 1e-8)
   assert.equal(reconcileEnvelope(wrapped).balanced, true)
 })
+
+import { formMesh, formSchedule } from '../sdk/index.js'
+import { wallIntersections } from '../sdk/envelope.js'
+const workshop = readFileSync('examples/detailing.arq', 'utf8')
+test('layered runs retain oriented shells, mitred quantities and openings', async () => {
+  const model = build(workshop),
+    r = reconcileEnvelope(model)
+  assert.deepEqual(r.issues, [])
+  assert.equal(
+    formSchedule(model).reduce((n, g) => n + g.openings, 0),
+    5,
+  )
+  assert.ok(Math.abs(r.wallM3 - 22.10819445) < 1e-8)
+  const forms = model.floors[0]!.forms!
+  for (const g of forms) {
+    if (!g.detailing) continue
+    for (const layer of [undefined, ...g.detailing.layers.keys()]) {
+      const { vertices, faces } = formMesh(g, layer)
+      const edges = new Map<string, number>()
+      let volume = 0
+      for (const [a, b, c] of faces) {
+        const [x, y, z] = vertices[a]!,
+          [u, v, w] = vertices[b]!,
+          [i, j, k] = vertices[c]!
+        volume += (x * (v * k - w * j) + y * (w * i - u * k) + z * (u * j - v * i)) / 6
+        for (const pair of [
+          [a, b],
+          [b, c],
+          [c, a],
+        ]) {
+          const key = pair.join(',')
+          edges.set(key, (edges.get(key) ?? 0) + 1)
+        }
+      }
+      for (const [key, n] of edges) {
+        assert.equal(n, 1)
+        assert.equal(edges.get(key.split(',').reverse().join(',')), 1)
+      }
+      assert.ok(
+        Math.abs(volume - (layer === undefined ? g.volume : g.detailing.layers[layer]!.volume)) <
+          1e-8,
+        g.id,
+      )
+    }
+  }
+  const entrance = forms[1]!,
+    corner = forms[2]!.detailing!
+  assert.equal(entrance.volume, 6.0256)
+  assert.equal(entrance.detailing?.trim, 'Canopy')
+  assert.equal(corner.layers.length, 4)
+  assert.ok(corner.layers[0]!.volume > corner.layers[3]!.volume)
+  const step = await exportIFC(model)
+  assert.match(step, /IFCVOLUMEMEASURE\(6.0256\)/)
+  assert.equal(step.match(/IFCRELASSOCIATESMATERIAL\(/g)?.length, 3)
+})
+test('roof changes propagate to stock deductions in either direction', () => {
+  const volume = (s: string) => build(s).floors[0]!.forms![1]!.volume
+  const changed = workshop.replace('4 m,4.6 m', '4 m,4.38 m')
+  assert.ok(Math.abs(volume(workshop) - volume(changed) - 0.2688) < 1e-7)
+  assert.ok(
+    Math.abs(
+      volume(workshop) - volume(workshop.replace('[(0 m,0 m),(8 m,0 m)]', '[(8 m,0 m),(0 m,0 m)]')),
+    ) < 1e-8,
+  )
+})
+test('unsafe sweeps, short roofs and unsupported cuts are rejected', () => {
+  for (const [a, b] of [
+    ['trim Canopy', 'trim Missing'],
+    ['depth 6.8 m', 'depth 100 mm'],
+    ['segments 32', 'segments 1'],
+    ['height 5 m trim', 'height 3 m trim'],
+    ['Entry at 3.4 m', 'Entry at 2 m'],
+    ['Ribbon at 1 m', 'Ribbon at 20 m'],
+    ['(8 m,0 m)] assembly', '(0 m,0 m)] assembly'],
+    ['assembly Screen height', 'assembly Missing height'],
+  ] as const)
+    assert.equal(compile(workshop.replace(a, b)).success, false, b)
+})
+test('wall intersections distinguish face contact and uncertain openings from prism overlaps', () => {
+  const base = workshop.slice(0, workshop.indexOf('    form Canopy'))
+  const two = (offset: number, cut = '') =>
+    build(
+      base +
+        'form A { wall path [(0 m,0 m),(4 m,0 m)] assembly Shell height 3 m ' +
+        cut +
+        ' } form B { wall path [(0 m,' +
+        offset +
+        ' mm),(4 m,' +
+        offset +
+        ' mm)] assembly Shell height 2 m } } }',
+    )
+  assert.deepEqual(wallIntersections(two(280)), [])
+  assert.ok(Math.abs(wallIntersections(two(180))[0]!.overlapM3! - 0.8) < 1e-8)
+  assert.equal(
+    wallIntersections(two(180, 'opening A at 1 m width 1 m sill 0 mm height 2 m'))[0]!.overlapM3,
+    null,
+  )
+})

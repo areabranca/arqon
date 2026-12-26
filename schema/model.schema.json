@@ -2,6 +2,36 @@
   "$schema": "http://json-schema.org/draft-07/schema#",
   "additionalProperties": false,
   "definitions": {
+    "Aperture": {
+      "additionalProperties": false,
+      "properties": {
+        "end": {
+          "minimum": 0,
+          "type": "integer"
+        },
+        "head": {
+          "type": "number"
+        },
+        "id": {
+          "type": "string"
+        },
+        "sill": {
+          "type": "number"
+        },
+        "start": {
+          "minimum": 0,
+          "type": "integer"
+        }
+      },
+      "required": [
+        "end",
+        "head",
+        "id",
+        "sill",
+        "start"
+      ],
+      "type": "object"
+    },
     "Assembly": {
       "additionalProperties": false,
       "properties": {
@@ -113,6 +143,39 @@
         "boundary",
         "netArea",
         "voids"
+      ],
+      "type": "object"
+    },
+    "Detailing": {
+      "additionalProperties": false,
+      "properties": {
+        "assembly": {
+          "type": "string"
+        },
+        "layers": {
+          "items": {
+            "$ref": "#/definitions/WallBand"
+          },
+          "type": "array"
+        },
+        "openings": {
+          "items": {
+            "$ref": "#/definitions/Aperture"
+          },
+          "type": "array"
+        },
+        "trim": {
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      },
+      "required": [
+        "assembly",
+        "layers",
+        "openings",
+        "trim"
       ],
       "type": "object"
     },
@@ -301,6 +364,16 @@
         },
         "depth": {
           "type": "number"
+        },
+        "detailing": {
+          "anyOf": [
+            {
+              "$ref": "#/definitions/Detailing"
+            },
+            {
+              "type": "null"
+            }
+          ]
         },
         "id": {
           "type": "string"
@@ -1475,6 +1548,38 @@
         "start",
         "thickness",
         "to"
+      ],
+      "type": "object"
+    },
+    "WallBand": {
+      "additionalProperties": false,
+      "properties": {
+        "material": {
+          "type": "string"
+        },
+        "stations": {
+          "items": {
+            "items": {
+              "type": "number"
+            },
+            "maxItems": 5,
+            "minItems": 5,
+            "type": "array"
+          },
+          "type": "array"
+        },
+        "thickness": {
+          "type": "number"
+        },
+        "volume": {
+          "type": "number"
+        }
+      },
+      "required": [
+        "material",
+        "stations",
+        "thickness",
+        "volume"
       ],
       "type": "object"
     }

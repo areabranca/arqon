@@ -1723,19 +1723,21 @@ export function mount(
       if (layers.architecture) {
         for(const g of floor.forms??[]){
           if(g.role==='roof'&&!$('#roof').checked)continue
-          const {vertices,faces}=formMesh(g)
+          for(const [index,band] of (g.detailing?.layers??[null]).entries()){
+          const {vertices,faces}=formMesh(g,index)
           const shape=new T.BufferGeometry()
           shape.setAttribute('position',new T.Float32BufferAttribute(vertices.flatMap(([x,y,z])=>[x,z,-y]),3))
           shape.setIndex(faces.flat())
           const geometry=shape.toNonIndexed()
           shape.dispose()
           geometry.computeVertexNormals()
-          const material=new T.MeshStandardMaterial({color:g.role==='roof'?0x49746e:g.role==='wall'?0xeee7d8:0xb8b8b2,side:T.DoubleSide,roughness:.85})
+          const material=new T.MeshStandardMaterial({color:band?materials.get(band.material)!.color:g.role==='roof'?0x49746e:g.role==='wall'?0xeee7d8:0xb8b8b2,side:T.DoubleSide,roughness:.85})
           if(plan||$('#cut').checked){
             renderer.localClippingEnabled=true
             material.clippingPlanes=[new T.Plane(new T.Vector3(0,-1,0),base+1.2)]
           }
           register(new T.Mesh(geometry,material),g)
+          }
         }
         if (covered && thickness) {
           const roof: Roof = { kind: 'roof', thickness, area: 0 }

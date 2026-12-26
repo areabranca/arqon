@@ -106,8 +106,15 @@ number = ? unsigned decimal token as described in 0021-language.md ? ;
 color = ? six hexadecimal digits preceded by #, optionally enclosed in double quotes ? ;
 
 (* Explicit storeys only. *)
-form = "form", id, "{", ("wall" | "roof" | "slab"), ("xy" | "xz" | "yz"),
+form = "form", id, "{", (detailedWall | profile), "}" ;
+profile = ("wall" | "roof" | "slab"), ("xy" | "xz" | "yz"),
        "at", length, "depth", length, [ "shift", pair ], (polygon | arc),
-       { ("void" | "recess", length), polygon }, [ provenance ], "}" ;
+       { ("void" | "recess", length), polygon }, [ provenance ] ;
+detailedWall = "wall", (path | curve), "assembly", id, "height", length,
+               [ "trim", id ], { aperture } ;
+path = "path", "[", pair, ",", pair, { ",", pair }, "]" ;
+curve = "curve", "center", pair, "radius", length, "start", number,
+        "sweep", number, "segments", number ;
+aperture = "opening", id, "at", length, "width", length, "sill", length, "height", length ;
 arc = "arc", "center", pair, "radius", length, "thickness", length,
       "start", number, "sweep", number, "segments", number ;

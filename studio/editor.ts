@@ -27,7 +27,7 @@ monaco.languages.setMonarchTokensProvider('arq', {
       [/\/\/.*$/, 'comment'],
       [/"[^"]*"/, 'string'],
       [
-        /\b(beam|column|deck|duct|pipe|box|point|underfloor|installation|tiling|shutter|form|arc|recess|shift|sweep|segments|building|component|floor|room|terrace|pool|wall|door|window|roof|stair|instance|material|assembly|let)\b/,
+        /\b(beam|column|deck|duct|pipe|box|point|underfloor|installation|tiling|shutter|form|path|curve|trim|opening|arc|recess|shift|sweep|segments|building|component|floor|room|terrace|pool|wall|door|window|roof|stair|instance|material|assembly|let)\b/,
         'keyword',
       ],
       [

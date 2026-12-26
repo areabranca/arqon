@@ -1,3 +1,4 @@
+import { wallIntersections } from '../sdk/envelope.js'
 import { openingDetail, slabs } from '../sdk/details.js'
 import type { Model } from '../sdk/model.js'
 import { runLength } from '../sdk/services.js'
@@ -19,6 +20,19 @@ const number = (n: number, u = 'm') => Number(n.toFixed(3)) + ' ' + u
 
 export function indexProject(text: string, model: Model) {
   const spans = declarations(text)
+  const conflicts = new Map<string, string[]>()
+  if (model.floors.some((f) => f.forms?.length))
+    for (const { a, b, overlapM3 } of wallIntersections(model)) {
+      for (const [key, other] of [
+        [a, b],
+        [b, a],
+      ] as const) {
+        if (!conflicts.has(key)) conflicts.set(key, [])
+        conflicts
+          .get(key)!
+          .push(other + (overlapM3 === null ? ' (?)' : ' · ' + overlapM3.toPrecision(4)+' m³'))
+      }
+    }
   const components = spans.filter((s) => s.kind === 'component')
   const entries: Entry[] = []
   for (const floor of model.floors) {
@@ -38,10 +52,28 @@ export function indexProject(text: string, model: Model) {
         key: floor.name + '.' + name,
         source,
         definition,
-        facts,
+        facts: conflicts.has(floor.name + '.' + name)
+          ? { ...facts, 'Review intersections': conflicts.get(floor.name + '.' + name)!.join(', ') }
+          : facts,
       })
     }
-    for(const g of floor.forms??[])add(g.id,g.role,{Plane:g.plane,Depth:number(g.depth),'Net volume':number(g.volume,'m³'),Cuts:String(g.cuts.length),...(g.ifcId?{GlobalId:g.ifcId}:{})})
+    for (const g of floor.forms ?? [])
+      add(g.id, g.role, {
+        Plane: g.plane,
+        Depth: number(g.depth),
+        'Net volume': number(g.volume, 'm³'),
+        Cuts: String(g.detailing?.openings.length ?? g.cuts.length),
+        ...(g.detailing
+          ? {
+              Assembly: g.detailing.assembly,
+              Trim: g.detailing.trim ?? '—',
+              Layers: g.detailing.layers
+                .map((l) => l.material + ' ' + number(l.volume, 'm³'))
+                .join(' · '),
+            }
+          : {}),
+        ...(g.ifcId ? { GlobalId: g.ifcId } : {}),
+      })
     for (const r of floor.rooms)
       add(r.name, r.kind, {
         Width: number(r.width),
@@ -87,30 +119,35 @@ export function indexProject(text: string, model: Model) {
         )
     }
     for (const m of floor.members ?? [])
-      add(m.id, m.kind, {
-        Elevation: number(m.elevation),
-        Width: number(m.width),
-        Depth: number(m.depth),
-        Height: number(m.height),
-        ...(m.systems ? { System: m.systems.map(systemLabel).join(', ') } : {}),
-        ...(m.boxType ? { Type: boxLabel(m.boxType) } : {}),
-        ...(m.pointType ? { Type: pointLabel(m.pointType) } : {}),
-        ...(m.circuit ? { Circuit: m.circuit } : {}),
-        ...(m.fedFrom ? { Panel: m.fedFrom } : {}),
-        ...(m.controls ? { Controls: m.controls.join(', ') } : {}),
-        ...(m.materialId ? { Material: m.materialId } : {}),
-        ...(m.diameter ? { Diameter: number(m.diameter * 1000, 'mm') } : {}),
-        ...(m.insulation ? { Insulation: number(m.insulation * 1000, 'mm') } : {}),
-        ...(m.fall
-          ? {
-              Fall: number(m.fall * 1000, 'mm'),
-              Slope: number((m.fall / runLength(m)) * 100, '%'),
-            }
-          : {}),
-        ...(m.startsAt ? { Start: m.startsAt } : {}),
-        ...(m.endsAt ? { End: m.endsAt } : {}),
-        // A motor belongs to the declaration of its shutter.
-      }, m.pointType === 'shutter_motor' ? m.id.replace(/_motor$/, '') : undefined)
+      add(
+        m.id,
+        m.kind,
+        {
+          Elevation: number(m.elevation),
+          Width: number(m.width),
+          Depth: number(m.depth),
+          Height: number(m.height),
+          ...(m.systems ? { System: m.systems.map(systemLabel).join(', ') } : {}),
+          ...(m.boxType ? { Type: boxLabel(m.boxType) } : {}),
+          ...(m.pointType ? { Type: pointLabel(m.pointType) } : {}),
+          ...(m.circuit ? { Circuit: m.circuit } : {}),
+          ...(m.fedFrom ? { Panel: m.fedFrom } : {}),
+          ...(m.controls ? { Controls: m.controls.join(', ') } : {}),
+          ...(m.materialId ? { Material: m.materialId } : {}),
+          ...(m.diameter ? { Diameter: number(m.diameter * 1000, 'mm') } : {}),
+          ...(m.insulation ? { Insulation: number(m.insulation * 1000, 'mm') } : {}),
+          ...(m.fall
+            ? {
+                Fall: number(m.fall * 1000, 'mm'),
+                Slope: number((m.fall / runLength(m)) * 100, '%'),
+              }
+            : {}),
+          ...(m.startsAt ? { Start: m.startsAt } : {}),
+          ...(m.endsAt ? { End: m.endsAt } : {}),
+          // A motor belongs to the declaration of its shutter.
+        },
+        m.pointType === 'shutter_motor' ? m.id.replace(/_motor$/, '') : undefined,
+      )
     for (const s of floor.sills ?? [])
       add(s.id, 'sill', {
         Host: s.host,
@@ -203,6 +240,19 @@ export function atOffset(entries: Entry[], offset: number, preferred?: string) {
 
 export function placement(text: string, model: Model, component: string, floorName: string) {
   const spans = declarations(text)
+  const conflicts = new Map<string, string[]>()
+  if (model.floors.some((f) => f.forms?.length))
+    for (const { a, b, overlapM3 } of wallIntersections(model)) {
+      for (const [key, other] of [
+        [a, b],
+        [b, a],
+      ] as const) {
+        if (!conflicts.has(key)) conflicts.set(key, [])
+        conflicts
+          .get(key)!
+          .push(other + (overlapM3 === null ? ' (?)' : ' · ' + overlapM3.toPrecision(4)+' m³'))
+      }
+    }
   const floor = model.floors.find((f) => f.name === floorName)!
   const target = spans.find((s) => s.kind === 'floor' && s.name === floorName)!
   const rooms = spans.filter(
