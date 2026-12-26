@@ -1,4 +1,4 @@
-import type { Model, Opening } from './model.js'
+import type { Model, Opening, Shutter } from './model.js'
 
 export function openingDetail(o: Opening) {
   const frame = o.frame ?? Math.min(0.055, o.width / 5, o.height / 5)
@@ -99,4 +99,14 @@ export function openingSchedule(model: Model) {
       }),
     ),
   )
+}
+
+/** Drawn thickness of a shutter curtain, in metres. */
+export const CURTAIN = 0.02
+/** Distance from the wall axis to the curtain, positive towards the left side of the wall. */
+export function curtainOffset(s: Shutter, thickness: number) {
+  const face = thickness / 2
+  // Inside a wall the curtain runs just behind the outer face.
+  if (s.mount === 'wall') return -s.indoor * Math.max(face - 0.03, 0)
+  return (s.mount === 'inside' ? 1 : -1) * s.indoor * (face + 0.03)
 }

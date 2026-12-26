@@ -2,7 +2,7 @@ import { openingDetail, slabs } from '../sdk/details.js'
 import type { Model } from '../sdk/model.js'
 import { runLength } from '../sdk/services.js'
 import { tiledSurfaces } from '../sdk/surfaces.js'
-import { boxLabel, pointLabel, systemLabel } from './services.js'
+import { boxLabel, mountLabel, pointLabel, shutterLabel, systemLabel } from './services.js'
 
 import { declarations, type Span } from '../sdk/source.js'
 export { declarations, type Span } from '../sdk/source.js'
@@ -108,6 +108,19 @@ export function indexProject(text: string, model: Model) {
           : {}),
         ...(m.startsAt ? { Start: m.startsAt } : {}),
         ...(m.endsAt ? { End: m.endsAt } : {}),
+        // A motor belongs to the declaration of its shutter.
+      }, m.pointType === 'shutter_motor' ? m.id.replace(/_motor$/, '') : undefined)
+    for (const s of floor.shutters ?? [])
+      add(s.id, 'shutter', {
+        Host: s.host,
+        Type: shutterLabel(s.shutterType),
+        Mount: mountLabel(s.mount),
+        Width: number(s.width),
+        Height: number(s.height),
+        Box: Math.round(s.boxHeight * 1000) + ' × ' + Math.round(s.boxDepth * 1000) + ' mm',
+        Closed: s.closed + ' %',
+        ...(s.motor ? { Motor: s.motor } : {}),
+        ...(s.materialId ? { Material: s.materialId } : {}),
       })
     for (const c of floor.ceilings ?? [])
       add(c.id, 'ceiling', {

@@ -94,6 +94,7 @@
   "runtime": {
     ".": [
       "Arqon",
+      "CURTAIN",
       "ProjectError",
       "alignReference",
       "alignXY",
@@ -121,6 +122,7 @@
       "compileProject",
       "coordinateProject",
       "cubicMeters",
+      "curtainOffset",
       "defaultStudy",
       "detailSchedule",
       "exportIFC",
@@ -268,8 +270,10 @@
       "isResult"
     ],
     "./project": [
+      "CURTAIN",
       "Project",
       "ProjectError",
+      "curtainOffset",
       "detailSchedule",
       "fromResult",
       "openingDetail",
@@ -283,32 +287,32 @@
   },
   "schemas": {
     "./changes.schema.json": "8ac3c5fb8badb927c026154fbdd9cf77dfa2207af790a7260ea219e4adbc2590",
-    "./model.schema.json": "9b448c9fa9375213b9606b59f2cf9c79ca15bcf761bbee67e30bb5b13da12ae7",
-    "./result.schema.json": "3ee55f379591adcc3c9f738653610646f23d7fc593f0fd5c097852c8ba3e90fb"
+    "./model.schema.json": "417a739ebc536b8422d92055abe9edef2b9763433c4b8a819ebb1e52c0b6126b",
+    "./result.schema.json": "28c2f4539d70a848ec11ae4aeaa457da15e7156eba010f3bcf834601cdbc8965"
   },
   "declarations": {
-    "dist/sdk/index.d.ts": "074a0783a929c62a635e428cbc1bde25e9000038de628fc8ee3e748807fa7258",
+    "dist/sdk/index.d.ts": "87dece25a844ccfd9bda05e33bace133ef2afc5362fe452624554d13b4a3cadc",
     "dist/sdk/studies.d.ts": "3e5071375d4eff3954fcca58275a1e772b81b8698dfad30a422df552d767bebf",
     "dist/sdk/dimensions.d.ts": "8fd68d6d4bb11f489384f3232c0fad22857820d66b0de0537cb2cdb1a5ddd106",
-    "dist/sdk/model.d.ts": "8fb098600910111e59d1a40b472afae9e29fa9ac503fa13714605d315a18a6fc",
+    "dist/sdk/model.d.ts": "46affd2debff41474353815996c76c10d8ede66ddd511ab7867e262af978a7fe",
     "dist/sdk/modules.d.ts": "04306474131f95641d6b1703b179d2d27cacaffc38cd979c7b45419fe0f3d436",
     "dist/sdk/storey.d.ts": "7f6f86ddbebaf9293390209d56cf155c93950eeee55f60350ff11f278b5b7fbc",
     "dist/sdk/selective.d.ts": "fc6b8969c47111fb3a3796ce4f74fcdd9307df4163b9bc75d74abbdc93a49533",
     "dist/sdk/reference.d.ts": "a7cae07c7ce9d72a2281c5494ef48f7e35cceb8ded4c65e2d6d15632a77fbaf9",
     "dist/sdk/contracts.d.ts": "ed585e5a0a58d56492bf119a8849d1b097530cdc7a0422dfc1f2946bcc31d0dd",
-    "dist/sdk/review.d.ts": "155fc2fb492d307437b51e3a6242fb247e97813516a67b1044a757eff7cb08f2",
+    "dist/sdk/review.d.ts": "e3617a6cec47fdcaf8f23f5a5065c899d23a6693bca94dacf2b08f8c1e6d20c4",
     "dist/sdk/room-edit.d.ts": "077fa70f75b735a565baf210d093a086e37c824d5c5f194592bc69b4191f005c",
     "dist/sdk/coordination.d.ts": "daeb2522df28edce0d22b1cce4c1abc4d1e71f1327d60b1feffa8be50bbaaa68",
     "dist/sdk/services.d.ts": "c80a77abf73c33643372c60ddb8058961505313739bd35c6c70e032734cdcfb7",
     "dist/sdk/interior.d.ts": "a5a7817e3358064a14b360363a548b58e06792c75437784a39f1fda802aadb87",
     "dist/sdk/installation.d.ts": "ce0223b55adc8e183581f4960e3895831a9f59d204480cbeb0212d8d64aea061",
     "dist/sdk/surfaces.d.ts": "853151aaf95ed40428fc18115d98ef56d5845e1a3dc87e7d751c9959ffbc7657",
-    "dist/sdk/bill.d.ts": "096b742f25e7e5577e0c44e182f6c458ecf8c1119899426bb00f182fae28551c",
-    "dist/sdk/circuits.d.ts": "da57c715b463a62a8d1cb7f0d13f00bda899e82bcea030b18f749817734b323c",
+    "dist/sdk/bill.d.ts": "ab07889618ae0fb685ddda63a7722c8a4e19a38f853d1ead5e7932f1b8622d61",
+    "dist/sdk/circuits.d.ts": "fae373a5778a9c75b6af78b64dbb7a01eabe946e13ebf2d9eecdcffba664b908",
     "dist/sdk/ifc.d.ts": "533b2f424dc5d2ac2cf57c553c76dfe917756daf049a1087f069b491f92643d3",
-    "dist/sdk/project.d.ts": "75b93e54aeed8941f90b6ae36b3c725152cbf598b87bd1f69d554939f9b885e8",
+    "dist/sdk/project.d.ts": "66c46fd8d9b1046831e6e6965c03322b442413f3b670faa15c37d2378eab809f",
     "dist/sdk/units.d.ts": "aae7dfa14eb3610f34489e3913f873537229db5dcfdad0a9bb59639ebdfaceba",
-    "dist/sdk/details.d.ts": "1e87e3e76e2b5cc26d61b0114adcb9dc040dda7f880a3b4097840970f603759b",
+    "dist/sdk/details.d.ts": "0888a254f43bb36a4cb2b98e1bde08842a6b18694dce82d749a0b9d16405ac34",
     "dist/sdk/ownership.d.ts": "a2be486725b30a65374fc7233b7b89fd67ebad43ff96ac92e971704061c41b41",
     "dist/sdk/building.d.ts": "2b46573e14eff5070fb4bef264cb635e5b2e6f205b05a5f68d136f9c2c7d3917",
     "dist/sdk/feira.d.ts": "e2b1cb6ab5435d851257f006a051bf77eb1ec5a3c6b97576cda8a7fcab716716",
@@ -328,5 +332,5 @@
     "dist/sdk/vite.d.ts": "4bca8b411515b00255b389733a741a68a74edc71983aadba5820050cc8f9a127",
     "dist/sdk/arq.d.ts": "b8d0bb1f9ae3eb877095ab4b177232d5f23d9105b7a71e30de27d29180757051"
   },
-  "grammar": "743fcc2735c97c7fcb70f8905abd0ce728b4801b3cc1004fb024b3d9c799f29b"
+  "grammar": "a6d000d9f3714f7b6324a7299f15f7835aa3109c06295998ec48c90dbd67c739"
 }

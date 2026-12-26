@@ -45,6 +45,7 @@ import points from '../examples/points.arq?raw'
 import systems from '../examples/systems.arq?raw'
 import interiors from '../examples/interiors.arq?raw'
 import circuitsExample from '../examples/circuits.arq?raw'
+import shutters from '../examples/shutters.arq?raw'
 import { findClashes, isService } from '../sdk/coordination.js'
 import type { Layers } from '../web/view.js'
 const allLayers: Layers = { architecture: true, structure: true, services: true, tubes: true }
@@ -126,6 +127,7 @@ const examples: Record<string, string> = {
   'Systems.arq': systems,
   'Interiors.arq': interiors,
   'Circuits.arq': circuitsExample,
+  'Shutters.arq': shutters,
   'Quinta.arq': quinta,
   'Quinta-Plain.arq': quintaPlain,
   'House.arq': house,
@@ -188,7 +190,7 @@ function Explorer({
         ? t('Services', 'Instalações')
         : e.kind === 'wall'
           ? t('Walls', 'Paredes')
-          : e.kind === 'window' || e.kind === 'door'
+          : e.kind === 'window' || e.kind === 'door' || e.kind === 'shutter'
             ? t('Openings', 'Vãos')
             : ['room', 'pool', 'terrace'].includes(e.kind)
               ? t('Spaces', 'Espaços')
@@ -995,7 +997,7 @@ function Studio() {
                       .filter(([k]) => !target || !['Width', 'Depth'].includes(k))
                       .map(([k, v]) => (
                         <div key={k}>
-                          <dt>{({Family:t('Family','Família'),'Rough area':t('Rough area','Área bruta do vão'),'Clear area':t('Clear area','Área livre'),Volume:t('Volume','Volume'),Voids:t('Voids','Aberturas'),Thickness:t('Thickness','Espessura'),'Net area':t('Net area','Área líquida'),System:t('System','Sistema'),Type:t('Type','Tipo'),Material:'Material',Diameter:t('Diameter','Diâmetro'),Insulation:t('Insulation','Isolamento'),Fall:t('Fall','Desnível'),Slope:t('Slope','Pendente'),Start:t('Start','Início'),End:t('End','Fim'),Circuit:t('Circuit','Circuito'),Panel:t('Panel','Quadro'),Controls:t('Controls','Comanda'),Room:t('Room','Compartimento'),Void:t('Void above','Vazio acima'),Manifold:t('Manifold','Coletor'),Spacing:t('Spacing','Espaçamento')} as Record<string,string>)[k] ?? k}</dt>
+                          <dt>{({Family:t('Family','Família'),'Rough area':t('Rough area','Área bruta do vão'),'Clear area':t('Clear area','Área livre'),Volume:t('Volume','Volume'),Voids:t('Voids','Aberturas'),Thickness:t('Thickness','Espessura'),'Net area':t('Net area','Área líquida'),System:t('System','Sistema'),Type:t('Type','Tipo'),Material:'Material',Diameter:t('Diameter','Diâmetro'),Insulation:t('Insulation','Isolamento'),Fall:t('Fall','Desnível'),Slope:t('Slope','Pendente'),Start:t('Start','Início'),End:t('End','Fim'),Circuit:t('Circuit','Circuito'),Panel:t('Panel','Quadro'),Controls:t('Controls','Comanda'),Room:t('Room','Compartimento'),Void:t('Void above','Vazio acima'),Manifold:t('Manifold','Coletor'),Spacing:t('Spacing','Espaçamento'),Mount:t('Mount','Montagem'),Box:t('Box','Caixa'),Closed:t('Closed','Fechado'),Motor:'Motor'} as Record<string,string>)[k] ?? k}</dt>
                           <dd>{v}</dd>
                         </div>
                       ))}

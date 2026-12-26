@@ -100,6 +100,7 @@ fn point_defaults(t: PointType) -> ([i64; 3], &'static [System]) {
         PointType::Hood => ([600, 500, 300], &[Electric]),
         PointType::Dryer => ([600, 600, 850], &[Electric]),
         PointType::EvCharger => ([300, 150, 450], &[Electric]),
+        PointType::ShutterMotor => ([80, 80, 80], &[Electric]),
         PointType::Urinal => ([350, 350, 600], &[ColdWater, BlackWater]),
     }
 }
@@ -148,6 +149,7 @@ fn plant(t: PointType) -> bool {
             | PointType::Hood
             | PointType::Dryer
             | PointType::EvCharger
+            | PointType::ShutterMotor
     )
 }
 /// Systems carried by cables, in conduit or trunking.
@@ -232,6 +234,7 @@ fn controllable(t: PointType) -> bool {
             | PointType::AcIndoor
             | PointType::FanCoil
             | PointType::Manifold
+            | PointType::ShutterMotor
     )
 }
 fn electrical(t: PointType) -> bool {
@@ -435,7 +438,6 @@ impl Parser {
                 Some((f, id)) => (f.to_owned(), id.to_owned()),
                 None => (floors[r.floor].name.clone(), self.peek().to_owned()),
             };
-            let key = format!("{name}.{id}");
             let target = floors
                 .iter()
                 .position(|f| f.name == name)
@@ -444,11 +446,12 @@ impl Parser {
                         .members
                         .as_ref()?
                         .iter()
-                        .position(|m| m.id == id)?;
+                        .position(|m| m.id == id || m.id == format!("{id}_motor"))?;
                     Some((i, j))
                 })
                 .filter(|t| *t != (r.floor, r.member))
                 .map(|(i, j)| &floors[i].members.as_ref().expect("resolved floor")[j]);
+            let key = format!("{name}.{}", target.map_or(id.as_str(), |m| m.id.as_str()));
             let own = &floors[r.floor].members.as_ref().expect("declared point")[r.member];
             let valid = target.is_some_and(|m| {
                 if r.circuit {
@@ -517,6 +520,22 @@ impl Parser {
         loop {
             if matches!(self.peek(), "ceiling" | "underfloor" | "tiling") {
                 self.interior(&shell, &mut ids, interior)?;
+                continue;
+            }
+            if self.peek() == "shutter" {
+                let (shutter, motor) =
+                    self.shutter(rooms, walls, level.height, &mut ids, &interior.shutters)?;
+                interior.shutters.push(shutter);
+                if let Some(mut motor) = motor {
+                    if self.peek() == "circuit" {
+                        self.take("circuit")?;
+                        motor.circuit = Some(self.name()?);
+                        self.take("from")?;
+                        self.reference(floor, members.len(), true)?;
+                    }
+                    members.push(motor);
+                }
+                self.take("}")?;
                 continue;
             }
             let Some(kind) = MemberKind::from_token(self.peek()) else {

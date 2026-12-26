@@ -1,5 +1,5 @@
 import type { Discipline } from '../sdk/services.js'
-import type { BoxType, PointType } from '../sdk/model.js'
+import type { BoxType, Mount, PointType, ShutterType } from '../sdk/model.js'
 import { t } from '../web/locale.js'
 
 export { systemLabel } from '../web/labels.js'
@@ -68,6 +68,7 @@ export function pointLabel(p: PointType) {
     dryer: t('Tumble dryer', 'Máquina de secar roupa'),
     ev_charger: t('Vehicle charger', 'Carregador de veículo elétrico'),
     urinal: t('Urinal', 'Urinol'),
+    shutter_motor: t('Shutter motor', 'Motor de estore'),
   }
   return labels[p]
 }
@@ -81,4 +82,21 @@ export function disciplineLabel(d: Discipline) {
     Security: t('Alarms', 'Alarmes'),
   }
   return labels[d]
+}
+export function shutterLabel(s: ShutterType) {
+  const labels: Record<ShutterType, string> = {
+    roller: t('Roller shutter', 'Estore de enrolar'),
+    venetian: t('Venetian blind', 'Estore de lâminas'),
+    screen: t('Screen', 'Tela exterior'),
+    blind: t('Indoor blind', 'Estore interior'),
+  }
+  return labels[s]
+}
+export function mountLabel(m: Mount) {
+  const labels: Record<Mount, string> = {
+    wall: t('In the wall', 'Embutida na parede'),
+    inside: t('Inside', 'Pelo interior'),
+    outside: t('Outside', 'Pelo exterior'),
+  }
+  return labels[m]
 }

@@ -72,6 +72,8 @@ Select **Interiors.arq** for suspended ceilings and underfloor heating. Turn on 
 
 Select **Circuits.arq** and open **Circuits**. The list compares each circuit with the Portuguese rules. **Apply to the source** separates the circuits by use, and Undo reverses it. See [circuits](../rfcs/0038-circuits.md).
 
+Select **Shutters.arq** for shutters and blinds with boxes in the wall, inside or outside. See [shutters](../rfcs/0039-shutters.md).
+
 ## Export IFC4
 
 Click **IFC** to download every storey, including hidden levels. The file contains authored geometry. Reference IFC products stay out. IFC export pauses on invalid source or when showing proposed geometry. Approve or discard the proposal before exporting. Use **Save .arq** to retain the editable source. See [IFC exchange](../rfcs/0010-ifc.md).

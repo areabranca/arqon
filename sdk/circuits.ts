@@ -31,6 +31,7 @@ export type CircuitUse =
   | 'vehicle'
   | 'solar'
   | 'control'
+  | 'shutters'
   | 'other'
 export type CircuitCheck =
   | 'points'
@@ -90,6 +91,7 @@ const uses: Partial<Record<PointType, CircuitUse>> = {
   ev_charger: 'vehicle',
   inverter: 'solar',
   actuator: 'control',
+  shutter_motor: 'shutters',
 }
 const commands: PointType[] = ['switch', 'sensor', 'thermostat']
 /** Minimum copper sections of clause 801.5.8, in mm². */
@@ -458,6 +460,7 @@ const names: Record<CircuitUse, string> = {
   vehicle: 'Vehicle',
   solar: 'Solar',
   control: 'Control',
+  shutters: 'Shutters',
   other: 'Equipment',
 }
 /**
@@ -552,9 +555,14 @@ export function proposeCircuits(source: string, model: Model) {
   for (const [key, next] of target) {
     const { member } = members.get(key)!
     if (member.circuit === next.name) continue
+    // The motor of a shutter is declared inside its shutter.
+    const motor = member.pointType === 'shutter_motor'
+    const declared = motor ? key.replace(/_motor$/, '') : key
     const span = spans.find(
       (s) =>
-        s.kind === 'point' && s.parent?.kind === 'floor' && s.parent.name + '.' + s.name === key,
+        s.kind === (motor ? 'shutter' : 'point') &&
+        s.parent?.kind === 'floor' &&
+        s.parent.name + '.' + s.name === declared,
     )
     if (!span) continue
     const body = blank(source.slice(span.start, span.end))

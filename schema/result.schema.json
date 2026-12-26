@@ -266,6 +266,15 @@
           },
           "type": "array"
         },
+        "shutters": {
+          "items": {
+            "$ref": "#/definitions/Shutter"
+          },
+          "type": [
+            "array",
+            "null"
+          ]
+        },
         "slab": {
           "type": "number"
         },
@@ -702,6 +711,14 @@
       ],
       "type": "object"
     },
+    "Mount": {
+      "enum": [
+        "wall",
+        "inside",
+        "outside"
+      ],
+      "type": "string"
+    },
     "Opening": {
       "additionalProperties": false,
       "properties": {
@@ -834,7 +851,8 @@
         "hood",
         "dryer",
         "ev_charger",
-        "urinal"
+        "urinal",
+        "shutter_motor"
       ],
       "type": "string"
     },
@@ -947,6 +965,83 @@
         "heating_flow",
         "heating_return",
         "flue"
+      ],
+      "type": "string"
+    },
+    "Shutter": {
+      "additionalProperties": false,
+      "properties": {
+        "boxDepth": {
+          "type": "number"
+        },
+        "boxHeight": {
+          "type": "number"
+        },
+        "boxOffset": {
+          "type": "number"
+        },
+        "closed": {
+          "type": "number"
+        },
+        "height": {
+          "type": "number"
+        },
+        "host": {
+          "type": "string"
+        },
+        "id": {
+          "type": "string"
+        },
+        "indoor": {
+          "type": "number"
+        },
+        "materialId": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "motor": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "mount": {
+          "$ref": "#/definitions/Mount"
+        },
+        "shutterType": {
+          "$ref": "#/definitions/ShutterType"
+        },
+        "wall": {
+          "type": "string"
+        },
+        "width": {
+          "type": "number"
+        }
+      },
+      "required": [
+        "boxDepth",
+        "boxHeight",
+        "boxOffset",
+        "closed",
+        "height",
+        "host",
+        "id",
+        "indoor",
+        "mount",
+        "shutterType",
+        "wall",
+        "width"
+      ],
+      "type": "object"
+    },
+    "ShutterType": {
+      "enum": [
+        "roller",
+        "venetian",
+        "screen",
+        "blind"
       ],
       "type": "string"
     },

@@ -181,6 +181,14 @@ export function diagnosticHintText(hint: string) {
       'Indique uma caixa do tipo panel com o sistema deste ponto, como circuit Luzes from Quadro.',
     'Switches, sensors and detectors can control lights, sockets, actuators, valves, sirens and heating or cooling equipment.':
       'Interruptores, sensores e detetores podem comandar luzes, tomadas, atuadores, válvulas, sirenes e equipamentos de climatização.',
+    'Name a window or door on this floor. Each one takes a single shutter.':
+      'Indique uma janela ou porta deste piso. Cada uma leva um só estore.',
+    'Use roller, venetian, screen or blind, and mount wall, inside or outside. Closed goes from 0 to 100.':
+      'Use roller, venetian, screen ou blind, e mount wall, inside ou outside. Closed vai de 0 a 100.',
+    'Lower the opening or use a smaller box. A box in the wall must stay below the top of the wall.':
+      'Baixe o vão ou use uma caixa menor. Uma caixa na parede tem de ficar abaixo do topo da parede.',
+    'Shutters need one indoor side. Use mount wall with a box no deeper than the wall between two rooms.':
+      'O estore precisa de um lado interior. Entre dois compartimentos, use mount wall com uma caixa que não exceda a parede.',
     'Give each system or circuit one installation rule. Name circuits that points already use.':
       'Dê a cada sistema ou circuito uma só regra installation. Indique circuitos que os pontos já usem.',
     'Use route ceiling or route floor, a positive diameter and 1 to 64 wires after a cable. Ratings use mm2, A and mA.':

@@ -29,6 +29,7 @@ function elements(m: Model) {
         .map((m) => ({ target: id(m.id), kind: 'service', values: m })),
       ...(f.ceilings ?? []).map((c) => ({ target: id(c.id), kind: 'ceiling', values: c })),
       ...(f.underfloor ?? []).map((u) => ({ target: id(u.id), kind: 'underfloor', values: u })),
+      ...(f.shutters ?? []).map((s) => ({ target: id(s.id), kind: 'shutter', values: s })),
       ...(f.tiling ?? []).map((t) => ({ target: id(t.id), kind: 'tiling', values: t })),
       ...f.rooms.map((r) => ({ target: id(r.name), kind: r.kind, values: r })),
       ...f.walls.flatMap((w) =>

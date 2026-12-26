@@ -8,6 +8,7 @@ mod installation;
 mod interior;
 mod materials;
 pub mod model;
+mod shutters;
 mod stairs;
 mod walls;
 use expressions::Quantity;
@@ -375,7 +376,7 @@ impl Parser {
             {
                 return Err(self.error("A010", "Expected a space or independent wall"));
             }
-            let walls = self.walls(&rooms, h, t, pending, physical, wrap)?;
+            let mut walls = self.walls(&rooms, h, t, pending, physical, wrap)?;
             for w in &walls {
                 let base = elevation + (w.base_offset.unwrap_or(0.) * 1000.).round() as i64;
                 if !floors.is_empty()
@@ -426,6 +427,7 @@ impl Parser {
                 physical,
                 &mut interior,
             )?;
+            self.recess(&mut walls, &interior.shutters);
             let underfloor = self.lay(&mut interior, &floor, &members)?;
             let roof_thickness = if self.peek() == "roof" {
                 self.take("roof")?;
@@ -480,6 +482,7 @@ impl Parser {
                 return Err(self.error("B011", "Interleaved references require a wall-only floor"));
             }
             floors.push(model::Floor {
+                shutters: (!interior.shutters.is_empty()).then_some(interior.shutters),
                 tiling: (!interior.tiling.is_empty()).then_some(interior.tiling),
                 ceilings: (!interior.ceilings.is_empty()).then_some(interior.ceilings),
                 underfloor: (!underfloor.is_empty()).then_some(underfloor),

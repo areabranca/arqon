@@ -1,4 +1,12 @@
-import type { BoxType, Material, Member, Model, PointType, ServiceSystem } from './model.js'
+import type {
+  BoxType,
+  Material,
+  Member,
+  Model,
+  PointType,
+  ServiceSystem,
+  ShutterType,
+} from './model.js'
 import { slabs } from './details.js'
 import { installationSchedule } from './installation.js'
 import { circuitSystem, isCable, runLength, systemDiscipline } from './services.js'
@@ -23,6 +31,7 @@ export const billChapters = [
   'ceilings',
   'walls',
   'openings',
+  'shutters',
   'structure',
 ] as const
 export type BillChapter = (typeof billChapters)[number]
@@ -40,6 +49,9 @@ export type BillItem =
   | 'suspended_ceiling'
   | 'ceiling_finish'
   | 'wall_layer'
+  | `shutter_${ShutterType}`
+  | 'shutter_curtain'
+  | 'shutter_box'
   | 'door'
   | 'window'
   | 'beam'
@@ -121,6 +133,7 @@ const chapters: Record<PointType, BillChapter> = {
   solar_collector: 'solar',
   solar_panel: 'solar',
   inverter: 'solar',
+  shutter_motor: 'shutters',
 }
 /** Fixtures that need their own mixer tap. */
 const mixers: PointType[] = ['basin', 'bidet', 'shower', 'bath', 'kitchen_sink', 'laundry_sink']
@@ -261,6 +274,20 @@ export function billOfQuantities(model: Model): BillRow[] {
         add('openings', o.kind, floor.name, 'un', 1, id(o.id), {
           detail: [o.width, o.height].map((v) => Math.round(v * 1000)).join(' x ') + ' mm',
         })
+    const size = (...values: number[]) =>
+      values.map((v) => Math.round(v * 1000)).join(' x ') + ' mm'
+    for (const s of floor.shutters ?? []) {
+      const key = id(s.id)
+      add('shutters', `shutter_${s.shutterType}`, floor.name, 'un', 1, key, {
+        detail: size(s.width, s.height),
+      })
+      add('shutters', 'shutter_curtain', floor.name, 'm2', s.width * s.height, key, {
+        material: s.materialId ?? null,
+      })
+      add('shutters', 'shutter_box', floor.name, 'un', 1, key, {
+        detail: size(s.width, s.boxHeight, s.boxDepth),
+      })
+    }
     if (floor.construction)
       for (const s of slabs(floor))
         add('structure', 'slab', floor.name, 'm3', s.geometry.netArea * s.thickness, id(s.id))

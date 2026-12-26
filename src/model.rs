@@ -121,7 +121,7 @@ choices!(PointType{
     Boiler=>"boiler",BiomassBoiler=>"biomass_boiler",Stove=>"stove",Radiator=>"radiator",
     AcIndoor=>"ac_indoor",AcOutdoor=>"ac_outdoor",FanCoil=>"fan_coil",Manifold=>"manifold",
     Thermostat=>"thermostat",Oven=>"oven",Hob=>"hob",Refrigerator=>"refrigerator",Hood=>"hood",
-    Dryer=>"dryer",EvCharger=>"ev_charger",Urinal=>"urinal"
+    Dryer=>"dryer",EvCharger=>"ev_charger",Urinal=>"urinal",ShutterMotor=>"shutter_motor"
 });
 choices!(BoxType{Chamber=>"chamber",Junction=>"junction",Panel=>"panel",Meter=>"meter",Equipment=>"equipment"});
 choices!(Downhill{East=>"east",West=>"west",North=>"north",South=>"south"});
@@ -190,6 +190,24 @@ record!(Underfloor {
     length: f64,
     path: Vec<[f64;2]>
 });
+choices!(ShutterType{Roller=>"roller",Venetian=>"venetian",Screen=>"screen",Blind=>"blind"});
+choices!(Mount{Wall=>"wall",Inside=>"inside",Outside=>"outside"});
+record!(Shutter {
+    #[serde(skip_serializing_if="Option::is_none")] material_id: Option<String>,
+    #[serde(skip_serializing_if="Option::is_none")] motor: Option<String>,
+    id: String,
+    host: String,
+    wall: String,
+    shutter_type: ShutterType,
+    mount: Mount,
+    width: f64,
+    height: f64,
+    box_height: f64,
+    box_depth: f64,
+    box_offset: f64,
+    indoor: f64,
+    closed: f64
+});
 record!(Tiling {
     id: String,
     room: String,
@@ -199,6 +217,7 @@ record!(Tiling {
     material: String
 });
 record!(Floor {
+    #[serde(skip_serializing_if="Option::is_none")] shutters: Option<Vec<Shutter>>,
     #[serde(skip_serializing_if="Option::is_none")] tiling: Option<Vec<Tiling>>,
     #[serde(skip_serializing_if="Option::is_none")] ceilings: Option<Vec<Ceiling>>,
     #[serde(skip_serializing_if="Option::is_none")] underfloor: Option<Vec<Underfloor>>,

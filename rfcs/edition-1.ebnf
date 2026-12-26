@@ -65,9 +65,14 @@ interior = "ceiling", id, "{", "room", id, [ polygon | zone ], "height", length,
            [ "along", ("x" | "y") ], "diameter", length, "spacing", length,
            [ "margin", length ], "elevation", length, "}"
          | "tiling", id, "{", "room", id, [ "side", (roomSide | "[", roomSide, { ",", roomSide }, "]") ],
-           [ "base", length ], [ "height", length ], "material", id, "}" ;
+           [ "base", length ], [ "height", length ], "material", id, "}"
+         | "shutter", id, "{", "host", id, "type", shutterType, [ "mount", mount ],
+           [ "box", length, [ "depth", length ] ], [ "material", id ], [ "closed", number ],
+           [ "motor", [ "circuit", id, "from", target ] ], "}" ;
 zone = "at", pair, "size", pair ;
 roomSide = direction | edge ;
+shutterType = "roller" | "venetian" | "screen" | "blind" ;
+mount = "wall" | "inside" | "outside" ;
 solid = "at", pair, "size", pair, "height", length, "elevation", length ;
 target = id, [ ".", id ] ;
 boxType = "chamber" | "junction" | "panel" | "meter" | "equipment" ;

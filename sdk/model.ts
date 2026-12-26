@@ -70,6 +70,7 @@ export type PointType =
   | 'dryer'
   | 'ev_charger'
   | 'urinal'
+  | 'shutter_motor'
 export type ServiceSystem =
   | 'cold_water'
   | 'hot_water'
@@ -97,6 +98,8 @@ export type ServiceSystem =
   | 'heating_return'
   | 'flue'
 export type SpaceKind = 'room' | 'terrace' | 'pool'
+export type Mount = 'wall' | 'inside' | 'outside'
+export type ShutterType = 'roller' | 'venetian' | 'screen' | 'blind'
 export type OpeningFamily = 'single' | 'double'
 export type OpeningKind = 'window' | 'door'
 export type Swing = 'left' | 'right'
@@ -133,6 +136,7 @@ export interface Floor {
   name: string
   roofThickness?: number | null
   rooms: Room[]
+  shutters?: Shutter[] | null
   slab: number
   stair: Stair | null
   tiling?: Tiling[] | null
@@ -199,6 +203,22 @@ export interface Room {
   width: number
   x: number
   y: number
+}
+export interface Shutter {
+  boxDepth: number
+  boxHeight: number
+  boxOffset: number
+  closed: number
+  height: number
+  host: string
+  id: string
+  indoor: number
+  materialId?: string | null
+  motor?: string | null
+  mount: Mount
+  shutterType: ShutterType
+  wall: string
+  width: number
 }
 export interface Stair {
   depth: number

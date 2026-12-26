@@ -1,0 +1,45 @@
+// @arqon 1
+// Demonstration only. Boxes, motors, circuits and prices are illustrative, not a design.
+building Shutters {
+  material Brick { color "#B5714E" density 900 kg/m3 price 62 EUR/m3 }
+  material Render { color "#EFE7D8" density 1700 kg/m3 price 110 EUR/m3 }
+  material Aluminium { color "#8E979B" price 85 EUR/m2 }
+  material ScreenFabric { color "#4F5B60" price 70 EUR/m2 }
+  material BlindFabric { color "#D9CDB8" price 38 EUR/m2 }
+  material Conduit { color "#8C8C8C" price 0.45 EUR/m }
+  material Wire15 { color "#C46A2B" price 0.28 EUR/m }
+  material Wire25 { color "#C46A2B" price 0.42 EUR/m }
+  assembly Facade { layers { Render 20 mm Brick 220 mm Render 20 mm } }
+  installation Power { system electric tube Conduit diameter 20 mm cable Wire25 wires 3 section 2.5 mm2 breaker 16 A rcd 30 mA }
+  installation Motors { system electric circuit Shutters tube Conduit diameter 20 mm cable Wire15 wires 4 section 1.5 mm2 breaker 10 A rcd 30 mA }
+
+  floor Ground {
+    height 2.7 m
+    exterior Facade
+    room Living { at (0 m, 0 m) size (6 m, 4.5 m) }
+    room Bedroom { at east Living size (4 m, 4.5 m) }
+    wall LivingSouth { side Living south }
+    wall LivingWest { side Living west }
+    wall BedroomSouth { side Bedroom south }
+    wall BedroomEast { side Bedroom east }
+    door Terrace { host LivingSouth offset 700 mm width 2.4 m height 2.1 m frame 60 mm family double }
+    window Garden { host LivingSouth offset 3.8 m width 1.5 m height 1.2 m sill 900 mm frame 50 mm }
+    window Sunset { host LivingWest offset 1.5 m width 1.6 m height 1.2 m sill 900 mm frame 50 mm }
+    window Bed { host BedroomSouth offset 1.2 m width 1.6 m height 1.2 m sill 900 mm frame 50 mm }
+    window Morning { host BedroomEast offset 1.5 m width 1.2 m height 1.2 m sill 900 mm frame 50 mm }
+
+    // Boxes in the wall take the place of the masonry above the opening.
+    shutter TerraceShutter { host Terrace type roller mount wall box 250 mm depth 300 mm material Aluminium closed 25 motor circuit Shutters from Panel }
+    shutter GardenShutter { host Garden type roller box 250 mm material Aluminium closed 50 motor circuit Shutters from Panel }
+    shutter BedShutter { host Bed type venetian box 250 mm material Aluminium closed 80 motor circuit Shutters from Panel }
+    // These boxes sit on the outer or inner face.
+    shutter SunsetScreen { host Sunset type screen mount outside box 150 mm material ScreenFabric closed 60 motor circuit Shutters from Panel }
+    shutter MorningBlind { host Morning type blind material BlindFabric closed 40 }
+
+    box Panel { type panel system electric at (5.7 m, 4.1 m) size (120 mm, 300 mm) height 600 mm elevation 1.3 m }
+    point SwitchLiving { type switch at (3.4 m, 200 mm) elevation 1.1 m circuit Shutters from Panel controls [TerraceShutter, GardenShutter, SunsetScreen] }
+    point SwitchBedroom { type switch at (6.8 m, 200 mm) elevation 1.1 m circuit Shutters from Panel controls BedShutter }
+    point SocketLiving { type socket at (300 mm, 4.2 m) elevation 300 mm circuit Sockets from Panel }
+    point SocketBedroom { type socket at (9.6 m, 4.2 m) elevation 300 mm circuit Sockets from Panel }
+  }
+}

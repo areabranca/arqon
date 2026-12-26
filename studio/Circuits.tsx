@@ -25,6 +25,7 @@ function useLabel(u: CircuitUse) {
     vehicle: t('Vehicle', 'Veículo elétrico'),
     solar: t('Solar', 'Solar'),
     control: t('Control', 'Automação'),
+    shutters: t('Shutters', 'Estores'),
     other: t('Other', 'Outros'),
   }
   return labels[u]

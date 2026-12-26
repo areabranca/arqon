@@ -214,6 +214,27 @@ building Wiring {
 
 `read_project` returns `installation` with `quantities` and `unrouted`. Always say which part of a length is estimated. Do not present cable sections, wires or tube sizes as an electrical design. See [tubes and cables](../rfcs/0036-installation.md).
 
+### Shutters and blinds
+
+Use `shutter` for a window or door. Name it with `host`, and choose `roller`, `venetian`, `screen` or `blind`. A box in the wall needs masonry above the opening, so leave at least its height between the head and the top of the wall. Add `motor` with a circuit for electric shutters, and control them by the name of the shutter.
+
+```arq
+// @arqon 1
+building Shaded {
+  floor Ground {
+    height 2.7 m
+    room Living { at (0 m, 0 m) size (6 m, 4 m) }
+    wall Front { side Living south }
+    window Garden { host Front offset 1 m width 1.6 m height 1.2 m sill 900 mm }
+    shutter GardenShutter { host Garden type roller box 250 mm motor circuit Shutters from Panel }
+    box Panel { type panel system electric at (5.7 m, 3 m) size (100 mm, 300 mm) height 600 mm elevation 1.3 m }
+    point Switch { type switch at (3 m, 200 mm) elevation 1.1 m circuit Shutters from Panel controls GardenShutter }
+  }
+}
+```
+
+Do not present the lintel or the thermal behaviour of a box as designed. See [shutters](../rfcs/0039-shutters.md).
+
 ### Quantities and electrical circuits
 
 `read_project` returns `bill`, with a row for each item, floor and material. Use it for counts and areas instead of adding them up from the source. Say which rows are `inferred`. Use `tiling` for wall tiles, and `tile` and `waste` in a material to get whole pieces. See [quantities](../rfcs/0037-quantities.md).

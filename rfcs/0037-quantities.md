@@ -16,6 +16,7 @@
 | Floors | Floor finish and skirting | m², m |
 | Wall tiles, ceilings, wall layers | Areas by material | m² |
 | Doors and windows | Count by size | un |
+| Shutters and boxes | Shutters by type, boxes and motors, and the area of the curtain | un, m² |
 | Structure | Beams, columns, decks, slabs and flat roofs, and stairs | m³, un |
 
 Some items are inferred and marked with an asterisk in Studio: estimated tubes and cables, one mixer tap for each basin, bidet, shower, bath and sink, one breaker for each electrical circuit, and skirting.

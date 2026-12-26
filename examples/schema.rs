@@ -35,6 +35,8 @@ fn normalize(v: &mut Value) {
                                 | "tileSize"
                                 | "waste"
                                 | "tiling"
+                                | "shutters"
+                                | "motor"
                                 | "underfloor"
                                 | "systems"
                                 | "boxType"

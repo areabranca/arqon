@@ -1,5 +1,5 @@
-import { slabs, wallProfile, openingDetail } from './details.js'
-import type { Member, Model, PointType, ServiceSystem } from './model.js'
+import { CURTAIN, curtainOffset, slabs, wallProfile, openingDetail } from './details.js'
+import type { Member, Model, PointType, ServiceSystem, ShutterType } from './model.js'
 import { axisRise, circuitSystem, isCable, loopRuns, pipeDiameter, runLength, serviceDiscipline } from './services.js'
 
 type XY = [number, number]
@@ -124,6 +124,13 @@ const pointClasses: Record<PointType, [string, string]> = {
   dryer: ['ELECTRICAPPLIANCE', '.TUMBLEDRYER.'],
   ev_charger: ['OUTLET', '.POWEROUTLET.'],
   urinal: ['SANITARYTERMINAL', '.URINAL.'],
+  shutter_motor: ['ELECTRICMOTOR', '.NOTDEFINED.'],
+}
+const shutterClasses: Record<ShutterType, string> = {
+  roller: '.SHUTTER.',
+  venetian: '.JALOUSIE.',
+  screen: '.AWNING.',
+  blind: '.NOTDEFINED.',
 }
 /** Native class and predefined type. An empty type means the class has none. */
 function memberClass(m: Member): [string, string] {
@@ -439,6 +446,54 @@ export async function exportIFC(model: Model, options: IfcOptions = {}): Promise
           layers.get(w.assembly) + ',.AXIS2.,.POSITIVE.,' + real(-t / 2) + ',$',
         )
         root('RELASSOCIATESMATERIAL', key, null, '(' + wall + '),' + usage)
+      }
+      for (const s of floor.shutters ?? []) {
+        const o = w.openings.find((o) => o.id === s.host)
+        if (s.wall !== w.id || !o) continue
+        const id = f + '.' + s.id
+        const at = place(pos, o.offset, 0, o.sill)
+        if (s.mount === 'wall')
+          voidHost(
+            wall,
+            id + '.recess',
+            place(at, 0, 0, s.height),
+            shape(solid(rectangle(0, -t / 2 - 0.01, s.width, t + 0.02), s.boxHeight)),
+          )
+        const parts = [
+          solid(
+            rectangle(0, s.boxOffset - s.boxDepth / 2, s.width, s.boxDepth),
+            s.boxHeight,
+            s.height,
+          ),
+        ]
+        const drop = (s.height * s.closed) / 100
+        if (drop > 1e-6)
+          parts.push(
+            solid(
+              rectangle(0, curtainOffset(s, t) - CURTAIN / 2, s.width, CURTAIN),
+              drop,
+              s.height - drop,
+            ),
+          )
+        const element = product('SHADINGDEVICE', id, at, shape(...parts), shutterClasses[s.shutterType])
+        properties(id, element, {
+          Kind: 'shutter',
+          Host: f + '.' + s.host,
+          Type: s.shutterType,
+          Mount: s.mount,
+          BoxHeight: s.boxHeight,
+          BoxDepth: s.boxDepth,
+          Closed: s.closed + ' %',
+          Motor: s.motor ? f + '.' + s.motor : undefined,
+          CurtainArea: s.width * s.height,
+        })
+        if (s.materialId)
+          root(
+            'RELASSOCIATESMATERIAL',
+            id,
+            null,
+            '(' + element + '),' + materials.get(s.materialId),
+          )
       }
       for (const o of w.openings) {
         const id = f + '.' + o.id,

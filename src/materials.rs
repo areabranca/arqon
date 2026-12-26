@@ -252,6 +252,14 @@ impl Catalog {
             row.depth = Some(depth);
         }
     }
+    /// Take a full-height recess out of every layer of a wall.
+    pub fn carve(&mut self, wall: &str, area: f64) {
+        for r in &mut self.rows {
+            if r.kind == "wall" && r.source == wall && r.floor == self.floor {
+                r.area -= area;
+            }
+        }
+    }
     pub fn void(&mut self, lower: &str, room: &str, area: f64) {
         for r in &mut self.rows {
             if r.source == room

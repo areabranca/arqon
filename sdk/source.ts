@@ -47,6 +47,7 @@ export function declarations(text: string) {
           'ceiling',
           'underfloor',
           'tiling',
+          'shutter',
         ].includes(kind)
       ) {
         stack.push(undefined)

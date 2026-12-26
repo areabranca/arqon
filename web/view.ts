@@ -18,7 +18,7 @@ import {
 } from '../sdk/installation.js'
 import { systemLabel } from './labels.js'
 import { tiledSurfaces } from '../sdk/surfaces.js'
-import { slabs, detailSchedule, openingDetail } from '../sdk/details.js'
+import { CURTAIN, curtainOffset, slabs, detailSchedule, openingDetail } from '../sdk/details.js'
 import { applyLocale, localizeReport, t } from './locale.js'
 import * as T from 'three'
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js'
@@ -38,13 +38,14 @@ import type {
   Ceiling,
   Underfloor,
   Tiling,
+  Shutter,
   ServiceSystem,
 } from '../sdk/model.js'
 
 type Roof =
   | { kind: 'roof'; area: number; thickness: number }
   | { kind: 'slab'; area: number; thickness: number }
-type Entity = Member | Ceiling | Tiling | Underfloor | Roof | Room | Wall | Opening | Stair
+type Entity = Member | Shutter | Ceiling | Tiling | Underfloor | Roof | Room | Wall | Opening | Stair
 type Mesh = T.Mesh<T.BufferGeometry, T.MeshStandardMaterial>
 type Label = HTMLDivElement & { point: T.Vector3; span: number }
 interface Elements {
@@ -163,6 +164,7 @@ const pointMarks: Record<PointType, [string, string]> = {
   dryer: ['DR', 'MS'],
   ev_charger: ['EV', 'VE'],
   urinal: ['UR', 'UR'],
+  shutter_motor: ['SM', 'MO'],
 }
 export const pointMark = (type: PointType) => t(...pointMarks[type])
 export type Layers = {
@@ -798,6 +800,7 @@ export function mount(
             f.ceilings?.some((c) => c === item) ||
             f.underfloor?.some((u) => u === item) ||
             f.tiling?.some((t) => t === item) ||
+            f.shutters?.some((s) => s === item) ||
             f.stair === item ||
             f.walls.some((w) => w === item || w.openings.some((o) => o === item)))
         )
@@ -840,6 +843,7 @@ export function mount(
           floor.ceilings?.find((c) => c.id === local) ??
           floor.underfloor?.find((u) => u.id === local) ??
           floor.tiling?.find((t) => t.id === local) ??
+          floor.shutters?.find((s) => s.id === local) ??
           (floor.stair?.id === local ? floor.stair : null))
     select(item, false)
   }
@@ -871,6 +875,8 @@ export function mount(
             t(' m of pipe · ', ' m de tubo · ') +
             fmt(item.spacing * 1000) +
             t(' mm spacing', ' mm de espaçamento')
+          : 'mount' in item
+            ? item.id + ' · ' + item.host + ' · ' + fmt(item.width * 1000) + ' × ' + fmt(item.height * 1000) + ' mm'
           : 'edges' in item
             ? item.id + ' · ' + item.material + ' · ' + fmt(item.height) + t(' m high', ' m de altura')
           : 'room' in item && 'boundary' in item
@@ -1359,6 +1365,50 @@ export function mount(
     panel.position.y = plan ? 0.03 : c.height
     register(panel, c)
   }
+  /** The box above an opening and the lowered part of its curtain. */
+  function shutterMesh(floor: Floor, s: Shutter) {
+    const w = floor.walls.find((w) => w.id === s.wall)
+    const o = w?.openings.find((o) => o.id === s.host)
+    if (!w || !o) return
+    const base = w.baseOffset ?? 0,
+      head = base + o.sill + o.height
+    const cut = plan
+      ? Math.min(1.2, floor.height * 0.7)
+      : $('#cut').checked
+        ? floor.height * 0.4
+        : Infinity
+    const angle = Math.atan2(w.to[1] - w.from[1], w.to[0] - w.from[0])
+    const along = o.offset + o.width / 2
+    const piece = (low: number, high: number, depth: number, offset: number, color: number) => {
+      if (high - low < 1e-6) return
+      const x = w.from[0] + Math.cos(angle) * along - Math.sin(angle) * offset,
+        y = w.from[1] + Math.sin(angle) * along + Math.cos(angle) * offset
+      const mesh = box(s.width, high - low, depth, x, (low + high) / 2, -y, color, s)
+      if (mesh) mesh.rotation.y = angle
+      return mesh
+    }
+    if (plan) {
+      // Project the box onto the plan. It hangs above the cut.
+      const mesh = piece(cut, cut + 0.01, s.boxDepth, s.boxOffset, 0x8fa3a8)
+      if (mesh) {
+        mesh.material.transparent = true
+        mesh.material.opacity = 0.55
+      }
+      return
+    }
+    // A flush box is a hair wider than the wall, so its faces stay visible.
+    if (head < cut)
+      piece(head, Math.min(head + s.boxHeight, cut), s.boxDepth + 0.004, s.boxOffset, 0xd9dfe0)
+    const drop = (o.height * s.closed) / 100
+    const curtain = piece(
+      head - drop,
+      Math.min(head, cut),
+      CURTAIN,
+      curtainOffset(s, w.thickness),
+      0x9aa7ab,
+    )
+    if (curtain && s.materialId) paint(curtain, s.materialId)
+  }
   /** Thin tiled faces, with the door and window openings cut out. */
   function tilingMesh(floor: Floor, tiling: Tiling) {
     const cut = plan ? Math.min(1.2, floor.height * 0.7) : $('#cut').checked ? floor.height * 0.4 : floor.height
@@ -1747,7 +1797,10 @@ export function mount(
         }
       }
       const tubes = layers.services && !layers.pointsOnly && layers.tubes !== false
-      if (layers.architecture && !covered) for (const t of floor.tiling ?? []) tilingMesh(floor, t)
+      if (layers.architecture) {
+        if (!covered) for (const t of floor.tiling ?? []) tilingMesh(floor, t)
+        for (const s of floor.shutters ?? []) shutterMesh(floor, s)
+      }
       if ($('#ceiling').checked) {
         if (layers.architecture) for (const c of floor.ceilings ?? []) ceilingMesh(c)
       } else if (tubes && enabled('HVAC'))

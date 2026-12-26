@@ -24,6 +24,7 @@ struct Pending {
 pub(super) struct Interior {
     pub ceilings: Vec<model::Ceiling>,
     pub tiling: Vec<model::Tiling>,
+    pub shutters: Vec<model::Shutter>,
     regions: Vec<Vec<Point>>,
     pending: Vec<Pending>,
 }

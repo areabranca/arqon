@@ -1,8 +1,8 @@
 import { useRef, useState } from 'react'
-import type { BoxType, Model, PointType, ServiceSystem } from '../sdk/model.js'
+import type { BoxType, Model, PointType, ServiceSystem, ShutterType } from '../sdk/model.js'
 import { billOfQuantities, type BillChapter, type BillItem, type BillRow } from '../sdk/bill.js'
 import { locale, t } from '../web/locale'
-import { boxLabel, pointLabel, systemLabel } from './services'
+import { boxLabel, pointLabel, shutterLabel, systemLabel } from './services'
 
 const left = { textAlign: 'left' } as const
 
@@ -26,6 +26,7 @@ function chapterLabel(c: BillChapter) {
     ceilings: t('Ceilings', 'Tetos'),
     walls: t('Wall layers', 'Camadas de parede'),
     openings: t('Doors and windows', 'Portas e janelas'),
+    shutters: t('Shutters and boxes', 'Estores e caixas'),
     structure: t('Structure', 'Estrutura'),
   }
   return labels[c]
@@ -43,6 +44,8 @@ export function itemLabel(item: BillItem) {
     suspended_ceiling: t('Suspended ceiling', 'Teto falso'),
     ceiling_finish: t('Ceiling finish', 'Acabamento de teto'),
     wall_layer: t('Layer', 'Camada'),
+    shutter_curtain: t('Shutter curtain', 'Pano do estore'),
+    shutter_box: t('Shutter box', 'Caixa de estore'),
     door: t('Door', 'Porta'),
     window: t('Window', 'Janela'),
     beam: t('Beams', 'Vigas'),
@@ -52,7 +55,10 @@ export function itemLabel(item: BillItem) {
     roof: t('Flat roof', 'Cobertura plana'),
     stair: t('Stair', 'Escada'),
   }
-  return labels[item] ?? pointLabel(item as PointType)
+  if (labels[item]) return labels[item]
+  if (item.startsWith('shutter_') && item !== 'shutter_motor')
+    return shutterLabel(item.slice(8) as ShutterType)
+  return pointLabel(item as PointType)
 }
 const units = { un: 'un', m: 'm', m2: 'm²', m3: 'm³' }
 
