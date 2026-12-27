@@ -26,8 +26,10 @@ export function checkReadme(cwd) {
   const md = read('@areabranca/arqon', 'README.md')
   const viewer = read('@areabranca/arqon-viewer', 'packages/viewer/README.md')
   const { version } = JSON.parse(readFileSync('package.json', 'utf8'))
-  assert.ok(md.startsWith('# Arqon · ' + version + '\n'))
+  assert.equal(md.split('\n')[0], '# Arqon')
   assert.ok(md.includes('npm install --save-exact @areabranca/arqon@rc'))
+  const install = `npm install --save-exact @areabranca/arqon@${version} @areabranca/arqon-viewer@${version}`
+  assert.ok(md.includes(install) && viewer.includes(install), 'Update the public install commands')
   for (const name of ['arqon', 'arqon-viewer'])
     assert.ok(viewer.includes('areabranca-' + name + '-' + version + '.tgz'))
   const extract = (text) => {

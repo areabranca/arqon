@@ -6,6 +6,19 @@ on:
         description: GitHub run ID from the original release workflow
         required: true
         type: string
+      include_viewer:
+        description: Also verify the approved viewer archive
+        required: false
+        default: false
+        type: boolean
+  workflow_call:
+    inputs:
+      run_id:
+        required: true
+        type: string
+    outputs:
+      version:
+        value: ${{ jobs.registry.outputs.version }}
 permissions:
   actions: read
   contents: read
@@ -14,6 +27,8 @@ jobs:
   registry:
     if: github.repository == 'areabranca/arqon' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
+    outputs:
+      version: ${{ steps.release.outputs.version }}
     steps:
       - name: Identify the original release and successful submission
         id: release
@@ -40,25 +55,25 @@ jobs:
           path: verified
       - name: Verify the exact public package and inspect the rc tag
         env:
+          INCLUDE_VIEWER: ${{ inputs.include_viewer }}
           VERSION: ${{ steps.release.outputs.version }}
         run: |
           cd "verified/$VERSION"
           sha256sum --check SHA256SUMS
-          archive="areabranca-arqon-$VERSION.tgz"
+          packages=(arqon)
+          if [[ "$INCLUDE_VIEWER" == true ]]; then packages+=(arqon-viewer); fi
           mkdir public-download
-          npm pack "@areabranca/arqon@$VERSION" --registry=https://registry.npmjs.org/ --prefer-online --ignore-scripts --silent --pack-destination public-download
-          cmp "$archive" "public-download/$archive"
-          echo "Verified @areabranca/arqon@$VERSION against the tested archive." >> "$GITHUB_STEP_SUMMARY"
-          npm view @areabranca/arqon dist-tags.rc --prefer-online --registry=https://registry.npmjs.org/ > rc.txt
-          if [[ "$(cat rc.txt)" != "$VERSION" ]]; then
-            echo "::warning::The rc tag currently points to another version. Check dist-tags before changing it."
-          fi
-          tar -xOf "$archive" package/README.md > expected.md
-          npm view "@areabranca/arqon@$VERSION" readme --json --prefer-online --registry=https://registry.npmjs.org/ > metadata.json
-          node - <<'JS'
-          const read = path => require('fs').readFileSync(path, 'utf8')
-          const metadata = read('metadata.json').trim()
-          if (!metadata || JSON.parse(metadata) !== read('expected.md')) {
-            console.log('::warning::Public README metadata is empty or differs from the verified archive. Check the version page.')
-          } else console.log('README matches registry metadata.')
-          JS
+          for package in "${packages[@]}"; do
+            name="@areabranca/$package"
+            archive="areabranca-$package-$VERSION.tgz"
+            npm pack "$name@$VERSION" --registry=https://registry.npmjs.org/ --prefer-online --ignore-scripts --silent --pack-destination public-download
+            cmp "$archive" "public-download/$archive"
+            echo "Verified $name@$VERSION against the tested archive." >> "$GITHUB_STEP_SUMMARY"
+            tag=$(npm view "$name" dist-tags.rc --prefer-online --registry=https://registry.npmjs.org/)
+            if [[ "$tag" != "$VERSION" ]]; then
+              echo "::warning::The rc tag for $name currently points to another version."
+            fi
+            tar -xOf "$archive" package/README.md > expected.md
+            npm view "$name@$VERSION" readme --json --prefer-online --registry=https://registry.npmjs.org/ > metadata.json
+            node -e "const read = p => require('fs').readFileSync(p, 'utf8');const md=read('metadata.json').trim();if(!md || JSON.parse(md)!==read('expected.md'))console.log('::warning::Check the version page for $name. Public README metadata is empty or differs from the archive.')"
+          done

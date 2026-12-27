@@ -1,3 +1,4 @@
+import { checkViewer } from './check-viewer.mjs'
 import { packRelease } from './pack-release.mjs'
 import { execFileSync } from 'node:child_process'
 import { mkdirSync, copyFileSync, writeFileSync, readFileSync, mkdtempSync, rmSync } from 'node:fs'
@@ -26,6 +27,7 @@ try {
   execFileSync(process.execPath, ['tools/build-viewer.mjs'], { stdio: 'inherit' })
   const viewerName = packRelease(dir, 'packages/viewer')
   const viewerPath = join(dir, viewerName)
+  checkViewer(viewerPath)
   execFileSync(process.execPath, ['tools/check-examples.mjs', path, viewerPath], {
     stdio: 'inherit',
   })

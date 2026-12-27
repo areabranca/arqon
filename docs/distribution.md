@@ -1,22 +1,22 @@
 # Arqon distribution
 
-## Public core and separate viewer candidate
+## Core and browser viewer
 
-Use Node 24, npm 11.15.0 or later and tar. The SDK supports Node 22.12 and newer. This release has one public target, @areabranca/arqon under the rc tag. @areabranca/arqon-viewer is a separate experimental candidate. The two example browser integrations use the viewer tarball. No standalone @areabranca/arqon-react package is required.
+Use Node 24, npm 11.15.0 or later and tar. The SDK supports Node 22.12 and newer. The core and browser viewer use the rc tag and require matching versions. Each package has its own approval. The two example browser integrations use the viewer tarball. No standalone @areabranca/arqon-react package is required.
 
 ## Stage core and approve it on npm
 
 Configure [Trusted Publishing](https://docs.npmjs.com/trusted-publishers/) for areabranca/arqon, workflow filename `publish.yml`, environment `npm`, with permission for `npm stage publish`. Direct publishing is unnecessary. Keep the GitHub repository variable `ARQON_NPM_PUBLISH=true`. No npm token is needed in GitHub.
 
-1. Merge the changes into main. Once CI passes, publish a GitHub **prerelease** with tag `v1.0.0-rc.18.3` on that commit. Pushing a tag alone does not trigger staging.
+1. Merge the changes into main. Once CI passes, publish a GitHub **prerelease** with tag `v1.0.0-rc.18.4` on that commit. Pushing a tag alone does not trigger staging.
 2. Wait for verify and stage. The first job audits, builds, tests, checks the packed READMEs and uploads the release kit. The second uses OIDC and submits only the verified core archive under rc. Approve the GitHub environment if prompted. Copy the run ID from the workflow summary.
 3. Review the exact version and source in npm account settings under **Staged Packages**. Approve with 2FA. A successful stage means approval is pending. Check for an existing submission before retrying.
 4. After npm approval, open [Verify approved npm release](https://github.com/areabranca/arqon/actions/workflows/registry.yml), choose Run workflow on main and paste the original run ID. Run while the artifact is retained. The check downloads the exact public version, compares it byte for byte with the original archive and reports README or tag differences separately.
 5. If the version is unavailable, check approval and registry propagation. Rerun only the read-only verification. If the bytes differ, stop and investigate. A later RC may have moved the rc tag. This process leaves latest unchanged.
 
 ```sh
-npm view @areabranca/arqon@1.0.0-rc.18.3 version dist-tags dist.attestations
-npm view @areabranca/arqon@1.0.0-rc.18.3 readme
+npm view @areabranca/arqon@1.0.0-rc.18.4 version dist-tags dist.attestations
+npm view @areabranca/arqon@1.0.0-rc.18.4 readme
 ```
 
 The kit builder copies the npm file list into temporary directories and sets readme and readmeFilename in each distribution manifest. Use these tested archives for staging. The website can render differently from the registry metadata. Check the version page separately.
@@ -49,7 +49,7 @@ else console.error(result.diagnostics)
 - `compileProject({ entry, files })` works with a project and local parts. See the project module guide for ownership.
 - `await exportIFC(model)` produces the IFC4 STEP text.
 - The Vite plugin `arqon()` from @areabranca/arqon/vite compiles imports of .arq files on the development server and at build time. Read the model export in browser code. Avoid importing the Node compiler into a browser bundle.
-- The local viewer uses `createViewer(host, model, options)` with mode plan or 3d and optional onPick. Use show(model), fit(), setMode(mode) and dispose(). Use a sized host and WebGL 2. See integrations/react for effect cleanup.
+- The browser viewer uses `createViewer(host, model, options)` with mode plan or 3d and optional onPick. Use show(model), fit(), setMode(mode) and dispose(). Use a sized host and WebGL 2. See integrations/react for effect cleanup.
 
 ## Run the examples locally
 
@@ -65,9 +65,32 @@ npm run dev
 
 Visit /vite/ and /react/ on the local Vite server. The examples share example.arq. The Node example prints the building and floor names.
 
-## Separate viewer release
+## First viewer publication
 
-The experimental viewer requires its exact public core peer. Review the browser API and scope permissions first. Only after a separate release decision, use `node publish-rc.mjs --viewer --stage` from the kit. The launcher checks the peer and registry before submission. Review and approve it separately on npm. The core workflow never submits the viewer.
+1. Confirm core approval first. Run **Verify approved npm release** with the core run ID and leave **Also verify the approved viewer archive** unchecked. Wait for success.
+2. Download `verified-rc` from the original **Stage core release candidate** run. Extract it and open the directory containing SHA256SUMS. Check the sums and run the viewer dry run above. Review the browser examples before submission.
+3. In a terminal signed in to npm with write access to the areabranca scope, run the following commands. The launcher checks the matching public core version and stages the verified viewer archive under rc.
+
+```sh
+npm whoami
+node publish-rc.mjs --viewer --stage
+npm stage list @areabranca/arqon-viewer
+```
+
+4. Review the viewer name, version and shasum in npm Staged Packages. Approve with 2FA. If the command timed out, check the list before another attempt.
+5. Run **Verify approved npm release** with the original core run ID again, this time checking **Also verify the approved viewer archive**. Both public downloads must match the original build.
+
+## Subsequent viewer submissions with GitHub Actions
+
+Configure a separate npm trusted publisher on @areabranca/arqon-viewer for areabranca/arqon, workflow filename `viewer.yml`, environment `npm`, stage permission only. Set the repository variable `ARQON_VIEWER_PUBLISH=true` when ready for the first automated viewer submission. After core approval, dispatch **Stage viewer release candidate** on main with the original core run ID. It verifies the public core before staging the original viewer artifact. Approve the viewer separately, then check both packages as described above. Use one submission method per version.
+
+## Install after both approvals
+
+```sh
+npm install --save-exact @areabranca/arqon@1.0.0-rc.18.4 @areabranca/arqon-viewer@1.0.0-rc.18.4
+```
+
+For browser usage and React cleanup see the [viewer guide](https://github.com/areabranca/arqon/tree/main/packages/viewer).
 
 ## Future candidates
 

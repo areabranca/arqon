@@ -47,12 +47,20 @@ For a project with imports, use `compileProject` or open the project files toget
 
 - **Node.js** — [Compile a file](https://github.com/areabranca/arqon/blob/main/integrations/node/check.mjs) and inspect diagnostics before using its model.
 - **Vite** — [Configure the plugin](https://github.com/areabranca/arqon/blob/main/integrations/vite.config.js) to import a compiled model from an `.arq` file.
-- **React** — [Mount and dispose a viewer](https://github.com/areabranca/arqon/blob/main/integrations/react/main.jsx) in a browser with WebGL 2. The [viewer candidate](https://github.com/areabranca/arqon/tree/main/packages/viewer) ships separately in the [release kit](https://github.com/areabranca/arqon/blob/main/docs/distribution.md).
+- **Browser and React** — [Display a model in plan and 3D](https://github.com/areabranca/arqon/tree/main/packages/viewer) with WebGL 2. See the [React lifecycle example](https://github.com/areabranca/arqon/blob/main/integrations/react/main.jsx).
 - **AI tools** — [Connect the MCP server](https://github.com/areabranca/arqon/blob/main/docs/codex.md) to review changes before applying them.
 
 It also connects to design tools. IFC4 carries the approved model to Archicad, SketchUp and other BIM or 3D tools. A local IFC can come back as a reference, with selected walls and openings converted to `.arq`. ZWCAD supplies survey boundaries as DXF. The `.arq` file stays the source of truth.
 
 [Studio demo](https://arqon-studio.areabranca.pt/) · [Studio specification](https://github.com/areabranca/arqon/blob/main/docs/studio.md) · [Project team guide](https://github.com/areabranca/arqon/blob/main/docs/users.md) · [Codex and AI](https://github.com/areabranca/arqon/blob/main/docs/codex.md) · [CAD exchange](https://github.com/areabranca/arqon/blob/main/docs/cad.md) · [Team projects](https://github.com/areabranca/arqon/blob/main/docs/studies.md) · [Language](https://github.com/areabranca/arqon/blob/main/rfcs/0021-language.md) · [Adjacent floors](https://github.com/areabranca/arqon/blob/main/rfcs/0039-adjacent.md) · [Whole building and visibility](https://github.com/areabranca/arqon/blob/main/rfcs/0040-building.md) · [Visual coordination](https://github.com/areabranca/arqon/blob/main/rfcs/0041-visual.md) · [Advanced geometry](https://github.com/areabranca/arqon/blob/main/rfcs/0042-forms.md) · [Construction detailing](https://github.com/areabranca/arqon/blob/main/rfcs/0043-detailing.md) · [Connections and fills](https://github.com/areabranca/arqon/blob/main/rfcs/0044-connections.md) · [Parametric authoring](https://github.com/areabranca/arqon/blob/main/rfcs/0045-parametric.md) · [Wall editing and checks](https://github.com/areabranca/arqon/blob/main/rfcs/0046-operation.md) · [Direct editing](https://github.com/areabranca/arqon/blob/main/rfcs/0047-viewport.md) · [Plan](https://github.com/areabranca/arqon/blob/main/PLAN.md) · [Roadmap](https://github.com/areabranca/arqon/blob/main/ROADMAP.md)
+
+## Browser viewer
+
+Once both packages are public, install the matching pair. The viewer consumes a compiled model from Vite or your server.
+
+```sh
+npm install --save-exact @areabranca/arqon@1.0.0-rc.18.4 @areabranca/arqon-viewer@1.0.0-rc.18.4
+```
 
 ## An AI-first language
 
@@ -256,7 +264,7 @@ Install Node 22.12+ and run `npm run setup`. The checked-in WASM binary supports
 - `npm test` builds TypeScript and runs the regression suite.
 - `npm start` serves the classic playground.
 - `npm run standalone` writes `Arqon.html`.
-- `npm pack` builds the package. Then run `node dist/tools/check-package.js areabranca-arqon-1.0.0-rc.18.3.tgz`.
+- `npm pack` builds the package. Then run `node dist/tools/check-package.js areabranca-arqon-1.0.0-rc.18.4.tgz`.
 
 For public model changes, edit `src/model.rs`, run `npm run generate`, and commit the generated contracts with the rebuilt WASM. Rust changes need Rust 1.85.0 and the `wasm32-unknown-unknown` target.
 

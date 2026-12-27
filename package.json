@@ -1,6 +1,6 @@
 {
   "name": "@areabranca/arqon",
-  "version": "1.0.0-rc.18.3",
+  "version": "1.0.0-rc.18.4",
   "description": "AI-first language for architecture projects. Compile, query and review .arq buildings, and export IFC4.",
   "homepage": "https://github.com/areabranca/arqon#readme",
   "bugs": "https://github.com/areabranca/arqon/issues",

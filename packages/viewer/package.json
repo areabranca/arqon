@@ -1,6 +1,6 @@
 {
   "name": "@areabranca/arqon-viewer",
-  "version": "1.0.0-rc.18.3",
+  "version": "1.0.0-rc.18.4",
   "publishConfig": {
     "access": "public",
     "tag": "rc"
@@ -11,9 +11,12 @@
     "architecture",
     "bim",
     "webgl",
-    "arqon"
+    "arqon",
+    "three.js",
+    "3d",
+    "floor-plan"
   ],
-  "description": "Experimental browser viewer for compiled Arqon models",
+  "description": "WebGL 2 plan and 3D viewer for compiled Arqon BIM models. Browser ESM with TypeScript declarations.",
   "type": "module",
   "license": "Apache-2.0",
   "repository": {
@@ -34,10 +37,12 @@
     "THIRD-PARTY-NOTICES.txt"
   ],
   "peerDependencies": {
-    "@areabranca/arqon": "1.0.0-rc.18.3"
+    "@areabranca/arqon": "1.0.0-rc.18.4"
   },
   "dependencies": {
     "three": "0.174.0",
     "earcut": "3.0.2"
-  }
+  },
+  "main": "./dist/index.js",
+  "types": "./index.d.ts"
 }

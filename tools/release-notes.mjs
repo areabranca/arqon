@@ -17,7 +17,7 @@ console.log(
   [
     '# @areabranca/arqon ' + version,
     summary,
-    'npm channel `rc`. The viewer is a separate candidate for manual review.',
+    'npm channel `rc`. Approve core first, then stage the matching viewer and verify both public downloads.',
     prior ? '## Changes since ' + prior : '## Recent base commits',
     log,
   ].join('\n\n'),
