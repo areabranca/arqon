@@ -391,13 +391,41 @@ body {
   justify-content: flex-start !important;
   gap: 8px !important;
 }
+.tree .groupline,
 .tree .row {
-  padding-left: 22px !important;
-  font-weight: 450 !important;
+  display: flex;
+  align-items: center;
+  gap: 2px;
 }
-.tree .row span {
+.tree .groupline .group,
+.tree .row .pick {
+  flex: 1;
+  min-width: 0;
+}
+.tree .row {
+  padding-left: 22px;
+  font-weight: 450;
+}
+.tree .row .pick {
+  padding-left: 0 !important;
+  font-weight: 450 !important;
+  background: transparent;
+}
+.tree .row span,
+.tree .row .pick span {
   overflow: hidden;
   text-overflow: ellipsis;
+}
+.tree .hide {
+  width: auto !important;
+  flex: 0 0 auto;
+  padding: 4px !important;
+  color: var(--muted);
+}
+.tree .row.off .pick,
+.tree .row.off .pick svg,
+.tree .row.off small {
+  opacity: 0.45;
 }
 .row svg,
 .floor,
@@ -422,10 +450,17 @@ p {
 }
 .tree .active,
 .tree .active svg,
-.tree .active small {
+.tree .active small,
+.tree .row.active .pick,
+.tree .row.active .pick svg,
+.tree .row.active small {
   color: #006d5c;
   background: #def3ec;
   font-weight: 650;
+}
+.tree .row.active {
+  background: #def3ec;
+  border-radius: 6px;
 }
 .properties {
   border-top: 1px solid var(--line);

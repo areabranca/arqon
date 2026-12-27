@@ -91,6 +91,8 @@ import {
   BrickWall,
   House,
   SquareDashed,
+  Eye,
+  EyeOff,
   ListTree,
   LocateFixed,
   MousePointer2,
@@ -181,14 +183,19 @@ const icons: Record<string, typeof Box> = {
   roof: House,
   room: SquareDashed,
 }
+const covering = (e: Entry) => e.kind === 'slab' || e.kind === 'ceiling'
 function Explorer({
   entries,
   choose,
   selected,
+  hidden,
+  hide,
 }: {
   entries: Entry[]
   choose: (e: Entry) => void
   selected: string
+  hidden: string[]
+  hide: (keys: string[], off: boolean) => void
 }) {
   const [expanded, setExpanded] = useState<Record<string, boolean>>({})
   const [filter, setFilter] = useState('')
@@ -238,34 +245,72 @@ function Explorer({
           const open =
             !!filter ||
             (expanded[key] ?? (name !== t('Walls', 'Paredes') || rows.some((r) => r.key === selected)))
+          const cover = rows.filter(covering)
+          const coverOff = cover.length > 0 && cover.every((e) => hidden.includes(e.key))
+          const title = floors.size > 1 ? key : name
           return (
             <div key={key}>
-              <button
-                className="group"
-                aria-expanded={open}
-                onClick={() => {
-                  setExpanded({ ...expanded, [key]: !open })
-                }}
-              >
-                {open ? <ChevronDown /> : <ChevronRight />}
-                {floors.size > 1 ? key : name}
-                <span>{rows.length}</span>
-              </button>
+              <div className="groupline">
+                <button
+                  className="group"
+                  aria-expanded={open}
+                  onClick={() => {
+                    setExpanded({ ...expanded, [key]: !open })
+                  }}
+                >
+                  {open ? <ChevronDown /> : <ChevronRight />}
+                  {title}
+                  <span>{rows.length}</span>
+                </button>
+                {cover.length > 0 && (
+                  <button
+                    className="hide"
+                    aria-pressed={coverOff}
+                    aria-label={
+                      coverOff
+                        ? t('Show ', 'Mostrar ') + title
+                        : t('Hide ', 'Ocultar ') + title
+                    }
+                    title={coverOff ? t('Show', 'Mostrar') : t('Hide', 'Ocultar')}
+                    onClick={() => hide(cover.map((e) => e.key), !coverOff)}
+                  >
+                    {coverOff ? <EyeOff /> : <Eye />}
+                  </button>
+                )}
+              </div>
               {open &&
                 rows.map((e) => {
                   const Icon = icons[e.kind] ?? Box
+                  const off = hidden.includes(e.key)
                   return (
-                    <button
+                    <div
                       key={e.key}
-                      className={'row ' + (selected === e.key ? 'active' : '')}
+                      className={'row ' + (selected === e.key ? 'active' : '') + (off ? ' off' : '')}
                       data-key={e.key}
-                      onClick={() => choose(e)}
-                      title={e.key}
                     >
-                      <Icon />
-                      <span>{e.name}</span>
-                      <small>{e.facts.Area ?? e.kind}</small>
-                    </button>
+                      <button
+                        className="pick"
+                        onClick={() => choose(e)}
+                        title={e.key}
+                      >
+                        <Icon />
+                        <span>{e.name}</span>
+                        <small>{e.facts.Area ?? e.facts['Net area'] ?? e.kind}</small>
+                      </button>
+                      {covering(e) && (
+                        <button
+                          className="hide"
+                          aria-pressed={off}
+                          aria-label={
+                            (off ? t('Show ', 'Mostrar ') : t('Hide ', 'Ocultar ')) + e.key
+                          }
+                          title={off ? t('Show', 'Mostrar') : t('Hide', 'Ocultar')}
+                          onClick={() => hide([e.key], !off)}
+                        >
+                          {off ? <EyeOff /> : <Eye />}
+                        </button>
+                      )}
+                    </div>
                   )
                 })}
             </div>
@@ -949,7 +994,17 @@ function Studio() {
                 <p>{t('Fix source errors to review a proposal.', 'Corrija os erros da fonte para rever uma proposta.')}</p>
               )
             ) : tab === 'Explorer' ? (
-              <Explorer entries={data.entries} choose={(e) => select(e, 'tree')} selected={key} />
+              <Explorer
+                entries={data.entries}
+                choose={(e) => select(e, 'tree')}
+                selected={key}
+                hidden={layers.hiddenKeys ?? []}
+                hide={(keys, off) => {
+                  const next = new Set(layers.hiddenKeys ?? [])
+                  for (const k of keys) off ? next.add(k) : next.delete(k)
+                  updateLayers({ ...layers, hiddenKeys: [...next] })
+                }}
+              />
             ) : (
               <div className="library">
                 <h3>{t('Room components', 'Componentes de compartimento')}</h3>

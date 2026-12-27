@@ -29,6 +29,25 @@ test('keeps duplicate room names on separate floors and resolves generated walls
   for (const h of halls) assert.equal(atOffset(entries, h.source!.start)?.key, h.key)
   assert.equal(entries.find((e) => e.key === 'Basement.Garage.west:1')?.source?.name, 'Garage')
 })
+test('lists storey slabs for automatic and explicit floors', () => {
+  const interiors = indexProject(
+    readFileSync('examples/interiors.arq', 'utf8'),
+    parse(readFileSync('examples/interiors.arq', 'utf8')),
+  ).entries.filter((e) => e.kind === 'slab')
+  assert.deepEqual(
+    interiors.map((e) => e.key),
+    ['Ground.@slab'],
+  )
+  assert.equal(interiors[0]!.facts.Thickness, '120 mm')
+  const envelope = indexProject(
+    readFileSync('examples/envelope.arq', 'utf8'),
+    parse(readFileSync('examples/envelope.arq', 'utf8')),
+  ).entries.filter((e) => e.kind === 'slab')
+  assert.deepEqual(
+    envelope.map((e) => e.key),
+    ['Ground.@slab', 'Ground.@slab2', 'Upper.@slab', 'Upper.@slab2'],
+  )
+})
 test('library insertion preserves existing rooms and generates distinct names', () => {
   for (const example of ['components', 'courtyard', 'materials']) {
     let text = readFileSync('examples/' + example + '.arq', 'utf8')

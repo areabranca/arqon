@@ -42,6 +42,7 @@ Studio stores the current draft in this browser when local storage is available.
 | Tubes shown | Show or hide pipes, conduits and estimated runs. Takeoff always counts them and their cables |
 | All services | On projects with several disciplines, show only one in plan and 3D |
 | Ceilings and floors | Review suspended ceilings, what they hide or cut, and underfloor loops by manifold, and export CSV |
+| Explorer slabs | Select a slab, or hide slabs and suspended ceilings, to see room divisions without a cutaway |
 | Points | Review points and equipment by discipline, with circuits and missing connections, and export CSV |
 | Project files | Assemble sibling `.arq` parts and review team impact |
 | Studies | Responsibilities, measure, north, sun and column compression |

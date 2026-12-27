@@ -77,7 +77,7 @@ A valid compile means the language and geometry checks passed. Licensing, full c
 
 ## Working with construction and IFC
 
-Open **Physical.arq** or **Envelope.arq** to inspect explicit walls, slabs and hosted openings. On an explicit floor, a room edit leaves walls and slabs in place. Use **Quantities** for slab, envelope and opening schedules. The button appears when every floor is explicit and no IFC reference is attached. Parcel calculations withhold results for explicit construction until a separate planning envelope is defined. See [construction](../rfcs/0025-construction.md) and [envelope](../rfcs/0026-envelope.md).
+Open **Physical.arq** or **Envelope.arq** to inspect explicit walls, slabs and hosted openings. On an explicit floor, a room edit leaves walls and slabs in place. Explorer lists each slab, including the storey slab of an automatic floor. Select a slab, or hide slabs and suspended ceilings, to see room divisions without a cutaway. Use **Quantities** for slab, envelope and opening schedules. The button appears when every floor is explicit and no IFC reference is attached. Parcel calculations withhold results for explicit construction until a separate planning envelope is defined. See [construction](../rfcs/0025-construction.md) and [envelope](../rfcs/0026-envelope.md).
 
 To use a local IFC:
 

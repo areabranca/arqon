@@ -1,5 +1,5 @@
 import { wallIntersections } from '../sdk/envelope.js'
-import { openingDetail, slabs } from '../sdk/details.js'
+import { listedSlabs, openingDetail } from '../sdk/details.js'
 import type { Model } from '../sdk/model.js'
 import { runLength } from '../sdk/services.js'
 import { tiledSurfaces } from '../sdk/surfaces.js'
@@ -218,7 +218,7 @@ export function indexProject(text: string, model: Model) {
         Rise: number(floor.stair.rise),
         Width: number(floor.stair.width),
       })
-    for (const { geometry, thickness, id } of slabs(floor))
+    for (const { geometry, thickness, id } of listedSlabs(floor))
       add(id, 'slab', {
         Thickness: number(thickness * 1000, 'mm'),
         'Net area': number(geometry.netArea, 'm²'),

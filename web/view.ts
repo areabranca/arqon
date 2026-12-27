@@ -185,6 +185,8 @@ export type Layers = {
   pointsOnly?: boolean
   /** Show pipes, conduits and estimated runs. They count in the quantities either way. */
   tubes?: boolean | undefined
+  /** Explorer keys omitted from the view, such as Ground.@slab. */
+  hiddenKeys?: string[]
 }
 export interface ReferenceGroup {
   level: number
@@ -629,6 +631,7 @@ export function mount(
     box.append(tools, wrap, note)
   }
   const plates = new Map<string, Roof>()
+  const slabOf = new WeakMap<T.Object3D, Roof>()
   const roofs = new Map<Floor, Roof>()
   const details = () =>
     detailSchedule(model).filter((r) => $('#scope').value === '*' || r.floor === $('#scope').value)
@@ -866,7 +869,9 @@ export function mount(
       options.onPick(selected)
     }
     for (const obj of meshes)
-      obj.material.emissive.setHex(item && owners.get(obj) === item ? 0x22584c : 0)
+      obj.material.emissive.setHex(
+        item && (owners.get(obj) === item || slabOf.get(obj) === item) ? 0x22584c : 0,
+      )
     updateVisual()
     const fmt = (n: number) => +n.toFixed(3)
     $('#info').textContent = !item
@@ -1758,6 +1763,8 @@ export function mount(
       const thickness = floor.roofThickness
       const covered = thickness && $('#roof').checked
       if (!covered) planes.set(floor.name, base)
+      const hidden = new Set(layers.hiddenKeys ?? [])
+      const listed = slabs(floor)
       if (layers.architecture) {
         for(const g of floor.forms??[]){
           if(g.role==='roof'&&!$('#roof').checked)continue
@@ -1813,10 +1820,19 @@ export function mount(
             register(panel, roof)
           }
         }
-        for (const { geometry: c, thickness, id } of slabs(floor)) {
+        if (!listed.length && floor.slab > 0 && floor.rooms.length) {
+          const plate: Roof = {
+            kind: 'slab',
+            area: floor.rooms.reduce((n, r) => n + r.area, 0),
+            thickness: floor.slab,
+          }
+          plates.set(floor.name + '.@slab', plate)
+        }
+        for (const { geometry: c, thickness, id } of listed) {
           slabArea += c.netArea
           const plate: Roof = { kind: 'slab', area: c.netArea, thickness: thickness }
           plates.set(floor.name + '.' + id, plate)
+          if (hidden.has(floor.name + '.' + id)) continue
           const mesh = new T.Mesh(
             new T.ExtrudeGeometry(outline(c.boundary, c.voids), {
               depth: thickness,
@@ -1848,9 +1864,15 @@ export function mount(
           const begin = meshes.length
           slab(room, floor, color, $('#ceiling').checked, model.floors[index + 1])
           const finish = $('#ceiling').checked ? room.ceiling : room.finish
+          const storey = plates.get(floor.name + '.@slab')
+          const hideCover = listed.length
+            ? listed.every(({ id }) => hidden.has(floor.name + '.' + id))
+            : hidden.has(floor.name + '.@slab')
           for (const mesh of meshes.slice(begin)) {
             if (finish) paint(mesh, finish)
             else if ($('#ceiling').checked) mesh.material.color.set('#ccd1d0')
+            if (storey && !listed.length) slabOf.set(mesh, storey)
+            if (hideCover) mesh.visible = false
           }
           if (plan && !covered) {
             const label = document.createElement('div') as Label
@@ -1920,7 +1942,9 @@ export function mount(
         for (const s of floor.slats ?? []) slatsMesh(floor, s)
       }
       if ($('#ceiling').checked) {
-        if (layers.architecture) for (const c of floor.ceilings ?? []) ceilingMesh(c)
+        if (layers.architecture)
+          for (const c of floor.ceilings ?? [])
+            if (!hidden.has(floor.name + '.' + c.id)) ceilingMesh(c)
       } else if (tubes && enabled('HVAC'))
         for (const u of floor.underfloor ?? []) loopMesh(u)
       if (tubes) runMeshes(floor, base)
@@ -1948,8 +1972,15 @@ export function mount(
         }
       for (const obj of meshes.slice(first)) {
         obj.position.y += base
+        const owner = owners.get(obj)
+        const key = keyOf(owner)
+        const plate = slabOf.get(obj)
+        if (
+          (key && hidden.has(key)) ||
+          (plate && hidden.has(keyOf(plate) ?? ''))
+        )
+          obj.visible = false
 
-        const owner=owners.get(obj)
         const fade=layers.fade??[]
         const faded=owner && 'kind' in owner && ['beam','column','deck','pipe','duct','box','point'].includes(owner.kind)
           ? isService(owner as Member)? serviceDisciplines(owner as Member).some(d=>enabled(d)&&fade.includes(d)):fade.includes('structure')

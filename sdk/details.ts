@@ -54,6 +54,24 @@ export function slabs(f: Model['floors'][number]) {
   )
 }
 
+/** Explorer plates. Automatic floors expose the storey slab even without an explicit boundary. */
+export function listedSlabs(f: Model['floors'][number]) {
+  const plates = slabs(f)
+  if (plates.length) return plates
+  if (!(f.slab > 0) || !f.rooms.length) return []
+  return [
+    {
+      id: '@slab',
+      thickness: f.slab,
+      geometry: {
+        boundary: [] as [number, number][],
+        voids: [] as [number, number][][],
+        netArea: f.rooms.reduce((n, r) => n + r.area, 0),
+      },
+    },
+  ]
+}
+
 export function wallProfile(w: Model['floors'][number]['walls'][number]): [number, number][] {
   const a = w.solidStart - w.start,
     b = w.solidEnd - w.start,

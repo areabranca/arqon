@@ -64,7 +64,7 @@ Select **Points.arq** and switch to plan to see the map of sockets, switches, li
 
 Select **Systems.arq** for alarms, data, sound, solar panels, hot water, heating and air conditioning. Use **All services** in the status bar to show one discipline in plan and 3D. **Points** has its own filter for the list and the CSV. See [building systems](../rfcs/0034-building-systems.md).
 
-Select **Interiors.arq** for suspended ceilings and underfloor heating. Turn on **Ceilings** to see the panels, their heights and the lights. **Ceilings and floors** lists voids, items to review and pipe lengths by manifold. See [interiors](../rfcs/0035-interiors.md).
+Select **Interiors.arq** for suspended ceilings and underfloor heating. Turn on **Ceilings** to see the panels, their heights and the lights. **Ceilings and floors** lists voids, items to review and pipe lengths by manifold. In Explorer, select a slab or hide **Slabs** and **Suspended ceilings** to read the room layout without a cutaway. See [interiors](../rfcs/0035-interiors.md).
 
 **Tubes shown** in the status bar shows or hides pipes, conduits and estimated runs. **Takeoff** always counts them, with their cables. See [tubes and cables](../rfcs/0036-installation.md).
 
