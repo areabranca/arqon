@@ -22,5 +22,13 @@ int main() {
         try {parse(bad,story);return 1;} catch(const std::exception&) {}
     }
     try {parse(input,{3000,3000});return 1;}catch(const std::exception&){}
+    auto one=snapshot({walls.front()},story);
+    Json proposal={{"action","wallHeight.v1"},{"before",one},{"heightMm",2700}};
+    assert(validatedHeight(proposal,one,story)==2700);
+    for(const auto& value: {Json(-1),Json(3001),Json(2800),Json(2400.5)}) {
+        auto invalid=proposal; invalid["heightMm"]=value;
+        try {validatedHeight(invalid,one,story);return 1;} catch(const std::exception&){}
+    }
+    try {validatedHeight(proposal,output,story);return 1;} catch(const std::exception&){}
     std::cout << output.dump(2);
 }

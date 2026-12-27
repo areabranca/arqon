@@ -211,7 +211,7 @@ Compilation does not certify structural safety, licensing or code compliance. A 
 
 ## Archicad 30 developer preview
 
-[Windows source and acceptance guide](https://github.com/areabranca/arqon/tree/main/extensions/archicad). Exchange selected basic walls through Bridge JSON on one storey. The separate read-only MCP preview can query product information and selection GUIDs. Native desktop validation is pending.
+[Windows source and acceptance guide](https://github.com/areabranca/arqon/tree/main/extensions/archicad). Exchange selected basic walls through Bridge JSON on one storey. The local MCP preview inspects up to 32 selected elements with a configured anchor GUID. Compare revisions and screen for bounding-box overlaps. The native add-on enables simple wall conversion and manual review of one height proposal. Native desktop validation is pending.
 
 ## Blender 4.3+
 

@@ -5,6 +5,7 @@
 #include <filesystem>
 #include <fstream>
 #include "Walls.hpp"
+#include "ObjectState.hpp"
 
 namespace {
 using namespace Arqon;
@@ -75,22 +76,23 @@ void createWalls(short floor, Story story) {
     for(size_t i=0;i<created.size();++i)
         ACAPI_WriteReport("Arqon %s -> %s",false,walls[i].source.c_str(),APIGuidToString(created[i]).ToCStr().Get());
 }
-void exportSelection(short floor, Story story) {
+Json selectedWalls(short floor, Story story, unsigned limit, API_Guid* target=nullptr) {
     API_SelectionInfo info{};
     GS::Array<API_Neig> selection;
     auto err=ACAPI_Selection_Get(&info,&selection,false);
     BMKillHandle(reinterpret_cast<GSHandle*>(&info.marquee.coords));
-    require(err==NoError && !selection.IsEmpty() && selection.GetSize()<=4096,"Select 1 to 4096 walls.");
+    require(err==NoError && !selection.IsEmpty() && selection.GetSize()<=limit,"Unsupported wall selection size.");
     std::vector<Wall> walls;
     std::set<std::string> selected;
     for(const auto& item:selection) {
         API_Element e{};
         e.header.guid=item.guid;
+        if(target) *target=item.guid;
         require(ACAPI_Element_Get(&e)==NoError && e.header.type==API_WallID && e.header.floorInd==floor,
                 "Select only walls on the active storey.");
         const auto& w=e.wall;
         require(w.type==APIWtyp_Normal && w.profileType==APISect_Normal && w.modelElemStructureType==API_BasicStructure
-            && w.referenceLineLocation==APIWallRefLine_Center && w.angle==0 && !w.hasDoor && !w.hasWindow
+            && w.referenceLineLocation==APIWallRefLine_Center && w.angle==0 && w.offset==0 && !w.hasDoor && !w.hasWindow
             && w.logHeight==0 && w.relativeTopStory==0,"Select straight, unlinked, centred basic walls without openings.");
         const std::string guid=APIGuidToString(item.guid).ToCStr().Get();
         selected.insert(guid);
@@ -99,13 +101,68 @@ void exportSelection(short floor, Story story) {
     }
     GS::Array<API_Guid> cuts;
     require(ACAPI_Element_GetElemList(API_OpeningID,&cuts)==NoError,"Cannot check openings.");
+    require(limit==4096 || cuts.GetSize()<=256,"Too many opening checks for a live query.");
     for(const auto& cut:cuts) {
         GS::Array<API_Guid> owners;
         require(ACAPI_Grouping_GetConnectedElements(cut,API_WallID,&owners)==NoError,"Cannot check opening hosts.");
         for(const auto& owner:owners)
             require(!selected.count(APIGuidToString(owner).ToCStr().Get()),"Selected wall has an opening.");
     }
-    const auto data=snapshot(walls,story).dump(2);
+    return snapshot(walls,story);
+}
+class SelectedWallsCommand final : public API_AddOnCommand {
+public:
+    GS::String GetName() const override { return "SelectedWalls"; }
+    GS::String GetNamespace() const override { return "Arqon"; }
+    GS::Optional<GS::UniString> GetSchemaDefinitions() const override { return GS::NoValue; }
+    GS::Optional<GS::UniString> GetInputParametersSchema() const override { return GS::NoValue; }
+    GS::Optional<GS::UniString> GetResponseSchema() const override { return GS::NoValue; }
+    API_AddOnCommandExecutionPolicy GetExecutionPolicy() const override {
+        return API_AddOnCommandExecutionPolicy::ScheduleForExecutionOnMainThread;
+    }
+    bool IsProcessWindowVisible() const override { return false; }
+    GS::ObjectState Execute(const GS::ObjectState&, GS::ProcessControl&) const override {
+        try {
+            short floor=0;
+            const auto story=activeStory(floor);
+            const auto data=selectedWalls(floor,story,32).dump();
+            return GS::ObjectState("snapshot",GS::UniString(data.c_str()));
+        } catch(const std::exception&) {
+            return GS::ObjectState("error",GS::UniString("Unsupported wall selection"));
+        }
+    }
+    void OnResponseValidationFailed(const GS::ObjectState&) const override {}
+};
+void reviewHeight(short floor,Story story) {
+    const auto path=choose(false);
+    if(path.empty()) return;
+    require(std::filesystem::file_size(path)<=16384,"Proposal exceeds 16 KiB.");
+    std::ifstream file(path,std::ios::binary);
+    const auto proposal=Json::parse(file);
+    API_Guid target{};
+    const auto current=selectedWalls(floor,story,1,&target);
+    const int height=validatedHeight(proposal,current,story);
+    const auto old=parse(current,story).front().height;
+    const auto question=std::wstring(L"Change the selected wall height from ")+std::to_wstring(old)+
+        L" mm to "+std::to_wstring(height)+L" mm on the active storey?";
+    if(MessageBoxW(GetActiveWindow(),question.c_str(),L"Arqon review",MB_YESNO|MB_DEFBUTTON2)!=IDYES)return;
+    short now=0;
+    const auto latest=activeStory(now);
+    require(floor==now && selectedWalls(now,latest,1)==current,"Selection or geometry changed.");
+    const auto status=ACAPI_CallUndoableCommand("Arqon - set wall height",[&]()->GSErrCode{
+        API_Element element{},mask{};
+        element.header.guid=target;
+        auto err=ACAPI_Element_Get(&element);
+        if(err!=NoError)return err;
+        ACAPI_ELEMENT_MASK_CLEAR(mask);
+        ACAPI_ELEMENT_MASK_SET(mask,API_WallType,height);
+        element.wall.height=height/1000.0;
+        return ACAPI_Element_Change(&element,&mask,nullptr,0,true);
+    });
+    require(status==NoError,"Height change failed. Check edit rights.");
+}
+void exportSelection(short floor, Story story) {
+    const auto data=selectedWalls(floor,story,4096).dump(2);
     const auto path=choose(true);
     if(path.empty()) return;
     std::ofstream output;
@@ -120,6 +177,7 @@ GSErrCode command(const API_MenuParams* p) {
         const auto story=activeStory(floor);
         if(p->menuItemRef.itemIndex==1) createWalls(floor,story);
         if(p->menuItemRef.itemIndex==2) exportSelection(floor,story);
+        if(p->menuItemRef.itemIndex==3) reviewHeight(floor,story);
     } catch(const std::exception& ex) { ACAPI_WriteReport("Arqon: %s",true,ex.what()); }
     return NoError;
 }
@@ -127,8 +185,12 @@ GSErrCode command(const API_MenuParams* p) {
 API_AddonType CheckEnvironment(API_EnvirParams* env) {
     RSGetIndString(&env->addOnInfo.name,32000,1,ACAPI_GetOwnResModule());
     RSGetIndString(&env->addOnInfo.description,32000,2,ACAPI_GetOwnResModule());
-    return APIAddon_Normal;
+    return APIAddon_Preload;
 }
 GSErrCode RegisterInterface() { return ACAPI_MenuItem_RegisterMenu(menuId,0,MenuCode_Tools,MenuFlag_Default); }
-GSErrCode Initialize() { return ACAPI_MenuItem_InstallMenuHandler(menuId,command); }
+GSErrCode Initialize() {
+    const auto err=ACAPI_MenuItem_InstallMenuHandler(menuId,command);
+    if(err!=NoError)return err;
+    return ACAPI_AddOnAddOnCommunication_InstallAddOnCommandHandler(GS::NewOwned<SelectedWallsCommand>());
+}
 GSErrCode FreeData() { return NoError; }

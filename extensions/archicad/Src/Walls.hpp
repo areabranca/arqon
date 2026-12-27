@@ -76,4 +76,13 @@ inline Json snapshot(const std::vector<Wall>& walls, Story story) {
     parse(s,story);
     return s;
 }
+inline int validatedHeight(const Json& proposal,const Json& current,Story story) {
+    require(proposal.is_object() && proposal.size()==3 && proposal.at("action")=="wallHeight.v1"
+        && proposal.at("before")==current,"Stale or invalid wall proposal.");
+    const auto walls=parse(current,story);
+    const int h=number(proposal.at("heightMm"));
+    require(walls.size()==1 && h>0 && h<=story.height-walls.front().base &&
+        h!=walls.front().height,"Expected one wall and a different height within the storey.");
+    return h;
+}
 }

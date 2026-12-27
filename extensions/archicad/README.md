@@ -1,6 +1,6 @@
 # Arqon for Archicad 30 · Windows x64
 
-Development source preview for RC.18.9. The offline converter is usable with Node 22.12+ on its own. The APX requires a separate native build and desktop acceptance. No precompiled or signed add-on is included.
+Development source preview for RC.18.16. The offline converter is usable with Node 22.12+ on its own. The APX requires a separate native build and desktop acceptance. No precompiled or signed add-on is included.
 
 ## Try the converter first
 
@@ -28,7 +28,7 @@ Alternatively run **Archicad 30 development build** under GitHub Actions. The Wi
 ## Desktop acceptance checklist
 
 1. Load build/Release/Arqon.apx in Add-On Manager. Use an empty disposable project in metres. Open the plan on a storey at 0 m with the next level at 3 m. Choose Basic Wall defaults on an editable layer.
-2. In the Arqon menu import input.json. Confirm two new walls. Check height, thickness, centre lines, the project report mapping source IDs to new GUIDs and a single Undo. Reimporting creates copies. There is no update or deletion command.
+2. In the Arqon menu import input.json. Confirm two new walls. Check height, thickness, centre lines, the project report mapping source IDs to new GUIDs and a single Undo. Reimporting creates copies. Import never updates existing walls.
 3. Select only those two walls and export selection.json. Run `node exchange.mjs source selection.json selection.arq`. Inspect in Studio. Verify the GUIDs in the bridge comments. Export again without editing and compare external IDs. The generated building and storey are named Selection and Active.
 4. Try an invalid second row, mismatching level, door, window, opening cut, diagonal or composite wall. Expect rejection with no partial creation. Test cancelling the file picker and confirmation.
 5. Record the Windows and Archicad build, DevKit, locale, IDs used for testing, counts, dimensions, undo result and failures before releasing.
@@ -48,6 +48,28 @@ codex mcp list
 
 Restart Codex and ask it to call archicad_info, then select a few elements and call archicad_selection. To remove the registration run `codex mcp remove arqon-archicad`. The client may send returned information to its provider. Use authorized models only. A port identifies an instance, not a document. Verify the open project after switching files.
 
-Only API.GetProductInfo and API.GetSelectedElements are sent to the configured loopback port (19723–19743). No port scanning, polling, writes or generic command relay. Selection output contains the count and at most 100 GUIDs. A request times out after 3.5 seconds and a second concurrent query is rejected. A local timeout cannot cancel work already executing inside Archicad. Heavy analysis should run on an external snapshot. Measure UI latency on Windows before relying on responsiveness. Future native commands that modify the database must use the main thread with bounded work, human review and undo.
+The default mode exposes only these two tools. Use the actual instance port (19723–19743). Pick a stable element in a disposable project and copy its GUID from archicad_selection. In the kit directory register the expanded mode instead.
+
+```powershell
+codex mcp remove arqon-archicad
+$anchor = Read-Host "Stable element GUID without braces"
+codex mcp add arqon-archicad -- node (Resolve-Path .\mcp.mjs).Path 19723 "--anchor=$anchor"
+```
+
+Append up to four `--property=GUID` flags for specific Archicad property definitions. Restart Codex. Selected IDs, types, geometry and requested values go to the MCP client and may be sent to its model provider. Use permitted data only. Treat property text as untrusted. The anchor must resolve before and after the read. Copies can preserve IDs. Check the active document yourself, especially after switching files. There is no atomic document lock.
+
+### Try a review in Codex
+
+1. Select 1–32 objects. Ask “Call archicad_inspect and list types, 3D bounds and missing data.” Walls, slabs, doors, windows and zones are returned by Archicad type. Bounds are [xmin, ymin, zmin, xmax, ymax, zmax] in metres. Missing boxes and unavailable, complex or long property values are null. Property values use API units.
+2. Ask “Run archicad_clashes with that revision.” An external worker reports up to 100 positive-volume box overlaps, excluding doors, windows, openings, zones and missing boxes. Touching faces are ignored. Normal connections can overlap. This is screening only.
+3. Edit or deselect an element. Ask “Call archicad_inspect with since set to the last inspection revision.” Only added and changed rows are returned with the delta. Removed IDs indicate selection changes, not deletion. Every call rereads Archicad. One selection is cached in memory. Restart with a full inspection if stale.
+4. With the new APX loaded, select a single supported demo wall. Ask “Call archicad_bridge, then archicad_propose_height with its wallRevision and heightMm 2600. Show the difference and save just the proposal object to proposal.json.” The separate wall revision covers nominal Bridge geometry. Both sources compile locally. MCP has no file writer or model mutation command. Saving requires the client's own file access.
+5. In Archicad choose Arqon → Review wall height proposal. Check the active model and selected wall, open the JSON, decline first, then repeat and accept. Verify the height and Undo. Change the geometry or selection before trying the old proposal again and expect rejection. The file is unsigned. Review it like any external input. Only the supported geometry and GUID are compared, not material, trim or revision history.
+
+Live conversion requires the fixed Arqon.SelectedWalls command and rejects more than 256 opening checks. Bounding boxes never generate walls. Local stdio connects only to the specified loopback port. No polling, port discovery or generic command relay. One request at a time, 3.5 seconds per HTTP call and a 12 second request budget. Cancellation stops local waiting. Work already scheduled on Archicad's main thread may still run.
+
+### Windows pilot record
+
+Record build, locale, selection size (0, 1, 32, 33), elapsed time and visible UI pauses while orbiting. Repeat with a modal dialog, cancelled request, unavailable add-on, locked wall, changed anchor and a duplicate project. Verify ping responsiveness separately from desktop responsiveness. Confirm one Undo restores geometry. Native execution and UI latency remain unverified.
 
 [Graphisoft JSON interface](https://archicadapi.graphisoft.com/JSONInterfaceDocumentation/index.html) · [Native command execution policy](https://archicadapi.graphisoft.com/documentation/api_addoncommandexecutionpolicy)

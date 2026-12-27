@@ -2,13 +2,17 @@
 
 The [roadmap](ROADMAP.md) covers the longer term. This plan tracks one working milestone and its successor. At each handoff, record what passed, move incomplete work forward explicitly and update both files.
 
+## v1.0.0-rc.18.16 · Live BIM connectivity and Archicad MCP
+
+Run `npm run build:archicad` for the local JSON simulator, revision comparisons, cancellation and compiled wall proposals. Run the native helper tests and follow [Windows acceptance](extensions/archicad/README.md) before relying on desktop behavior. MCP has no apply tool.
+
+### Next · RC.18.17 Windows pilot
+
+Measure UI latency, test duplicate projects and stale selection handling, and record confirmation and Undo on Archicad 30. Evaluate stronger document identity before expanding edits.
+
 ## v1.0.0-rc.18.15 · create-arqon and developer onboarding
 
 Run `npm run build:starters` to validate all six starters and create the owner kit. Follow [distribution](docs/distribution.md) for the first npm submission and Bridge trust binding. Public npm create and live OIDC still require owner validation.
-
-### Next · RC.18.16 Archicad MCP pilot
-
-Test the [read-only preview](extensions/archicad/README.md) on Windows in a disposable project. Measure UI responsiveness with empty and large selections and modal dialogs. Verify document binding, cancellation and data minimization before expanding to geometry. Keep writes disabled.
 
 ## v1.0.0-rc.18.14 · Arqon Bridge
 

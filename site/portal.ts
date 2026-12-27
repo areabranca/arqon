@@ -424,7 +424,7 @@ node exchange.mjs source input.json review.arq</code></pre>
    <h1>Arqon for Archicad 30</h1>
    <p>Exchange straight, axis-aligned basic walls on a single storey via Bridge JSON.</p>
    <p><strong>Source code and offline converter only.</strong> The ZIP does not contain an installable .apx. Windows testing is pending.</p>
-   <p>Includes a separate read-only MCP preview for product information and selected element IDs. Tested against a simulator.</p><div class="get" id="acKit">Checking availability…</div>
+   <p>Inspect selections and flag possible overlaps with local MCP. Wall previews and manual height review require the native add-on. Simulator tested.</p><div class="get" id="acKit">Checking availability…</div>
    <p><a href="${repo}/tree/main/extensions/archicad">Source and Windows build guide →</a></p></div>
    <div><h2>Try the converter</h2><p>Extract the ZIP and open a terminal in its folder. Use Node.js 22.12 or later.</p>
    <pre><code>node exchange.mjs walls demo.arq input.json Ground

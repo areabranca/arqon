@@ -12,6 +12,7 @@ const inputs = {}
 for (const path of [
   'exchange.mjs',
   'mcp.mjs',
+  'live.mjs',
   'runtime.js',
   'bridge.js',
   'arqon.wasm',
