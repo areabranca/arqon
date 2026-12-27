@@ -1,3 +1,4 @@
+import type { DirectProps } from './ViewportHandles'
 import { WallHandles } from './WallHandles'
 import { rainConnections, swingConflicts } from '../sdk/operation.js'
 import { useEffect, useMemo, useRef, useState } from 'react'
@@ -10,7 +11,7 @@ import {
 import type { Model, Result } from '../sdk/model.js'
 import { t } from '../web/locale'
 
-type Props = {
+type Props = Pick<DirectProps, 'viewer' | 'host'> & {
   source: string
   model: Model
   selected: string
@@ -19,7 +20,17 @@ type Props = {
   preview: (model: Model | null) => void
   commit: (s: string, edits: { start: number; end: number; text: string }[]) => void
 }
-export function Authoring({ source, model, selected, hit, compile, preview, commit }: Props) {
+export function Authoring({
+  viewer,
+  host,
+  source,
+  model,
+  selected,
+  hit,
+  compile,
+  preview,
+  commit,
+}: Props) {
   const dialog = useRef<HTMLDialogElement>(null)
   const [revision, open] = useState(''),
     [key, choose] = useState('')
@@ -99,6 +110,18 @@ export function Authoring({ source, model, selected, hit, compile, preview, comm
     dialog.current?.close()
     preview(null)
   }
+  useEffect(() => {
+    if (!revision) return
+    if (revision !== source) {
+      close()
+      return
+    }
+    const escape = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') close()
+    }
+    window.addEventListener('keydown', escape)
+    return () => window.removeEventListener('keydown', escape)
+  }, [revision, source])
   const title = t('Edit in 3D', 'Editar em 3D')
   const numeric = (label: string, value: number, set: (n: number) => void, signed = false) => (
     <label>
@@ -116,10 +139,11 @@ export function Authoring({ source, model, selected, hit, compile, preview, comm
     <>
       <button
         className="study-open"
+        disabled={!!revision}
         onClick={() => {
           open(source)
           selectForm(forms.find((f) => f.key === selected)?.key ?? forms[0]!.key)
-          dialog.current?.showModal()
+          dialog.current?.show()
         }}
       >
         {title}
@@ -168,9 +192,12 @@ export function Authoring({ source, model, selected, hit, compile, preview, comm
               </button>
             ))}
           </div>
-          {revision && g?.detailing && (
+          {revision && revision === source && g?.detailing && (
             <WallHandles
               key={key}
+              viewer={viewer}
+              host={host}
+              floor={model.floors.find((f) => f.forms?.includes(g))!}
               wall={g}
               source={revision}
               id={key}

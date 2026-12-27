@@ -1555,3 +1555,11 @@ dialog button {
 .author-panel button[aria-pressed=true],.author-panel .primary {background:#086e61;color:white}
 .author-panel output {background:#e8f6f1;padding:10px;border-radius:6px;color:#076458}
 .author-panel p {margin:0;color:#a43420}
+
+.studio .direct-wall { z-index: 1; overflow: hidden; }
+.studio .direct-wall output {
+  position: absolute; top: 12px; left: 50%; transform: translateX(-50%);
+  background: #153e43; color: white; padding: 8px 12px; border-radius: 7px;
+  font: 600 12px/1.35 system-ui; white-space: nowrap;
+}
+.studio .author-panel[open] { z-index: 5; overflow: auto; }

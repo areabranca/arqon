@@ -906,7 +906,7 @@ function Studio() {
         <div className="viewer">
           <Viewport host={host}><Visibility drawing={()=>viewer.current?.sectionDrawing()} layers={layers} update={updateLayers} disciplines={disciplines} /></Viewport>
           <div className="view-actions">
-            {!issue&&data.model.floors.some(f=>f.forms?.some(g=>g.detailing||g.pitch))&&<Authoring source={source} model={data.model} selected={key} hit={pickedSurface} compile={result} preview={showPreview} commit={commit}/>}
+            {!issue&&data.model.floors.some(f=>f.forms?.some(g=>g.detailing||g.pitch))&&<Authoring viewer={viewer} host={host} source={source} model={data.model} selected={key} hit={pickedSurface} compile={result} preview={showPreview} commit={commit}/>}
             <button className="study-open" aria-pressed={tab==='Studies'} onClick={()=>{setTab(tab==='Studies'?'Explorer':'Studies');setPane('Inspect')}}>{t('Studies','Estudos')}</button>
             {coordinated && !issue && (
               <button
@@ -1208,7 +1208,7 @@ function Studio() {
           commit={commit}
           disabled={previewing}
         />
-        <small>ARQON 1.0.0-rc.17</small>
+        <small>ARQON 1.0.0-rc.18</small>
       </div>
     </div>
   )

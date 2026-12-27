@@ -334,7 +334,7 @@
     "dist/sdk/ownership.d.ts": "a2be486725b30a65374fc7233b7b89fd67ebad43ff96ac92e971704061c41b41",
     "dist/sdk/building.d.ts": "2b46573e14eff5070fb4bef264cb635e5b2e6f205b05a5f68d136f9c2c7d3917",
     "dist/sdk/forms.d.ts": "d22ca7eaa4aed8a1a9d36e37871821c9b7a70dcf5d5cd70332aee40c36f99652",
-    "dist/sdk/profiles.d.ts": "5d30f28970962a9b2efe9923e9ec4b52515d77afcce61dcdee440184ef7996bb",
+    "dist/sdk/profiles.d.ts": "8bb9621482ab0ff313b2cb9217327bd478444c0bd45faad88839a2826231de35",
     "dist/sdk/connections.d.ts": "f5ec96a2c61381d42602c984569419f6e102c24a991cd1c23a868cb2a7ff4623",
     "dist/sdk/authoring.d.ts": "ac30a88f90daaaddbcd909ba9918e6b0e99742d9f87b6403d084c8568bdd4f77",
     "dist/sdk/operation.d.ts": "85f481e0fa007afe84af3aa12c5137983d17dd14e77425a13716b8979fc3c138",

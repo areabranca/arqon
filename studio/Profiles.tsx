@@ -13,13 +13,21 @@ export function Profiles({
   profileIds,
 }: Args[1] & { source: string; compile: Args[2]; apply: (s: string, next: string) => void }) {
   const dialog = useRef<HTMLDialogElement>(null)
+  const [fit, fitProfiles] = useState(false)
   const [below, allow] = useState(false)
   const [snapshot, review] = useState('')
   const [excluded, set] = useState<string[]>([])
   const result = useMemo(() => {
     if (!snapshot) return null
     try {
-      const p = proposeProfiles(snapshot, { groups, digest, profileIds }, compile, excluded, below)
+      const p = proposeProfiles(
+        snapshot,
+        { groups, digest, profileIds },
+        compile,
+        excluded,
+        below,
+        fit,
+      )
       const r = compile(p.next)
       if (!r.success) throw Error('Invalid proposal')
       const pairs = wallIntersections(r.model)
@@ -27,7 +35,7 @@ export function Profiles({
     } catch (e) {
       return String(e)
     }
-  }, [snapshot, groups, digest, profileIds, compile, excluded, below])
+  }, [snapshot, groups, digest, profileIds, compile, excluded, below, fit])
   const title = t('IFC profiles', 'Perfis IFC')
   function close() {
     dialog.current?.close()
@@ -39,6 +47,7 @@ export function Profiles({
         className="space-check"
         onClick={() => {
           set([])
+          fitProfiles(false)
           allow(false)
           review(source)
           dialog.current?.showModal()
@@ -75,11 +84,32 @@ export function Profiles({
             'Incluir paredes abaixo do piso (até 1 m). Verifique sobreposições.',
           )}
         </label>
+        <label>
+          <input type="checkbox" checked={fit} onChange={(e) => fitProfiles(e.target.checked)} />
+          {t('Fit rounded junctions · up to 0.5 mm', 'Ajustar encontros arredondados · até 0,5 mm')}
+        </label>
         {typeof result === 'string' ? (
           <p role="alert">{result}</p>
         ) : (
           result && (
             <>
+              {result.adjustments.length > 0 && (
+                <details>
+                  <summary>
+                    {t('Junction adjustments', 'Ajustes de encontros')} ·{' '}
+                    {result.adjustments.length}
+                  </summary>
+                  {result.adjustments.map((a) => (
+                    <p key={a.guid}>
+                      {a.guid} ·{' '}
+                      {a.kind === 'restore IFC faces'
+                        ? t('Restore IFC faces as a profile', 'Repor faces IFC como perfil')
+                        : t('Shared vertex', 'Vértice partilhado')}{' '}
+                      · {(a.deltaM3 * 1e6).toFixed(2)} cm³
+                    </p>
+                  ))}
+                </details>
+              )}
               <div className="tools">
                 <button onClick={() => set([])}>{t('Select all', 'Selecionar tudo')}</button>
                 <button onClick={() => set(result.rows.map((r) => r.guid))}>

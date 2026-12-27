@@ -1,3 +1,4 @@
+import { wallIntersections } from './envelope.js'
 import { declarations } from './source.js'
 import { readReference } from './reference.js'
 import { authoredIds } from './selective.js'
@@ -113,6 +114,7 @@ export function proposeProfiles(
   compile: (s: string) => Result,
   exclude: string[] = [],
   includeBelow = false,
+  fitJunctions = false,
 ) {
   const link = readReference(source)
   if (!link || link.digest !== reference.digest) throw Error('Different IFC reference')
@@ -122,6 +124,7 @@ export function proposeProfiles(
     allowed = new Set(reference.profileIds),
     skip = new Set(exclude)
   const rows: { floor: string; guid: string; plane: string; volume: number; baseMm: number }[] = []
+  const generatedLines = new Map<string, string>()
   const inserts = new Map<string, string[]>()
   for (const g of reference.groups) {
     const f = r.model.floors[g.level]
@@ -162,18 +165,31 @@ export function proposeProfiles(
         '] ifc "' +
         guid +
         '" }'
+      generatedLines.set(guid, line)
       if (!inserts.has(f.name)) inserts.set(f.name, [])
       inserts.get(f.name)!.push(line)
     })
   }
-  let next = source
-  for (const span of declarations(source)
-    .filter((s) => s.kind === 'floor')
-    .reverse()) {
-    const lines = inserts.get(span.name)
-    if (lines)
-      next = next.slice(0, span.end - 1) + '\n' + lines.join('\n') + '\n' + next.slice(span.end - 1)
+  const replacements = new Map<string, string>()
+  function compose() {
+    let next = source
+    for (const span of declarations(source)
+      .filter((s) => s.kind === 'floor')
+      .reverse()) {
+      const lines = inserts.get(span.name)
+      if (lines)
+        next =
+          next.slice(0, span.end - 1) + '\n' + lines.join('\n') + '\n' + next.slice(span.end - 1)
+    }
+    if (replacements.size)
+      for (const span of declarations(next).reverse()) {
+        if (span.kind !== 'wall') continue
+        const text = replacements.get(span.parent?.name + '.' + span.name)
+        if (text !== undefined) next = next.slice(0, span.start) + text + next.slice(span.end)
+      }
+    return next
   }
+  let next = compose()
   const checked = compile(next),
     selected = rows.filter((x) => !skip.has(x.guid))
   if (!checked.success) throw Error(checked.diagnostics[0]?.message ?? 'Invalid profile proposal')
@@ -185,5 +201,180 @@ export function proposeProfiles(
   for (const row of selected)
     if (volumes.get(row.floor + '.' + row.guid) !== row.volume)
       throw Error('Changed profile volume')
-  return { source, next, rows, selected, volume: selected.reduce((n, x) => n + x.volume, 0) }
+  // Only refit generated profiles and unchanged compact imports with measured faces.
+  const adjustments: { guid: string; kind: string; deltaM3: number }[] = []
+  if (fitJunctions && selected.length) {
+    const pairs = wallIntersections(checked.model)
+    const generated = new Map(selected.map((row) => [row.guid, row]))
+    const used = new Set<string>()
+    for (const pair of pairs) {
+      const [floor, id] = pair.a.split('.'),
+        [other, second] = pair.b.split('.')
+      if (floor !== other || pair.areaM2 > 0.0002) continue
+      const f = checked.model.floors.find((v) => v.name === floor)!
+      for (const [name, neighbor] of [
+        [id, second],
+        [second, id],
+      ] as const) {
+        const g = f.forms?.find((v) => v.id === name)
+        if (!g?.ifcId || !generated.has(g.ifcId) || used.has(g.ifcId)) continue
+        const adjacent = f.forms?.find((v) => v.id === neighbor)
+        const w = f.walls.find((v) => v.id === neighbor)
+        if (
+          w?.ifcId &&
+          !used.has(w.ifcId) &&
+          !w.openings.length &&
+          !w.joints.length &&
+          !w.mitre &&
+          !w.assembly &&
+          Math.round(w.thickness * 1000) % 2 === 1 &&
+          w.id === 'IfcW' + w.ifcId.replaceAll('_', '_u').replaceAll('$', '_s').slice(-12)
+        ) {
+          const guid = w.ifcId
+          const group = reference.groups.find(
+            (q) =>
+              q.kind === 'Wall' &&
+              q.level === checked.model.floors.indexOf(f) &&
+              q.ids.includes(guid),
+          )
+          const original = group && prism(group, group.ids.indexOf(guid))
+          const span = declarations(source).find(
+            (s) => s.kind === 'wall' && s.parent?.name === floor && s.name === neighbor,
+          )
+          if (!span || !original || original.plane !== 'xy' || original.ring.length !== 4) continue
+          const mm = (x: number) => Math.round(x * 1000) + ' mm'
+          const point = (p: number[]) => '(' + p.map(mm).join(',') + ')'
+          const compact =
+            'wall ' +
+            w.id +
+            '{from' +
+            point(w.from) +
+            'to' +
+            point(w.to) +
+            'base ' +
+            mm(w.baseOffset ?? 0) +
+            ' height ' +
+            mm(w.height) +
+            ' thickness ' +
+            mm(w.thickness) +
+            ' ifc "' +
+            guid +
+            '"}'
+          if (source.slice(span.start, span.end) !== compact) continue
+          const k = w.from[0] === w.to[0] ? 0 : 1,
+            j = k === 0 ? 1 : 0
+          if (
+            w.from[k] !== w.to[k] ||
+            original.at !== Math.round((w.baseOffset ?? 0) * 1000) ||
+            original.depth !== Math.round(w.height * 1000)
+          )
+            continue
+          const ends = [w.from[j], w.to[j]].map((x) => Math.round(x * 1000))
+          const sides = original.ring.map((p) => p[k])
+          if (
+            Math.max(...sides) - Math.min(...sides) !== Math.round(w.thickness * 1000) ||
+            !original.ring.every(
+              (p) =>
+                ends.includes(p[j]) &&
+                Math.abs(Math.abs(p[k] - w.from[k] * 1000) - w.thickness * 500) <= 0.500001,
+            ) ||
+            Math.abs(original.volume - w.height * w.thickness * Math.abs(w.from[j] - w.to[j])) >
+              1e-8
+          )
+            continue
+          replacements.set(floor + '.' + w.id, '')
+          inserts
+            .get(f.name)!
+            .push(
+              '  form ' +
+                w.id +
+                ' { wall xy at ' +
+                original.at +
+                ' mm depth ' +
+                original.depth +
+                ' mm boundary [' +
+                original.ring.map(([x, y]) => '(' + x + ' mm,' + y + ' mm)').join(',') +
+                '] ifc "' +
+                guid +
+                '" }',
+            )
+          used.add(guid)
+          adjustments.push({ guid, kind: 'restore IFC faces', deltaM3: 0 })
+          break
+        }
+        let ring = g.boundary.slice(),
+          kind = ''
+        if (g.plane === 'xy' && adjacent?.plane === 'xy' && pair.overlapM3 !== null) {
+          // A rounded T point just inside a diagonal edge can be shared exactly.
+          const common = (p: number[]) =>
+            adjacent.boundary.some((q) => q[0] === p[0] && q[1] === p[1])
+          for (let i = 0; i < ring.length && !kind; i++) {
+            const a = ring[i]!,
+              b = ring[(i + 1) % ring.length]!
+            if (!common(a) && !common(b)) continue
+            const dx = b[0] - a[0],
+              dy = b[1] - a[1],
+              length = Math.hypot(dx, dy)
+            for (const p of adjacent.boundary) {
+              const along = ((p[0] - a[0]) * dx + (p[1] - a[1]) * dy) / length
+              const offset = Math.abs((p[0] - a[0]) * dy - (p[1] - a[1]) * dx) / length
+              if (along < 0.001 || along > length - 0.001 || offset < 1e-8 || offset > 0.0005)
+                continue
+              ring.splice(i + 1, 0, p)
+              kind = 'shared vertex'
+              break
+            }
+          }
+        }
+        if (!kind) continue
+        const lines = inserts.get(f.name)!
+        const index = lines.indexOf(generatedLines.get(g.ifcId)!)
+        if (index < 0) continue
+        lines[index] = lines[index]!.replace(
+          /boundary \[.*?\]/,
+          'boundary [' +
+            ring
+              .map(([x, y]) => '(' + Math.round(x * 1000) + ' mm,' + Math.round(y * 1000) + ' mm)')
+              .join(',') +
+            ']',
+        )
+        used.add(g.ifcId)
+        adjustments.push({ guid: g.ifcId, kind, deltaM3: 0 })
+        break
+      }
+    }
+    if (adjustments.length) {
+      next = compose()
+      const revised = compile(next)
+      if (!revised.success)
+        throw Error(revised.diagnostics[0]?.message ?? 'Invalid fit. Disable junction adjustment.')
+      const remaining = wallIntersections(revised.model)
+      if (
+        remaining.length !== pairs.length - adjustments.length ||
+        remaining.some(
+          (p) => !pairs.some((q) => p.a === q.a && p.b === q.b && p.areaM2 <= q.areaM2 + 1e-10),
+        )
+      )
+        throw Error('Review unresolved junctions without adjustment.')
+      for (const change of adjustments) {
+        if (!generated.has(change.guid)) continue
+        const row = generated.get(change.guid)!
+        const g = revised.model.floors
+          .find((f) => f.name === row.floor)!
+          .forms!.find((g) => g.ifcId === row.guid)!
+        change.deltaM3 = g.volume - row.volume
+        if (change.deltaM3 > 1e-10 || change.deltaM3 < -0.001)
+          throw Error('Excessive junction adjustment')
+        row.volume = g.volume
+      }
+    }
+  }
+  return {
+    source,
+    next,
+    rows,
+    selected,
+    adjustments,
+    volume: selected.reduce((n, x) => n + x.volume, 0),
+  }
 }

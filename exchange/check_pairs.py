@@ -6,7 +6,7 @@ import numpy as np
 from manifold3d import Mesh64, Manifold, Error
 from check_storeys import ifc, shape, settings, require
 
-source, folder = map(Path, sys.argv[1:])
+source, folder = map(Path, sys.argv[1:3])
 original = ifc.open(str(source))
 export = ifc.open(str(folder / 'Profiles.ifc'))
 walls = {w.Name: w for w in export.by_type('IfcWall')}
@@ -30,9 +30,10 @@ def overlap(a, b):
 
 
 rows = []
-for pair in json.loads((folder / 'Intersections.json').read_text()):
+for pair in json.loads((folder / (sys.argv[3] if len(sys.argv)>3 else 'Intersections.json')).read_text()):
     a, b = walls[pair['a']], walls[pair['b']]
-    rows.append(dict(**pair, guidA=a.GlobalId, guidB=b.GlobalId,
+    gap = solid(a).min_gap(solid(b), 0.01)
+    rows.append(dict(**pair, exportGapMm=round(gap*1000, 6), guidA=a.GlobalId, guidB=b.GlobalId,
                      sourceCm3=overlap(original.by_guid(a.GlobalId), original.by_guid(b.GlobalId)),
                      exportCm3=overlap(a, b)))
 print(json.dumps(rows, indent=2))

@@ -35,3 +35,57 @@ export function preview(target: RoomTarget, changes: Partial<RoomValues>) {
   if (target.anchor === 'south') v.y += target.values.depth - v.depth
   return v
 }
+
+type XY = [number, number]
+// Rank in CSS pixels, but calculate coordinates in floor space. A nearby
+// vertex takes priority over an edge, then independent X/Y guides.
+export function snapWall(p: Projection, xy: XY, paths: XY[][], radius = 9) {
+  const [x, y] = xy,
+    cursor = point(p, x, y)
+  const distance = ([a, b]: XY) => {
+    const q = point(p, a, b)
+    return Math.hypot(q.x - cursor.x, q.y - cursor.y)
+  }
+  let vertex: XY | undefined,
+    edge: XY | undefined,
+    vDist = radius,
+    eDist = radius
+  let ax = x,
+    ay = y,
+    xDist = radius,
+    yDist = radius
+  for (const path of paths)
+    for (let i = 0; i < path.length; i++) {
+      const a = path[i]!,
+        dv = distance(a)
+      if (dv < vDist) {
+        vertex = a
+        vDist = dv
+      }
+      const cx = distance([a[0], y]),
+        cy = distance([x, a[1]])
+      if (cx < xDist) {
+        xDist = cx
+        ax = a[0]
+      }
+      if (cy < yDist) {
+        yDist = cy
+        ay = a[1]
+      }
+      if (!i) continue
+      const b = path[i - 1]!,
+        dx = b[0] - a[0],
+        dy = b[1] - a[1]
+      const t = ((x - a[0]) * dx + (y - a[1]) * dy) / (dx * dx + dy * dy)
+      if (!(t > 0 && t < 1)) continue
+      const q: XY = [a[0] + t * dx, a[1] + t * dy],
+        d = distance(q)
+      if (d < eDist) {
+        edge = q
+        eDist = d
+      }
+    }
+  if (vertex) return { xy: vertex, mode: 'vertex' }
+  if (edge) return { xy: edge, mode: 'wall' }
+  return { xy: [ax, ay] as XY, mode: xDist < radius || yDist < radius ? 'axis' : 'grid' }
+}

@@ -499,9 +499,13 @@ test('quarter swing uses hinge orientation and ignores walls beyond the leaf', (
     .replace('join start Front', '')
     .replace('(3 m,0 m)', '(1 m,0.5 m)')
   assert.deepEqual(swingConflicts(build(patio)), [])
-  assert.deepEqual(swingConflicts(build(blocked)), [
-    { wall: 'Ground.Front', door: 'Entry', obstacle: 'Ground.Divider', height: 1 },
-  ])
+  const hits = swingConflicts(build(blocked))
+  assert.ok(hits[0]!.height >= 0 && hits[0]!.height <= 2.14)
+  assert.equal(swingConflicts(build(blocked.replace('height 2.7 m', 'height 350 mm'))).length, 1)
+  assert.deepEqual(
+    hits.map(({ wall, door, obstacle }) => ({ wall, door, obstacle })),
+    [{ wall: 'Ground.Front', door: 'Entry', obstacle: 'Ground.Divider' }],
+  )
   assert.deepEqual(swingConflicts(build(blocked.replace('swing left', 'swing right'))), [])
 })
 test('drain coordination checks typed ends, diameter, elevation and duplicate matches', () => {

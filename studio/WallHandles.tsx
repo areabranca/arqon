@@ -1,3 +1,4 @@
+import { ViewportHandles, type DirectProps } from './ViewportHandles'
 import { useRef } from 'react'
 import {
   editableDimensions,
@@ -17,12 +18,15 @@ type Handle = {
   move: (p: XY) => ParametricEdit
 }
 export function WallHandles({
+  viewer,
+  host,
+  floor,
   source,
   id,
   wall,
   input,
   update,
-}: {
+}: DirectProps & {
   source: string
   id: string
   wall: Form
@@ -71,12 +75,60 @@ export function WallHandles({
     w = Math.max(...xs) - x,
     h = Math.max(...ys) - y
   const unit = Math.max(w / 210, h / 105, 0.001)
-  const path = axis.slice()
+  // Compiled stations include jambs and bearings. Use the actual path corners
+  // for segment lengths so a jamb never becomes the end of a dimension.
+  const path = axis.filter(([x, y], i) => {
+    const a = axis[i - 1],
+      b = axis[i + 1]
+    if (!a || !b) return true
+    const u = x - a[0],
+      v = y - a[1],
+      s = b[0] - x,
+      t = b[1] - y
+    return Math.abs(u * t - v * s) > 1e-8 || u * s + v * t <= 0
+  })
+  for (const handle of handles)
+    if (handle.endpoint) path[handle.endpoint === 'start' ? 0 : path.length - 1] = handle.point
   if ('endpoint' in input && Number.isFinite(input.x) && Number.isFinite(input.y))
     path[input.endpoint === 'start' ? 0 : path.length - 1] = [input.x / 1000, input.y / 1000]
+  const live = handles.map((handle) => {
+    let [a, b] = handle.point
+    if (
+      'endpoint' in input &&
+      handle.endpoint === input.endpoint &&
+      Number.isFinite(input.x) &&
+      Number.isFinite(input.y)
+    ) {
+      a = input.x / 1000
+      b = input.y / 1000
+    }
+    if (
+      !handle.endpoint &&
+      'field' in input &&
+      input.field === handle.name + '.at' &&
+      Number.isFinite(input.mm)
+    ) {
+      const start = fields.find((f) => f.name === input.field)!
+      const o = d.openings.find((o) => o.id === handle.name)!
+      ;[a, b] = at((d.chainage![o.start]! + d.chainage![o.end]!) / 2 + (input.mm - start.mm) / 1000)
+    }
+    return { ...handle, point: [a, b] as XY }
+  })
   return (
     <div>
-      <small>{t('Drag a handle · 10 mm grid', 'Arraste um ponto · grelha de 10 mm')}</small>
+      <ViewportHandles
+        viewer={viewer}
+        host={host}
+        floor={floor}
+        id={id}
+        path={path}
+        input={input}
+        handles={live}
+        update={update}
+      />
+      <small>
+        {t('Drag in view or diagram · 10 mm', 'Arraste na vista ou no esquema · 10 mm')}
+      </small>
       <svg
         aria-label={t('Wall handles', 'Pontos da parede')}
         style={{
@@ -102,28 +154,7 @@ export function WallHandles({
             .join(' ')}
         />
         {handles.map((handle, i) => {
-          let [a, b] = handle.point
-          if (
-            'endpoint' in input &&
-            handle.endpoint === input.endpoint &&
-            Number.isFinite(input.x) &&
-            Number.isFinite(input.y)
-          ) {
-            a = input.x / 1000
-            b = input.y / 1000
-          }
-          if (
-            !handle.endpoint &&
-            'field' in input &&
-            input.field === handle.name + '.at' &&
-            Number.isFinite(input.mm)
-          ) {
-            const start = fields.find((f) => f.name === input.field)!
-            const o = d.openings.find((o) => o.id === handle.name)!
-            ;[a, b] = at(
-              (d.chainage![o.start]! + d.chainage![o.end]!) / 2 + (input.mm - start.mm) / 1000,
-            )
-          }
+          const [a, b] = live[i]!.point
           return (
             <g
               key={i}

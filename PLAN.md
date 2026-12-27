@@ -2,6 +2,10 @@
 
 The [roadmap](ROADMAP.md) covers the longer term. This plan tracks one working milestone and its successor. At each handoff, record what passed, move incomplete work forward explicitly and update both files.
 
+## v1.0.0-rc.18 · Direct viewport editing and geometric precision
+
+[Replay direct edits and measured junction fits](rfcs/0047-viewport.md). The optional fit removed the 13 measured overlaps while keeping 616 IDs. Next, inspect joint continuity in an independent authoring application, test persistent constraints across multiple edits and extend swing checks to furniture and other doors.
+
 ## v1.0.0-rc.17 · Wall editing and operational checks
 
 [Replay the handle edits, swing warning, rainwater matching and pair comparisons](rfcs/0046-operation.md). The 13 export overlaps remain open. Next, inspect the four largest junctions against source precision, extend clearance checks to full volumes and validate fittings and flow direction. Seek an independent authoring review before release.

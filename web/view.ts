@@ -213,7 +213,7 @@ export interface ViewerHandle {
   reference(groups: ReferenceGroup[]): void
   parcel(report: Planning | null): void
   layers(next: Layers): void
-  observeFloor(name: string, listener: (plane: Projection | null) => void): () => void
+  observeFloor(name: string, listener: (plane: Projection | null) => void, height?: number): () => void
   show(result: Result, source?: string): void
   highlight(id: string | null, reveal?: boolean): void
   camera(): { x: number; y: number; z: number }
@@ -278,15 +278,16 @@ export function mount(
   canvas.after(labels)
   const planes = new Map<string, number>()
   const listeners = new Set<() => void>()
-  function observeFloor(name: string, listener: (plane: Projection | null) => void) {
+  function observeFloor(name: string, listener: (plane: Projection | null) => void, height = 0) {
     const update = () => {
       const base = planes.get(name)
       if (base === undefined) {
         listener(null)
         return
       }
+      const elevation = base + height
       function point(x: number, y: number) {
-        const p = new T.Vector3(x, base, -y).project(camera)
+        const p = new T.Vector3(x, elevation, -y).project(camera)
         return { x: ((1 + p.x) * canvas.clientWidth) / 2, y: ((1 - p.y) * canvas.clientHeight) / 2 }
       }
       const origin = point(0, 0)

@@ -417,3 +417,51 @@ test('IFC profile selection is digest-bound, reversible and idempotent', () => {
   group.ends = [21]
   assert.equal(proposeProfiles(draft, ref, compile).rows.length, 0)
 })
+
+test('junction fitting restores odd-width imported faces only on request and keeps identity', () => {
+  const digest = 'a'.repeat(64),
+    guid = id(40),
+    other = id(41)
+  const key = 'IfcW' + guid.slice(-12)
+  const line =
+    'wall ' +
+    key +
+    '{from(88 mm,0 mm)to(88 mm,1000 mm)base 0 mm height 1000 mm thickness 175 mm ifc "' +
+    guid +
+    '"}'
+  const draft = attachReference(source.replace('reference\n', 'reference\n  ' + line + '\n'), {
+    mapping: ['L0', 'L1'],
+    digest,
+    alignment: { x: 0, y: 0, rotation: 0, z: 0 },
+  })
+  function box(guid: string, x: number, width: number, depth: number) {
+    const xyz = [0, 1000].flatMap((h) =>
+      [
+        [x, h, 0],
+        [x + width, h, 0],
+        [x + width, h, -depth],
+        [x, h, -depth],
+      ].flat(),
+    )
+    const indices = [0, 2, 1, 0, 3, 2, 4, 5, 6, 4, 6, 7]
+    for (let i = 0; i < 4; i++) {
+      const j = (i + 1) % 4
+      indices.push(i, j, j + 4, i, j + 4, i + 4)
+    }
+    return { level: 0, kind: 'Wall', ids: [guid], ends: [indices.length], indices, xyz }
+  }
+  const ref = {
+    digest,
+    profileIds: [other],
+    groups: [box(guid, 0, 175, 1000), box(other, 175, 1400, 200)],
+  }
+  const normal = proposeProfiles(draft, ref, compile)
+  assert.ok(normal.next.includes(line))
+  const fit = proposeProfiles(draft, ref, compile, [], false, true)
+  assert.equal(fit.adjustments[0]?.guid, guid)
+  assert.ok(fit.next.includes('form ' + key))
+  assert.equal(proposeProfiles(fit.next, ref, compile, [], false, true).next, fit.next)
+  assert.equal(proposeProfiles(draft, ref, compile, [other], false, true).next, draft)
+  const manual = draft.replace('{from', '{ from')
+  assert.equal(proposeProfiles(manual, ref, compile, [], false, true).adjustments.length, 0)
+})

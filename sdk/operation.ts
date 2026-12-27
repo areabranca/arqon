@@ -1,4 +1,4 @@
-import type { Form, Model } from './model.js'
+import type { Form, Model, Wall } from './model.js'
 import { formMesh, roofDrainage } from './forms.js'
 import { axisRise, pipeDiameter } from './services.js'
 
@@ -12,50 +12,87 @@ export function wallAxis(g: Form): XY[] {
   })
 }
 
-// Clip a segment to the positive quadrant in hinge coordinates, then
-// minimise the distance to the hinge over the remaining parameter interval.
-function inSweep(a: XY, b: XY, r: number) {
-  let lo = 0,
-    hi = 1
-  const dx = b[0] - a[0],
-    dy = b[1] - a[1]
-  for (const [v, d] of [
-    [a[0], dx],
-    [a[1], dy],
-  ] as const) {
-    if (d > 0) lo = Math.max(lo, -v / d)
-    else if (d < 0) hi = Math.min(hi, -v / d)
-    else if (v < 0) return false
-  }
-  if (lo > hi) return false
-  const t = Math.max(lo, Math.min(hi, -(a[0] * dx + a[1] * dy) / (dx * dx + dy * dy || 1)))
-  return Math.hypot(a[0] + t * dx, a[1] + t * dy) < r - 1e-6
-}
+type XYZ = [number, number, number]
+type Mesh = ReturnType<typeof formMesh>
 
-function trace(g: Form, z: number) {
-  const lines: [XY, XY][] = []
-  for (let layer = 0; layer < (g.detailing?.layers.length ?? 1); layer++) {
-    const { vertices, faces } = formMesh(g, layer)
-    for (const face of faces) {
-      const points: XY[] = []
-      for (let i = 0; i < 3; i++) {
-        const a = vertices[face[i]!]!,
-          b = vertices[face[(i + 1) % 3]!]!
-        if (a[2] > z === b[2] > z) continue
-        const t = (z - a[2]) / (b[2] - a[2])
-        points.push([a[0] + t * (b[0] - a[0]), a[1] + t * (b[1] - a[1])])
+// Intersect each triangle with the clear height and hinge quadrant. The
+// closest point on the resulting projected polygon is on an edge (or at
+// the hinge). Include the leaf half-depth as a conservative margin.
+function sweep(mesh: Mesh, local: (v: XYZ) => XYZ, top: number, r: number, pad: number) {
+  const points = mesh.vertices.map(local)
+  for (const face of mesh.faces) {
+    let poly = face.map((i) => points[i]!)
+    if (poly.every((p) => p[2] <= 0) || poly.every((p) => p[2] >= top)) continue
+    for (const [k, limit, sign] of [
+      [2, 0, 1],
+      [2, top, -1],
+      [0, -pad, 1],
+      [1, -pad, 1],
+    ] as const) {
+      const next: XYZ[] = []
+      for (let i = 0; i < poly.length; i++) {
+        const a = poly[i]!,
+          b = poly[(i + 1) % poly.length]!
+        const u = sign * (a[k] - limit),
+          v = sign * (b[k] - limit)
+        if (u >= 0) next.push(a)
+        if (u >= 0 !== v >= 0) {
+          const t = u / (u - v)
+          next.push([a[0] + t * (b[0] - a[0]), a[1] + t * (b[1] - a[1]), a[2] + t * (b[2] - a[2])])
+        }
       }
-      if (points.length === 2) lines.push([points[0]!, points[1]!])
+      poly = next
+    }
+    for (let i = 0; i < poly.length; i++) {
+      const a = poly[i]!,
+        b = poly[(i + 1) % poly.length]!,
+        dx = b[0] - a[0],
+        dy = b[1] - a[1]
+      const t = Math.max(0, Math.min(1, -(a[0] * dx + a[1] * dy) / (dx * dx + dy * dy || 1)))
+      if (Math.hypot(a[0] + t * dx, a[1] + t * dy) < Math.hypot(r, pad))
+        return a[2] + t * (b[2] - a[2])
     }
   }
-  return lines
+}
+
+function conventional(w: Wall): Mesh[] {
+  const angle = Math.atan2(w.to[1] - w.from[1], w.to[0] - w.from[0]),
+    c = Math.cos(angle),
+    s = Math.sin(angle)
+  return w.solids.map((part) => {
+    const vertices: XYZ[] = [],
+      faces: XYZ[] = []
+    for (const z of [part.bottom, part.top]) {
+      for (const [u, v] of [
+        [part.start, -1],
+        [part.end, -1],
+        [part.end, 1],
+        [part.start, 1],
+      ] as const) {
+        const offset = (v * w.thickness) / 2
+        const slope = u === w.solidStart ? w.mitre?.[0] : u === w.solidEnd ? w.mitre?.[1] : 0
+        const x = u - w.start + (slope ?? 0) * offset
+        vertices.push([
+          w.from[0] + c * x - s * offset,
+          w.from[1] + s * x + c * offset,
+          z + (w.baseOffset ?? 0),
+        ])
+      }
+    }
+    faces.push([0, 1, 2], [0, 2, 3], [4, 5, 6], [4, 6, 7])
+    for (let i = 0; i < 4; i++) {
+      const j = (i + 1) % 4
+      faces.push([i, j, j + 4], [i, j + 4, i + 4])
+    }
+    return { vertices, faces }
+  })
 }
 
 export function swingConflicts(model: Model) {
   const rows: { wall: string; door: string; obstacle: string; height: number }[] = []
   for (const floor of model.floors) {
     const walls = (floor.forms ?? []).filter((g) => g.role === 'wall')
-    const cache = new Map<number, Map<Form, ReturnType<typeof trace>>>()
+    const cache = new Map<Form | Wall, Mesh[]>()
     for (const wall of walls)
       for (const opening of wall.detailing?.openings ?? []) {
         const h = opening.hosted
@@ -66,23 +103,37 @@ export function swingConflicts(model: Model) {
         const r = Math.hypot(u - x, v - y),
           c = (u - x) / r,
           s = (v - y) / r
-        const local = ([a, b]: XY): XY => [
+        const local = ([a, b, z]: XYZ): XYZ => [
           (a - x) * c + (b - y) * s,
           ((b - y) * c - (a - x) * s) * (h.swing === 'left' ? 1 : -1),
+          z,
         ]
-        const height = Math.min(1, (opening.head - h.frame) / 2)
-        if (!cache.has(height)) cache.set(height, new Map())
-        const sections = cache.get(height)!
-        for (const g of walls) {
+        for (const g of [...walls, ...floor.walls]) {
           if (g === wall) continue
-          if (!sections.has(g)) sections.set(g, trace(g, height))
-          if (sections.get(g)!.some(([a, b]) => inSweep(local(a), local(b), r)))
+          if (!cache.has(g))
+            cache.set(
+              g,
+              'solids' in g
+                ? conventional(g)
+                : Array.from({ length: g.detailing?.layers.length ?? 1 }, (_, i) => formMesh(g, i)),
+            )
+          for (const mesh of cache.get(g)!) {
+            const height = sweep(
+              mesh,
+              local,
+              opening.head - h.frame,
+              r,
+              Math.min(0.045, h.depth) / 2,
+            )
+            if (height === undefined) continue
             rows.push({
               wall: floor.name + '.' + wall.id,
               door: opening.id,
               obstacle: floor.name + '.' + g.id,
               height,
             })
+            break
+          }
         }
       }
   }

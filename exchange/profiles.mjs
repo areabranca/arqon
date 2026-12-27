@@ -17,9 +17,11 @@ const p = proposeProfiles(
   compile,
   [],
   process.argv.includes('--below'),
+  process.argv.includes('--fit'),
 )
 if (!p.rows.length) throw Error('No profiles')
 save('Profiles.arq', p.next)
+save('Adjustments.json',p.adjustments)
 save('Profiles.json', p.selected)
 const result = compile(p.next)
 if (

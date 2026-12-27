@@ -99,3 +99,18 @@ test('drag snapping preserves off-grid positions on the untouched axis', () => {
   const t = getTarget(plain.replace('30 cm', '31.5 cm'), 'F.R')
   assert.deepEqual(resize(t, 'move', { x: 0.22, y: 0 }, 0.1), { x: -1.8, y: 0.315 })
 })
+
+import { snapWall } from '../studio/handles.js'
+test('wall snap ranks corners, projections and axis guides in screen pixels', () => {
+  const plane = { origin: { x: 100, y: 50 }, east: { x: 0, y: 100 }, north: { x: -100, y: 0 } }
+  const paths: [number, number][][] = [
+    [
+      [0, 0],
+      [2, 2],
+    ],
+  ]
+  assert.deepEqual(snapWall(plane, [0.02, 0.04], paths), { xy: [0, 0], mode: 'vertex' })
+  assert.deepEqual(snapWall(plane, [0.95, 1.05], paths), { xy: [1, 1], mode: 'wall' })
+  assert.deepEqual(snapWall(plane, [2.05, 4], paths), { xy: [2, 4], mode: 'axis' })
+  assert.equal(snapWall(plane, [0.02, 0.04], paths, 0).mode, 'grid')
+})
