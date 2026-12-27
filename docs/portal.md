@@ -30,3 +30,5 @@ Release candidates use experimental. Stable requires a stable release and explic
 The experimental catalogue links to [Archicad 30](https://arqon.areabranca.pt/#extensions/archicad). The website bundle includes downloads/archicad.json and the versioned source ZIP. Keep both when deploying. The download is a development kit, separate from the installer manifest. Revalidate archicad.json and serve ZIP files as application/zip.
 
 To refresh only this kit after building the website, run npm run build:archicad followed by node --experimental-strip-types tools/archicad-web.mjs dist/portal/website/downloads. Publish the ZIP before its metadata.
+
+The Revit developer kit at #extensions/revit uses downloads/revit.json and a versioned source ZIP. npm run portal packages it after the Bridge tests. Source packages are separate from accepted desktop binaries.

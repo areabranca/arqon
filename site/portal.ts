@@ -203,17 +203,17 @@ function bindDownload(dest: HTMLElement, a: Pick<Entry, 'file' | 'bytes' | 'sha2
       }
     }
 }
-async function archicad(dest: HTMLElement) {
+async function developerKit(dest: HTMLElement, app: 'archicad' | 'revit') {
   if (offline) {
-    dest.innerHTML = '<a href="' + external + '#extensions/archicad">Get the kit online →</a>'
+    dest.innerHTML = '<a href="' + external + '#extensions/' + app + '">Get the kit online →</a>'
     return
   }
   try {
-    const a = await request('./downloads/archicad.json')
+    const a = await request('./downloads/' + app + '.json')
     if (
       typeof a.version !== 'string' ||
       !versionPattern.test(a.version) ||
-      a.file !== 'arqon-archicad-source-' + a.version + '.zip' ||
+      a.file !== 'arqon-' + app + '-source-' + a.version + '.zip' ||
       !Number.isSafeInteger(a.bytes) ||
       a.bytes <= 0 ||
       typeof a.sha256 !== 'string' ||
@@ -294,6 +294,24 @@ export function portal(tab: string = '') {
     '<div class="intro"><div><h1>Extensions & downloads</h1><p>Work with Arqon in your design tools, editor or browser.</p></div><a href="' +
     history +
     '">Release history →</a></div>'
+  if (tab === 'revit') {
+    host.innerHTML =
+      top +
+      `
+    <div class="guide"><div><small>Windows x64 · Developer preview</small>
+    <h1>Arqon for Revit 2027</h1>
+    <p>Exchange a single level with straight walls, a rectangular slab and hosted doors and windows. Review changes by Revit UniqueId.</p>
+    <p><strong>Source and offline converter.</strong> The ZIP contains no compiled DLL. Native testing in Revit is pending.</p>
+    <div class="get" id="rvKit">Checking availability…</div>
+    <p><a href="${repo}/tree/main/extensions/revit">Source and Windows setup →</a></p></div>
+    <div><h2>Try a level</h2><p>Extract the kit. With Node.js 22.12 or later run these commands in its folder.</p>
+    <pre><code>node exchange.mjs level demo.arq input.json Ground
+node exchange.mjs source input.json review.arq</code></pre>
+    <p>Inspect review.arq in Studio. The sample includes a slab, a wall, a door and a window.</p>
+    <h2>Test in Revit</h2><p>Build with the .NET 10 SDK and local Revit 2027 references. Use the README checklist on a disposable project. Import creates new elements.</p></div></div>`
+    void developerKit(host.querySelector<HTMLElement>('#rvKit')!, 'revit')
+    return
+  }
   if (tab === 'archicad') {
     host.innerHTML =
       top +
@@ -309,11 +327,11 @@ export function portal(tab: string = '') {
 node exchange.mjs source input.json review.arq</code></pre>
    <p>Open review.arq in Studio to inspect the two walls. No Archicad installation is needed for this example.</p>
    <h2>Build the add-on</h2><p>Follow README.md with Visual Studio 2022 and the Archicad 30.3000 DevKit. Test in a disposable project.</p></div></div>`
-    void archicad(host.querySelector<HTMLElement>('#acKit')!)
+    void developerKit(host.querySelector<HTMLElement>('#acKit')!, 'archicad')
     return
   }
   const footer =
-    '<div class="road"><span>Developer preview</span><a href="#extensions/archicad">Archicad 30 · Download developer kit →</a><strong>Planned · Revit and Blender</strong><a href="' +
+    '<div class="road"><span>Developer preview</span><a href="#extensions/archicad">Archicad 30 · Download developer kit →</a><a href="#extensions/revit">Revit 2027 · Download developer kit →</a><strong>Planned · Blender</strong><a href="' +
     repo +
     '/blob/main/ROADMAP.md">View roadmap →</a></div>'
   if (isPackages) {

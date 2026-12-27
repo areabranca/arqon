@@ -211,4 +211,8 @@ Compilation does not certify structural safety, licensing or code compliance. A 
 
 ## Archicad 30 developer preview
 
-[Windows source and acceptance guide](https://github.com/areabranca/arqon/tree/main/extensions/archicad). Exchange selected basic walls through Bridge JSON on one storey. Native desktop validation is pending. Revit and Blender adapters are planned.
+[Windows source and acceptance guide](https://github.com/areabranca/arqon/tree/main/extensions/archicad). Exchange selected basic walls through Bridge JSON on one storey. Native desktop validation is pending. Blender is planned.
+
+## Revit 2027 developer preview
+
+[Download the source kit](#extensions/revit) to convert a single level with simple walls, a slab, doors and windows. Review nominal geometry in Studio and use a disposable Revit project for native testing.

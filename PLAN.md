@@ -2,6 +2,10 @@
 
 The [roadmap](ROADMAP.md) covers the longer term. This plan tracks one working milestone and its successor. At each handoff, record what passed, move incomplete work forward explicitly and update both files.
 
+## v1.0.0-rc.18.10 · Arqon for Revit
+
+[Revit 2027 developer kit](extensions/revit/README.md). Check registration, families, native geometry, selection identity and undo on a disposable Windows project before promoting a binary. Next implement a Blender Python adapter against the same level profile (RC.18.11).
+
 ## v1.0.0-rc.18.9 · Archicad 30 Windows developer preview
 
 [Build and acceptance checklist](extensions/archicad/README.md). Run the Windows job, verify GUIDs and undo in a disposable project and obtain registered IDs before publishing an APX. Validate the [wall profile](packages/bridge/README.md) with a Revit C# adapter next (RC.18.10), then Blender Python (RC.18.11). Preserve the distinction between projections and complete revisions.

@@ -1,0 +1,10 @@
+// @arqon 1
+building Atelier {
+  floor Ground {
+    elevation 0 mm height 3000 mm construction explicit
+    slab 200 mm boundary [(0 mm,0 mm),(6000 mm,0 mm),(6000 mm,4000 mm),(0 mm,4000 mm)]
+    wall South { from (0 mm,100 mm) to (6000 mm,100 mm) height 2800 mm thickness 200 mm }
+    door Entry { host South offset 500 mm width 900 mm height 2100 mm }
+    window Light { host South offset 2000 mm width 1200 mm height 1300 mm sill 900 mm }
+  }
+}

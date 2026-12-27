@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<RevitAddIns>
+  <AddIn Type="Command">
+    <Text>Arqon | Import level</Text>
+    <Assembly>Arqon.Revit.dll</Assembly>
+    <AddInId>AC41CB27-0307-44B6-9948-31CB1230FC12</AddInId>
+    <FullClassName>Arqon.Revit.Import</FullClassName>
+    <VendorId>pt.areabranca</VendorId>
+    <VendorDescription>Areabranca</VendorDescription>
+  </AddIn>
+  <AddIn Type="Command">
+    <Text>Arqon | Export selection</Text>
+    <Assembly>Arqon.Revit.dll</Assembly>
+    <AddInId>14659D5A-4587-42AB-B2AC-6751DBF245AE</AddInId>
+    <FullClassName>Arqon.Revit.Export</FullClassName>
+    <VendorId>pt.areabranca</VendorId>
+    <VendorDescription>Areabranca</VendorDescription>
+  </AddIn>
+</RevitAddIns>

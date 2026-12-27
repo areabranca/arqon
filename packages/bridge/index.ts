@@ -367,3 +367,146 @@ export function wallProfile(input: Snapshot) {
   toArq(s)
   return s
 }
+
+export interface ExchangeFloor extends Omit<WallModel['floors'][number], 'walls'> {
+  slab: number
+  extraSlabs?: unknown[] | null
+  construction?: { boundary: [number, number][]; voids: unknown[] } | null
+  walls: (Omit<WallModel['floors'][number]['walls'][number], 'openings'> & {
+    openings: {
+      kind: string
+      id: string
+      width: number
+      height: number
+      sill: number
+      offset: number
+    }[]
+  })[]
+}
+
+/** One storey, one optional slab, orthogonal walls and full-depth openings. */
+export function levelProfile(input: Snapshot) {
+  const s = normalize(input)
+  check(
+    s.elements.length > 0 &&
+      s.elements.every(
+        (e) =>
+          e.floor === s.elements[0]!.floor && ['wall', 'door', 'window', 'slab'].includes(e.kind),
+      ),
+    'Expected walls, doors, windows or slab on one floor',
+  )
+  check(s.elements.filter((e) => e.kind === 'slab').length <= 1, 'Only one slab supported')
+  toArq(s)
+  const hosts = new Map(s.elements.map((e) => [e.id, e]))
+  const previous: Element[] = []
+  for (const e of s.elements) {
+    if (!e.host) continue
+    const w = hosts.get(e.host)!
+    const axis = w.max[0] - w.min[0] > w.max[1] - w.min[1] ? 0 : 1,
+      cross = axis === 0 ? 1 : 0
+    check(
+      w.min[cross] === e.min[cross] && w.max[cross] === e.max[cross],
+      'Opening must span the wall thickness',
+    )
+    check(
+      !previous.some(
+        (o) =>
+          o.host === e.host &&
+          o.min[axis] < e.max[axis] &&
+          o.max[axis] > e.min[axis] &&
+          o.min[2] < e.max[2] &&
+          o.max[2] > e.min[2],
+      ),
+      'Overlapping openings',
+    )
+    previous.push(e)
+  }
+  return s
+}
+
+export function levelSnapshot(
+  model: { building: string; floors: ExchangeFloor[] },
+  name: string,
+  source = '',
+): Snapshot {
+  const f = model.floors.find((x) => x.name === name)
+  check(f, 'Unknown floor')
+  const mm = (x: number) => {
+    const n = millimetres(x, 'm')
+    check(Math.abs(n - 1000 * x) < 1e-6, 'Expected whole mm')
+    return n
+  }
+  const elevation = mm(f.elevation),
+    floorHeight = mm(f.height)
+  const labels = readMapping(source)
+  const elements: Element[] = []
+  const common = { floor: name, elevation, floorHeight }
+  const simple = f.walls.map((w) => ({ ...w, openings: [] }))
+  const walls = simple.length
+    ? wallSnapshot({ building: model.building, floors: [{ ...f, walls: simple }] }, name, source)
+        .elements
+    : []
+  const byId = new Map(f.walls.map((w) => [w.id, w]))
+  for (const row of walls) {
+    elements.push(row)
+    const wall = byId.get(row.id)!
+    const axis = row.max[0] - row.min[0] > row.max[1] - row.min[1] ? 0 : 1
+    for (const o of wall.openings) {
+      check(o.kind === 'door' || o.kind === 'window', 'Unsupported opening kind')
+      const min: Point = [...row.min],
+        max: Point = [...row.max]
+      min[axis] += mm(o.offset)
+      max[axis] = min[axis] + mm(o.width)
+      min[2] += mm(o.sill)
+      max[2] = min[2] + mm(o.height)
+      const k = name + '.' + o.id
+      elements.push({
+        ...common,
+        id: o.id,
+        kind: o.kind,
+        externalId: labels.get(k)?.externalId ?? k,
+        min,
+        max,
+        host: row.id,
+      })
+    }
+  }
+  check(!f.extraSlabs?.length, 'Multiple slabs cannot be projected')
+  if (f.slab) {
+    const c = f.construction
+    check(
+      c && c.boundary.length === 4 && !c.voids.length,
+      'Expected one rectangular slab without voids',
+    )
+    const pts = c.boundary.map(([x, y]) => [mm(x), mm(y)] as const)
+    const xs = pts.map((p) => p[0]),
+      ys = pts.map((p) => p[1])
+    check(
+      new Set(xs).size === 2 &&
+        new Set(ys).size === 2 &&
+        new Set(pts.map((p) => p.join(','))).size === 4 &&
+        pts.every(([x, y], i) => {
+          const q = pts[(i + 1) % 4]!
+          return q[0] === x || q[1] === y
+        }),
+      'Slab must be axis aligned',
+    )
+    const label = labels.get(name + '.@slab'),
+      id = label?.key.split('.')[1] ?? 'BaseSlab'
+    elements.push({
+      ...common,
+      kind: 'slab',
+      id,
+      externalId: label?.externalId ?? name + '.' + id,
+      min: [Math.min(...xs), Math.min(...ys), elevation - mm(f.slab)],
+      max: [Math.max(...xs), Math.max(...ys), elevation],
+    })
+  }
+  return levelProfile({
+    version: 1,
+    application: 'Arqon',
+    building: model.building,
+    unit: 'mm',
+    elements,
+  })
+}

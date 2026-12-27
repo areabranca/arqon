@@ -35,9 +35,13 @@ Use one right-handed project frame, Z up, absolute XYZ and one length unit throu
 
 - wallProfile(snapshot) normalizes a nonempty single-floor collection of simple walls.
 - wallSnapshot(compiledModel, floorName, source) projects wall reference lines, base offsets and thickness into the profile, rejecting openings, layered assemblies and fractional mm. Other objects are excluded. Supplying source preserves matching external labels from readMapping. The application is Arqon for a new projection.
-- Archicad C++ exports native GUIDs. Future Revit C# producers should use UniqueId and feet. Blender Python should persist an object UUID and account for scene scale. These hosts still require native adapter testing.
+- Archicad C++ exports native GUIDs. The Revit 2027 developer preview exports UniqueId and normalizes feet to mm. Blender Python should persist an object UUID and account for scene scale. These hosts still require native adapter testing.
 
 The repository includes [C#, Ruby and Python reference producers](https://github.com/areabranca/arqon/tree/main/packages/bridge/conformance) for the same wall in three units. These standalone examples contain no desktop API calls. After building the bridge, run `python3 blender.py | node verify.mjs Blender` in that directory. The Archicad workflow checks all three.
+
+## Revit level profile
+
+Use levelSnapshot(compiledModel, floorName, source) to project one level to normalized millimetres. It includes one optional rectangular slab and simple walls with full-depth hosted openings. Other kinds are excluded. levelProfile(snapshot) validates this subset. The Revit adapter uses a separate type map outside Snapshot v1. See the [Revit exchange guide](https://github.com/areabranca/arqon/tree/main/extensions/revit).
 
 ## Release
 
@@ -46,7 +50,7 @@ From the repository root run `npm run setup` then `npm run build:bridge`. This c
 From dist/bridge, using an npm CLI with staging support, first inspect the dry run.
 
 ```sh
-npm stage publish ./areabranca-arqon-bridge-1.0.0-rc.18.9.tgz --access public --tag rc --ignore-scripts --dry-run
+npm stage publish ./areabranca-arqon-bridge-1.0.0-rc.18.10.tgz --access public --tag rc --ignore-scripts --dry-run
 ```
 
 For the first publication the authorized owner can rerun without --dry-run and approve on npm. Verify with `npm view @areabranca/arqon-bridge@rc version`. The GitHub workflow builds artifacts only.

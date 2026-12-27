@@ -1,0 +1,57 @@
+name: Revit 2027 developer preview
+on:
+  workflow_dispatch:
+  pull_request:
+    paths: ['extensions/revit/**', 'packages/bridge/**', 'tools/revit-web.mjs', '.github/workflows/revit.yml']
+  push:
+    branches: [main]
+permissions:
+  contents: read
+jobs:
+  converter:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
+        with:
+          node-version: 24
+          package-manager-cache: false
+      - run: npm run setup && npm run build:revit
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: arqon-revit-source
+          path: dist/revit-web/*.zip
+          if-no-files-found: error
+  windows:
+    needs: converter
+    runs-on: windows-2025
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - shell: pwsh
+        run: |
+          $refs = "$env:RUNNER_TEMP/references"
+          New-Item -ItemType Directory -Path $refs | Out-Null
+          $files = @{
+            revitapi = 'c51df3c2cabcbb8969816dbd7697a24b3fa5b72611c0d3235dcb53556bbb9bf6'
+            revitapiui = '39ff4c17447b14bafd5e9f6b304bce4772fb798bf9d10f5273734c7757bf941b'
+          }
+          foreach ($name in $files.Keys) {
+            $pkg = "nice3point.revit.api.$name"
+            $zip = "$env:RUNNER_TEMP/$name.zip"
+            Invoke-WebRequest "https://api.nuget.org/v3-flatcontainer/$pkg/2027.0.0/$pkg.2027.0.0.nupkg" -OutFile $zip
+            if ((Get-FileHash $zip).Hash -ne $files[$name]) {throw "Reference checksum failed"}
+            Expand-Archive $zip "$refs/$name"
+            Copy-Item "$refs/$name/ref/net10.0-windows7.0/*.dll" $refs
+          }
+          ./extensions/revit/build.ps1 -RevitDir $refs
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: arqon-revit-2027-development
+          path: |
+            extensions/revit/bin/Release/net10.0-windows/Arqon.Revit.dll
+            extensions/revit/Arqon.addin
+            extensions/revit/install.ps1
+            extensions/revit/README.md
+          if-no-files-found: error
