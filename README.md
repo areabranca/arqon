@@ -1,4 +1,4 @@
-# Arqon · 1.0.0-rc.18.3
+# Arqon
 
 [Areabranca](https://areabranca.pt) · [Open Studio](https://arqon-studio.areabranca.pt/) · [SDK guide](https://github.com/areabranca/arqon/blob/main/docs/distribution.md) · [Node, Vite and React examples](https://github.com/areabranca/arqon/tree/main/integrations)
 
