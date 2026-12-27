@@ -15,3 +15,4 @@ jobs:
       - run: rustup override set 1.85.0
       - run: cargo run --locked -- examples/courtyard.arq
       - run: npm run verify:release
+      - run: npm run build:codex

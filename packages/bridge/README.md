@@ -50,7 +50,7 @@ From the repository root run `npm run setup` then `npm run build:bridge`. This c
 From dist/bridge, using an npm CLI with staging support, first inspect the dry run.
 
 ```sh
-npm stage publish ./areabranca-arqon-bridge-1.0.0-rc.18.11.tgz --access public --tag rc --ignore-scripts --dry-run
+npm stage publish ./areabranca-arqon-bridge-1.0.0-rc.18.12.tgz --access public --tag rc --ignore-scripts --dry-run
 ```
 
 For the first publication the authorized owner can rerun without --dry-run and approve on npm. Verify with `npm view @areabranca/arqon-bridge@rc version`. The GitHub workflow builds artifacts only.

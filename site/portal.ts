@@ -205,7 +205,7 @@ function bindDownload(dest: HTMLElement, a: Pick<Entry, 'file' | 'bytes' | 'sha2
       }
     }
 }
-async function developerKit(dest: HTMLElement, app: 'archicad' | 'revit' | 'blender') {
+async function developerKit(dest: HTMLElement, app: 'archicad' | 'revit' | 'blender' | 'codex') {
   if (offline) {
     dest.innerHTML = '<a href="' + external + '#extensions/' + app + '">Get the kit online →</a>'
     return
@@ -215,7 +215,12 @@ async function developerKit(dest: HTMLElement, app: 'archicad' | 'revit' | 'blen
     if (
       typeof a.version !== 'string' ||
       !versionPattern.test(a.version) ||
-      a.file !== 'arqon-' + app + (app === 'blender' ? '-' : '-source-') + a.version + '.zip' ||
+      a.file !==
+        'arqon-' +
+          app +
+          (app === 'blender' || app === 'codex' ? '-' : '-source-') +
+          a.version +
+          '.zip' ||
       !Number.isSafeInteger(a.bytes) ||
       a.bytes <= 0 ||
       typeof a.sha256 !== 'string' ||
@@ -224,7 +229,7 @@ async function developerKit(dest: HTMLElement, app: 'archicad' | 'revit' | 'blen
       throw Error()
     dest.innerHTML =
       '<div class="obtain"><button class="btn">' +
-      (app === 'blender' ? 'Download extension ZIP' : 'Download developer kit') +
+      (app === 'blender' || app === 'codex' ? 'Download extension ZIP' : 'Download developer kit') +
       ' ↓</button><small></small></div><div role="status"></div><div class="hash">SHA-256<code></code></div>'
     dest.querySelector('small')!.textContent =
       'ZIP · ' + a.version + ' · ' + Math.ceil(a.bytes / 1024) + ' KB'
@@ -298,6 +303,25 @@ export function portal(tab: string = '') {
     '<div class="intro"><div><h1>Extensions & downloads</h1><p>Work with Arqon in your design tools, editor or browser.</p></div><a href="' +
     history +
     '">Release history →</a></div>'
+  if (tab === 'codex') {
+    host.innerHTML =
+      top +
+      `
+    <div class="detail"><div><small>Experimental · Codex CLI · Node.js 22.12+</small>
+    <h1>Arqon for Codex</h1>
+    <p>Inspect a building and propose changes for Studio. Nine workflows cover architecture, engineering coordination, interiors, Portuguese planning, quantities and BIM exchange.</p>
+    <div class="get" id="codexKit">Checking availability…</div>
+    </div><div><h2>Install the local marketplace</h2>
+    <p>Extract the entire ZIP including .agents. Keep the folder and run these commands inside it.</p>
+    <pre>codex plugin marketplace add .
+codex plugin add arqon@areabranca
+codex mcp list</pre>
+    <p>Start a new session. Try asking Codex to propose a 6 m width for Ground.East in the included components.arq sample.</p>
+    <p>The local server validates proposals. Codex may send source text to its provider. Use authorized files and review changes in Studio.</p>
+    <a href="${repo}/blob/main/docs/codex.md">Read the guide →</a></div></div>`
+    void developerKit(host.querySelector<HTMLElement>('#codexKit')!, 'codex')
+    return
+  }
   if (tab === 'blender') {
     host.innerHTML =
       top +
@@ -455,7 +479,8 @@ node exchange.mjs source input.json review.arq</code></pre>
         .join('') +
       '</div>' +
       (channel === 'experimental'
-        ? `<a class="blender-link" href="#extensions/blender"><img class="pavilion" src="${blender}" alt="Pavilion in Blender"><div><small>Blender 4.3+ · Experimental</small><h2>Arqon for Blender</h2><p>Import .arq files, inspect BIM elements and render with Cycles.</p>Get the extension and sample →</div></a>`
+        ? `<a class="blender-link" href="#extensions/blender"><img class="pavilion" src="${blender}" alt="Pavilion in Blender"><div><small>Blender 4.3+ · Experimental</small><h2>Arqon for Blender</h2><p>Import .arq files, inspect BIM elements and render with Cycles.</p>Get the extension and sample →</div></a>
+        <a class="blender-link" href="#extensions/codex"><strong>AI · Codex CLI</strong><div><small>Node.js 22.12+ · Experimental</small><h2>Arqon for Codex</h2><p>Review projects and prepare validated Studio proposals with nine specialist workflows.</p>Get the plugin →</div></a>`
         : '') +
       footer
   }

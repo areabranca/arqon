@@ -21,32 +21,54 @@ import {
 } from './index.js'
 
 const file = process.argv[2]
-if (!file || !file.endsWith('.arq')) throw Error('Usage: arqon-mcp project.arq')
+const plugin = file === '--plugin'
+if (!plugin && !file?.endsWith('.arq')) throw Error('Usage: arqon-mcp project.arq')
 const object = (properties: Record<string, unknown>, required = Object.keys(properties)) => ({
   type: 'object',
   properties,
   required,
   additionalProperties: false,
 })
+const inline = (schema: ReturnType<typeof object>) =>
+  plugin
+    ? object(
+        {
+          source: {
+            type: 'string',
+            description: 'Complete single-file .arq text, unchanged. No paths.',
+            maxLength: versions.maxBytes,
+          },
+          ...schema.properties,
+        },
+        ['source', ...schema.required],
+      )
+    : schema
 const tools = [
   {
     name: 'read_project',
     description:
       'Read the current revision, rooms, structure, services, typed service lengths, electrical, plumbing, data, alarm, solar and heating points with circuits, commands and missing connections, suspended ceilings, underfloor heating, tube and cable quantities, a bill of quantities, a Portuguese screen of electrical circuits, clashes, planning, survey reconciliation, municipal PDM and PT findings when declared, and hosted openings. Distances are in metres except PT fields ending in Mm, which use millimetres.',
-    inputSchema: object({}),
+    inputSchema: inline(object({})),
   },
   {
     name: 'propose_changes',
     description:
       'Validate atomic absolute dimensions in metres. Return request JSON for manual Studio review. Never writes.',
-    inputSchema: changeRequestSchema(),
+    inputSchema: inline(changeRequestSchema()),
   },
 ]
 async function call(name: string, args: ChangeRequest) {
   if (!args || typeof args !== 'object' || Array.isArray(args))
     throw Error('Expected tool arguments object.')
   if (!tools.some((t) => t.name === name)) throw Error('Unknown tool')
-  const source = await readFile(file!, 'utf8')
+  const { source: text, ...requestArgs } = args as ChangeRequest & { source?: unknown }
+  if (
+    plugin &&
+    (typeof text !== 'string' || !text.trim() || Buffer.byteLength(text) > versions.maxBytes)
+  )
+    throw Error('Expected complete .arq source up to 262144 UTF-8 bytes.')
+  const source = plugin ? (text as string) : await readFile(file!, 'utf8')
+  if (plugin) args = requestArgs
   if (name === 'read_project') {
     if (Object.keys(args).length) throw Error('No arguments expected.')
     const r = compile(source)
@@ -131,7 +153,7 @@ for await (const line of createInterface({ input: process.stdin, crlfDelay: Infi
       result: {
         protocolVersion: versions.mcp,
         capabilities: { tools: {} },
-        serverInfo: { name: 'arqon', version: '1.0.0-rc.18.11' },
+        serverInfo: { name: 'arqon', version: '1.0.0-rc.18.12' },
       },
     })
   else if (method === 'ping') send(id, { result: {} })

@@ -1,6 +1,6 @@
 {
   "name": "@areabranca/arqon",
-  "version": "1.0.0-rc.18.11",
+  "version": "1.0.0-rc.18.12",
   "description": "AI-first language for architecture projects. Compile, query and review .arq buildings, and export IFC4.",
   "homepage": "https://arqon.areabranca.pt/",
   "bugs": "https://github.com/areabranca/arqon/issues",
@@ -196,6 +196,7 @@
     "build:viewer": "npm run audit:deps && node tools/build-viewer.mjs",
     "publish:rc": "node tools/publish-rc.mjs",
     "release:bundle": "npm run verify:release -- --bundle",
+    "build:codex": "npm run audit:deps && npm run build:ts && node tools/build-codex.mjs && node tools/check-codex.mjs",
     "build:blender": "npm run build:bridge && node --experimental-strip-types tools/blender-web.mjs",
     "build:revit": "npm run build:archicad && node --experimental-strip-types tools/revit-web.mjs dist/revit-web",
     "build:archicad": "npm run build:bridge && node tools/check-archicad.mjs"

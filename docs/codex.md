@@ -1,5 +1,9 @@
 # Use Codex with Arqon
 
+## Codex plugin
+
+[Download the local marketplace](https://arqon.areabranca.pt/#extensions/codex) and follow the [installation guide](https://github.com/areabranca/arqon/blob/main/extensions/codex/README.md). The plugin adds an exact source string to both tool inputs. The standalone file-bound server described below uses the original inputs. Use only one server named arqon per profile.
+
 Arqon is an AI-first language. Its grammar, names, units and diagnostics are designed for assistants such as Codex, and stay readable for architects. Codex helps an architecture studio by working on `.arq`, the shared project language. It can draft a building, read the compiled model, ask Arqon to validate a change, and prepare quantities or licensing findings. A person reviews the result in Studio, saves the `.arq` file, and only then exports IFC for Archicad, SketchUp or other BIM and 3D tools.
 
 Studio itself makes no AI network calls. Codex may send project text, comments and prices to its provider. Share only projects you are allowed to disclose.

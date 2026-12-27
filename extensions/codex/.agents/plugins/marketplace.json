@@ -1,0 +1,12 @@
+{
+  "name": "areabranca",
+  "interface": { "displayName": "Areabranca" },
+  "plugins": [
+    {
+      "name": "arqon",
+      "source": { "source": "local", "path": "./plugins/arqon" },
+      "policy": { "installation": "AVAILABLE", "authentication": "ON_INSTALL" },
+      "category": "Productivity"
+    }
+  ]
+}

@@ -302,3 +302,4 @@
     gap: 15px;
   }
 }
+#portal .detail pre { white-space: pre-wrap; overflow-wrap: anywhere; }

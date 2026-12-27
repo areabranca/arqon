@@ -220,3 +220,7 @@ Compilation does not certify structural safety, licensing or code compliance. A 
 ## Revit 2027 developer preview
 
 [Download the source kit](#extensions/revit) to convert a single level with simple walls, a slab, doors and windows. Review nominal geometry in Studio and use a disposable Revit project for native testing.
+
+## Codex plugin
+
+[Install Arqon for Codex](https://arqon.areabranca.pt/#extensions/codex) to inspect a single .arq and validate revision-bound proposals for Studio. Only share authorized model text.

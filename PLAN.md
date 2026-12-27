@@ -2,6 +2,10 @@
 
 The [roadmap](ROADMAP.md) covers the longer term. This plan tracks one working milestone and its successor. At each handoff, record what passed, move incomplete work forward explicitly and update both files.
 
+## v1.0.0-rc.18.12 · Arqon for Codex
+
+[Install the plugin](extensions/codex/README.md). Verify the local marketplace, nine workflows and revision checks. Next evaluate targeted MCP reports, context limits and multi-file inputs. Desktop and professional workflow reviews remain open.
+
 ## v1.0.0-rc.18.11 · Arqon for Blender
 
 [Install and test](extensions/blender/README.md). Linux headless validation covers eight element kinds, wall cut volumes and persistence. Check desktop preferences and Node discovery on Windows and macOS. Next test cross-application revision comparison on complete matching selections before enabling updates.
