@@ -1893,7 +1893,9 @@ export function mount(
             label.span = w
             label.textContent = room.name + ' · ' + room.area + ' m²'
             const hung = $('#ceiling').checked
-              ? (floor.ceilings ?? []).filter((c) => c.room === room.name)
+              ? (floor.ceilings ?? []).filter(
+                  (c) => c.room === room.name && !hidden.has(floor.name + '.' + c.id),
+                )
               : []
             for (const c of hung) {
               const height = '↧ ' + c.height.toFixed(2) + ' m'
