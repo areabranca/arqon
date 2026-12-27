@@ -7,7 +7,7 @@ import { fileURLToPath } from 'node:url'
 const here = dirname(fileURLToPath(import.meta.url))
 const bundled = existsSync(join(here, 'SHA256SUMS'))
 const pkg = JSON.parse(readFileSync(join(here, bundled ? 'core.json' : '../package.json'), 'utf8'))
-if (pkg.name !== '@areabranca/arqon' || !/^\d+\.\d+\.\d+-rc\.\d+(?:\.\d+)?$/.test(pkg.version))
+if (pkg.name !== '@areabranca/arqon' || !/^\d+\.\d+\.\d+-rc\.\d+(?:\.\d+){0,2}$/.test(pkg.version))
   throw Error('Expected an Arqon core RC')
 const cwd = bundled ? here : resolve(here, '../dist/release', pkg.version)
 const args = process.argv.slice(2)

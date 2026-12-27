@@ -1,0 +1,377 @@
+import {
+  repo,
+  checked,
+  products,
+  kinds,
+  published,
+  verify,
+  newest,
+  versionPattern,
+  type Product,
+  type Manifest,
+  type Entry,
+} from './distribution'
+import './portal.css'
+import sketchup from './previews/sketchup.webp'
+import vscode from './previews/vscode.webp'
+import studio from './previews/studio.webp'
+const info = {
+  sketchup: {
+    name: 'SketchUp',
+    art: sketchup,
+    alt: 'Arqon import dialog in Chromium, showing the Atelier floor plan',
+    platform: 'Windows · macOS',
+    target: 'SketchUp Desktop 2024–2026',
+    description: 'Import a building as editable groups and export classified geometry to .arq.',
+    test: 'Compiler and dialog tested in Chromium. Ruby tests use a simulated host. Desktop validation pending. Unsigned RBZ.',
+    steps: [
+      'Open an empty SketchUp model. Choose Extensions → Extension Manager → Install Extension and select the RBZ.',
+      'Choose Extensions → Arqon → Create export example. Review the eight groups, then choose Export classified .arq.',
+      'Save a new file. Import it in another empty model and check the openings and storey elevation.',
+    ],
+    limits:
+      'Export accepts axis-aligned rectangular objects. Live synchronisation and arbitrary meshes are outside this build. Follow your organisation’s policy for unsigned extensions.',
+    docs: 'extensions/sketchup',
+  },
+  vscode: {
+    name: 'VS Code',
+    art: vscode,
+    alt: 'Arqon source in the VS Code web test editor',
+    platform: 'Windows · macOS · Linux',
+    target: 'VS Code Desktop 1.90+',
+    description:
+      'Write .arq files with syntax highlighting, completion, formatting and diagnostics.',
+    test: 'The language providers were tested with a simulated VS Code API. Desktop validation pending. The screenshot shows the web test editor.',
+    steps: [
+      'Open Extensions in VS Code Desktop. In the … menu choose Install from VSIX and select the downloaded file.',
+      'Open a complete .arq file and press Ctrl+Space for snippets.',
+      'Choose Format Document and open Problems to inspect compiler diagnostics.',
+    ],
+    limits:
+      'The extension checks one file at a time. Assemble multi-file projects in Studio first.',
+    docs: 'editors/vscode',
+  },
+  studio: {
+    name: 'Arqon Studio',
+    art: studio,
+    alt: 'Arqon Studio showing an editable model with two studios',
+    platform: 'Web · Offline HTML',
+    target: 'Modern browser with WebGL 2',
+    description: 'Explore projects in 3D, edit the source and review quantities in your browser.',
+    test: 'Standalone HTML preview tested in Chromium. Check WebGL support on your device.',
+    steps: [
+      'Open Studio online or download the offline HTML below.',
+      'Open the HTML in a browser with WebGL 2 enabled. Select an example or load a local .arq file.',
+      'Save a copy before closing the page.',
+    ],
+    limits:
+      'Online reference links require internet access. Check design and regulatory decisions with the responsible professional.',
+    docs: 'studio',
+  },
+}
+type Download = Entry & { release: string; local: boolean }
+const host = document.getElementById('portal')!
+const offline = location.protocol === 'file:'
+const history = repo + '/releases'
+const external = 'https://arqon.areabranca.pt/'
+const packs = ['arqon', 'arqon-viewer', 'arqon-bridge', 'create-arqon']
+let generation = 0
+let catalogue: Promise<Download[]> | undefined
+async function request(url: string) {
+  const r = await fetch(url, {
+    cache: 'no-store',
+    credentials: 'omit',
+    referrerPolicy: 'no-referrer',
+    signal: AbortSignal.timeout(15000),
+  })
+  if (!r.ok) throw Error('Unavailable')
+  return r.json()
+}
+function entries(m: Manifest, local: boolean) {
+  return m.entries.map((e) => ({ ...e, release: m.release, local }))
+}
+async function releases() {
+  try {
+    const list = await request('https://api.github.com/repos/areabranca/arqon/releases?per_page=50')
+    return list.flatMap((r: Parameters<typeof published>[0]) => {
+      const m = published(r)
+      return m ? entries(m, false) : []
+    }) as Download[]
+  } catch {
+    return []
+  }
+}
+async function mirror() {
+  try {
+    return entries(checked(await request('./downloads/manifest.json')), true)
+  } catch {
+    return []
+  }
+}
+function display(a: Download) {
+  return (
+    a.version +
+    ' · ' +
+    (a.bytes > 1048576 ? (a.bytes / 1048576).toFixed(1) + ' MB' : Math.ceil(a.bytes / 1024) + ' KB')
+  )
+}
+function renderDownloads(all: Download[], channel: string) {
+  for (const id of products) {
+    const dest = host.querySelector<HTMLElement>('[data-download="' + id + '"]')
+    if (!dest) continue
+    const list = all
+      .filter((a) => a.id === id && a.channel === channel)
+      .sort((a, b) => newest(a.release, b.release))
+    const a = list[0]
+    if (!a) {
+      dest.innerHTML =
+        '<span class="waiting">' +
+        (channel === 'stable' ? 'No stable release yet' : 'No verified download available') +
+        '</span>'
+      continue
+    }
+    const link = (x: Download) => history + '/download/v' + x.release + '/' + x.file
+    const label = 'Download ' + kinds[id].toUpperCase()
+    const detail = dest.dataset.detail !== undefined
+    const backup = list.find((b) => !b.local && b.release === a.release && b.sha256 === a.sha256)
+    const old = list.filter((v, i) => i > 0 && !v.local && v.release !== a.release)
+    dest.innerHTML =
+      '<small>' +
+      a.channel[0].toUpperCase() + a.channel.slice(1) +
+      ' · ' +
+      display(a) +
+      '</small><div class="obtain">' +
+      (a.local
+        ? '<button class="btn">' + label + ' ↓</button>'
+        : '<a class="btn" href="' + link(a) + '">' + label + ' →</a>') +
+      (detail ? '' : '<a href="#extensions/' + id + '">Install guide →</a>') +
+      '</div><div role="status"></div>' +
+      (detail
+        ? '<div class="hash">SHA-256<code>' +
+          a.sha256 +
+          '</code></div><div class="related"><a href="' +
+          repo +
+          '/blob/' +
+          (a.local && !backup ? 'main' : 'v' + a.release) +
+          '/ROADMAP.md">Release notes →</a>' +
+          (backup ? '<a href="' + link(backup) + '">GitHub mirror →</a>' : '') +
+          '<a href="' +
+          history +
+          '">All releases →</a></div>' +
+          old
+            .map(
+              (b) =>
+                '<p><a href="' +
+                link(b) +
+                '">' +
+                display(b) +
+                ' →</a><code>' +
+                b.sha256 +
+                '</code></p>',
+            )
+            .join('')
+        : '')
+    const button = dest.querySelector('button')
+    if (button)
+      button.onclick = async () => {
+        button.disabled = true
+        const status = dest.querySelector('[role=status]')!
+        status.textContent = 'Checking SHA-256…'
+        try {
+          const response = await fetch('./downloads/' + a.file, {
+            redirect: 'error',
+            signal: AbortSignal.timeout(60000),
+          })
+          if (!response.ok) throw Error()
+          const bytes = await response.arrayBuffer()
+          await verify(a, bytes)
+          const anchor = document.createElement('a')
+          anchor.href = URL.createObjectURL(new Blob([bytes], { type: 'application/octet-stream' }))
+          anchor.download = a.file
+          anchor.click()
+          setTimeout(() => URL.revokeObjectURL(anchor.href), 30000)
+          status.textContent = 'SHA-256 verified'
+        } catch {
+          status.textContent =
+            'Download blocked. Could not verify this file. Check the release page.'
+        } finally {
+          button.disabled = false
+        }
+      }
+  }
+}
+async function packages() {
+  await Promise.all(
+    packs.map(async (name) => {
+      const slot = host.querySelector<HTMLElement>('[data-pkg="' + name + '"]')!
+      const full = '@areabranca/' + name
+      try {
+        const p = await request('https://registry.npmjs.org/@areabranca%2f' + name + '/rc')
+        if (
+          p.name !== full ||
+          !versionPattern.test(p.version) ||
+          p.deprecated ||
+          !p.dist?.integrity ||
+          p.dist.tarball !==
+            'https://registry.npmjs.org/' + full + '/-/' + name + '-' + p.version + '.tgz'
+        )
+          throw Error()
+        const command =
+          name === 'create-arqon'
+            ? 'npm create @areabranca/arqon@' + p.version + ' my-house -- --template react'
+            : 'npm install --save-exact ' + full + '@' + p.version
+        slot.innerHTML =
+          '<a href="https://www.npmjs.com/package/' +
+          full +
+          '/v/' +
+          p.version +
+          '">rc · ' +
+          p.version +
+          ' →</a><code></code>'
+        slot.querySelector('code')!.textContent = command
+      } catch {
+        slot.textContent = 'No verified rc version available'
+      }
+    }),
+  )
+}
+export function portal(tab: string = '') {
+  const epoch = ++generation
+  const detail = products.find((id) => id === tab)
+  const isPackages = tab === 'packages'
+  const channel = tab === 'stable' ? 'stable' : 'experimental'
+  const top = '<a href="#extensions">← All extensions</a>'
+  const tabs =
+    '<div class="switcher">' +
+    [
+      ['', 'Experimental'],
+      ['stable', 'Stable'],
+      ['packages', 'Developer packages'],
+    ]
+      .map(
+        ([key, title]) =>
+          '<a ' +
+          (tab === key ? 'aria-current="page"' : '') +
+          ' href="#extensions' +
+          (key ? '/' + key : '') +
+          '">' +
+          title +
+          '</a>',
+      )
+      .join('') +
+    '</div>'
+  const heading =
+    '<div class="intro"><div><h1>Extensions & downloads</h1><p>Work with Arqon in your design tools, editor or browser.</p></div><a href="' +
+    history +
+    '">Release history →</a></div>'
+  const footer =
+    '<div class="road"><span>On the roadmap</span><strong>Archicad 30 · Windows</strong><strong>Revit</strong><a href="' +
+    repo +
+    '/blob/main/ROADMAP.md">View roadmap →</a></div>'
+  if (isPackages) {
+    host.innerHTML =
+      heading +
+      tabs +
+      '<p>Install commands appear after npm confirms the rc version. Match core and viewer versions.</p>' +
+      packs
+        .map(
+          (n) =>
+            '<div class="pkg"><strong>@areabranca/' +
+            n +
+            '</strong><div data-pkg="' +
+            n +
+            '">Checking npm…</div></div>',
+        )
+        .join('') +
+      '<p><a href="#api">TypeScript API →</a> · <a href="#integrations">Integration guide →</a></p>'
+    if (!offline) void packages()
+    else
+      host
+        .querySelectorAll('[data-pkg]')
+        .forEach(
+          (x) =>
+            (x.innerHTML = '<a href="' + external + '#extensions/packages">Check online →</a>'),
+        )
+    return
+  }
+  const button = (id: Product) =>
+    '<div class="get" data-download="' +
+    id +
+    '" ' +
+    (detail ? 'data-detail' : '') +
+    '>' +
+    (offline
+      ? '<a href="' + external + '#extensions/' + id + '">View online downloads →</a>'
+      : 'Checking releases…') +
+    '</div>'
+  const image = (id: Product) =>
+    '<div class="shot ' + id + '"><img src="' + info[id].art + '" alt="' + info[id].alt + '"></div>'
+  if (detail) {
+    const item = info[detail]
+    host.innerHTML =
+      top +
+      '<div class="detail"><div><h1>' +
+      item.name +
+      '</h1><p>' +
+      item.description +
+      '</p><h3>' +
+      item.target +
+      '</h3><small>' +
+      item.platform +
+      '</small><p>' +
+      item.test +
+      '</p>' +
+      button(detail) +
+      '</div>' +
+      image(detail) +
+      '</div><div class="guide"><div><h2>Installation</h2><ol>' +
+      item.steps.map((step) => '<li>' + step + '</li>').join('') +
+      '</ol></div><div><h2>Limitations</h2><p>' +
+      item.limits +
+      '</p><p><a href="' +
+      repo +
+      '/tree/main/' +
+      item.docs +
+      '">Full documentation →</a></p></div></div>'
+  } else {
+    host.innerHTML =
+      heading +
+      tabs +
+      '<div class="catalogue">' +
+      products
+        .map(
+          (id) =>
+            '<div class="product"><a href="#extensions/' +
+            id +
+            '">' +
+            image(id) +
+            '</a><div class="body"><small>' +
+            info[id].platform +
+            '</small><h2><a href="#extensions/' +
+            id +
+            '">' +
+            info[id].name +
+            '</a></h2><p>' +
+            info[id].description +
+            '</p>' +
+            (id === 'studio'
+              ? '<a href="https://arqon-studio.areabranca.pt/">Open Studio →</a>'
+              : '') +
+            button(id) +
+            '</div></div>',
+        )
+        .join('') +
+      '</div>' +
+      footer
+  }
+  if (offline) return
+  const local = mirror()
+  catalogue ??= releases()
+  void local.then((rows) => {
+    if (epoch === generation && rows.length) renderDownloads(rows, channel)
+  })
+  void Promise.all([local, catalogue]).then(([rows, remote]) => {
+    if (epoch === generation && (!rows.length || remote.length))
+      renderDownloads([...rows, ...remote], channel)
+  })
+}

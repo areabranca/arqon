@@ -1,4 +1,4 @@
-# Arqon para SketchUp · RC.18.8
+# Arqon para SketchUp · RC.18.8.1
 
 Esta versão experimental importa um ficheiro .arq completo. Não necessita de internet, Node.js ou credenciais. A extensão ainda não está assinada nem validada no SketchUp Desktop. Respeita a política de extensões da tua organização.
 

@@ -1,3 +1,4 @@
+import { portal } from './portal'
 import { formatArq } from '../sdk/format'
 import { snapshot, unpack } from './share'
 import '@fontsource/jetbrains-mono/latin-400.css'
@@ -235,14 +236,22 @@ function route(): void {
   const i = sections.indexOf(page)
   $('docs').hidden = i < 0
   $('gallery').hidden = page !== 'examples'
-  $('play').hidden = i >= 0 || page === 'examples'
+  $('portal').hidden = page !== 'extensions'
+  $('play').hidden = i >= 0 || page === 'examples' || page === 'extensions'
+  if (page === 'extensions') portal(id)
   if (i >= 0)
     document.querySelector('article')!.innerHTML = marked.parse(chapters[i], { async: false })
   else if (!$('play').hidden)
     load(page === 'share' ? 'shared' : originals.has(id) ? id : current || 'courtyard')
   document.title =
     'Arqon · ' +
-    (i >= 0 ? chapters[i].split('\n')[0].slice(2) : page === 'examples' ? 'Examples' : 'Playground')
+    (i >= 0
+      ? chapters[i].split('\n')[0].slice(2)
+      : page === 'examples'
+        ? 'Examples'
+        : page === 'extensions'
+          ? 'Extensions'
+          : 'Playground')
   document
     .querySelectorAll<HTMLAnchorElement>('nav a,#toc a')
     .forEach((a) =>

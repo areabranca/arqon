@@ -1,0 +1,276 @@
+#portal {
+  padding: 38px 0 24px;
+  min-height: 75vh;
+}
+#portal .intro {
+  margin: 0 0 22px;
+}
+#portal a {
+  color: var(--green);
+  font-weight: 600;
+  font-size: 14px;
+}
+#portal a:hover {
+  text-decoration: underline;
+}
+#portal h2 {
+  font-size: 25px;
+  letter-spacing: -0.7px;
+}
+#portal h2 a {
+  color: inherit;
+  font: inherit;
+}
+.switcher,
+.related,
+.obtain,
+.road {
+  display: flex;
+  gap: 22px;
+  align-items: center;
+  flex-wrap: wrap;
+}
+.switcher {
+  border-bottom: 1px solid var(--line);
+  margin-bottom: 24px;
+}
+#portal .switcher a {
+  font-size: 14px;
+  display: block;
+  padding: 12px 0;
+  color: #506460;
+  border-bottom: 3px solid transparent;
+}
+#portal .switcher a[aria-current] {
+  color: var(--green);
+  border-color: var(--green);
+}
+.catalogue {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 22px;
+}
+.product,
+.pkg {
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  background: white;
+  overflow: hidden;
+}
+.product,
+.product .body {
+  display: flex;
+  flex-direction: column;
+}
+.product .body {
+  padding: 24px;
+  flex: 1;
+  align-items: flex-start;
+  gap: 10px;
+}
+#portal .product p {
+  margin: 0;
+}
+.shot {
+  aspect-ratio: 1.75;
+  overflow: hidden;
+  background: linear-gradient(125deg, #d9eae3, #adcec6);
+  padding: 7% 7% 0;
+}
+.shot img {
+  display: block;
+  width: 100%;
+  border-radius: 7px 7px 0 0;
+  box-shadow: 0 8px 26px #0f332d36;
+}
+.shot.sketchup img {
+  width: 80%;
+  margin: auto;
+}
+.shot.vscode {
+  background: linear-gradient(130deg, #d7e3ed, #adc1d4);
+}
+.shot.studio {
+  background: linear-gradient(120deg, #f3e5d6, #e2bf9e);
+}
+#portal small {
+  font-size: 13px;
+  font-weight: 550;
+}
+.get {
+  padding-top: 16px;
+  min-width: 0;
+  width: 100%;
+  margin-top: auto;
+  overflow-wrap: anywhere;
+}
+.get small,
+.waiting {
+  color: #596e69;
+  font-size: 13px;
+}
+.get small::first-letter {
+  text-transform: uppercase;
+}
+.obtain {
+  margin-top: 12px;
+  gap: 15px;
+}
+#portal .btn {
+  display: inline-flex;
+  align-items: center;
+  border: 0;
+  color: white;
+  font:
+    600 14px 'Inter Variable',
+    sans-serif;
+  justify-content: center;
+}
+#portal .btn:disabled {
+  opacity: 0.6;
+  cursor: progress;
+}
+.get [role='status']:not(:empty) {
+  font-size: 13px;
+  margin-top: 8px;
+}
+.road {
+  background: #edf3f0;
+  padding: 20px 24px;
+  margin-top: 25px;
+  border-radius: 12px;
+  color: #516661;
+}
+.road a {
+  margin-left: auto;
+}
+.road strong {
+  color: #1e3936;
+  font-weight: 580;
+}
+.detail,
+.guide {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 5%;
+  margin-top: 26px;
+}
+.detail .shot {
+  border-radius: 14px;
+  align-self: start;
+  aspect-ratio: auto;
+  padding-bottom: 7%;
+}
+.detail .shot img {
+  border-radius: 8px;
+}
+.detail .sketchup img {
+  width: 69%;
+}
+.guide {
+  border-top: 1px solid var(--line);
+  padding-top: 25px;
+}
+.guide li {
+  line-height: 1.6;
+  margin-bottom: 8px;
+}
+.hash {
+  font-size: 13px;
+  color: var(--muted);
+  margin: 18px 0;
+}
+#portal code {
+  display: block;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  background: #edf3f0;
+  color: #24433d;
+  border-radius: 6px;
+  padding: 10px 12px;
+  font: 13px/1.6 var(--mono);
+  margin-top: 7px;
+}
+.pkg {
+  margin: 15px 0;
+  padding: 20px 24px;
+  display: grid;
+  grid-template-columns: 30% minmax(0, 1fr);
+  gap: 10px;
+  overflow-wrap: anywhere;
+}
+.pkg strong {
+  font: 500 16px var(--mono);
+}
+@media (max-width: 1050px) {
+  nav {
+    gap: 16px;
+    margin-left: 12px;
+  }
+  .catalogue {
+    gap: 12px;
+  }
+  .product .body {
+    padding: 17px;
+  }
+  .pkg {
+    grid-template-columns: 1fr;
+  }
+}
+@media (max-width: 860px) {
+  .catalogue,
+  .detail,
+  .guide {
+    grid-template-columns: 1fr;
+    gap: 20px;
+  }
+  .shot {
+    max-height: 300px;
+  }
+  .shot.sketchup img {
+    max-width: 340px;
+  }
+  .detail .shot {
+    max-height: none;
+  }
+  .bar {
+    height: auto;
+    flex-wrap: wrap;
+    padding-top: 12px;
+  }
+  nav {
+    width: 100%;
+    order: 3;
+    justify-content: space-between;
+    margin: 0;
+    height: 40px;
+  }
+  .road a {
+    margin-left: 0;
+  }
+}
+@media (max-width: 530px) {
+  .switcher {
+    gap: 11px;
+  }
+  #portal .switcher a,
+  nav a {
+    font-size: 12px;
+  }
+  nav {
+    gap: 5px;
+  }
+  .road {
+    display: grid;
+    gap: 10px;
+  }
+  #portal {
+    padding-top: 22px;
+  }
+  .links .btn {
+    font-size: 12px;
+  }
+  .pkg strong {
+    font-size: 14px;
+  }
+}

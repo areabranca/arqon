@@ -664,3 +664,11 @@ small {
     white-space: nowrap;
   }
 }
+@media (max-width: 380px) {
+  nav {
+    gap: 5px;
+  }
+  nav a {
+    font-size: 12px;
+  }
+}

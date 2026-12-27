@@ -40,7 +40,7 @@ jobs:
           endpoint="repos/$GITHUB_REPOSITORY/actions/runs/$RUN_ID"
           gh api "$endpoint" > run.json
           version=$(jq -er 'select(.event == "release" and .path == ".github/workflows/publish.yml") | .head_branch' run.json)
-          [[ "$version" =~ ^v1\.0\.0-rc\.[0-9]+(\.[0-9]+)?$ ]]
+          [[ "$version" =~ ^v1\.0\.0-rc\.[0-9]+(\.[0-9]+){0,2}$ ]]
           gh api "$endpoint/jobs" | jq -e 'any(.jobs[]; (.name == "stage" or .name == "publish") and .conclusion == "success")'
           echo "version=${version#v}" >> "$GITHUB_OUTPUT"
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0

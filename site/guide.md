@@ -32,6 +32,8 @@ Remove the unit after 5. The status shows the first compiler error. Select it to
 
 ## Work locally
 
+Visit [Extensions and downloads](#extensions) for the SketchUp and VS Code installers, the offline Studio, SHA-256 checksums and desktop test status. [Developer packages](#extensions/packages) checks npm for the public rc tag of each package.
+
 Install Node.js 22.12 or newer and use an ES module project. Save the example as house.arq and run the compiler check from the same directory.
 
 ```sh

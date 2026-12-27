@@ -11,7 +11,7 @@ if (!summary) throw Error('Missing ROADMAP entry for ' + version)
 const git = (...args) => execFileSync('git', args, { encoding: 'utf8' }).trim()
 const prior = git('tag', '--merged', 'HEAD', '--sort=-version:refname', '--list', 'v*')
   .split('\n')
-  .find((tag) => /^v\d+\.\d+\.\d+(?:-rc\.\d+(?:\.\d+)?)?$/.test(tag) && tag !== 'v' + version)
+  .find((tag) => /^v\d+\.\d+\.\d+(?:-rc\.\d+(?:\.\d+){0,2})?$/.test(tag) && tag !== 'v' + version)
 const log = git('log', '--no-merges', '--format=- %h %s', ...(prior ? [prior + '..HEAD'] : ['-10']))
 console.log(
   [

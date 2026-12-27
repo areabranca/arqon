@@ -4,6 +4,12 @@
 
 ## Documentation
 
+- [Extensions and downloads](https://arqon.areabranca.pt/#extensions)
+- [Developer packages](https://arqon.areabranca.pt/#extensions/packages)
+- [Download manifest](https://arqon.areabranca.pt/downloads/manifest.json)
+- [SketchUp usage](https://raw.githubusercontent.com/areabranca/arqon/main/extensions/sketchup/README.md)
+- [VS Code usage](https://raw.githubusercontent.com/areabranca/arqon/main/editors/vscode/README.md)
+
 - [Developer tools](https://github.com/areabranca/arqon/blob/main/docs/developers.md)
 
 - [Site guide](./guide.md): Syntax, TypeScript, Vite, React and the agent review workflow.

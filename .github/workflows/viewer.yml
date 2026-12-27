@@ -42,7 +42,7 @@ jobs:
         env:
           VERSION: ${{ needs.verify-core.outputs.version }}
         run: |
-          [[ "$VERSION" =~ ^1\.0\.0-rc\.[0-9]+(\.[0-9]+)?$ ]]
+          [[ "$VERSION" =~ ^1\.0\.0-rc\.[0-9]+(\.[0-9]+){0,2}$ ]]
           cd "verified/$VERSION"
           sha256sum --check SHA256SUMS
           archive="areabranca-arqon-viewer-$VERSION.tgz"
