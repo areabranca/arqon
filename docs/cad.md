@@ -2,7 +2,7 @@
 
 Arqon is an AI-first language that maps a building to and from the formats a studio already uses. Assistants work on named text instead of drawings or meshes. Architects and Codex work on `.arq`. After a person approves that source, Studio exports IFC4 for Archicad and SketchUp. ZWCAD can prepare a survey DXF boundary and keep 2D production drawings. A local IFC can also come back into Studio as a measured reference. The `.arq` file remains the editable source.
 
-There is no live plugin for those tools. Native SKP, Archicad and DWG files stay outside Arqon. Keep the `.arq` project for every later change. Re-export after an approved edit. See the [studio specification](studio.md) and the [Codex guide](codex.md).
+The [SketchUp extension](https://github.com/areabranca/arqon/tree/main/extensions/sketchup) imports complete .arq files as editable snapshots. Native SKP, Archicad and DWG files stay outside Arqon. Keep the `.arq` project for every later change. Re-export after an approved edit. See the [studio specification](studio.md) and the [Codex guide](codex.md).
 
 ## How elements map
 
@@ -101,6 +101,8 @@ Archicad is the BIM target for the current IFC4 export.
 The Schependomlaan study compared Arqon room outlines with a schedule taken from an Archicad IFC. Later releases can open that IFC as a reference and convert selected walls. That is a reviewed conversion, not a native Archicad round trip. See [RFC 0024](../rfcs/0024-residential.md), [RFC 0010](../rfcs/0010-ifc.md) and [RFC 0029](../rfcs/0029-user-ifc.md).
 
 ## SketchUp
+
+For native import, install the RBZ and choose **Extensions → Arqon → Import .arq…**. Review the report before adding geometry. Import creates a new group at the model origin each time. Export and synchronisation are outside this first version. The IFC workflow below remains available.
 
 Arqon does not write `.skp` files.
 

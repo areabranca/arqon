@@ -143,10 +143,10 @@ The approved `.arq` project is the only source of truth. Each tool works from it
 | Codex | Generate, read, validate and propose against `.arq` | Drafts and proposals for review |
 | Local IFC | Reference, alignment, conversion and revision comparison | Measured context |
 | Archicad | BIM documentation and IFC coordination | Documentation from an IFC snapshot |
-| SketchUp | 3D visualisation, when the edition can import IFC | Presentation views |
+| SketchUp | Native .arq import or IFC visualisation | Presentation views |
 | ZWCAD | 2D production and survey DXF preparation | Drawings and survey outlines |
 
-Exchange steps, and the way each element maps to and from IFC and DXF, are in [docs/cad.md](cad.md). There is no native plugin. Arqon does not import SKP, Archicad or DWG files.
+Exchange steps, and the way each element maps to and from IFC and DXF, are in [docs/cad.md](cad.md). The SketchUp extension imports .arq snapshots. Arqon does not import SKP, Archicad or DWG files.
 
 ## Specialty packages
 

@@ -59,7 +59,7 @@ It also connects to design tools. IFC4 carries the approved model to Archicad, S
 Once both packages are public, install the matching pair. The viewer consumes a compiled model from Vite or your server.
 
 ```sh
-npm install --save-exact @areabranca/arqon@1.0.0-rc.18.6 @areabranca/arqon-viewer@1.0.0-rc.18.6
+npm install --save-exact @areabranca/arqon@1.0.0-rc.18.7 @areabranca/arqon-viewer@1.0.0-rc.18.7
 ```
 
 ## An AI-first language
@@ -83,11 +83,11 @@ The assistant drafts and proposes. A person decides.
 | Tool | From Arqon | Into Arqon |
 | --- | --- | --- |
 | Archicad | IFC4 model | IFC exported from Archicad, as a reference. Selected walls and openings convert to `.arq` |
-| SketchUp | IFC4 model, when the edition can import IFC | IFC exported from SketchUp, under the same limits |
+| SketchUp | [Native .arq import](https://github.com/areabranca/arqon/tree/main/extensions/sketchup) or IFC4 | IFC exported from SketchUp, under the same limits |
 | ZWCAD | IFC4 model, when the edition or an add-on can import IFC | DXF with one closed survey boundary |
 | Codex and other assistants | Source, MCP results and diagnostics | A draft `.arq` or a proposal for review |
 
-There is no native plugin. Arqon does not read or write DWG, SKP or Archicad project files, and it does not export building drawings as DXF. See [how elements map between formats](https://github.com/areabranca/arqon/blob/main/docs/cad.md#how-elements-map).
+SketchUp Desktop users can import a complete .arq with the offline extension. Arqon does not read or write DWG, SKP or Archicad project files, and it does not export building drawings as DXF. See [how elements map between formats](https://github.com/areabranca/arqon/blob/main/docs/cad.md#how-elements-map).
 
 ## Who does what
 
@@ -96,7 +96,7 @@ There is no native plugin. Arqon does not read or write DWG, SKP or Archicad pro
 | Architect | Author rooms, construction, materials and evidence | Design intent and issue |
 | Codex | Generate a draft, read the model, validate a change, prepare quantities or licensing findings | Approval, save and professional judgement |
 | Archicad | Document and coordinate the IFC snapshot | Native BIM editing of the issued model |
-| SketchUp | Visualise the IFC snapshot in 3D | Presentation and visual studies |
+| SketchUp | Edit native groups or visualise the IFC snapshot | Presentation and visual studies |
 | ZWCAD | Prepare a survey DXF boundary and 2D production drawings | The coordinated building source |
 
 ## Open Studio
@@ -264,7 +264,7 @@ Install Node 22.12+ and run `npm run setup`. The checked-in WASM binary supports
 - `npm test` builds TypeScript and runs the regression suite.
 - `npm start` serves the classic playground.
 - `npm run standalone` writes `Arqon.html`.
-- `npm pack` builds the package. Then run `node dist/tools/check-package.js areabranca-arqon-1.0.0-rc.18.6.tgz`.
+- `npm pack` builds the package. Then run `node dist/tools/check-package.js areabranca-arqon-1.0.0-rc.18.7.tgz`.
 
 For public model changes, edit `src/model.rs`, run `npm run generate`, and commit the generated contracts with the rebuilt WASM. Rust changes need Rust 1.85.0 and the `wasm32-unknown-unknown` target.
 
