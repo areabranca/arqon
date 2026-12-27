@@ -6,6 +6,12 @@ Open the hosted demo at [https://arqon-studio.areabranca.pt/](https://arqon-stud
 
 Switch the interface with **EN** and **PT**. Arqon is an AI-first language for architecture projects, and Studio is where a person reviews it. Start with the [studio specification](../docs/studio.md) and the [project team guide](../docs/users.md). For Codex, follow [the MCP and prompt workflow](../docs/codex.md). For Archicad, SketchUp or ZWCAD, use [CAD and BIM exchange](../docs/cad.md).
 
+## Workspace
+
+Use the left and right panel buttons to hide source or inspector. The centre button switches between model only and all panels. Layout is saved locally when storage is available. Narrow screens use Code, View and Inspect. Use the magnifier or **Alt+K** for Quick actions. Search in English or Portuguese, use the arrows and Enter to run a command, or Escape to cancel. The footer shows the package version.
+
+For hosting use [the cPanel deployment guide](../docs/studio-deploy.md). The hosted index and offline download share the same bytes.
+
 ## Team projects and studies
 
 Open **Team.arq**, or **Project files** with the five files in [examples/team](../examples/team). Architecture, structure, services and a reusable bay stay in sibling `.arq` files. **Studies** records responsibilities, measurements, north, sun and column compression. See [team projects](../docs/studies.md), [team review](../docs/team-review.md) and [measurements](../docs/dimensions.md).

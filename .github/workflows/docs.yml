@@ -31,6 +31,12 @@ jobs:
       - run: npm --prefix site run setup
       - run: npm --prefix editors/build run setup
       - run: npm run portal
+      - run: node tools/check-studio-deploy.mjs
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: arqon-studio
+          path: studio/dist/hosted/index.html
+          if-no-files-found: error
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: arqon-website
@@ -85,3 +91,34 @@ jobs:
           mapfile -t files < <(jq -r '.entries[].file' "$manifest")
           [[ ${#files[@]} == 3 ]]
           for file in "${files[@]}" SHA256SUMS "$manifest"; do publish_asset "$file"; done
+
+  deploy-studio:
+    needs: publish
+    if: github.event_name == 'release' && github.repository == 'areabranca/arqon' && vars.STUDIO_DEPLOY == 'true'
+    runs-on: ubuntu-latest
+    environment: studio-production
+    concurrency:
+      group: studio-production
+      cancel-in-progress: false
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Reject stale release deployments
+        run: test "$(git rev-parse HEAD)" = "$(git rev-parse origin/main)"
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+          package-manager-cache: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: arqon-studio
+          path: studio/dist/hosted
+      - name: Upload to cPanel and compare the public HTML
+        env:
+          CPANEL_HOST: ${{ vars.CPANEL_HOST }}
+          STUDIO_DIR: ${{ vars.STUDIO_DIR }}
+          CPANEL_USER: ${{ secrets.CPANEL_USER }}
+          CPANEL_TOKEN: ${{ secrets.CPANEL_TOKEN }}
+        run: node tools/deploy-studio.mjs

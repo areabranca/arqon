@@ -108,6 +108,8 @@ import house from '../examples/house.arq?raw'
 import quintaPlain from '../examples/quinta.arq?raw'
 import { createEditor, explicitCursor } from './editor'
 import { indexProject, atOffset, placement, type Entry, type Span } from './navigation'
+import {version} from '../package.json'
+import {Workspace,useLayout} from './Workspace'
 import { Viewport } from './Viewport'
 import { applyLocale, diagnosticHintText, setLocale, t, locale } from '../web/locale'
 import './style.css'
@@ -341,6 +343,7 @@ function Studio() {
     activeKey = useRef('')
   const [issue, setIssue] = useState(''),
     invalid = useRef(false)
+  const {layout,change}=useLayout()
   const [line, setLine] = useState(1),
     [tab, setTab] = useState(
       /^[ \t]*\/\/[ \t]*@parcel\b/m.test(start.good)
@@ -351,7 +354,12 @@ function Studio() {
             ? 'PT'
             : 'Explorer',
     ),
-    [pane, setPane] = useState('View')
+    [pane, selectPane] = useState('View')
+  function setPane(next:string){
+    selectPane(next)
+    if(next==='Inspect') change(n=>n&1)
+    if(next==='Code') change(n=>n&2)
+  }
   const [undo, setUndo] = useState(false),
     [redo, setRedo] = useState(false)
   const [message, setMessage] = useState('')
@@ -784,7 +792,7 @@ function Studio() {
     }
   }
   return (
-    <div className="studio" data-pane={pane}>
+    <div className="studio" data-pane={pane} data-layout={layout}>
       <header>
         <div className="brand">
           <svg width="32" height="32" viewBox="0 0 32 32" fill="none" aria-hidden="true">
@@ -817,6 +825,16 @@ function Studio() {
           </select>
         </div>
         <div className="spacer" />
+        <Workspace layout={layout} change={change} actions={[
+          [t('Fit model','Enquadrar modelo'),()=>{setPane('View');host.current?.querySelector<HTMLButtonElement>('#fit')?.click()}],
+          [t('Toggle floor plan / 3D','Alternar planta / 3D'),()=>{setPane('View');host.current?.querySelector<HTMLButtonElement>('#plan')?.click()}],
+          [t('Source code','Código fonte'),()=>setPane('Code')],
+          ...(['Explorer','Library','Studies','AI','PT','Site'] as const).map((name,i):[string,()=>void]=>[
+            [t('Explorer','Explorador'),t('Library','Biblioteca'),t('Studies','Estudos'),t('AI review','Revisão IA'),t('Portugal · Licensing','Portugal · Licenciamento'),t('Site','Terreno')][i]!,
+            ()=>{setTab(name);setPane('Inspect')}
+          ]),
+          [t('Restore workspace','Repor área de trabalho'),()=>{change(0);setPane('View')}],
+        ]}/>
         <span className="saved">{saved ? t('Draft saved locally', 'Rascunho guardado localmente') : t('Storage unavailable', 'Armazenamento indisponível')}</span>
         <div className="locale" role="group" aria-label={t('Language', 'Idioma')}>
           <button type="button" aria-pressed={locale() === 'en'} onClick={() => setLocale('en')}>
@@ -851,7 +869,7 @@ function Studio() {
         for(let i=2;drafts.current.has(name)||Object.hasOwn(examples,name);i++)name=file.replace(/\.arq$/i,'-'+i+'.arq')
         load({name,source,good:source})
         showFiles(false)
-        setTab('Studies')
+        setTab('Studies');setPane('Inspect')
       }}/>}
       {importFile&&<ImportIFC source={source} compile={compile} file={importFile} model={data.model} link={link} baseline={local} apply={applyReference} close={()=>setImportFile(null)}/>}
       <nav className="mobile">
@@ -1208,7 +1226,7 @@ function Studio() {
           commit={commit}
           disabled={previewing}
         />
-        <small>ARQON 1.0.0-rc.18.16</small>
+        <small>ARQON {version}</small>
       </div>
     </div>
   )

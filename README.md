@@ -75,7 +75,7 @@ It also connects to design tools. IFC4 carries the approved model to Archicad, S
 Once both packages are public, install the matching pair. The viewer consumes a compiled model from Vite or your server.
 
 ```sh
-npm install --save-exact @areabranca/arqon@1.0.0-rc.18.16 @areabranca/arqon-viewer@1.0.0-rc.18.16
+npm install --save-exact @areabranca/arqon@1.0.0-rc.18.17 @areabranca/arqon-viewer@1.0.0-rc.18.17
 ```
 
 ## An AI-first language
@@ -130,7 +130,7 @@ npm run setup
 npm run studio
 ```
 
-Open the local URL printed in the terminal. Use a browser with WebGL 2. For an offline file, run `npm run build:studio` and open `studio/dist/Arqon-Studio.html`.
+Open the local URL printed in the terminal. Use a browser with WebGL 2. For an offline file, run `npm run build:studio` and open `studio/dist/Arqon-Studio.html`. Use **Alt+K** for quick actions and the panel controls for a larger model view. See [Studio deployment](https://github.com/areabranca/arqon/blob/main/docs/studio-deploy.md) for cPanel hosting.
 
 1. Choose **Studios.arq**.
 2. Select **East** and set Width to `6`. Combined area changes from 31.5 m² to 35 m².
@@ -284,7 +284,7 @@ Install Node 22.12+ and run `npm run setup`. The checked-in WASM binary supports
 - `npm test` builds TypeScript and runs the regression suite.
 - `npm start` serves the classic playground.
 - `npm run standalone` writes `Arqon.html`.
-- `npm pack` builds the package. Then run `node dist/tools/check-package.js areabranca-arqon-1.0.0-rc.18.16.tgz`.
+- `npm pack` builds the package. Then run `node dist/tools/check-package.js areabranca-arqon-1.0.0-rc.18.17.tgz`.
 
 For public model changes, edit `src/model.rs`, run `npm run generate`, and commit the generated contracts with the rebuilt WASM. Rust changes need Rust 1.85.0 and the `wasm32-unknown-unknown` target.
 

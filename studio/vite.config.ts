@@ -1,5 +1,9 @@
+import { readFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 import { defineConfig } from 'vite'
+process.env.VITE_STUDIO_VERSION = JSON.parse(
+  readFileSync(new URL('../package.json', import.meta.url), 'utf8'),
+).version
 export default defineConfig({
   root: fileURLToPath(new URL('.', import.meta.url)),
   base: './',

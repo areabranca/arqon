@@ -1,6 +1,6 @@
 {
   "name": "@areabranca/arqon-viewer",
-  "version": "1.0.0-rc.18.16",
+  "version": "1.0.0-rc.18.17",
   "publishConfig": {
     "access": "public",
     "tag": "rc"
@@ -37,7 +37,7 @@
     "THIRD-PARTY-NOTICES.txt"
   ],
   "peerDependencies": {
-    "@areabranca/arqon": "1.0.0-rc.18.16"
+    "@areabranca/arqon": "1.0.0-rc.18.17"
   },
   "dependencies": {
     "three": "0.174.0",

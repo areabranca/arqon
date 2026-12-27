@@ -2,11 +2,19 @@
 
 The [roadmap](ROADMAP.md) covers the longer term. This plan tracks one working milestone and its successor. At each handoff, record what passed, move incomplete work forward explicitly and update both files.
 
+## v1.0.0-rc.18.17 · Studio modernization and automated deployment
+
+Exercise the panel controls, Alt+K and project switching in both languages on desktop and mobile. Verify the standalone HTML and simulated deployment with `npm run build:studio` and `node tools/check-studio-deploy.mjs`. Complete [cPanel setup and first live verification](docs/studio-deploy.md) separately.
+
+### Next · RC.18.18 CAD 2D and DXF
+
+Specify layer mapping, units and drawing coordinates. Round-trip a small floor plan and report unsupported entities. Preserve the existing strict survey boundary importer.
+
 ## v1.0.0-rc.18.16 · Live BIM connectivity and Archicad MCP
 
 Run `npm run build:archicad` for the local JSON simulator, revision comparisons, cancellation and compiled wall proposals. Run the native helper tests and follow [Windows acceptance](extensions/archicad/README.md) before relying on desktop behavior. MCP has no apply tool.
 
-### Next · RC.18.17 Windows pilot
+### Parallel work · Archicad Windows pilot
 
 Measure UI latency, test duplicate projects and stale selection handling, and record confirmation and Undo on Archicad 30. Evaluate stronger document identity before expanding edits.
 

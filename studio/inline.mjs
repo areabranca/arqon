@@ -1,4 +1,4 @@
-import { readFileSync, writeFileSync } from 'node:fs'
+import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 const read = (path) => readFileSync(new URL('./dist/' + path, import.meta.url), 'utf8')
 const page = read('index.html')
   .replace(
@@ -42,3 +42,12 @@ writeFileSync(
   new URL('./dist/Arqon-Studio.html', import.meta.url),
   page + '\n<!--' + notices.replaceAll('--', '- -') + '-->',
 )
+
+// Keep the offline download and the cPanel entry point byte-identical.
+const { version } = JSON.parse(readFileSync(new URL('../package.json', import.meta.url), 'utf8'))
+const html = read('Arqon-Studio.html')
+if (!html.includes(`<meta name="arqon-version" content="${version}">`))
+  throw Error('Missing Studio version')
+const hosted = new URL('./dist/hosted/', import.meta.url)
+mkdirSync(hosted, { recursive: true })
+writeFileSync(new URL('index.html', hosted), html)

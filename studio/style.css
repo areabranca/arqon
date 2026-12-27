@@ -1563,3 +1563,59 @@ dialog button {
   font: 600 12px/1.35 system-ui; white-space: nowrap;
 }
 .studio .author-panel[open] { z-index: 5; overflow: auto; }
+
+/* Hide panels without unmounting the editor or resetting its undo history. */
+.studio .work-layout {display:none}
+@media(min-width:1021px){
+ .studio header .work-layout {display:flex;gap:2px;background:#eff4f4;border-radius:9px;padding:3px}
+ .studio .work-layout button:not(.monaco-editor *) {padding:0 8px;min-height:28px;color:#577079}
+ .studio .work-layout button[aria-pressed=true]:not(.monaco-editor *) {background:white;color:var(--green);box-shadow:0 1px 3px #153d3926}
+ .studio:is([data-layout="1"],[data-layout="3"]) main>.source,
+ .studio:is([data-layout="2"],[data-layout="3"]) main>aside {display:none}
+ .studio[data-layout="1"] main {grid-template-columns:minmax(0,1fr) clamp(315px,25vw,420px)}
+ .studio[data-layout="2"] main {grid-template-columns:clamp(324px,31vw,510px) minmax(0,1fr)}
+ .studio[data-layout="3"] main {grid-template-columns:minmax(0,1fr)}
+}
+.studio header .quick:not(.monaco-editor *) {border:1px solid var(--line);color:#445e65;padding:0 8px}
+.studio .quick kbd {font-weight:500;font-size:11px;font-family:inherit}
+.studio .command-menu {width:min(440px,92vw);margin:14vh auto auto;border:1px solid #c5d6d5;border-radius:14px;padding:0;box-shadow:0 18px 65px #0f373855;color:#244046}
+.command-menu::backdrop {background:#0d252955}
+.command-menu>div,.command-menu footer {display:flex;align-items:center;gap:12px;padding:10px 16px}
+.command-menu input {flex:1;outline:none;border:none;background:white}
+.command-menu section {border-block:1px solid var(--line);padding:7px;max-height:48vh;overflow:auto}
+.studio .command-menu section button:not(.monaco-editor *) {width:100%;justify-content:space-between;font-size:13px;height:36px}
+.studio .command-menu section button[data-active=true]:not(.monaco-editor *) {background:#e2f4ee;color:#066754}
+.command-menu footer {justify-content:space-between;color:var(--muted);font-size:12px}
+.command-menu a {color:var(--green)}
+.studio header .project {min-width:0}
+.studio header .project select {max-width:18vw}
+.studio header>button,.studio header .locale {flex-shrink:0}
+@media(max-width:1350px){
+ .studio header .saved,.quick kbd {display:none}
+}
+@media(max-width:1100px){
+ .studio header .open span {display:none}
+ .studio header .project {margin-left:0;padding-left:9px}
+}
+@media(max-width:850px){
+ .studio {grid-template-rows:92px 38px minmax(0,1fr) 30px}
+ .studio[data-pane]>header {display:grid;grid-template-columns:auto minmax(0,1fr) auto auto;gap:4px 7px;padding:5px 10px}
+ .studio header .project {border:none;margin:0;padding:0;max-width:none;grid-column:2/4}
+ .studio header .project select {width:100%;max-width:100%}
+ .studio header .spacer,.studio header .project svg {display:none}
+ .studio header .locale {grid-row:1;grid-column:4}
+ .studio header .quick {grid-row:2;grid-column:1;justify-self:start}
+ .studio header .quick svg {display:block}
+ .studio header button:not(.monaco-editor *) {padding:0 6px!important}
+ .studio header .open {grid-column:2}
+ .studio header .brand-text {display:none}
+ .studio header .ifc-export {grid-column:3}
+ .studio header .primary {grid-column:4}
+ .studio:not([data-pane='Code']) .source,.studio:not([data-pane='View']) .viewer,.studio:not([data-pane='Inspect']) aside {height:100%}
+ .studio .status {overflow-x:auto}
+}
+@media(max-width:480px){
+ .studio .viewerbar {padding:0 5px!important;gap:4px}
+ .studio .viewerbar #level {min-width:0;flex:1}
+ .studio .viewerbar button:not(.monaco-editor *) {padding-inline:6px}
+}
