@@ -38,7 +38,7 @@ The exporter emits authored products only, preserving the four original product 
 ## SDK and verification
 
 ```ts
-import { compile, proposeIFC, compareAuthored } from '@arqon/core'
+import { compile, proposeIFC, compareAuthored } from '@areabranca/arqon'
 
 const proposal = proposeIFC(source, candidate, compile)
 const report = compareAuthored(proposal.model, catalog)

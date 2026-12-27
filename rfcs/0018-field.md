@@ -19,7 +19,7 @@ DXF input is UTF-8 text with ASCII group codes and explicit metre units ($INSUNI
 
 ## Evidence contract
 
-Use importField, fingerprint, crusURL, fieldReview and decisionEdit from `@arqon/core/field`. Input files have name and bytes. Use [these tests](../tests/field.test.ts) for SDK examples. Run `node dist/sdk/planning-cli.js examples/field.arq` after building. The async planningReport and read_project MCP include fieldReview. Synchronous planning supplies the geometry only.
+Use importField, fingerprint, crusURL, fieldReview and decisionEdit from `@areabranca/arqon/field`. Input files have name and bytes. Use [these tests](../tests/field.test.ts) for SDK examples. Run `node dist/sdk/planning-cli.js examples/field.arq` after building. The async planningReport and read_project MCP include fieldReview. Synchronous planning supplies the geometry only.
 
 - The optional @survey record holds filenames, byte-level SHA-256, acquisition date, layer, municipality and edition where available, projected CRUS context and a digest over imported values. Keep the original files separately. Compare fingerprint(file) against the corresponding hash to check a re-supplied file.
 - CRUS uses dtcc 0109 and data_pub_origem. Mixed editions and paginated responses require preparation. Only matching local zone names map to the seven Feira articles in [the rule package](0015-feira.md). For manually prepared zone codes the user declares the municipality and publication date. Article links guide review. Special contexts and restrictions require manual checks. No change to @pdm occurs.

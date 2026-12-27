@@ -1,0 +1,11 @@
+{
+  "name":"arqon-examples",
+  "private":true,
+  "type":"module",
+  "scripts":{"node":"node node/check.mjs","dev":"vite","build":"npm audit --include=dev --audit-level=high && vite build"},
+  "dependencies":{
+    "@areabranca/arqon":"file:../areabranca-arqon-1.0.0-rc.18.1.tgz",
+    "@areabranca/arqon-viewer":"file:../areabranca-arqon-viewer-1.0.0-rc.18.1.tgz",
+    "react":"19.3.1","react-dom":"19.3.1","vite":"8.4.5"
+  }
+}

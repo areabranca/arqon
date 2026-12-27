@@ -9,7 +9,7 @@ export default defineConfig({
   plugins: [arqon()],
   resolve: {
     alias: {
-      '@arqon/core/project': repo + '/dist/sdk/query.js',
+      '@areabranca/arqon/project': repo + '/dist/sdk/query.js',
     },
   },
   server: {

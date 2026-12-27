@@ -18,7 +18,7 @@ test('compiled .arq modules expose stable IDs without shipping the compiler', ()
   const ids = idsFromModel(result.model)
   assert.ok(ids.rooms.includes('Ground.Living'))
   assert.ok(ids.walls.includes('Ground.Link'))
-  const code = moduleSource(courtyard, result, '@arqon/core/project')
+  const code = moduleSource(courtyard, result, '@areabranca/arqon/project')
   assert.match(code, /fromResult/)
   assert.doesNotMatch(code, /arqon\.wasm|createCompiler/)
   const dts = declarationsFor(ids)
@@ -66,7 +66,7 @@ test('renaming Living invalidates the old lookup under tsc', () => {
           module: 'ESNext',
           moduleResolution: 'bundler',
           target: 'ES2022',
-          paths: { '@arqon/core/project': [join(process.cwd(), 'dist/sdk/query.d.ts')] },
+          paths: { '@areabranca/arqon/project': [join(process.cwd(), 'dist/sdk/query.d.ts')] },
         },
         include: ['lookup.ts', 'courtyard.arq.d.ts'],
       }),
@@ -92,7 +92,7 @@ test('vite dev server keeps the last valid model after an invalid edit', async (
     configFile: false,
     root: temp,
     plugins: [arqon({ projectModule })],
-    resolve: { alias: { '@arqon/core/project': projectModule } },
+    resolve: { alias: { '@areabranca/arqon/project': projectModule } },
     server: {
       host: '127.0.0.1',
       port: 0,

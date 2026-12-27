@@ -27,7 +27,7 @@ With the package installed, use `npx arqon-check project.arq --pin copy.arq`. Ou
 ## Integrating TypeScript
 
 ```ts
-import { checkSource, parseChangeRequest, reviewChanges } from '@arqon/core'
+import { checkSource, parseChangeRequest, reviewChanges } from '@areabranca/arqon'
 
 export async function preview(source: string, proposal: unknown) {
   const report = await checkSource(source)

@@ -33,7 +33,7 @@ Local declarations include the assessment digest. Existing unbound review entrie
 
 ## SDK and CLI
 
-Use checkReadiness(source, compile, input), acceptanceEdit(source, compile, input, decision) and readinessHTML(report) from `@arqon/core/readiness`. The inputs include a files map with boundary, controls and zones as name and bytes, and the parsed assessment JSON. Each original is limited to 1 MiB. The CLI reads explicit paths only. File names embedded in the project never choose a path. Geometric replay uses the recorded import format and compares ordered points within 1e-8 m per projected coordinate to absorb cross-engine projection rounding. File hashes must match byte for byte. Independently validate the cadastral reference, georeferencing, restrictions and professional identity.
+Use checkReadiness(source, compile, input), acceptanceEdit(source, compile, input, decision) and readinessHTML(report) from `@areabranca/arqon/readiness`. The inputs include a files map with boundary, controls and zones as name and bytes, and the parsed assessment JSON. Each original is limited to 1 MiB. The CLI reads explicit paths only. File names embedded in the project never choose a path. Geometric replay uses the recorded import format and compares ordered points within 1e-8 m per projected coordinate to absorb cross-engine projection rounding. File hashes must match byte for byte. Independently validate the cadastral reference, georeferencing, restrictions and professional identity.
 
 ```sh
 node dist/sdk/readiness-cli.js examples/field.arq \

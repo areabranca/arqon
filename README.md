@@ -1,6 +1,11 @@
-# Arqon · 1.0.0-rc.18
+# Arqon · 1.0.0-rc.18.1
 
 by [Areabranca](https://areabranca.pt)
+
+[![CI](https://github.com/areabranca/arqon/actions/workflows/test.yml/badge.svg)](https://github.com/areabranca/arqon/actions/workflows/test.yml)
+[![npm rc](https://img.shields.io/npm/v/@areabranca/arqon/rc)](https://www.npmjs.com/package/@areabranca/arqon)
+
+[Installation, SDK and release guide](docs/distribution.md) · [Node, Vite and React examples](https://github.com/areabranca/arqon/tree/main/integrations)
 
 Arqon is an AI-first language for architecture projects. It is designed so that an assistant such as Codex can write, read, check and change a building as text, and an architect can review every step.
 
@@ -162,7 +167,7 @@ Edition 1 is the current language. See the [language reference](rfcs/0021-langua
 
 ```ts
 import { readFileSync } from 'node:fs'
-import { Arqon } from '@arqon/core'
+import { Arqon } from '@areabranca/arqon'
 
 const project = Arqon.project(readFileSync('examples/courtyard.arq', 'utf8'))
 const result = project.validate()
@@ -174,7 +179,7 @@ if (result.success) {
 }
 ```
 
-The package is ESM and loads `arqon.wasm` beside the module. Query helpers live on `@arqon/core`. Team projects use `compileProject`. The optional Vite plugin is on `@arqon/core/vite`.
+The package is ESM and loads `arqon.wasm` beside the module. Query helpers live on `@areabranca/arqon`. Team projects use `compileProject`. The optional Vite plugin is on `@areabranca/arqon/vite`.
 
 Contracts: [model schema](schema/model.schema.json) · [result schema](schema/result.schema.json) · [proposal schema](schema/changes.schema.json)
 
@@ -210,7 +215,7 @@ Install Node 22.12+ and run `npm run setup`. The checked-in WASM binary supports
 - `npm test` builds TypeScript and runs the regression suite.
 - `npm start` serves the classic playground.
 - `npm run standalone` writes `Arqon.html`.
-- `npm pack` builds the package. Then run `node dist/tools/check-package.js arqon-core-1.0.0-rc.18.tgz`.
+- `npm pack` builds the package. Then run `node dist/tools/check-package.js areabranca-arqon-1.0.0-rc.18.1.tgz`.
 
 For public model changes, edit `src/model.rs`, run `npm run generate`, and commit the generated contracts with the rebuilt WASM. Rust changes need Rust 1.85.0 and the `wasm32-unknown-unknown` target.
 

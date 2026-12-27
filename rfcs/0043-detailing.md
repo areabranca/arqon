@@ -25,7 +25,7 @@ form Entrance {
 
 ## Review intersections
 
-The SDK function `wallIntersections(model)` in `@arqon/core/envelope` tests pairs involving at least one profile across storeys. Plan intersection must exceed 0.000001 m² and elevation overlap must exceed 0.000001 m. For uncut vertical prisms the pair carries the common volume. For angled, trimmed or cut geometry a null volume indicates a possible conflict based on bounds. An intersection can be intentional. Selection facts and the IFC profiles dialog expose these pairs. Review them before accepting. Only joins within a path, roof trim and declared cuts change measured quantities. Independent runs are never silently merged or deducted.
+The SDK function `wallIntersections(model)` in `@areabranca/arqon/envelope` tests pairs involving at least one profile across storeys. Plan intersection must exceed 0.000001 m² and elevation overlap must exceed 0.000001 m. For uncut vertical prisms the pair carries the common volume. For angled, trimmed or cut geometry a null volume indicates a possible conflict based on bounds. An intersection can be intentional. Selection facts and the IFC profiles dialog expose these pairs. Review them before accepting. Only joins within a path, roof trim and declared cuts change measured quantities. Independent runs are never silently merged or deducted.
 
 ## Replay the trials
 

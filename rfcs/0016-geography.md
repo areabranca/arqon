@@ -41,11 +41,11 @@ Neither raster is bundled or analyzed for colour. Zoning remains a separate [PDM
 
 ## API and supported geometry
 
-The optional geo field lives on @parcel. The [SDK](../sdk/geography.ts) is available at @arqon/core/geography. Import uses [RFC 7946](https://www.rfc-editor.org/rfc/rfc7946) longitude first. The regional bounds check is a coarse mainland envelope. The projection uses GRS80 with zero offsets and unit scale. It treats WGS84 and ETRS89 as aligned for this preliminary study. It does not convert observation epochs, orthometric heights, local survey datums or ground distances.
+The optional geo field lives on @parcel. The [SDK](../sdk/geography.ts) is available at @areabranca/arqon/geography. Import uses [RFC 7946](https://www.rfc-editor.org/rfc/rfc7946) longitude first. The regional bounds check is a coarse mainland envelope. The projection uses GRS80 with zero offsets and unit scale. It treats WGS84 and ETRS89 as aligned for this preliminary study. It does not convert observation epochs, orthometric heights, local survey datums or ground distances.
 
 ```ts
-import { importParcel, importRestrictions, geographicReport } from '@arqon/core/geography'
-import { readParcel } from '@arqon/core/planning'
+import { importParcel, importRestrictions, geographicReport } from '@areabranca/arqon/geography'
+import { readParcel } from '@areabranca/arqon/planning'
 
 const study = readParcel(source)
 if (study?.geo) {

@@ -51,4 +51,4 @@ node dist/sdk/validation-cli.js examples/field.arq --template
 node dist/sdk/validation-cli.js examples/field.arq examples/field.gis.json --html > comparison.html
 ```
 
-The packaged command is arqon-validate-field. Exit codes are 0 for agreement, 1 for invalid or stale input, 2 for discrepancies and 3 for missing values only. Keep discrepancies as local fixtures until authorized for sharing. [Tests](../tests/validation.test.ts) exercise positive and negative controls. The SDK module @arqon/core/validation exports blankAssessment, compareAssessment, comparisonHTML and discrepancyGeoJSON. Pass the planningReport and its own fieldReview together.
+The packaged command is arqon-validate-field. Exit codes are 0 for agreement, 1 for invalid or stale input, 2 for discrepancies and 3 for missing values only. Keep discrepancies as local fixtures until authorized for sharing. [Tests](../tests/validation.test.ts) exercise positive and negative controls. The SDK module @areabranca/arqon/validation exports blankAssessment, compareAssessment, comparisonHTML and discrepancyGeoJSON. Pass the planningReport and its own fieldReview together.

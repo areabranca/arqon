@@ -9,7 +9,7 @@ import {
   reviewChanges,
   revision,
   exportIFC,
-} from '@arqon/core'
+} from '@areabranca/arqon'
 const out = process.argv[2]
 if (!out) throw Error('Provide a new output directory')
 const source = readFileSync('examples/schependomlaan.arq', 'utf8')

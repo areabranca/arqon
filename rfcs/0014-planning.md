@@ -45,8 +45,8 @@ Do not use the approximation as an official area schedule. Angled rooms and conc
 After building, run `node dist/sdk/planning-cli.js examples/parcel.arq`. The installed command is `arqon-planning project.arq`. CLI output contains the source revision. The existing MCP read_project response includes planning data for tagged projects and isolates declaration errors. Studio exports a Portuguese print sheet and JSON.
 
 ```ts
-import { compile } from '@arqon/core'
-import { planningReport, planningHTML } from '@arqon/core/planning'
+import { compile } from '@areabranca/arqon'
+import { planningReport, planningHTML } from '@areabranca/arqon/planning'
 
 const report = await planningReport(source, compile)
 const sheet = planningHTML(report)

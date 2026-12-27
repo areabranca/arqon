@@ -2,7 +2,7 @@
 
 Arqon aims to let architects, engineers and AI tools work on the same reviewable building description. The browser should show how a proposed change affects geometry, quantities and other disciplines before anyone accepts it.
 
-See the [implementation plan](PLAN.md) for the next tasks and checks. Versions after v1.0.0-rc.18 are proposals. Sequence depends on the evidence at each milestone.
+See the [implementation plan](PLAN.md) for the next tasks and checks. Versions after v1.0.0-rc.18.1 are proposals. Sequence depends on the evidence at each milestone.
 
 ## Implemented in the source tree
 
@@ -52,6 +52,7 @@ See the [implementation plan](PLAN.md) for the next tasks and checks. Versions a
 | 1.0.0-rc.16 | Viewport authoring, door swings, oblique branches, compound roof trimming, overhangs and drainage quantities |
 | 1.0.0-rc.17 | Wall endpoint and opening handles, swing screening, rainwater matching and independent IFC junction measurements |
 | 1.0.0-rc.18 | Plan and 3D controls, live dimensions, snapping, swept door checks and opt-in IFC junction fitting |
+| 1.0.0-rc.18.1 | Core publishing kit, local viewer preview, Node, React and Vite consumers, verified prerelease workflow |
 
 ## Proposed milestones
 

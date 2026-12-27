@@ -353,6 +353,10 @@ export function localizePlayground(root: ParentNode = document) {
     output.textContent = t('Loading compiler…', 'A carregar o compilador…')
   if (output && output.textContent === 'Loading model…')
     output.textContent = t('Loading model…', 'A carregar o modelo…')
+  localizeViewer(root)
+}
+
+export function localizeViewer(root: ParentNode) {
   setText(root.querySelector('#plan'), t('Floor plan', 'Planta'))
   setLabel(root.querySelector('label:has(#cut)'), t('Cutaway', 'Corte'))
   setLabel(root.querySelector('label:has(#ceiling)'), t('Ceilings', 'Tetos'))

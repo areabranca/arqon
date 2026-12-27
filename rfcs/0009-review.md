@@ -30,7 +30,7 @@ For Codex, follow the [Codex guide](../docs/codex.md). The adapter uses the [202
 ## SDK
 
 ```ts
-import { revision, reviewChanges } from '@arqon/core'
+import { revision, reviewChanges } from '@areabranca/arqon'
 
 const request = {
   revision: await revision(source),

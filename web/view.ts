@@ -224,6 +224,7 @@ export function mount(
   sample: string,
   options: {
     preserveView?: boolean
+    embedded?: boolean
     quinta?: string
     root?: HTMLElement
     clipRooms?: (a: XY[][], b: XY[][]) => XY[][][]
@@ -233,7 +234,7 @@ export function mount(
   } = {},
 ): ViewerHandle {
   const root = options.root ?? document
-  applyLocale()
+  if (!options.embedded) applyLocale()
   localizeReport(root)
   function $<K extends keyof UI>(selector: K): UI[K] {
     const el = root.querySelector<UI[K]>(selector)

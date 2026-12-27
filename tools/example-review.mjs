@@ -9,7 +9,7 @@ import {
   parseChangeRequest,
   compile,
   exportIFC,
-} from '@arqon/core'
+} from '@areabranca/arqon'
 
 const source = readFileSync('examples/components.arq', 'utf8')
 const report = await checkSource(source)

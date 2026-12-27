@@ -2,7 +2,9 @@ node_modules/
 target/
 Arqon.html
 dist/
-arqon-core-*.tgz
+areabranca-arqon-*.tgz
 fixtures/vite/dist
 .DS_Store
 TODO.md
+/packages/viewer/LICENSE
+/packages/viewer/THIRD-PARTY-NOTICES.txt

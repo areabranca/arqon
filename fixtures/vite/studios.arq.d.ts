@@ -1,5 +1,5 @@
 // Generated from the compiled .arq module. Do not edit by hand.
-import type { Diagnostic, Model, Project, Room, Wall } from '@arqon/core/project'
+import type { Diagnostic, Model, Project, Room, Wall } from '@areabranca/arqon/project'
 
 export type FloorId = "Ground"
 export type RoomId = "Ground.West" | "Ground.East"

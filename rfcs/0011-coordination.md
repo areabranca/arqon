@@ -21,7 +21,7 @@ Columns and decks use beam syntax with the keywords column and deck. A deck repr
 ## Review and SDK
 
 ```ts
-import { compile, findClashes, suggestElevation, revision, reviewChanges } from '@arqon/core'
+import { compile, findClashes, suggestElevation, revision, reviewChanges } from '@areabranca/arqon'
 
 const result = compile(source)
 if (!result.success) throw Error(JSON.stringify(result.diagnostics))

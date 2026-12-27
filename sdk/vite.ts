@@ -32,7 +32,7 @@ function isArq(id: string) {
 }
 
 export function arqon(options: ArqonPluginOptions = {}): Plugin {
-  const projectModule = options.projectModule ?? '@arqon/core/project'
+  const projectModule = options.projectModule ?? '@areabranca/arqon/project'
   const lastValid = new Map<string, ValidState>()
   const queues = new Map<string, Promise<void>>()
   const parts = new Map<string, Set<string>>()

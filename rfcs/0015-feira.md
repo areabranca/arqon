@@ -54,9 +54,9 @@ The one-line annotation accompanies the existing @parcel declaration. Both are c
 Run `node dist/sdk/planning-cli.js examples/feira.arq` after building, or use `arqon-planning` after installation. The existing MCP read_project response exposes planning.municipal. Missing evidence remains missing, special conditions require review, and invalid or duplicate annotations produce errors. Untagged projects retain the existing checks.
 
 ```ts
-import { compile } from '@arqon/core'
-import { planningReport } from '@arqon/core/planning'
-import { readPDM, pdmEdit } from '@arqon/core/rules/pt/feira'
+import { compile } from '@areabranca/arqon'
+import { planningReport } from '@areabranca/arqon/planning'
+import { readPDM, pdmEdit } from '@areabranca/arqon/rules/pt/feira'
 
 const report = await planningReport(source, compile)
 console.log(report.municipal?.findings)

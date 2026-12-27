@@ -51,7 +51,7 @@ This is a gross-section calculation for supplied forces. It does not derive forc
 ## TypeScript and Vite
 
 ```ts
-import { compileProject, readStudy, columnStress, solarStudy } from '@arqon/core'
+import { compileProject, readStudy, columnStress, solarStudy } from '@areabranca/arqon'
 
 const project = compileProject({ entry: 'Main.arq', files })
 if (project.result.success) {

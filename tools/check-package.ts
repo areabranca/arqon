@@ -32,7 +32,7 @@ try {
     cwd: temp,
     stdio: 'inherit',
   })
-  const installed = join(temp, 'node_modules/@arqon/core')
+  const installed = join(temp, 'node_modules/@areabranca/arqon')
   const manifest = JSON.parse(readFileSync(join(installed, 'package.json'), 'utf8'))
   for (const folder of ['examples', 'validation']) {
     for (const file of readdirSync(join(installed, folder), {
@@ -73,44 +73,44 @@ try {
     throw Error('Packaged public evidence regression')
   const types = readFileSync('tests/public.types.ts', 'utf8').replaceAll(
     '../sdk/index.js',
-    '@arqon/core',
+    '@areabranca/arqon',
   )
   const smoke = `
- import {inspectProject,assignOwner,compareTeam,placeInstance} from '@arqon/core'
+ import {inspectProject,assignOwner,compareTeam,placeInstance} from '@areabranca/arqon'
  const pilot={entry:'Main.arq',files:{'Main.arq':'building Pilot {\\nimport "Kit.arq" with (w=3 m)\\nfloor F { height 3 m\\nimport "Rooms.arq"\\n}}','Kit.arq':'// @param w length\\ncomponent Kit { size ($w,3 m) }','Rooms.arq':'instance Lab of Kit { at (0 m,0 m) }'}}
  const updated=assignOwner(placeInstance(pilot,{file:'Rooms.arq',component:'Kit',name:'Lab2',xMm:5000,yMm:0}),'F.Lab2','Demo')
  const impact=compareTeam(await inspectProject(pilot),await inspectProject(updated))
  if(!impact.changes.some(c=>c.after?.owner==='Demo'))throw Error('Packaged team workflow')
- import {coordinateProject,previewProjectChanges,reconcileAdjacent} from '@arqon/core'
+ import {coordinateProject,previewProjectChanges,reconcileAdjacent} from '@areabranca/arqon'
  if(!(await coordinateProject(updated)).revision||typeof previewProjectChanges!=='function'||typeof reconcileAdjacent!=='function')throw Error('Packaged coordination workflow')
- import {compileProject,defaultStudy,solarStudy,columnStress} from '@arqon/core'
+ import {compileProject,defaultStudy,solarStudy,columnStress} from '@areabranca/arqon'
  const assembled=compileProject({entry:'main.arq',files:{'main.arq':'building Pilot {\\nimport "Floor.arq"\\n}','Floor.arq':'floor F { height 3 m room Lab { at (0 m,0 m) size (2 m,3 m) } }'}})
  if(!assembled.result.success||columnStress(assembled.result.model,{}).length||!Number.isFinite(solarStudy(defaultStudy()).elevation))throw Error('Study API')
- import {referenceDraft,readReference,alignXY,proposeBatch,resolveIFC,proposeClearance,reconcileStorey} from '@arqon/core'
+ import {referenceDraft,readReference,alignXY,proposeBatch,resolveIFC,proposeClearance,reconcileStorey} from '@areabranca/arqon'
  if(alignXY(10,20,{x:20,y:10,z:0,rotation:90}).join()!=='0,20'||![proposeBatch,resolveIFC,proposeClearance,reconcileStorey].every(f=>typeof f==='function'))throw Error('IFC resolution API')
  if(readReference(referenceDraft([{id:'storey',name:'Level',elevationMm:0}]))!==null)throw Error('IFC draft')
- import {checkSource as inspect,pinLanguage,versions as contractVersions} from '@arqon/core'
+ import {checkSource as inspect,pinLanguage,versions as contractVersions} from '@areabranca/arqon'
  if(contractVersions.language!==1||!(await inspect(await pinLanguage('building B { floor A { height 3 m room Lab { at (0 m,0 m) size (2 m,3 m) } } }'))).declared)throw Error('Packaged language checks failed')
- import {checkReadiness} from '@arqon/core/readiness'
+ import {checkReadiness} from '@areabranca/arqon/readiness'
  if(typeof checkReadiness!=='function')throw Error('Missing readiness API')
- import {compareAssessment} from '@arqon/core/validation'
+ import {compareAssessment} from '@areabranca/arqon/validation'
  if(typeof compareAssessment!=='function')throw Error('Validation package failed')
- import {fieldReview,readDXF} from '@arqon/core/field'
+ import {fieldReview,readDXF} from '@areabranca/arqon/field'
  if(typeof readDXF!=='function'||(await fieldReview('')).status!=='blocked')throw Error('Field package failed')
- import {reconcileEnvelope} from '@arqon/core/envelope'
+ import {reconcileEnvelope} from '@areabranca/arqon/envelope'
  const explicit=compile(${JSON.stringify(readFileSync('examples/envelope.arq','utf8'))})
  if(!explicit.success||!reconcileEnvelope(explicit.model).balanced||reconcileEnvelope(explicit.model).grossM2!==86.625)throw Error('Packaged envelope failed')
- import {proposeIFC,authoredIds} from '@arqon/core'
+ import {proposeIFC,authoredIds} from '@areabranca/arqon'
  if(typeof proposeIFC!=='function'||authoredIds(explicit.model).size)throw Error('Missing selective IFC authoring')
- import {readSurvey} from '@arqon/core/survey'
+ import {readSurvey} from '@areabranca/arqon/survey'
  if(readSurvey('')!==null)throw Error('Survey import failed')
- import {toPT} from '@arqon/core/geography'
+ import {toPT} from '@areabranca/arqon/geography'
  if(Math.abs(toPT([-8.55,40.93])[0]+35112.38445)>0.001)throw Error('Packaged PT-TM06 conversion failed')
- import {feiraPack,feiraZones,readPDM} from '@arqon/core/rules/pt/feira'
- import {planningReport} from '@arqon/core/planning'
- import {portugalReport} from '@arqon/core/rules/pt'
- import {isModel,isResult} from '@arqon/core/validate'
- import {centimeters} from '@arqon/core/units'
+ import {feiraPack,feiraZones,readPDM} from '@areabranca/arqon/rules/pt/feira'
+ import {planningReport} from '@areabranca/arqon/planning'
+ import {portugalReport} from '@areabranca/arqon/rules/pt'
+ import {isModel,isResult} from '@areabranca/arqon/validate'
+ import {centimeters} from '@areabranca/arqon/units'
  const studios=Arqon.project('building B { component Pod { size (4 m,3 m) } floor F { height 3 m instance A of Pod { at (0 m,0 m) width 5 m } } }')
  if(studios.getRoom('F.A')?.area!==15)throw Error('Component expansion failed')
  const p=Arqon.project('building Example { floor Test { height 3 m room Lab { at (0 m,0 m) size (2 m,3 m) } } }')

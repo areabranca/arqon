@@ -53,7 +53,7 @@ Source revisions cover expanded declaration text. Model revisions cover room geo
 ## TypeScript
 
 ```ts
-import {inspectProject, assignOwner, placeInstance, compareTeam, compileProject} from '@arqon/core'
+import {inspectProject, assignOwner, placeInstance, compareTeam, compileProject} from '@areabranca/arqon'
 
 // files maps sibling names to their source strings.
 const project = {entry: 'Main.arq', files}

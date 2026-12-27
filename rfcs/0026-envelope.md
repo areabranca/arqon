@@ -26,9 +26,9 @@ building Example {
 ## Measurement basis
 
 ```ts
-import { compile } from '@arqon/core'
-import { reconcileEnvelope } from '@arqon/core/envelope'
-import { planning } from '@arqon/core/planning'
+import { compile } from '@areabranca/arqon'
+import { reconcileEnvelope } from '@areabranca/arqon/envelope'
+import { planning } from '@areabranca/arqon/planning'
 
 const result = compile(source)
 if (result.success) {

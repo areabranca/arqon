@@ -58,7 +58,7 @@ function union(ids: string[]) {
 
 export function declarationsFor(ids: ArqIds): string {
   return `// Generated from the compiled .arq module. Do not edit by hand.
-import type { Diagnostic, Model, Project, Room, Wall } from '@arqon/core/project'
+import type { Diagnostic, Model, Project, Room, Wall } from '@areabranca/arqon/project'
 
 export type FloorId = ${union(ids.floors)}
 export type RoomId = ${union(ids.rooms)}

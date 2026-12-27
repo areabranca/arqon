@@ -35,7 +35,7 @@ A family follows an explicit frame. Single windows have one pane and no central 
 
 On an explicit floor, add `wrap` after the optional envelope and before the thickness or room declarations. Right-angle L corners with matching named assemblies, oriented end to start, then use mitres. T joins and incompatible assemblies keep the existing trim rules. Layer volumes follow the cut planes.
 
-Use `openingSchedule(model)` from `@arqon/core`. The rough area is the width times the height of the cut. Clear area deducts jambs, head, window sill and any mullion. Frame area is the difference. Panel width divides the combined clear width by the number of panels. These dimensions do not establish accessibility clearance. IFC properties include RoughArea and ClearArea, with Family for explicitly selected families.
+Use `openingSchedule(model)` from `@areabranca/arqon`. The rough area is the width times the height of the cut. Clear area deducts jambs, head, window sill and any mullion. Frame area is the difference. Panel width divides the combined clear width by the number of panels. These dimensions do not establish accessibility clearance. IFC properties include RoughArea and ClearArea, with Family for explicitly selected families.
 
 ## Interpret the public source
 

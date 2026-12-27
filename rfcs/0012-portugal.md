@@ -35,8 +35,8 @@ Pass and fail apply only to individual dimensions. Missing indicates insufficien
 The optional versioned rule module ships under the core package subpath. No Portuguese rules are embedded in the Rust geometry compiler.
 
 ```ts
-import { compile } from '@arqon/core'
-import { portugalReport, portugalHTML } from '@arqon/core/rules/pt'
+import { compile } from '@areabranca/arqon'
+import { portugalReport, portugalHTML } from '@areabranca/arqon/rules/pt'
 
 const report = await portugalReport(source, compile)
 console.log(report.summary, report.revision)
