@@ -56,3 +56,29 @@ jobs:
           archive="areabranca-arqon-${GITHUB_REF_NAME#v}.tgz"
           tar -xOf "$archive" package/package.json | node -e "const p=JSON.parse(require('fs').readFileSync(0));if(p.name!=='@areabranca/arqon'||p.publishConfig.tag!=='rc'||'v'+p.version!==process.env.GITHUB_REF_NAME)process.exit(1)"
           npm publish "./$archive" --ignore-scripts --access public --tag rc --registry=https://registry.npmjs.org/
+
+  registry:
+    needs: publish
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - uses: actions/download-artifact@v4
+        with:
+          name: verified-rc
+      - name: Compare the public rc download with the tested tarball
+        run: |
+          version="${GITHUB_REF_NAME#v}"
+          archive="areabranca-arqon-$version.tgz"
+          mkdir public-download
+          for delay in 0 5 10 20 40; do
+            sleep "$delay"
+            if npm pack @areabranca/arqon@rc --registry=https://registry.npmjs.org/ --prefer-online --ignore-scripts --silent --pack-destination public-download &&
+               cmp "$version/$archive" "public-download/$archive"; then
+              echo "Verified @areabranca/arqon@$version on rc"
+              exit 0
+            fi
+          done
+          echo "::error::Check npm dist-tags and tarball integrity before attempting any further publication."
+          exit 1

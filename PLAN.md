@@ -2,6 +2,10 @@
 
 The [roadmap](ROADMAP.md) covers the longer term. This plan tracks one working milestone and its successor. At each handoff, record what passed, move incomplete work forward explicitly and update both files.
 
+## v1.0.0-rc.18.2 · Developer experience and npm distribution
+
+[Release procedure](docs/distribution.md). Verify the README against the packed SDK. Publish core through the protected npm environment and inspect provenance. Review the browser candidate separately before its first publication. Next, resume persistent design constraints and independent geometry checks.
+
 ## v1.0.0-rc.18.1 · Package distribution
 
 [Verify and publish the candidate](docs/distribution.md). The maintainer controls the first npm publication. Keep the viewer private until its API and browser compatibility have been reviewed. Continue the RC.18 geometry checks independently.

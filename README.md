@@ -1,17 +1,58 @@
-# Arqon · 1.0.0-rc.18.1
+# Arqon · 1.0.0-rc.18.2
 
-by [Areabranca](https://areabranca.pt)
+[Areabranca](https://areabranca.pt) · [Open Studio](https://arqon-studio.areabranca.pt/) · [SDK guide](https://github.com/areabranca/arqon/blob/main/docs/distribution.md) · [Node, Vite and React examples](https://github.com/areabranca/arqon/tree/main/integrations)
 
 [![CI](https://github.com/areabranca/arqon/actions/workflows/test.yml/badge.svg)](https://github.com/areabranca/arqon/actions/workflows/test.yml)
 [![npm rc](https://img.shields.io/npm/v/@areabranca/arqon/rc)](https://www.npmjs.com/package/@areabranca/arqon)
 
-[Installation, SDK and release guide](docs/distribution.md) · [Node, Vite and React examples](https://github.com/areabranca/arqon/tree/main/integrations)
+Describe a building in a plain text `.arq` file. Compile it into a typed model, inspect rooms and quantities, review AI proposals and export IFC4. Architects can inspect the same source in plan and 3D in Studio.
 
-Arqon is an AI-first language for architecture projects. It is designed so that an assistant such as Codex can write, read, check and change a building as text, and an architect can review every step.
+## Quick start
 
-It is also the bridge between that text and the tools a studio already uses. IFC4 carries the approved model to Archicad, SketchUp and other BIM or 3D tools. A local IFC can come back as a reference, with selected walls and openings converted to `.arq`. ZWCAD supplies survey boundaries as DXF. The `.arq` file stays the source of truth.
+Use Node.js 22.12 or newer with ES modules. The SDK includes its WebAssembly compiler and TypeScript declarations. No Rust toolchain is needed to use it.
 
-[Studio demo](https://arqon-studio.areabranca.pt/) · [Studio specification](docs/studio.md) · [Project team guide](docs/users.md) · [Codex and AI](docs/codex.md) · [CAD exchange](docs/cad.md) · [Team projects](docs/studies.md) · [Language](rfcs/0021-language.md) · [Adjacent floors](rfcs/0039-adjacent.md) · [Whole building and visibility](rfcs/0040-building.md) · [Visual coordination](rfcs/0041-visual.md) · [Advanced geometry](rfcs/0042-forms.md) · [Construction detailing](rfcs/0043-detailing.md) · [Connections and fills](rfcs/0044-connections.md) · [Parametric authoring](rfcs/0045-parametric.md) · [Wall editing and checks](rfcs/0046-operation.md) · [Direct editing](rfcs/0047-viewport.md) · [Plan](PLAN.md) · [Roadmap](ROADMAP.md)
+```sh
+npm install --save-exact @areabranca/arqon@rc
+```
+
+Save this as `room.mts`. A 4 m by 3 m studio gives 12 square metres.
+
+```ts
+import { compile, exportIFC } from '@areabranca/arqon'
+
+const source: string = `building House {
+  floor Ground {
+    height 3 m
+    room Studio { at (0 m,0 m) size (4 m,3 m) }
+  }
+}`
+const result = compile(source)
+if (!result.success) throw new Error(JSON.stringify(result.diagnostics))
+
+const room = result.model.floors[0]?.rooms[0]
+console.log(room?.area) // 12
+const ifc = await exportIFC(result.model)
+console.log(ifc.includes('IFCSPACE(')) // true
+```
+
+```sh
+node --experimental-strip-types room.mts
+```
+
+For JavaScript, remove `: string`, save as `room.mjs` and run `node room.mjs`.
+To validate a standalone project on disk, run `npx arqon-check house.arq`.
+For a project with imports, use `compileProject` or open the project files together in Studio.
+
+### Choose an integration
+
+- **Node.js** — [Compile a file](https://github.com/areabranca/arqon/blob/main/integrations/node/check.mjs) and inspect diagnostics before using its model.
+- **Vite** — [Configure the plugin](https://github.com/areabranca/arqon/blob/main/integrations/vite.config.js) to import a compiled model from an `.arq` file.
+- **React** — [Mount and dispose a viewer](https://github.com/areabranca/arqon/blob/main/integrations/react/main.jsx) in a browser with WebGL 2. The [viewer candidate](https://github.com/areabranca/arqon/tree/main/packages/viewer) ships separately in the [release kit](https://github.com/areabranca/arqon/blob/main/docs/distribution.md).
+- **AI tools** — [Connect the MCP server](https://github.com/areabranca/arqon/blob/main/docs/codex.md) to review changes before applying them.
+
+It also connects to design tools. IFC4 carries the approved model to Archicad, SketchUp and other BIM or 3D tools. A local IFC can come back as a reference, with selected walls and openings converted to `.arq`. ZWCAD supplies survey boundaries as DXF. The `.arq` file stays the source of truth.
+
+[Studio demo](https://arqon-studio.areabranca.pt/) · [Studio specification](https://github.com/areabranca/arqon/blob/main/docs/studio.md) · [Project team guide](https://github.com/areabranca/arqon/blob/main/docs/users.md) · [Codex and AI](https://github.com/areabranca/arqon/blob/main/docs/codex.md) · [CAD exchange](https://github.com/areabranca/arqon/blob/main/docs/cad.md) · [Team projects](https://github.com/areabranca/arqon/blob/main/docs/studies.md) · [Language](https://github.com/areabranca/arqon/blob/main/rfcs/0021-language.md) · [Adjacent floors](https://github.com/areabranca/arqon/blob/main/rfcs/0039-adjacent.md) · [Whole building and visibility](https://github.com/areabranca/arqon/blob/main/rfcs/0040-building.md) · [Visual coordination](https://github.com/areabranca/arqon/blob/main/rfcs/0041-visual.md) · [Advanced geometry](https://github.com/areabranca/arqon/blob/main/rfcs/0042-forms.md) · [Construction detailing](https://github.com/areabranca/arqon/blob/main/rfcs/0043-detailing.md) · [Connections and fills](https://github.com/areabranca/arqon/blob/main/rfcs/0044-connections.md) · [Parametric authoring](https://github.com/areabranca/arqon/blob/main/rfcs/0045-parametric.md) · [Wall editing and checks](https://github.com/areabranca/arqon/blob/main/rfcs/0046-operation.md) · [Direct editing](https://github.com/areabranca/arqon/blob/main/rfcs/0047-viewport.md) · [Plan](https://github.com/areabranca/arqon/blob/main/PLAN.md) · [Roadmap](https://github.com/areabranca/arqon/blob/main/ROADMAP.md)
 
 ## An AI-first language
 
@@ -19,12 +60,12 @@ A drawing or a mesh is hard for an assistant to edit safely. Arqon makes the bui
 
 | Design choice | What it gives the assistant |
 | --- | --- |
-| Plain text with one [small grammar](rfcs/edition-1.ebnf) | Expanded projects support up to 256 KiB of UTF-8 text |
+| Plain text with one [small grammar](https://github.com/areabranca/arqon/blob/main/rfcs/edition-1.ebnf) | Expanded projects support up to 256 KiB of UTF-8 text |
 | Named floors and elements, such as `Ground.East` | A change points at one element, not at coordinates on a sheet |
 | Units on every length | No guessing between metres and millimetres |
 | A strict compiler | Each error returns a line, a code and often a repair hint, so the assistant can correct its own draft |
 | Intent instead of geometry | One line can declare a room, a circuit or a heating loop. The compiler derives walls, areas and pipe lengths |
-| Read-only [MCP tools](docs/codex.md) and JSON schemas | Structured rooms, services, clashes and open items instead of a screenshot |
+| Read-only [MCP tools](https://github.com/areabranca/arqon/blob/main/docs/codex.md) and JSON schemas | Structured rooms, services, clashes and open items instead of a screenshot |
 | Proposals bound to a revision | A person compares Original and Proposed before anything is saved |
 
 The assistant drafts and proposes. A person decides.
@@ -38,7 +79,7 @@ The assistant drafts and proposes. A person decides.
 | ZWCAD | IFC4 model, when the edition or an add-on can import IFC | DXF with one closed survey boundary |
 | Codex and other assistants | Source, MCP results and diagnostics | A draft `.arq` or a proposal for review |
 
-There is no native plugin. Arqon does not read or write DWG, SKP or Archicad project files, and it does not export building drawings as DXF. See [how elements map between formats](docs/cad.md#how-elements-map).
+There is no native plugin. Arqon does not read or write DWG, SKP or Archicad project files, and it does not export building drawings as DXF. See [how elements map between formats](https://github.com/areabranca/arqon/blob/main/docs/cad.md#how-elements-map).
 
 ## Who does what
 
@@ -67,7 +108,7 @@ Open the local URL printed in the terminal. Use a browser with WebGL 2. For an o
 2. Select **East** and set Width to `6`. Combined area changes from 31.5 m² to 35 m².
 3. Undo, then **Save .arq**.
 
-The [Studio guide](studio/README.md) covers editing, team files, IFC references and the other examples.
+The [Studio guide](https://github.com/areabranca/arqon/blob/main/studio/README.md) covers editing, team files, IFC references and the other examples.
 
 ## How a project moves
 
@@ -93,13 +134,13 @@ Two paths work today:
 1. In Studio, open **AI**, copy the prompt, paste it into Codex, then paste the JSON reply back and preview it.
 2. Connect the read-only MCP tools `read_project` and `propose_changes` to one complete `.arq` file.
 
-Point MCP at a file the compiler can read on its own. Team projects that still contain `import` lines must be opened in Studio, or expanded first. The [Codex guide](docs/codex.md) has the setup, prompt patterns and language rules for assistants.
+Point MCP at a file the compiler can read on its own. Team projects that still contain `import` lines must be opened in Studio, or expanded first. The [Codex guide](https://github.com/areabranca/arqon/blob/main/docs/codex.md) has the setup, prompt patterns and language rules for assistants.
 
 ## Team files, studies and measurements
 
-Open **Team.arq** or the five files in [examples/team](examples/team). **Project files** keeps architecture, structure, services and reusable components in sibling `.arq` files. `import "Structure.arq"` joins them for compile, 3D, quantities and export.
+Open **Team.arq** or the five files in [examples/team](https://github.com/areabranca/arqon/tree/main/examples/team). **Project files** keeps architecture, structure, services and reusable components in sibling `.arq` files. `import "Structure.arq"` joins them for compile, 3D, quantities and export.
 
-**Studies** records responsibilities, north, sun and shadows, and column compression from entered axial forces. **Measure** stores point-to-point checks on the 3D model. These studies help review. They do not certify structure or daylight. See [team projects](docs/studies.md), [team review](docs/team-review.md) and [measurements](docs/dimensions.md).
+**Studies** records responsibilities, north, sun and shadows, and column compression from entered axial forces. **Measure** stores point-to-point checks on the 3D model. These studies help review. They do not certify structure or daylight. See [team projects](https://github.com/areabranca/arqon/blob/main/docs/studies.md), [team review](https://github.com/areabranca/arqon/blob/main/docs/team-review.md) and [measurements](https://github.com/areabranca/arqon/blob/main/docs/dimensions.md).
 
 ## Construction, quantities and IFC
 
@@ -135,33 +176,33 @@ door Passage { host Partition offset 2 m width 1 m height 2.1 m }
 window Bay { host Front offset 1 m width 3 m height 1.6 m sill 80 cm }
 ```
 
-Edition 1 is the current language. See the [language reference](rfcs/0021-language.md), [EBNF](rfcs/edition-1.ebnf) and [geometry notes](rfcs/0002-geometry.md). Assistants should follow the generation rules in [docs/codex.md](docs/codex.md).
+Edition 1 is the current language. See the [language reference](https://github.com/areabranca/arqon/blob/main/rfcs/0021-language.md), [EBNF](https://github.com/areabranca/arqon/blob/main/rfcs/edition-1.ebnf) and [geometry notes](https://github.com/areabranca/arqon/blob/main/rfcs/0002-geometry.md). Assistants should follow the generation rules in [docs/codex.md](https://github.com/areabranca/arqon/blob/main/docs/codex.md).
 
 ## Quantities and licensing
 
-**Takeoff** exports the quantity map from the compiled model. It includes the [tubes and cables](rfcs/0036-installation.md) of every point, declared or estimated. **Bill of quantities** counts sockets, switches, taps, sanitary ware, machines, doors and other equipment, and measures floors, tiles, tubes and cables. See [quantities](rfcs/0037-quantities.md). **Circuits** compares electrical circuits with the Portuguese rules for dwellings and suggests a separation. See [circuits](rfcs/0038-circuits.md). Example rates are fictional. Portuguese dwelling screens, parcel checks and field records prepare a licensing pack from declared evidence. Missing evidence stays missing. A professional reviews and submits the pack.
+**Takeoff** exports the quantity map from the compiled model. It includes the [tubes and cables](https://github.com/areabranca/arqon/blob/main/rfcs/0036-installation.md) of every point, declared or estimated. **Bill of quantities** counts sockets, switches, taps, sanitary ware, machines, doors and other equipment, and measures floors, tiles, tubes and cables. See [quantities](https://github.com/areabranca/arqon/blob/main/rfcs/0037-quantities.md). **Circuits** compares electrical circuits with the Portuguese rules for dwellings and suggests a separation. See [circuits](https://github.com/areabranca/arqon/blob/main/rfcs/0038-circuits.md). Example rates are fictional. Portuguese dwelling screens, parcel checks and field records prepare a licensing pack from declared evidence. Missing evidence stays missing. A professional reviews and submits the pack.
 
 ## Examples
 
 | File | Use |
 | --- | --- |
-| [Studios.arq](examples/components.arq) | Two instances of one room |
-| [Team.arq](examples/team/Main.arq) | Architecture, structure, services and a reusable bay |
-| [Courtyard.arq](examples/courtyard.arq) | Named rooms, walls and openings |
-| [Quinta.arq](examples/materials.arq) | Three storeys, materials and takeoff |
-| [Physical.arq](examples/physical.arq) | Explicit walls, openings and slab |
-| [Envelope.arq](examples/envelope.arq) | Multi-slab envelope and quantity schedule |
-| [Coordination.arq](examples/coordination.arq) | Beam and duct clash |
-| [Networks.arq](examples/networks.arq) | Water, drainage, gas, electricity and air conditioning with connections |
-| [Points.arq](examples/points.arq) | Sockets, lights, KNX, sanitary fixtures and irrigation with circuits and pipes |
-| [Systems.arq](examples/systems.arq) | Alarms, ethernet, fibre, sound, solar, hot water, heating and air conditioning |
-| [Interiors.arq](examples/interiors.arq) | Suspended ceilings and underfloor heating, with voids and pipe lengths |
-| [Circuits.arq](examples/circuits.arq) | A mixed electrical circuit to separate, with bathroom checks |
-| [Shutters.arq](examples/shutters.arq) | Roller shutters, screens and blinds with boxes, motors and switches |
-| [Sills.arq](examples/sills.arq) | Window and door sills with overhang, ears and stone quantities |
-| [Slats.arq](examples/slats.arq) | Slat screens with a repeating rhythm, gaps and profile quantities |
-| [Portugal.arq](examples/portugal.arq) | Accessibility pre-check |
-| [Schependomlaan.arq](examples/schependomlaan.arq) | Residential spaces with an IFC reference |
+| [Studios.arq](https://github.com/areabranca/arqon/blob/main/examples/components.arq) | Two instances of one room |
+| [Team.arq](https://github.com/areabranca/arqon/blob/main/examples/team/Main.arq) | Architecture, structure, services and a reusable bay |
+| [Courtyard.arq](https://github.com/areabranca/arqon/blob/main/examples/courtyard.arq) | Named rooms, walls and openings |
+| [Quinta.arq](https://github.com/areabranca/arqon/blob/main/examples/materials.arq) | Three storeys, materials and takeoff |
+| [Physical.arq](https://github.com/areabranca/arqon/blob/main/examples/physical.arq) | Explicit walls, openings and slab |
+| [Envelope.arq](https://github.com/areabranca/arqon/blob/main/examples/envelope.arq) | Multi-slab envelope and quantity schedule |
+| [Coordination.arq](https://github.com/areabranca/arqon/blob/main/examples/coordination.arq) | Beam and duct clash |
+| [Networks.arq](https://github.com/areabranca/arqon/blob/main/examples/networks.arq) | Water, drainage, gas, electricity and air conditioning with connections |
+| [Points.arq](https://github.com/areabranca/arqon/blob/main/examples/points.arq) | Sockets, lights, KNX, sanitary fixtures and irrigation with circuits and pipes |
+| [Systems.arq](https://github.com/areabranca/arqon/blob/main/examples/systems.arq) | Alarms, ethernet, fibre, sound, solar, hot water, heating and air conditioning |
+| [Interiors.arq](https://github.com/areabranca/arqon/blob/main/examples/interiors.arq) | Suspended ceilings and underfloor heating, with voids and pipe lengths |
+| [Circuits.arq](https://github.com/areabranca/arqon/blob/main/examples/circuits.arq) | A mixed electrical circuit to separate, with bathroom checks |
+| [Shutters.arq](https://github.com/areabranca/arqon/blob/main/examples/shutters.arq) | Roller shutters, screens and blinds with boxes, motors and switches |
+| [Sills.arq](https://github.com/areabranca/arqon/blob/main/examples/sills.arq) | Window and door sills with overhang, ears and stone quantities |
+| [Slats.arq](https://github.com/areabranca/arqon/blob/main/examples/slats.arq) | Slat screens with a repeating rhythm, gaps and profile quantities |
+| [Portugal.arq](https://github.com/areabranca/arqon/blob/main/examples/portugal.arq) | Accessibility pre-check |
+| [Schependomlaan.arq](https://github.com/areabranca/arqon/blob/main/examples/schependomlaan.arq) | Residential spaces with an IFC reference |
 
 ## SDK
 
@@ -181,22 +222,22 @@ if (result.success) {
 
 The package is ESM and loads `arqon.wasm` beside the module. Query helpers live on `@areabranca/arqon`. Team projects use `compileProject`. The optional Vite plugin is on `@areabranca/arqon/vite`.
 
-Contracts: [model schema](schema/model.schema.json) · [result schema](schema/result.schema.json) · [proposal schema](schema/changes.schema.json)
+Contracts: [model schema](https://github.com/areabranca/arqon/blob/main/schema/model.schema.json) · [result schema](https://github.com/areabranca/arqon/blob/main/schema/result.schema.json) · [proposal schema](https://github.com/areabranca/arqon/blob/main/schema/changes.schema.json)
 
 ## Capabilities
 
 | Area | Guide |
 | --- | --- |
-| Studio editing | [studio/README.md](studio/README.md) |
-| Codex and AI | [docs/codex.md](docs/codex.md) |
-| CAD, BIM and SketchUp | [docs/cad.md](docs/cad.md) |
-| Team projects and studies | [docs/studies.md](docs/studies.md) |
-| Language edition 1 | [rfcs/0021-language.md](rfcs/0021-language.md) |
-| AI review and MCP | [rfcs/0009-review.md](rfcs/0009-review.md) |
-| IFC4 export | [rfcs/0010-ifc.md](rfcs/0010-ifc.md) |
-| Explicit construction | [rfcs/0025-construction.md](rfcs/0025-construction.md) |
-| IFC reference and authoring | [rfcs/0029-user-ifc.md](rfcs/0029-user-ifc.md) |
-| Portuguese licensing screens | [rfcs/0012-portugal.md](rfcs/0012-portugal.md) |
+| Studio editing | [studio/README.md](https://github.com/areabranca/arqon/blob/main/studio/README.md) |
+| Codex and AI | [docs/codex.md](https://github.com/areabranca/arqon/blob/main/docs/codex.md) |
+| CAD, BIM and SketchUp | [docs/cad.md](https://github.com/areabranca/arqon/blob/main/docs/cad.md) |
+| Team projects and studies | [docs/studies.md](https://github.com/areabranca/arqon/blob/main/docs/studies.md) |
+| Language edition 1 | [rfcs/0021-language.md](https://github.com/areabranca/arqon/blob/main/rfcs/0021-language.md) |
+| AI review and MCP | [rfcs/0009-review.md](https://github.com/areabranca/arqon/blob/main/rfcs/0009-review.md) |
+| IFC4 export | [rfcs/0010-ifc.md](https://github.com/areabranca/arqon/blob/main/rfcs/0010-ifc.md) |
+| Explicit construction | [rfcs/0025-construction.md](https://github.com/areabranca/arqon/blob/main/rfcs/0025-construction.md) |
+| IFC reference and authoring | [rfcs/0029-user-ifc.md](https://github.com/areabranca/arqon/blob/main/rfcs/0029-user-ifc.md) |
+| Portuguese licensing screens | [rfcs/0012-portugal.md](https://github.com/areabranca/arqon/blob/main/rfcs/0012-portugal.md) |
 
 ## npm security policy
 
@@ -215,7 +256,7 @@ Install Node 22.12+ and run `npm run setup`. The checked-in WASM binary supports
 - `npm test` builds TypeScript and runs the regression suite.
 - `npm start` serves the classic playground.
 - `npm run standalone` writes `Arqon.html`.
-- `npm pack` builds the package. Then run `node dist/tools/check-package.js areabranca-arqon-1.0.0-rc.18.1.tgz`.
+- `npm pack` builds the package. Then run `node dist/tools/check-package.js areabranca-arqon-1.0.0-rc.18.2.tgz`.
 
 For public model changes, edit `src/model.rs`, run `npm run generate`, and commit the generated contracts with the rebuilt WASM. Rust changes need Rust 1.85.0 and the `wasm32-unknown-unknown` target.
 
@@ -230,6 +271,6 @@ The native CLI exits 1 on language errors. Include a small example and regressio
 
 ## Licence
 
-Copyright 2026 Arqon contributors. Licensed under the [Apache License, Version 2.0](LICENSE).
+Copyright 2026 Arqon contributors. Licensed under the [Apache License, Version 2.0](https://github.com/areabranca/arqon/blob/main/LICENSE).
 
 Third-party components retain their own licences. The offline playground includes Three.js under MIT.

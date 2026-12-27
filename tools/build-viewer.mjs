@@ -7,9 +7,13 @@ const viewer = read('packages/viewer/package.json')
 if (
   viewer.version !== core.version ||
   viewer.peerDependencies[core.name] !== core.version ||
-  viewer.private !== true
+  viewer.name !== '@areabranca/arqon-viewer' ||
+  viewer.private ||
+  viewer.publishConfig?.tag !== 'rc' ||
+  viewer.publishConfig.access !== 'public' ||
+  viewer.publishConfig.registry
 )
-  throw Error('Check viewer version, core peer and private preview flag')
+  throw Error('Check viewer version, core peer and public RC metadata')
 for (const name of ['LICENSE', 'THIRD-PARTY-NOTICES.txt'])
   copyFileSync(name, 'packages/viewer/' + name)
 await build({

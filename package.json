@@ -1,7 +1,10 @@
 {
   "name": "@areabranca/arqon",
-  "version": "1.0.0-rc.18.1",
+  "version": "1.0.0-rc.18.2",
   "description": "AI-first language for architecture projects. Compile, query and review .arq buildings, and export IFC4.",
+  "homepage": "https://github.com/areabranca/arqon#readme",
+  "bugs": "https://github.com/areabranca/arqon/issues",
+  "keywords": ["architecture", "bim", "ifc", "cad", "wasm", "arqon"],
   "type": "module",
   "license": "Apache-2.0",
   "repository": {

@@ -17,7 +17,7 @@ console.log(
   [
     '# @areabranca/arqon ' + version,
     summary,
-    'npm channel `rc`. The viewer remains a private preview.',
+    'npm channel `rc`. The viewer is a separate candidate for manual review.',
     prior ? '## Changes since ' + prior : '## Recent base commits',
     log,
   ].join('\n\n'),

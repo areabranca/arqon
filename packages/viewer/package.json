@@ -1,13 +1,43 @@
 {
   "name": "@areabranca/arqon-viewer",
-  "version": "1.0.0-rc.18.1",
-  "private": true,
+  "version": "1.0.0-rc.18.2",
+  "publishConfig": {
+    "access": "public",
+    "tag": "rc"
+  },
+  "homepage": "https://github.com/areabranca/arqon/tree/main/packages/viewer",
+  "bugs": "https://github.com/areabranca/arqon/issues",
+  "keywords": [
+    "architecture",
+    "bim",
+    "webgl",
+    "arqon"
+  ],
   "description": "Experimental browser viewer for compiled Arqon models",
   "type": "module",
   "license": "Apache-2.0",
-  "repository": {"type":"git","url":"git+https://github.com/areabranca/arqon.git","directory":"packages/viewer"},
-  "exports": {".":{"types":"./index.d.ts","import":"./dist/index.js"}},
-  "files": ["dist/index.js","index.d.ts","LICENSE","THIRD-PARTY-NOTICES.txt"],
-  "peerDependencies": {"@areabranca/arqon":"1.0.0-rc.18.1"},
-  "dependencies": {"three":"0.174.0","earcut":"3.0.2"}
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/areabranca/arqon.git",
+    "directory": "packages/viewer"
+  },
+  "exports": {
+    ".": {
+      "types": "./index.d.ts",
+      "import": "./dist/index.js"
+    }
+  },
+  "files": [
+    "dist/index.js",
+    "index.d.ts",
+    "LICENSE",
+    "THIRD-PARTY-NOTICES.txt"
+  ],
+  "peerDependencies": {
+    "@areabranca/arqon": "1.0.0-rc.18.2"
+  },
+  "dependencies": {
+    "three": "0.174.0",
+    "earcut": "3.0.2"
+  }
 }

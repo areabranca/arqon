@@ -1,3 +1,4 @@
+import { checkReadme } from './check-readme.mjs'
 import { execFileSync } from 'node:child_process'
 import { readFileSync, cpSync, mkdtempSync, rmSync, copyFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
@@ -21,6 +22,7 @@ try {
   console.log('Examples resolved React and React DOM', react)
   npm('audit', '--include=dev', '--audit-level=high')
   npm('ci', '--ignore-scripts', '--prefer-offline', '--no-fund')
+  checkReadme(cwd)
   copyFileSync(join(cwd, 'package-lock.json'), join(dirname(process.argv[2]), 'examples-lock.json'))
   npm('run', 'node')
   npm('run', 'build')
