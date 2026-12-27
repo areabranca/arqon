@@ -1,0 +1,31 @@
+[
+  [
+    "courtyard",
+    "Courtyard house",
+    "Architecture",
+    "Change the living room dimensions and watch adjacent spaces move."
+  ],
+  [
+    "house",
+    "Two-storey house",
+    "Architecture",
+    "Edit the span shared by the ground floor and bedrooms."
+  ],
+  ["coordination", "Workshop", "Structure", "Inspect the crossing of a beam and a duct."],
+  [
+    "interiors",
+    "Finish layers",
+    "Interiors",
+    "Explore suspended ceilings, tiles and heating loops."
+  ],
+  ["networks", "Plant room", "Plumbing", "Follow supply and drainage routes through the building."],
+  ["points", "Service points", "Electrical", "Explore switches, sockets and fixture locations."],
+  [
+    "connections",
+    "Atelier",
+    "Construction",
+    "Inspect a curved partition and openings in layered walls."
+  ],
+  ["materials", "Quinta", "Materials", "Compare finishes and change the colour of the oak."],
+  ["components", "Studio modules", "Components", "Edit one component shared by multiple rooms."]
+]

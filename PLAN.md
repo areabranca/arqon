@@ -2,6 +2,10 @@
 
 The [roadmap](ROADMAP.md) covers the longer term. This plan tracks one working milestone and its successor. At each handoff, record what passed, move incomplete work forward explicitly and update both files.
 
+## v1.0.0-rc.18.5 · Documentation and interactive playground
+
+[Build and deploy the site](site/README.md). Verify the hosted examples and AI reference after deployment. Next, resume interactive design and persistent constraints.
+
 ## v1.0.0-rc.18.4 · Browser viewer release
 
 [Release the matching core and viewer](docs/distribution.md). Approve core first, then stage and approve the viewer separately. Verify both public downloads before announcing availability. Next, document the integrations in a playground and resume persistent design constraints.

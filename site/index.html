@@ -1,0 +1,121 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Arqon · Playground</title>
+    <meta
+      name="description"
+      content="Learn Arqon, a text-based BIM language. Edit a building in your browser and explore the live 3D model, floor plan and TypeScript SDK."
+    />
+    <link rel="icon" href="./mark.svg" />
+  </head>
+  <body>
+    <header>
+      <div class="wrap bar">
+        <a class="brand" href="#play"
+          ><img src="./mark.svg" width="34" height="34" alt="" />Arqon</a
+        >
+        <nav>
+          <a href="#docs">Docs</a><a href="#play">Playground</a><a href="#examples">Examples</a
+          ><a href="#api">API</a>
+        </nav>
+        <div class="links">
+          <a href="https://github.com/areabranca/arqon" aria-label="GitHub" title="GitHub"
+            ><i data-lucide="github"></i></a
+          ><a class="btn" target="_blank" rel="noopener" href="https://arqon-studio.areabranca.pt/"
+            >Open Studio <i data-lucide="arrow-up-right"></i
+          ></a>
+        </div>
+      </div>
+    </header>
+    <main class="wrap">
+      <section id="play">
+        <div class="intro">
+          <div>
+            <h1>Playground</h1>
+            <p>Edit the Arqon source and see your building update in real time.</p>
+          </div>
+          <div class="actions">
+            <label class="picker"
+              ><i data-lucide="blocks"></i
+              ><select id="samples" aria-label="Choose an example"></select
+              ><i data-lucide="chevron-down"></i
+            ></label>
+            <button id="download" class="btn"><i data-lucide="download"></i>Download .arq</button>
+          </div>
+        </div>
+        <div class="work">
+          <div class="source pane">
+            <div class="tools">
+              <i data-lucide="file-code-2"></i><strong id="filename"></strong
+              ><span class="space"></span>
+              <button id="reset" title="Reset example" aria-label="Reset example">
+                <i data-lucide="rotate-ccw"></i></button
+              ><button id="copy" aria-label="Copy source" title="Copy source">
+                <i data-lucide="copy"></i>
+              </button>
+            </div>
+            <div id="editor"></div>
+            <div class="bottom">
+              <button id="status" role="status" aria-live="polite">Loading compiler…</button
+              ><span id="cursor"></span>
+            </div>
+          </div>
+          <div class="preview pane">
+            <div class="tools">
+              <div class="switch">
+                <button id="model" aria-pressed="true"><i data-lucide="box"></i>3D view</button
+                ><button id="plan" aria-pressed="false"><i data-lucide="scan"></i>Plan</button>
+              </div>
+              <span class="space"></span
+              ><button id="fit" title="Fit model" aria-label="Fit model">
+                <i data-lucide="scan-line"></i></button
+              ><button
+                id="expand"
+                title="Expand preview"
+                aria-label="Expand preview"
+                aria-pressed="false"
+              >
+                <i data-lucide="maximize-2"></i>
+              </button>
+            </div>
+            <div id="viewport">
+              <div id="host"></div>
+              <div id="loading">Loading viewer…</div>
+              <div id="stale" hidden>Showing last valid model</div>
+            </div>
+            <div class="bottom">
+              <i data-lucide="layers"></i><span id="stats"></span><span class="space"></span
+              ><span id="picked"></span>
+            </div>
+          </div>
+        </div>
+        <div class="hint">
+          <span><i data-lucide="lightbulb"></i><span id="tip"></span></span
+          ><a href="#language">Language guide <i data-lucide="arrow-right"></i></a>
+        </div>
+      </section>
+      <section id="gallery" hidden>
+        <h1>Examples</h1>
+        <p>Open a working project in the playground. Changes stay in this tab.</p>
+        <div id="cards"></div>
+      </section>
+      <section id="docs" hidden>
+        <aside>
+          <b>Documentation</b>
+          <div id="toc"></div>
+          <a href="./llms.txt">llms.txt ↗</a>
+        </aside>
+        <article></article>
+      </section>
+    </main>
+    <footer class="wrap">
+      <span>Arqon · by <a href="https://areabranca.pt">Areabranca</a></span
+      ><a href="https://github.com/areabranca/arqon/blob/main/LICENSE">Apache 2.0</a
+      ><a href="./notices.txt">Notices</a><a href="./llms.txt">llms.txt</a>
+    </footer>
+    <div id="notice" role="status" hidden></div>
+    <script type="module" src="./main.ts"></script>
+  </body>
+</html>

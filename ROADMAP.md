@@ -2,7 +2,7 @@
 
 Arqon aims to let architects, engineers and AI tools work on the same reviewable building description. The browser should show how a proposed change affects geometry, quantities and other disciplines before anyone accepts it.
 
-See the [implementation plan](PLAN.md) for the next tasks and checks. Versions after v1.0.0-rc.18.4 are proposals. Sequence depends on the evidence at each milestone.
+See the [implementation plan](PLAN.md) for the next tasks and checks. Versions after v1.0.0-rc.18.5 are proposals. Sequence depends on the evidence at each milestone.
 
 ## Implemented in the source tree
 
@@ -56,6 +56,7 @@ See the [implementation plan](PLAN.md) for the next tasks and checks. Versions a
 | 1.0.0-rc.18.2 | Developer experience and npm distribution, tested TypeScript quick start, OIDC publication checks and separate viewer candidate |
 | 1.0.0-rc.18.3 | npm publishing reliability, explicit staging, separate post-approval checks, README diagnostics and viewer preparation |
 | 1.0.0-rc.18.4 | Public browser viewer RC, exact core peer, separate viewer staging and post-approval verification |
+| 1.0.0-rc.18.5 | Documentation website, interactive WebAssembly playground, discipline examples and AI reference |
 
 ## Proposed milestones
 
