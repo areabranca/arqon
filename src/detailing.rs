@@ -98,68 +98,74 @@ impl Parser {
         let mut stops = distances.clone();
         let mut trim = None;
         let mut roof = vec![];
+        let mut compound = None;
         if self.peek() == "trim" {
             self.take("trim")?;
             let key = self.name()?;
             let Some(g) = forms.iter().find(|f| f.id == key && f.role == "roof") else {
                 return Err(self.error("G014", "Declare the trimming roof first"));
             };
-            let (u, v) = if g.plane == "xz" {
-                (path[0].0, path[0].1)
+            if g.pitch.is_some() {
+                compound = Some(g)
             } else {
-                (path[0].1, path[0].0)
-            };
-            if path.len() != 2
-                || !matches!(g.plane.as_str(), "xz" | "yz")
-                || g.shift != [0., 0.]
-                || !g.cuts.is_empty()
-                || (if g.plane == "xz" {
-                    path[1].1
+                let (u, v) = if g.plane == "xz" {
+                    (path[0].0, path[0].1)
                 } else {
-                    path[1].0
-                }) != v
-                || 2 * (v - mm(g.at)) < width
-                || 2 * (mm(g.at + g.depth) - v) < width
-            {
-                return Err(self.error("G014","Trim needs a straight wall parallel to and fully beneath an unshifted, uncut XZ or YZ roof"));
-            }
-            let sign = if (if g.plane == "xz" {
-                path[1].0
-            } else {
-                path[1].1
-            }) > u
-            {
-                1
-            } else {
-                -1
-            };
-            roof = g
-                .boundary
-                .iter()
-                .map(|p| ((mm(p[0]) - u) * sign, mm(p[1])))
-                .collect();
-            for &(x, _) in &roof {
-                if x > 0 && x < length {
-                    stops.push(x)
-                }
-            }
-            stops.sort();
-            stops.dedup();
-            for pair in stops.windows(2) {
-                let mid = pair[0] + pair[1];
-                if crate::geometry::edges(&roof)
-                    .filter(|(a, b)| 2 * a.0.min(b.0) < mid && 2 * a.0.max(b.0) > mid)
-                    .count()
-                    != 2
+                    (path[0].1, path[0].0)
+                };
+                if path.len() != 2
+                    || !matches!(g.plane.as_str(), "xz" | "yz")
+                    || g.shift != [0., 0.]
+                    || !g.cuts.is_empty()
+                    || (if g.plane == "xz" {
+                        path[1].1
+                    } else {
+                        path[1].0
+                    }) != v
+                    || 2 * (v - mm(g.at)) < width
+                    || 2 * (mm(g.at + g.depth) - v) < width
                 {
-                    return Err(self.error(
-                        "G014",
-                        "Roof must cover each wall station with one continuous section",
-                    ));
+                    return Err(self.error("G014","Trim needs a straight wall parallel to and fully beneath an unshifted, uncut XZ or YZ roof"));
                 }
-            }
-            if crate::geometry::edges(&roof).any(|(a, b)| a.0 == b.0 && a.0 > 0 && a.0 < length) {
-                return Err(self.error("G014", "Stepped roofs need separate walls"));
+                let sign = if (if g.plane == "xz" {
+                    path[1].0
+                } else {
+                    path[1].1
+                }) > u
+                {
+                    1
+                } else {
+                    -1
+                };
+                roof = g
+                    .boundary
+                    .iter()
+                    .map(|p| ((mm(p[0]) - u) * sign, mm(p[1])))
+                    .collect();
+                for &(x, _) in &roof {
+                    if x > 0 && x < length {
+                        stops.push(x)
+                    }
+                }
+                stops.sort();
+                stops.dedup();
+                for pair in stops.windows(2) {
+                    let mid = pair[0] + pair[1];
+                    if crate::geometry::edges(&roof)
+                        .filter(|(a, b)| 2 * a.0.min(b.0) < mid && 2 * a.0.max(b.0) > mid)
+                        .count()
+                        != 2
+                    {
+                        return Err(self.error(
+                            "G014",
+                            "Roof must cover each wall station with one continuous section",
+                        ));
+                    }
+                }
+                if crate::geometry::edges(&roof).any(|(a, b)| a.0 == b.0 && a.0 > 0 && a.0 < length)
+                {
+                    return Err(self.error("G014", "Stepped roofs need separate walls"));
+                }
             }
             trim = Some(key);
         }
@@ -188,6 +194,22 @@ impl Parser {
                 let frame = self.length()?;
                 self.take("depth")?;
                 let depth = self.length()?;
+                let swing = if self.peek() == "swing" {
+                    self.take("swing")?;
+                    let hand = self.name()?;
+                    if kind != "door"
+                        || !matches!(hand.as_str(), "left" | "right")
+                        || distances.iter().any(|&s| s > start && s < end)
+                    {
+                        return Err(self.error(
+                            "G016",
+                            "Swing needs a door on one straight segment and left or right",
+                        ));
+                    }
+                    crate::model::Swing::from_token(&hand)
+                } else {
+                    None
+                };
                 let mut lintel = 0;
                 if self.peek() == "lintel" {
                     self.take("lintel")?;
@@ -212,7 +234,7 @@ impl Parser {
                     ));
                 }
                 stops.extend([start + frame, end - frame, start - margin, end + margin]);
-                fills.insert(name.clone(), (kind, frame, depth, lintel, margin));
+                fills.insert(name.clone(), (kind, frame, depth, lintel, margin, swing));
             }
             if holes.len() >= 32
                 || start - margin <= 0
@@ -239,9 +261,10 @@ impl Parser {
         let mut highest = 0;
         for (name, a, b, sill, head, _) in holes {
             let at = |d| stops.binary_search(&d).unwrap();
-            let hosted = fills.remove(&name).map(|(kind, f, d, h, e)| {
+            let hosted = fills.remove(&name).map(|(kind, f, d, h, e, swing)| {
                 highest = highest.max(head + h);
                 Hosted {
+                    swing,
                     kind,
                     width: m(b - a),
                     frame: m(f),
@@ -266,7 +289,9 @@ impl Parser {
         }
         let mut heights = vec![];
         for &d in &stops {
-            let top = if trim.is_some() {
+            let top = if compound.is_some() {
+                h
+            } else if trim.is_some() {
                 underside(&roof, d).unwrap_or(0)
             } else {
                 h
@@ -294,6 +319,32 @@ impl Parser {
                 return Err(self.error("G014", "Mitre exceeds four times the offset"));
             }
             bisectors.push(((a.0 + b.0) / denom, (a.1 + b.1) / denom));
+        }
+        // Intersect each offset edge with the host face at an angled end.
+        for join in &joins {
+            let i = if join.side == "start" {
+                0
+            } else {
+                path.len() - 1
+            };
+            let j = if i == 0 { 1 } else { i - 1 };
+            let (a, b) = bisectors[i];
+            let host = forms
+                .iter()
+                .find(|f| f.id == join.host)
+                .unwrap()
+                .detailing
+                .as_ref()
+                .unwrap();
+            let line = &host.layers[0].stations;
+            let horizontal = line[0][1] == line.last().unwrap()[1];
+            let dx = (path[j].0 - path[i].0) as f64;
+            let dy = (path[j].1 - path[i].1) as f64;
+            bisectors[i] = if horizontal {
+                (a - b * dx / dy, 0.)
+            } else {
+                (0., b - a * dy / dx)
+            };
         }
         let offset = |d: f64| {
             path.iter()
@@ -328,6 +379,7 @@ impl Parser {
                 .map(|&d| (sample(&right, d), sample(&left, d)))
                 .collect();
             let mut net = 0.;
+            let mut caps = vec![];
             for (i, pair) in points.windows(2).enumerate() {
                 let [(a, d), (b, c)] = [pair[0], pair[1]];
                 let s = cross(a, b, c);
@@ -348,6 +400,25 @@ impl Parser {
                         .filter_map(|o| o.hosted.as_ref())
                         .find(|f| f.left <= i && i < f.right)
                         .map_or(0, |f| mm(f.lintel));
+                if let Some(g) = compound {
+                    let Some((triangles, gross)) = crate::crown::roof_cell(g, [a, b, c, d]) else {
+                        return Err(self.error("G016", "Roof footprint must cover every wall layer"));
+                    };
+                    if triangles.is_empty()
+                        || triangles
+                            .iter()
+                            .flatten()
+                            .any(|p| p[2] <= m(highest) || p[2] > m(h) + 1e-9)
+                    {
+                        return Err(self.error(
+                            "G016",
+                            "Check stock height and aperture clearance under the roof",
+                        ));
+                    }
+                    net += gross - (s + t) as f64 * cut as f64 / 2e9;
+                    caps.push(triangles);
+                    continue;
+                }
                 let u = heights[i] - cut;
                 let v = heights[i + 1] - cut;
                 net += (s * (u + 2 * v) as i128 + t * (2 * u + v) as i128) as f64 / 6e9;
@@ -359,6 +430,7 @@ impl Parser {
                 .collect();
             self.catalog.band(&id, &material, depth, net);
             layers.push(WallBand {
+                crown: compound.map(|_| caps),
                 material,
                 thickness: m(depth),
                 volume: net,
@@ -380,6 +452,7 @@ impl Parser {
             volume,
             ifc_id: None,
             detailing: Some(Detailing {
+                chainage: Some(stops.iter().map(|&s| m(s)).collect()),
                 joins: (!joins.is_empty()).then_some(joins),
                 assembly,
                 trim,

@@ -1,4 +1,4 @@
-import {formMesh,hostedParts} from './forms.js'
+import {formMesh,hostedParts,roofDrainage} from './forms.js'
 import { CURTAIN, curtainOffset, slabs, wallProfile, openingDetail } from './details.js'
 import type { Member, Model, PointType, ServiceSystem, ShutterType } from './model.js'
 import { axisRise, circuitSystem, isCable, loopRuns, pipeDiameter, runLength, serviceDiscipline } from './services.js'
@@ -377,6 +377,11 @@ export async function exportIFC(model: Model, options: IfcOptions = {}): Promise
       }
       const pos=place(base)
       const ref=product(form.role.toUpperCase(),key,pos,bodyMesh(formMesh(form)),form.pitch?(form.pitch.kind==='hip'?'.HIP_ROOF.':'.FREEFORM.'):'.NOTDEFINED.')
+      for(const [i,part] of roofDrainage(form).entries()){
+        const name=key+'.'+part.kind+i
+        const item=product('PIPESEGMENT',name,place(pos),bodyMesh(part.mesh),part.kind==='gutter'?'.GUTTER.':'.RIGIDSEGMENT.')
+        properties(name,item,{Host:key,Length:part.length})
+      }
       formRefs.set(form.id,ref)
       for(const join of form.detailing?.joins??[])root("RELCONNECTSELEMENTS",key+"."+join.side,null,"$,"+formRefs.get(join.host)+","+ref)
       for(const {opening:o,fill:f,voidMesh,frame,panel,lintel} of hostedParts(form)){
@@ -384,7 +389,7 @@ export async function exportIFC(model: Model, options: IfcOptions = {}): Promise
         const hole=voidHost(ref,id+'.void',place(pos),bodyMesh(voidMesh))
         const fill=product(type,id,place(pos),bodyMesh(...frame,panel),real(o.head-o.sill)+','+real(f.width)+',.'+type+'.,.NOTDEFINED.,$')
         root('RELFILLSELEMENT',id,null,hole+','+fill)
-        properties(id,fill,{Host:key,Frame:f.frame,Sill:o.sill,Depth:f.depth})
+        properties(id,fill,{Host:key,Frame:f.frame,Sill:o.sill,Depth:f.depth,Swing:f.swing})
         if(lintel){
           const lintelKey=id+'.lintel'
           const beam=product('BEAM',lintelKey,place(pos),bodyMesh(lintel),'.LINTEL.')

@@ -14,7 +14,7 @@ export function formMesh(form: Form, layer?: number) {
       v = y + (form.shift[1] * d) / form.depth,
       w = form.at + d
     const p: Point = form.plane === 'xy' ? [u, v, w] : form.plane === 'xz' ? [u, w, v] : [w, u, v]
-    const key = p.join(',')
+    const key = p.map((x) => Math.round(x * 1e9)).join(',')
     if (!index.has(key)) index.set(key, vertices.push(p) - 1)
     return index.get(key)!
   }
@@ -73,7 +73,7 @@ function sweptMesh(detail: NonNullable<Form['detailing']>, layer?: number) {
     ids = new Map<string, number>(),
     surface = new Map<string, Point>()
   function vertex(p: Point) {
-    const key = p.join(',')
+    const key = p.map((x) => Math.round(x * 1e9)).join(',')
     if (!ids.has(key)) ids.set(key, vertices.push(p) - 1)
     return ids.get(key)!
   }
@@ -116,7 +116,7 @@ function sweptMesh(detail: NonNullable<Form['detailing']>, layer?: number) {
     }
     function corners(i: number, j: number) {
       const [x, y, u, v, top] = stations[i]!,
-        z = levels[j] ?? top
+        z = levels[j] ?? (band!.crown ? 0 : top)
       return [vertex([x, y, z]), vertex([u, v, z])] as const
     }
     for (let i = 0; i < stations.length - 1; i++)
@@ -126,6 +126,44 @@ function sweptMesh(detail: NonNullable<Form['detailing']>, layer?: number) {
           [b, c] = corners(i + 1, j),
           [A, D] = corners(i, j + 1),
           [B, C] = corners(i + 1, j + 1)
+        const cap = j === levels.length - 1 ? band.crown?.[i] : null
+        if (cap) {
+          // Split the sides at every ridge and valley on the cap perimeter.
+          const points = new Set<number>()
+          for (const tri of cap) {
+            const ids = tri.map(vertex) as Point
+            ids.forEach((id) => points.add(id))
+            triangle(ids)
+          }
+          function side(start: number, end: number, reverse = false) {
+            const [x, y] = vertices[start]!,
+              [u, v] = vertices[end]!,
+              dx = u - x,
+              dy = v - y
+            const edge = [...points]
+              .filter((k) => {
+                const [a, b] = vertices[k]!
+                return (
+                  Math.abs((a - x) * dy - (b - y) * dx) < 1e-10 &&
+                  (a - x) * (a - u) + (b - y) * (b - v) <= 1e-10
+                )
+              })
+              .sort(
+                (a, b) =>
+                  (vertices[a]![0] - vertices[b]![0]) * dx +
+                  (vertices[a]![1] - vertices[b]![1]) * dy,
+              )
+            const face = (a: number, b: number) => triangle(reverse ? [start, b, a] : [start, a, b])
+            face(end, edge.at(-1)!)
+            for (let k = edge.length - 1; k > 0; k--) face(edge[k]!, edge[k - 1]!)
+          }
+          side(a, b)
+          side(d, c, true)
+          if (!i) side(a, d, true)
+          if (i === stations.length - 2) side(b, c)
+          if (!solid(i, j - 1)) quad(a, b, c, d, true)
+          continue
+        }
         quad(a, b, B, A)
         quad(d, c, C, D, true)
         if (!solid(i, j - 1)) quad(a, b, c, d, true)
@@ -195,6 +233,7 @@ export function hostedParts(form: Form) {
       depth === width
         ? detail!.layers.map((b) => ({
             ...b,
+            crown: null,
             stations: b.stations
               .slice(start, end + 1)
               .map(
@@ -205,6 +244,7 @@ export function hostedParts(form: Form) {
         : [
             {
               ...first,
+              crown: null,
               stations: first.stations.slice(start, end + 1).map(([x, y], j) => {
                 const [, , u, v] = last.stations[j + start]!
                 const r = (1 - depth / width) / 2
@@ -252,4 +292,57 @@ export function hostedParts(form: Form) {
       },
     ]
   })
+}
+
+// Nominal U sections and circular outlets for coordination, in metres.
+export function roofDrainage(form: Form) {
+  const edge = form.pitch?.edge
+  if (!edge?.gutter) return []
+  const [x, y] = form.boundary[0]!,
+    [X, Y] = form.boundary[2]!,
+    g = edge.gutter,
+    r = edge.downpipe / 2,
+    z = form.at
+  const parts: {
+    kind: 'gutter' | 'downpipe'
+    length: number
+    mesh: ReturnType<typeof formMesh>
+  }[] = []
+  const t = Math.min(0.003, r / 4)
+  function add(plane: string, at: number, depth: number, boundary: Ring, holes: Ring[] = []) {
+    const mesh = formMesh({
+      ...form,
+      pitch: null,
+      plane,
+      at,
+      depth,
+      boundary,
+      cuts: holes.map((boundary) => ({ boundary, depth })),
+    })
+    parts.push({ kind: plane === 'xy' ? 'downpipe' : 'gutter', length: depth, mesh })
+  }
+  function section(u: number): Ring {
+    return [
+      [u, z - g],
+      [u + g, z - g],
+      [u + g, z],
+      [u + g - t, z],
+      [u + g - t, z - g + t],
+      [u + t, z - g + t],
+      [u + t, z],
+      [u, z],
+    ]
+  }
+  for (const v of [y - g, Y]) add('yz', x - g, X - x + 2 * g, section(v))
+  for (const u of [x - g, X]) add('xz', y, Y - y, section(u))
+  for (const a of [x - g / 2, X + g / 2])
+    for (const b of [y - g / 2, Y + g / 2]) {
+      const circle = (r: number): Ring =>
+        Array.from({ length: 24 }, (_, i) => [
+          a + r * Math.cos((i * Math.PI) / 12),
+          b + r * Math.sin((i * Math.PI) / 12),
+        ])
+      add('xy', 0, z - g, circle(r), [circle(r - t)])
+    }
+  return parts
 }

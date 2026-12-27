@@ -2,6 +2,10 @@
 
 The [roadmap](ROADMAP.md) covers the longer term. This plan tracks one working milestone and its successor. At each handoff, record what passed, move incomplete work forward explicitly and update both files.
 
+## v1.0.0-rc.16 · Parametric architectural authoring
+
+[Replay the patio and authoring checks](rfcs/0045-parametric.md). Next, test direct manipulation of wall endpoints and hosted openings, swing clearance checks and roof drainage connections. Revisit the 13 public-model review pairs.
+
 ## v1.0.0-rc.15 · Architectural connections and hosted elements
 
 [Replay the T junction, hosted openings and roof studies](rfcs/0044-connections.md). Next, check angled junctions, extend trimming to compound roofs and verify the hosted elements in an independent authoring application. The public-model intersections still require review.

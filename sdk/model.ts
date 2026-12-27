@@ -13,6 +13,7 @@ export type Result =
       diagnostics: Diagnostic[]
       success: false
     }
+export type Swing = 'left' | 'right'
 export type BoxType = 'chamber' | 'junction' | 'panel' | 'meter' | 'equipment'
 export type Downhill = 'east' | 'west' | 'north' | 'south'
 export type MemberKind = 'beam' | 'column' | 'deck' | 'duct' | 'pipe' | 'box' | 'point'
@@ -102,7 +103,6 @@ export type Mount = 'wall' | 'inside' | 'outside'
 export type ShutterType = 'roller' | 'venetian' | 'screen' | 'blind'
 export type OpeningKind = 'window' | 'door'
 export type OpeningFamily = 'single' | 'double'
-export type Swing = 'left' | 'right'
 export type RouteLevel = 'ceiling' | 'floor'
 export type Texture = 'plain' | 'wood' | 'stone' | 'tile'
 export type Unit = 'm' | 'm2' | 'm3'
@@ -187,6 +187,7 @@ export interface ProfileCut {
 }
 export interface Detailing {
   assembly: string
+  chainage?: number[] | null
   joins?: Join[] | null
   layers: WallBand[]
   openings: Aperture[]
@@ -198,6 +199,7 @@ export interface Join {
   side: string
 }
 export interface WallBand {
+  crown?: [[number, number, number], [number, number, number], [number, number, number]][][] | null
   material: string
   stations: [number, number, number, number, number][]
   thickness: number
@@ -221,11 +223,18 @@ export interface Hosted {
   left: number
   lintel: number
   right: number
+  swing?: Swing | null
   width: number
 }
 export interface Pitch {
+  edge?: RoofEdge | null
   kind: string
   rise: number
+}
+export interface RoofEdge {
+  downpipe: number
+  gutter: number
+  overhang: number
 }
 export interface Member {
   alongX: boolean

@@ -1,6 +1,6 @@
 {
   "name": "@arqon/core",
-  "version": "1.0.0-rc.15",
+  "version": "1.0.0-rc.16",
   "description": "AI-first language for architecture projects. Compile, query and review .arq buildings, and export IFC4.",
   "type": "module",
   "license": "Apache-2.0",
@@ -125,6 +125,7 @@
     "examples/advanced.arq",
     "examples/detailing.arq",
     "examples/connections.arq",
+    "examples/parametric.arq",
     "examples/roofs.arq",
     "examples/envelope.arq",
     "examples/panel.arq",

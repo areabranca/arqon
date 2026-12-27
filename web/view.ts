@@ -1,4 +1,4 @@
-import {formMesh,hostedParts} from '../sdk/forms.js'
+import {formMesh,hostedParts,roofDrainage} from '../sdk/forms.js'
 import type {Form} from '../sdk/model.js'
 import {sectionSVG} from './section.js'
 import {studyView,type ViewStudy} from './study-view.js'
@@ -224,6 +224,7 @@ export function mount(
     root?: HTMLElement
     clipRooms?: (a: XY[][], b: XY[][]) => XY[][][]
     onReferencePick?: (guid: string) => void
+    onSurface?:(key:string|null,xy:[number,number])=>void
     onPick?: (id: string | null) => void
   } = {},
 ): ViewerHandle {
@@ -1739,9 +1740,23 @@ export function mount(
           }
           for(const [index,band] of (g.detailing?.layers??[null]).entries())
             renderPart(formMesh(g,index),band?materials.get(band.material)!.color:g.role==='roof'?0x49746e:g.role==='wall'?0xeee7d8:0xb8b8b2)
-          for(const {frame,panel,lintel,fill} of hostedParts(g)){
+          for(const part of roofDrainage(g))renderPart(part.mesh,0x40525c)
+          for(const {frame,panel,lintel,fill,opening} of hostedParts(g)){
             for(const piece of frame)renderPart(piece,0x354549)
-            renderPart(panel,fill.kind==='window'?0x8bc5df:0x98603f,fill.kind==='window')
+            if(fill.swing&&g.detailing){
+              const d=g.detailing
+              const center=(i:number)=>{
+                const a=d.layers[0]!.stations[i]!,b=d.layers.at(-1)!.stations[i]!
+                return [(a[0]+b[2])/2,(a[1]+b[3])/2] as const
+              }
+              const [x,y]=center(fill.innerStart),[u,v]=center(fill.innerEnd)
+              const angle=Math.atan2(v-y,u-x),radius=Math.hypot(u-x,v-y)
+              const sign=fill.swing==='left'?1:-1
+              const leaf=box(radius,plan?.035:opening.head-fill.frame,Math.min(.045,fill.depth),x-sign*(v-y)/2,plan?.025:(opening.head-fill.frame)/2,-y-sign*(u-x)/2,0xa46b47,g)
+              if(leaf)leaf.rotation.y=angle+sign*Math.PI/2
+              const arc=new T.Mesh(new T.RingGeometry(Math.max(0,radius-.015),radius,36,1,angle+Math.min(0,sign*Math.PI/2),Math.PI/2),new T.MeshStandardMaterial({color:0x156c69,side:T.DoubleSide}))
+              arc.rotation.x=-Math.PI/2;arc.position.set(x,.012,-y);register(arc,g)
+            }else renderPart(panel,fill.kind==='window'?0x8bc5df:0x98603f,fill.kind==='window')
             if(lintel)renderPart(lintel,0xb4aca0)
           }
         }
@@ -2045,7 +2060,10 @@ export function mount(
       if(renderer.clippingPlanes.some(p=>p.distanceToPoint(hit.point)<0))continue
       const g = references.get(hit.object)
       if (!g) {
-        select(owners.get(hit.object))
+        if((hit.object as Mesh).material.clippingPlanes?.some(p=>p.distanceToPoint(hit.point)<0))continue
+        const picked=owners.get(hit.object)
+        options.onSurface?.(keyOf(picked),[hit.point.x,-hit.point.z])
+        select(picked)
         return
       }
       if (hit.faceIndex == null) continue

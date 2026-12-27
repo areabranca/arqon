@@ -1,0 +1,32 @@
+// @arqon 1
+// Click a wall in 3D and choose Edit in 3D. Toggle Roof to inspect the gutters.
+building Patio {
+  material Lime { color "#f5eddc" }
+  material Cork { color "#cc9c58" density 130 kg/m3 price 210 EUR/m3 }
+  material Brick { color "#b86547" density 900 kg/m3 price 180 EUR/m3 }
+  material Plaster { color "#fff9ec" }
+  assembly Shell { layers { Lime 20 mm Cork 80 mm Brick 160 mm Plaster 20 mm } }
+  assembly Screen { layers { Brick 120 mm Lime 20 mm } }
+  floor Ground {
+    height 5 m construction explicit
+    slab 180 mm boundary [(-200 mm,-200 mm),(8.2 m,-200 mm),(8.2 m,6.2 m),(-200 mm,6.2 m)]
+    envelope boundary [(-200 mm,-200 mm),(8.2 m,-200 mm),(8.2 m,6.2 m),(-200 mm,6.2 m)]
+    form Cover {
+      roof hip at (0 m,0 m) size (8 m,6 m)
+      eaves 3 m rise 1.8 m depth 180 mm
+      overhang 400 mm gutter 140 mm downpipe 90 mm
+    }
+    form Front {
+      wall path [(0 m,0 m),(8 m,0 m)] assembly Shell height 5 m trim Cover
+      opening Entry at 1.4 m width 1 m sill 0 mm height 2.2 m fill door frame 60 mm depth 80 mm swing left
+      opening Light at 4.8 m width 2 m sill 850 mm height 1.5 m fill window frame 60 mm depth 80 mm
+    }
+    form Return {
+      wall path [(7.86 m,140 mm),(7.86 m,5.86 m),(140 mm,5.86 m),(140 mm,140 mm)]
+      assembly Shell height 5 m trim Cover
+    }
+    form Divider {
+      wall path [(3 m,0 m),(4.5 m,3.8 m)] assembly Screen height 2.7 m join start Front
+    }
+  }
+}

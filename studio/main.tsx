@@ -1,3 +1,5 @@
+import parametric from '../examples/parametric.arq?raw'
+import {Authoring} from './Authoring'
 import {Connections} from './Connections'
 import connections from '../examples/connections.arq?raw'
 import roofs from '../examples/roofs.arq?raw'
@@ -115,6 +117,7 @@ const examples: Record<string, string> = {
   'Advanced.arq':advanced,
   'Detailing.arq': detailing,
   'Connections.arq': connections,
+  'Parametric.arq':parametric,
   'Roofs.arq':roofs,
   'Team.arq': assembleProject(team).source,
   'Envelope.arq': envelope,
@@ -445,6 +448,7 @@ function Studio() {
     v.show(model ? { success: true, model, diagnostics: [] } : result(doc.current.source))
     if (model) host.current!.querySelector<HTMLButtonElement>('#takeoff')!.disabled = true
   }
+  const [pickedSurface,setSurface]=useState<{key:string|null;xy:[number,number]}|null>(null)
   const [placing, setPlacing] = useState('')
   const selected = data.entries.find((e) => e.key === key)
   const target = useMemo(
@@ -551,6 +555,7 @@ function Studio() {
       root: host.current!,
       preserveView: true,
       clipRooms: clip.intersection,
+      onSurface:(key,xy)=>setSurface({key,xy}),
       onReferencePick:(id)=>{if(!invalid.current)setPicked(id)},
       onPick: (id) =>
         select(
@@ -623,6 +628,7 @@ function Studio() {
     )
     setKey('')
     setPlacing('')
+    setSurface(null)
     setMessage('')
     const root = host.current!
     const level = root.querySelector<HTMLSelectElement>('#level')!
@@ -853,6 +859,7 @@ function Studio() {
         <div className="viewer">
           <Viewport host={host}><Visibility drawing={()=>viewer.current?.sectionDrawing()} layers={layers} update={updateLayers} disciplines={disciplines} /></Viewport>
           <div className="view-actions">
+            {!issue&&data.model.floors.some(f=>f.forms?.some(g=>g.detailing||g.pitch))&&<Authoring source={source} model={data.model} selected={key} hit={pickedSurface} compile={result} preview={showPreview} commit={commit}/>}
             <button className="study-open" aria-pressed={tab==='Studies'} onClick={()=>{setTab(tab==='Studies'?'Explorer':'Studies');setPane('Inspect')}}>{t('Studies','Estudos')}</button>
             {coordinated && !issue && (
               <button
@@ -1144,7 +1151,7 @@ function Studio() {
           commit={commit}
           disabled={previewing}
         />
-        <small>ARQON 1.0.0-rc.15</small>
+        <small>ARQON 1.0.0-rc.16</small>
       </div>
     </div>
   )

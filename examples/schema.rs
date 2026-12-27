@@ -40,6 +40,7 @@ fn normalize(v: &mut Value) {
                                 | "sills"
                                 | "forms"
                                 | "detailing"
+                                | "edge" | "chainage" | "crown"
                                 | "pitch" | "joins" | "hosted"
                                 | "motor"
                                 | "underfloor"

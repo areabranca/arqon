@@ -1503,3 +1503,20 @@ dialog button {
 .studio .layer-row input[type=text] {border:1px solid #c8d6d3;border-radius:5px;padding:6px}
 @container (max-width:530px){.studio .viewerbar .caption{display:none}.studio .viewerbar {padding:0 6px;gap:5px}.studio .layers-open{margin-right:auto}}
 @container (max-width:370px){.studio .viewerbar .layers-open span{display:none}}
+
+.studio .author-panel {
+  pointer-events:auto; position:fixed; margin:auto 20px auto auto;
+  width:min(308px,94vw); max-height:90dvh; padding:18px;
+  border:1px solid #bdd4d0; border-radius:14px; color:#223c40;
+  box-shadow:0 12px 48px #14392a29; background:white;
+}
+.author-panel::backdrop {background:#0d373119}
+.author-panel form,.author-panel label {display:grid;gap:6px;min-width:0;font-size:12px}
+.author-panel form {gap:13px}
+.author-panel :is(header,footer,.author-tabs){display:flex;align-items:center;justify-content:space-between;gap:8px;background:none;border:0;padding:0;height:auto}
+.author-panel header {font-size:16px}
+.author-panel :is(input,select) {border:1px solid #b5c9c6;border-radius:6px;width:100%;padding:7px;min-width:0;color:#12383a;background:#fafcfb}
+.author-panel button {flex:1;justify-content:center}
+.author-panel button[aria-pressed=true],.author-panel .primary {background:#086e61;color:white}
+.author-panel output {background:#e8f6f1;padding:10px;border-radius:6px;color:#076458}
+.author-panel p {margin:0;color:#a43420}

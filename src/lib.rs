@@ -2,6 +2,7 @@
 mod components;
 mod construction;
 mod connections;
+mod crown;
 mod detailing;
 mod coordination;
 mod expressions;

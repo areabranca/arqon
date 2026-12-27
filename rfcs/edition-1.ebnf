@@ -119,6 +119,7 @@ aperture = "opening", id, "at", length, "width", length, "sill", length, "height
 arc = "arc", "center", pair, "radius", length, "thickness", length,
       "start", number, "sweep", number, "segments", number ;
 hosted = "fill", ("door" | "window"), "frame", length, "depth", length,
-         [ "lintel", length, "bearing", length ] ;
+         [ "swing", ("left" | "right") ], [ "lintel", length, "bearing", length ] ;
 pitchedRoof = "roof", ("hip" | "cross"), "at", pair, "size", pair,
-              "eaves", length, "rise", length, "depth", length ;
+              "eaves", length, "rise", length, "depth", length,
+              [ "overhang", length ], [ "gutter", length, "downpipe", length ] ;

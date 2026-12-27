@@ -341,3 +341,91 @@ test('reject invalid bearings, fills, roofs and unresolved wall joins', () => {
     assert.equal(compile(connected.replaceAll(a, b)).success, false, b)
   assert.equal(compile(roofs.replace('rise 2 m', 'rise 0 mm')).success, false)
 })
+
+import { editableDimensions, openingCenter, previewAuthoring, roofDrainage } from '../sdk/index.js'
+const patio = readFileSync('examples/parametric.arq', 'utf8')
+test('compound trim conforms to both roof types with closed faces and exact takeoffs', () => {
+  for (const s of [
+    patio,
+    patio.replace('roof hip', 'roof cross').replace(' gutter 140 mm downpipe 90 mm', ''),
+  ]) {
+    const m = build(s)
+    assert.deepEqual(wallIntersections(m), [])
+    assert.equal(reconcileEnvelope(m).balanced, true)
+    for (const g of m.floors[0]!.forms!.filter((g) => g.detailing?.trim)) {
+      for (const layer of [undefined, ...g.detailing!.layers.keys()]) {
+        const { vertices, faces } = formMesh(g, layer)
+        const edges = new Set<string>()
+        let volume = 0
+        for (const [a, b, c] of faces) {
+          const [x, y, z] = vertices[a]!,
+            [u, v, w] = vertices[b]!,
+            [i, j, k] = vertices[c]!
+          volume += (x * (v * k - w * j) + y * (w * i - u * k) + z * (u * j - v * i)) / 6
+          for (const pair of [
+            [a, b],
+            [b, c],
+            [c, a],
+          ])
+            edges.add(pair.join(','))
+        }
+        assert.equal(edges.size, faces.length * 3)
+        for (const edge of edges) assert.ok(edges.has(edge.split(',').reverse().join(',')), edge)
+        assert.ok(
+          Math.abs(volume - (layer === undefined ? g.volume : g.detailing!.layers[layer]!.volume)) <
+            1e-8,
+        )
+      }
+    }
+  }
+})
+test('overhang, runoff components and angled connections propagate to IFC and bill', async () => {
+  const model = build(patio),
+    cover = model.floors[0]!.forms![0]!
+  assert.equal(roofDrainage(cover).length, 8)
+  const bill = billOfQuantities(model)
+  assert.equal(bill.find((r) => r.item === 'downpipe')?.quantity, 11.44)
+  assert.equal(bill.find((r) => r.item === 'gutter')?.quantity, 31.76)
+  const step = await exportIFC(model)
+  assert.equal(step.match(/IFCPIPESEGMENT\(/g)?.length, 8)
+  assert.equal(connectionEdits(patio.replace('join start Front', ''), compile).length, 1)
+  assert.equal(model.floors[0]!.forms![1]!.detailing!.openings[0]!.hosted!.swing, 'left')
+})
+test('authoring projects the surface click, validates new cuts and preserves expressions', () => {
+  const form = build(patio).floors[0]!.forms![1]!
+  assert.equal(openingCenter(form, [3.98, 0.14]), 3980)
+  const key = 'Ground.Front'
+  const input = {
+    kind: 'window',
+    center: 3980,
+    width: 900,
+    sill: 900,
+    height: 1200,
+    id: 'Added',
+  } as const
+  const p = previewAuthoring(patio, key, input, compile)
+  assert.ok(p.next.includes('opening Added at 3530 mm'))
+  assert.throws(() => previewAuthoring(patio, key, { ...input, center: 1800 }, compile))
+  assert.throws(() => previewAuthoring(patio, key, { ...input, id: 'Bad }' }, compile))
+  assert.throws(() => previewAuthoring(patio, key, { ...input, center: 3000 }, compile))
+  const expression = patio.replace('width 2 m', 'width 1 m + 1 m')
+  assert.ok(!editableDimensions(expression, key).some((f) => f.name === 'Light.width'))
+  const edited = previewAuthoring(expression, key, { field: 'Light.sill', mm: 950 }, compile)
+  assert.equal(edited.next, expression.replace('850 mm', '950 mm'))
+  const change = previewAuthoring(patio, 'Ground.Cover', { field: 'rise', mm: 1500 }, compile)
+  assert.ok(reconcileEnvelope(change.model).wallM3 < reconcileEnvelope(build(patio)).wallM3)
+  assert.throws(() =>
+    previewAuthoring(patio, 'Ground.Cover', { field: 'size.x', mm: 5000 }, compile),
+  )
+})
+test('unsupported drainage, swing and compound clearances fail at compile time', () => {
+  for (const [a, b] of [
+    ['roof hip', 'roof cross'],
+    ['downpipe 90', 'downpipe 180'],
+    ['overhang 400', 'overhang -1'],
+    ['swing left', 'swing wrong'],
+    ['fill door', 'fill window'],
+    ['eaves 3 m', 'eaves 1 m'],
+  ] as const)
+    assert.equal(compile(patio.replace(a, b)).success, false, b)
+})

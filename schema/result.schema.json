@@ -207,6 +207,15 @@
         "assembly": {
           "type": "string"
         },
+        "chainage": {
+          "items": {
+            "type": "number"
+          },
+          "type": [
+            "array",
+            "null"
+          ]
+        },
         "joins": {
           "items": {
             "$ref": "#/definitions/Join"
@@ -543,6 +552,16 @@
         "right": {
           "minimum": 0,
           "type": "integer"
+        },
+        "swing": {
+          "anyOf": [
+            {
+              "$ref": "#/definitions/Swing"
+            },
+            {
+              "type": "null"
+            }
+          ]
         },
         "width": {
           "type": "number"
@@ -1058,6 +1077,16 @@
     "Pitch": {
       "additionalProperties": false,
       "properties": {
+        "edge": {
+          "anyOf": [
+            {
+              "$ref": "#/definitions/RoofEdge"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
         "kind": {
           "type": "string"
         },
@@ -1151,6 +1180,26 @@
       "required": [
         "boundary",
         "depth"
+      ],
+      "type": "object"
+    },
+    "RoofEdge": {
+      "additionalProperties": false,
+      "properties": {
+        "downpipe": {
+          "type": "number"
+        },
+        "gutter": {
+          "type": "number"
+        },
+        "overhang": {
+          "type": "number"
+        }
+      },
+      "required": [
+        "downpipe",
+        "gutter",
+        "overhang"
       ],
       "type": "object"
     },
@@ -1792,6 +1841,28 @@
     "WallBand": {
       "additionalProperties": false,
       "properties": {
+        "crown": {
+          "items": {
+            "items": {
+              "items": {
+                "items": {
+                  "type": "number"
+                },
+                "maxItems": 3,
+                "minItems": 3,
+                "type": "array"
+              },
+              "maxItems": 3,
+              "minItems": 3,
+              "type": "array"
+            },
+            "type": "array"
+          },
+          "type": [
+            "array",
+            "null"
+          ]
+        },
         "material": {
           "type": "string"
         },

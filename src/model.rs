@@ -366,6 +366,7 @@ pub enum Compilation {
 }
 
 record!(WallBand {
+    #[serde(skip_serializing_if="Option::is_none")] crown: Option<Vec<Vec<[[f64;3];3]>>>,
     material:String, thickness:f64, volume:f64,
     stations:Vec<[f64;5]>
 });
@@ -373,9 +374,14 @@ record!(Aperture {
     #[serde(skip_serializing_if="Option::is_none")] hosted: Option<Hosted>,
     id:String, start:usize, end:usize, sill:f64, head:f64});
 record!(Detailing {
+    #[serde(skip_serializing_if="Option::is_none")] chainage:Option<Vec<f64>>,
     #[serde(skip_serializing_if="Option::is_none")] joins: Option<Vec<Join>>,
     assembly:String, trim:Option<String>, layers:Vec<WallBand>, openings:Vec<Aperture>
 });
 record!(Join {side:String, host:String, setback:f64});
-record!(Hosted {kind:String,width:f64,frame:f64,depth:f64,inner_start:usize,inner_end:usize,lintel:f64,bearing:f64,left:usize,right:usize});
-record!(Pitch {kind:String,rise:f64});
+record!(Hosted {
+ #[serde(skip_serializing_if="Option::is_none")] swing:Option<Swing>,
+ kind:String,width:f64,frame:f64,depth:f64,inner_start:usize,inner_end:usize,lintel:f64,bearing:f64,left:usize,right:usize});
+record!(Pitch {kind:String,rise:f64,
+ #[serde(skip_serializing_if="Option::is_none")] edge:Option<RoofEdge>});
+record!(RoofEdge {overhang:f64,gutter:f64,downpipe:f64});

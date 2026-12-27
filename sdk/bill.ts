@@ -1,3 +1,4 @@
+import {roofDrainage} from './forms.js'
 import type {
   BoxType,
   Material,
@@ -52,6 +53,7 @@ export type BillItem =
   | 'wall_layer'
   | 'profile_wall'
   | `shutter_${ShutterType}`
+  | 'gutter' | 'downpipe'
   | 'lintel'
   | 'window_sill'
   | 'door_sill'
@@ -275,6 +277,7 @@ export function billOfQuantities(model: Model): BillRow[] {
           material: room.ceiling,
         })
     }
+    for(const g of floor.forms??[])for(const part of roofDrainage(g))add('structure',part.kind,floor.name,'m',part.length,id(g.id))
     for(const g of floor.forms??[])for(const o of g.detailing?.openings??[]){
       const f=o.hosted
       if(!f)continue

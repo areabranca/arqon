@@ -35,6 +35,8 @@ const files = [
   'web/index.html',
   'dist/web/main.js',
   'dist/sdk/forms.js',
+  'dist/sdk/authoring.js',
+  'dist/sdk/connections.js',
   'dist/sdk/profiles.js',
   'dist/web/section.js',
   'node_modules/earcut/src/earcut.js',
