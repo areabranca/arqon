@@ -1,0 +1,127 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "Arqon Bridge Snapshot v1",
+  "type": "object",
+  "properties": {
+    "version": {
+      "const": 1
+    },
+    "application": {
+      "type": "string",
+      "pattern": "^[A-Za-z][A-Za-z0-9_]{0,79}$"
+    },
+    "building": {
+      "type": "string",
+      "pattern": "^[A-Za-z][A-Za-z0-9_]{0,79}$"
+    },
+    "unit": {
+      "enum": [
+        "m",
+        "mm",
+        "in",
+        "ft"
+      ]
+    },
+    "elements": {
+      "type": "array",
+      "maxItems": 4096,
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^[A-Za-z][A-Za-z0-9_]{0,79}$"
+          },
+          "externalId": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9_{}:.+-]{1,128}$"
+          },
+          "kind": {
+            "enum": [
+              "slab",
+              "room",
+              "wall",
+              "door",
+              "window",
+              "column",
+              "beam",
+              "deck"
+            ]
+          },
+          "floor": {
+            "type": "string",
+            "pattern": "^[A-Za-z][A-Za-z0-9_]{0,79}$"
+          },
+          "elevation": {
+            "type": "number"
+          },
+          "floorHeight": {
+            "type": "number",
+            "exclusiveMinimum": 0
+          },
+          "min": {
+            "type": "array",
+            "minItems": 3,
+            "maxItems": 3,
+            "items": {
+              "type": "number"
+            }
+          },
+          "max": {
+            "type": "array",
+            "minItems": 3,
+            "maxItems": 3,
+            "items": {
+              "type": "number"
+            }
+          },
+          "host": {
+            "type": "string",
+            "pattern": "^[A-Za-z][A-Za-z0-9_]{0,79}$"
+          }
+        },
+        "required": [
+          "id",
+          "externalId",
+          "kind",
+          "floor",
+          "elevation",
+          "floorHeight",
+          "min",
+          "max"
+        ],
+        "additionalProperties": false,
+        "if": {
+          "properties": {
+            "kind": {
+              "enum": [
+                "door",
+                "window"
+              ]
+            }
+          }
+        },
+        "then": {
+          "required": [
+            "host"
+          ]
+        },
+        "else": {
+          "not": {
+            "required": [
+              "host"
+            ]
+          }
+        }
+      }
+    }
+  },
+  "required": [
+    "version",
+    "application",
+    "building",
+    "unit",
+    "elements"
+  ],
+  "additionalProperties": false
+}

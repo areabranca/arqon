@@ -1,0 +1,8 @@
+// @arqon 1
+building Atelier {
+  floor Ground {
+    elevation 0 mm height 3000 mm construction explicit
+    wall South { from (0 mm,0 mm) to (6000 mm,0 mm) height 2800 mm thickness 200 mm }
+    wall East { from (6000 mm,0 mm) to (6000 mm,4000 mm) height 2800 mm thickness 200 mm }
+  }
+}

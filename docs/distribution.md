@@ -10,15 +10,15 @@ Use Node 24, npm 11.15.0 or later and tar. The SDK supports Node 22.12 and newer
 
 Configure [Trusted Publishing](https://docs.npmjs.com/trusted-publishers/) for areabranca/arqon, workflow filename `publish.yml`, environment `npm`, with permission for `npm stage publish`. Direct publishing is unnecessary. Keep the GitHub repository variable `ARQON_NPM_PUBLISH=true`. No npm token is needed in GitHub.
 
-1. Merge the changes into main. Once CI passes, publish a GitHub **prerelease** with tag `v1.0.0-rc.18.8.1` on that commit. Pushing a tag alone does not trigger staging.
+1. Merge the changes into main. Once CI passes, publish a GitHub **prerelease** with tag `v1.0.0-rc.18.9` on that commit. Pushing a tag alone does not trigger staging.
 2. Wait for verify and stage. The first job audits, builds, tests, checks the packed READMEs and uploads the release kit. The second uses OIDC and submits only the verified core archive under rc. Approve the GitHub environment if prompted. Copy the run ID from the workflow summary.
 3. Review the exact version and source in npm account settings under **Staged Packages**. Approve with 2FA. A successful stage means approval is pending. Check for an existing submission before retrying.
 4. After npm approval, open [Verify approved npm release](https://github.com/areabranca/arqon/actions/workflows/registry.yml), choose Run workflow on main and paste the original run ID. Run while the artifact is retained. The check downloads the exact public version, compares it byte for byte with the original archive and reports README or tag differences separately.
 5. If the version is unavailable, check approval and registry propagation. Rerun only the read-only verification. If the bytes differ, stop and investigate. A later RC may have moved the rc tag. This process leaves latest unchanged.
 
 ```sh
-npm view @areabranca/arqon@1.0.0-rc.18.8.1 version dist-tags dist.attestations
-npm view @areabranca/arqon@1.0.0-rc.18.8.1 readme
+npm view @areabranca/arqon@1.0.0-rc.18.9 version dist-tags dist.attestations
+npm view @areabranca/arqon@1.0.0-rc.18.9 readme
 ```
 
 The kit builder copies the npm file list into temporary directories and sets readme and readmeFilename in each distribution manifest. Use these tested archives for staging. The website can render differently from the registry metadata. Check the version page separately.
@@ -89,7 +89,7 @@ Configure a separate npm trusted publisher on @areabranca/arqon-viewer for areab
 ## Install after both approvals
 
 ```sh
-npm install --save-exact @areabranca/arqon@1.0.0-rc.18.8.1 @areabranca/arqon-viewer@1.0.0-rc.18.8.1
+npm install --save-exact @areabranca/arqon@1.0.0-rc.18.9 @areabranca/arqon-viewer@1.0.0-rc.18.9
 ```
 
 For browser usage and React cleanup see the [viewer guide](https://github.com/areabranca/arqon/tree/main/packages/viewer).

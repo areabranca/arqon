@@ -1208,7 +1208,7 @@ function Studio() {
           commit={commit}
           disabled={previewing}
         />
-        <small>ARQON 1.0.0-rc.18.8.1</small>
+        <small>ARQON 1.0.0-rc.18.9</small>
       </div>
     </div>
   )

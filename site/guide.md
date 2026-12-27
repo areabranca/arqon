@@ -208,3 +208,7 @@ Point an MCP client at the installed `arqon-mcp` executable with the absolute pa
 Compilation does not certify structural safety, licensing or code compliance. A qualified professional must review those decisions.
 
 [Machine-readable index](./llms.txt) · [Full guide](./guide.md) · [MCP configuration](https://github.com/areabranca/arqon/blob/main/docs/codex.md)
+
+## Archicad 30 developer preview
+
+[Windows source and acceptance guide](https://github.com/areabranca/arqon/tree/main/extensions/archicad). Exchange selected basic walls through Bridge JSON on one storey. Native desktop validation is pending. Revit and Blender adapters are planned.

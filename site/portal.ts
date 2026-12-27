@@ -137,7 +137,8 @@ function renderDownloads(all: Download[], channel: string) {
     const old = list.filter((v, i) => i > 0 && !v.local && v.release !== a.release)
     dest.innerHTML =
       '<small>' +
-      a.channel[0].toUpperCase() + a.channel.slice(1) +
+      a.channel[0].toUpperCase() +
+      a.channel.slice(1) +
       ' · ' +
       display(a) +
       '</small><div class="obtain">' +
@@ -265,7 +266,7 @@ export function portal(tab: string = '') {
     history +
     '">Release history →</a></div>'
   const footer =
-    '<div class="road"><span>On the roadmap</span><strong>Archicad 30 · Windows</strong><strong>Revit</strong><a href="' +
+    '<div class="road"><span>Developer preview</span><a href="https://github.com/areabranca/arqon/tree/main/extensions/archicad">Archicad 30 · Windows source &amp; guide →</a><strong>Planned · Revit and Blender</strong><a href="' +
     repo +
     '/blob/main/ROADMAP.md">View roadmap →</a></div>'
   if (isPackages) {

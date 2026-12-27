@@ -2,7 +2,7 @@
 
 Arqon aims to let architects, engineers and AI tools work on the same reviewable building description. The browser should show how a proposed change affects geometry, quantities and other disciplines before anyone accepts it.
 
-See the [implementation plan](PLAN.md) for the next tasks and checks. Versions after v1.0.0-rc.18.8.1 are proposals. Sequence depends on the evidence at each milestone.
+See the [implementation plan](PLAN.md) for the next tasks and checks. Versions after v1.0.0-rc.18.9 are proposals. Sequence depends on the evidence at each milestone.
 
 ## Implemented in the source tree
 
@@ -61,6 +61,7 @@ See the [implementation plan](PLAN.md) for the next tasks and checks. Versions a
 | 1.0.0-rc.18.7 | SketchUp Desktop extension with offline .arq import, tagged native geometry and metadata inspection |
 | 1.0.0-rc.18.8 | Shared TypeScript bridge, SketchUp classification, validated .arq export and source recovery |
 | 1.0.0-rc.18.8.1 | Extensions catalogue, versioned installer manifest, verified downloads and automatic GitHub release assets |
+| 1.0.0-rc.18.9 | Archicad 30 Windows source preview, native wall exchange, Snapshot v1 JSON Schema and feet conversion. Desktop acceptance pending. |
 
 ## Proposed milestones
 

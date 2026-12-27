@@ -25,7 +25,7 @@ export interface Snapshot {
   version: 1
   application: string
   building: string
-  unit: 'mm' | 'm' | 'in'
+  unit: 'mm' | 'm' | 'in' | 'ft'
   elements: Element[]
 }
 function check(condition: unknown, message: string): asserts condition {
@@ -35,8 +35,10 @@ const identifier = (s: string) => typeof s === 'string' && /^[A-Za-z][A-Za-z0-9_
 const key = (e: Element) => e.floor + '.' + e.id
 const token = (s: string) => typeof s === 'string' && /^[A-Za-z0-9_{}:.+-]{1,128}$/.test(s)
 export function millimetres(n: number, unit: Snapshot['unit']) {
-  check(Number.isFinite(n) && ['mm', 'm', 'in'].includes(unit), 'Invalid length or unit')
-  const value = Math.round(n * (unit === 'mm' ? 1 : unit === 'm' ? 1000 : 25.4))
+  check(Number.isFinite(n) && ['mm', 'm', 'in', 'ft'].includes(unit), 'Invalid length or unit')
+  const value = Math.round(
+    n * (unit === 'mm' ? 1 : unit === 'm' ? 1000 : unit === 'ft' ? 304.8 : 25.4),
+  )
   check(Number.isSafeInteger(value) && Math.abs(value) <= 1e9, 'Length out of bounds')
   return value || 0
 }
@@ -285,4 +287,83 @@ export function readMapping(source: string) {
     rows.set(compiled, { key, externalId, application })
   }
   return rows
+}
+
+// Structural subset of a compiled model. No dependency on a particular host or SDK.
+export interface WallModel {
+  building: string
+  floors: {
+    name: string
+    elevation: number
+    height: number
+    walls: {
+      id: string
+      from: [number, number]
+      to: [number, number]
+      thickness: number
+      height: number
+      baseOffset?: number | null
+      openings: unknown[]
+      assembly: string | null
+    }[]
+  }[]
+}
+
+/** Explicit, geometry-only projection. A wall with an opening is never filled in. */
+export function wallSnapshot(model: WallModel, floorName: string, source = ''): Snapshot {
+  const floor = model.floors.find((f) => f.name === floorName)
+  check(floor?.walls.length, 'Choose an existing floor with walls')
+  const labels = readMapping(source)
+  const mm = (x: number) => {
+    const n = millimetres(x, 'm')
+    check(Math.abs(n - x * 1000) < 1e-6, 'Wall projection requires whole millimetres')
+    return n
+  }
+  const elevation = mm(floor.elevation),
+    floorHeight = mm(floor.height)
+  const elements = floor.walls.map((wall): Element => {
+    const ref = floor.name + '.' + wall.id
+    check(!wall.openings.length && !wall.assembly, ref + ' has openings or a layered assembly')
+    const [x, y] = wall.from.map(mm) as [number, number],
+      [X, Y] = wall.to.map(mm) as [number, number]
+    const thick = mm(wall.thickness)
+    check(
+      (x === X) !== (y === Y) &&
+        Math.max(Math.abs(x - X), Math.abs(y - Y)) > thick &&
+        thick > 0 &&
+        thick % 2 === 0,
+      ref + ' needs an orthogonal wall with even thickness',
+    )
+    const dx = x === X ? thick / 2 : 0,
+      dy = y === Y ? thick / 2 : 0
+    const z = elevation + mm(wall.baseOffset ?? 0)
+    return {
+      kind: 'wall',
+      floor: floor.name,
+      id: wall.id,
+      externalId: labels.get(ref)?.externalId ?? ref,
+      elevation,
+      floorHeight,
+      min: [Math.min(x, X) - dx, Math.min(y, Y) - dy, z],
+      max: [Math.max(x, X) + dx, Math.max(y, Y) + dy, z + mm(wall.height)],
+    }
+  })
+  return wallProfile({
+    version: 1,
+    application: 'Arqon',
+    building: model.building,
+    unit: 'mm',
+    elements,
+  })
+}
+
+/** Common minimum profile for a single-storey wall exchange. */
+export function wallProfile(input: Snapshot) {
+  const s = normalize(input)
+  check(
+    s.elements.every((e) => e.kind === 'wall' && e.floor === s.elements[0]?.floor),
+    'Expected only walls on one storey',
+  )
+  toArq(s)
+  return s
 }

@@ -1,0 +1,4 @@
+'MDID' 32500 "Arqon development identity" {
+    @ARQON_DEVELOPER@
+    @ARQON_LOCAL@
+}

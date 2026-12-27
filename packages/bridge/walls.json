@@ -1,0 +1,44 @@
+{
+  "version": 1,
+  "application": "Arqon",
+  "building": "Atelier",
+  "unit": "mm",
+  "elements": [
+    {
+      "externalId": "Ground.East",
+      "id": "East",
+      "kind": "wall",
+      "floor": "Ground",
+      "elevation": 0,
+      "floorHeight": 3000,
+      "min": [
+        5900,
+        0,
+        0
+      ],
+      "max": [
+        6100,
+        4000,
+        2800
+      ]
+    },
+    {
+      "externalId": "Ground.South",
+      "id": "South",
+      "kind": "wall",
+      "floor": "Ground",
+      "elevation": 0,
+      "floorHeight": 3000,
+      "min": [
+        0,
+        -100,
+        0
+      ],
+      "max": [
+        6000,
+        100,
+        2800
+      ]
+    }
+  ]
+}

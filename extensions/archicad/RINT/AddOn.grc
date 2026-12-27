@@ -1,0 +1,9 @@
+'STR#' 32000 "Arqon information" {
+    "Arqon"
+    "Experimental wall exchange for Archicad 30"
+}
+'STR#' 32500 "Arqon tools" {
+    "Arqon"
+    "Import walls from Bridge JSON..."
+    "Export selected walls to Bridge JSON..."
+}

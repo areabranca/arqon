@@ -1,0 +1,26 @@
+#ifdef NDEBUG
+#undef NDEBUG
+#endif
+#include "Walls.hpp"
+#include <cassert>
+#include <iostream>
+using namespace Arqon;
+int main() {
+    Json input; std::cin >> input;
+    Story story{0,3000};
+    auto walls=parse(input,story);
+    assert(walls.size()==2 && walls[0].x==6000 && walls[0].endY==4000 && walls[1].y==0);
+    std::swap(walls[1].x,walls[1].endX);
+    auto output=snapshot(walls,story);
+    for(int i=0;i<2;++i) for(auto key:{"min","max","externalId"})
+        assert(output["elements"][i][key]==input["elements"][i][key]);
+    for(auto key:{"kind","floor","externalId","max","floorHeight","min"}) {
+        Json bad=input;
+        auto& e=bad["elements"][0];
+        e[key]="Bad";
+        if(std::string(key)=="externalId") e[key]=bad["elements"][1][key];
+        try {parse(bad,story);return 1;} catch(const std::exception&) {}
+    }
+    try {parse(input,{3000,3000});return 1;}catch(const std::exception&){}
+    std::cout << output.dump(2);
+}
