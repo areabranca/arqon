@@ -50,7 +50,30 @@ From the repository root run `npm run setup` then `npm run build:bridge`. This c
 From dist/bridge, using an npm CLI with staging support, first inspect the dry run.
 
 ```sh
-npm stage publish ./areabranca-arqon-bridge-1.0.0-rc.18.13.tgz --access public --tag rc --ignore-scripts --dry-run
+npm stage publish ./areabranca-arqon-bridge-1.0.0-rc.18.14.tgz --access public --tag rc --ignore-scripts --dry-run
 ```
 
 For the first publication the authorized owner can rerun without --dry-run and approve on npm. Verify with `npm view @areabranca/arqon-bridge@rc version`. The GitHub workflow builds artifacts only.
+
+## Scoped review and offline CLI
+
+With Node.js 22.12+ install the supplied tarball in a clean directory, or use the package once published. The CLI writes to stdout. The library remains dependency-free and usable in browsers.
+
+```sh
+npm install --ignore-scripts ./areabranca-arqon-bridge-1.0.0-rc.18.14.tgz
+npx --no-install arqon-bridge normalize demo.json
+npx --no-install arqon-bridge source demo.json
+npx --no-install arqon-bridge review base.json local.json incoming.json
+```
+
+Each review file follows revision.schema.json. Example with a partial export and an explicitly removed deck.
+
+```json
+{"documentId":"Project42","scopeId":"Ground","coverage":"selection","removed":["308"],"snapshot":{"version":1,"application":"SketchUp","building":"Demo","unit":"mm","elements":[]}}
+```
+
+- Call reviewRevisions(base, local, incoming) with the same document, scope and building. A scope identifies a stable set such as one level. The base must be complete. Complete revisions require explicit removals for missing base IDs. A selection leaves missing IDs unobserved. Their effective values inherit the baseline for comparison. Check localState and incomingState before acting.
+- For different applications supply identities on all three revisions, mapping every present native externalId to a unique shared ID. Use shared IDs in removed. IDs are case sensitive. Verify mappings, floor labels and host names yourself. Never infer identity from coincident geometry. nativeIds lists base, local and incoming in that order.
+- alignSnapshot(snapshot, frame) rounds to mm then rotates counterclockwise about world Z and translates in project mm, including floor elevations. Example frame: `{"rotation":90,"translationMm":[3000,0,500]}`. Only quarter turns are supported. Resolve all other transforms in the host and reject geometry outside Snapshot v1.
+- Review returns a normalized preview with shared IDs or null on conflict or invalid combined geometry. Changing an existing classification or replacing the host of a retained opening blocks the preview. A partial preview is hypothetical. Never replace a live model with it. Validate generated source with the compiler and inspect openings, materials, units and exclusions before accepting. There is no native write-back. Exit codes are 0 for a report without detected issues, 1 for invalid inputs and 2 for review issues.
+- From the unpacked Bridge release kit run `node publish-rc.mjs --bridge --dry-run` then, as owner, `node publish-rc.mjs --bridge --stage`. Use the npm CLI with staging support. The same commands from a checkout use tools/publish-rc.mjs.

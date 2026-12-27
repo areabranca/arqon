@@ -75,7 +75,7 @@ It also connects to design tools. IFC4 carries the approved model to Archicad, S
 Once both packages are public, install the matching pair. The viewer consumes a compiled model from Vite or your server.
 
 ```sh
-npm install --save-exact @areabranca/arqon@1.0.0-rc.18.13 @areabranca/arqon-viewer@1.0.0-rc.18.13
+npm install --save-exact @areabranca/arqon@1.0.0-rc.18.14 @areabranca/arqon-viewer@1.0.0-rc.18.14
 ```
 
 ## An AI-first language
@@ -102,6 +102,8 @@ The assistant drafts and proposes. A person decides.
 | SketchUp | [Native .arq import](https://github.com/areabranca/arqon/tree/main/extensions/sketchup) or IFC4 | Reviewed .arq from classified objects or IFC as a reference |
 | ZWCAD | IFC4 model, when the edition or an add-on can import IFC | DXF with one closed survey boundary |
 | Codex and other assistants | Source, MCP results and diagnostics | A draft `.arq` or a proposal for review |
+
+[Bridge offline kit](https://arqon.areabranca.pt/#extensions/packages) · [Revision review and CLI](https://github.com/areabranca/arqon/tree/main/packages/bridge)
 
 SketchUp Desktop users can import a complete .arq and export classified geometry via the [shared bridge](https://github.com/areabranca/arqon/tree/main/packages/bridge). Arqon does not read or write DWG, SKP or Archicad project files, and it does not export building drawings as DXF. See [how elements map between formats](https://github.com/areabranca/arqon/blob/main/docs/cad.md#how-elements-map).
 
@@ -280,7 +282,7 @@ Install Node 22.12+ and run `npm run setup`. The checked-in WASM binary supports
 - `npm test` builds TypeScript and runs the regression suite.
 - `npm start` serves the classic playground.
 - `npm run standalone` writes `Arqon.html`.
-- `npm pack` builds the package. Then run `node dist/tools/check-package.js areabranca-arqon-1.0.0-rc.18.13.tgz`.
+- `npm pack` builds the package. Then run `node dist/tools/check-package.js areabranca-arqon-1.0.0-rc.18.14.tgz`.
 
 For public model changes, edit `src/model.rs`, run `npm run generate`, and commit the generated contracts with the rebuilt WASM. Rust changes need Rust 1.85.0 and the `wasm32-unknown-unknown` target.
 

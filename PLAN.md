@@ -2,14 +2,17 @@
 
 The [roadmap](ROADMAP.md) covers the longer term. This plan tracks one working milestone and its successor. At each handoff, record what passed, move incomplete work forward explicitly and update both files.
 
+## v1.0.0-rc.18.14 · Arqon Bridge
+
+Run `npm run build:bridge` then `node tools/publish-rc.mjs --bridge --dry-run`. The [Bridge guide](packages/bridge/README.md) covers scoped revisions, supported transforms, CLI use and owner staging. Fixtures cover all four applications. Desktop interoperability and automatic model updates remain outside this release.
+
+### Next · RC.18.15 create-arqon
+
+Refresh the generator from RC.18.6 and its core/viewer pins from RC.18.4 after checking public availability. Add a team/MCP starter and optional Bridge integration. Run setup, validation and build for every starter and test the public npm create command after release.
+
 ## v1.0.0-rc.18.13 · Advanced MCP and AI Project Intelligence
 
 Run `npm run build:codex` to validate the seven tools against the bundled compiler. The five-file team example covers parameterized imports. Keep proposals single-file until review can map a change back to each owner and source.
-
-### Next releases
-
-1. **RC.18.14 · Bridge**. Run cross-adapter fixtures through the installed package, compare edited snapshots with explicit selection scopes, and surface duplicate IDs, unit errors and unsupported geometry. Prepare the scoped npm release and smoke-test its CLI in a clean project.
-2. **RC.18.15 · create-arqon**. Refresh the generator from RC.18.6 and its core/viewer pins from RC.18.4 after checking public availability. Add a team/MCP starter and optional Bridge integration. Run setup, validation and build for every starter and test the public npm create command after release.
 
 ## v1.0.0-rc.18.12 · Arqon for Codex
 

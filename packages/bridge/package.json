@@ -1,6 +1,6 @@
 {
   "name": "@areabranca/arqon-bridge",
-  "version": "1.0.0-rc.18.13",
+  "version": "1.0.0-rc.18.14",
   "type": "module",
   "description": "Normalize BIM object identities, compare revisions and generate Arqon source from classified elements.",
   "license": "Apache-2.0",
@@ -16,14 +16,19 @@
       "import": "./dist/index.js",
       "default": "./dist/index.js"
     },
+    "./revision.schema.json": "./revision.schema.json",
     "./snapshot.schema.json": "./snapshot.schema.json"
   },
   "types": "./dist/index.d.ts",
+  "bin": { "arqon-bridge": "./cli.mjs" },
+  "engines": { "node": ">=22.12.0" },
   "files": [
+    "cli.mjs",
     "dist",
     "README.md",
     "LICENSE",
     "snapshot.schema.json",
+    "revision.schema.json",
     "demo.json",
     "walls.json"
   ],

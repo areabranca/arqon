@@ -510,3 +510,229 @@ export function levelSnapshot(
     elements,
   })
 }
+
+/** One declared coverage area in an identified project. Coordinates start in host units. */
+export interface Revision {
+  documentId: string
+  scopeId: string
+  coverage: 'complete' | 'selection'
+  snapshot: Snapshot
+  /** Native externalId to shared, persistent ID. Required for every adapter in mixed reviews. */
+  identities?: Record<string, string>
+  /** Explicit shared IDs from the base. Missing rows alone never authorize removal. */
+  removed?: string[]
+  frame?: { rotation: 0 | 90 | 180 | 270; translationMm: Point }
+}
+
+function keysOf(value: unknown, allowed: string[], label: string) {
+  check(
+    value &&
+      typeof value === 'object' &&
+      !Array.isArray(value) &&
+      Object.keys(value).every((k) => allowed.includes(k)),
+    'Unexpected fields or invalid ' + label,
+  )
+}
+
+/** Reject unsupported geometry fields rather than silently dropping them during review. */
+export function alignSnapshot(input: Snapshot, frame?: Revision['frame']): Snapshot {
+  keysOf(input, ['version', 'application', 'unit', 'building', 'elements'], 'snapshot')
+  const s = normalize(input)
+  for (const e of input.elements)
+    keysOf(
+      e,
+      ['externalId', 'id', 'kind', 'floor', 'elevation', 'floorHeight', 'min', 'max', 'host'],
+      'element',
+    )
+  if (frame === undefined) return s
+  keysOf(frame, ['rotation', 'translationMm'], 'frame')
+  const { rotation, translationMm: t } = frame
+  check(
+    [0, 90, 180, 270].includes(rotation) &&
+      Array.isArray(t) &&
+      t.length === 3 &&
+      [t[0], t[1], t[2]].every(Number.isSafeInteger),
+    'Expected a quarter turn and integer XYZ millimetres',
+  )
+  function move([x, y, z]: Point): Point {
+    const a = rotation === 0 ? x : rotation === 90 ? -y : rotation === 180 ? -x : y
+    const b = rotation === 0 ? y : rotation === 90 ? x : rotation === 180 ? -y : -x
+    return [a + t[0], b + t[1], z + t[2]]
+  }
+  for (const e of s.elements) {
+    const a = move(e.min),
+      b = move(e.max)
+    e.min = [Math.min(a[0], b[0]), Math.min(a[1], b[1]), a[2]]
+    e.max = [Math.max(a[0], b[0]), Math.max(a[1], b[1]), b[2]]
+    e.elevation += t[2]
+  }
+  return normalize(s)
+}
+
+function prepareRevision(r: Revision, mixed: boolean) {
+  keysOf(
+    r,
+    ['documentId', 'scopeId', 'coverage', 'snapshot', 'identities', 'removed', 'frame'],
+    'revision',
+  )
+  check(
+    token(r.documentId) && token(r.scopeId) && ['complete', 'selection'].includes(r.coverage),
+    'Invalid document, scope or coverage',
+  )
+  const snapshot = alignSnapshot(r.snapshot, r.frame)
+  const ids = r.identities
+  check(!mixed || ids !== undefined, 'Cross-adapter review requires complete identity maps')
+  if (ids !== undefined) {
+    check(
+      ids &&
+        typeof ids === 'object' &&
+        !Array.isArray(ids) &&
+        Object.keys(ids).length === snapshot.elements.length,
+      'Invalid identity map',
+    )
+  }
+  const native = new Map<string, string>()
+  for (const e of snapshot.elements) {
+    const id =
+      ids === undefined
+        ? e.externalId
+        : Object.hasOwn(ids, e.externalId)
+          ? ids[e.externalId]
+          : undefined
+    check(
+      typeof id === 'string' && token(id) && !native.has(id),
+      'Missing or duplicate shared identity for ' + e.externalId,
+    )
+    native.set(id, e.externalId)
+    e.externalId = id
+  }
+  const removed = new Set<string>()
+  if (r.removed !== undefined) {
+    check(Array.isArray(r.removed) && r.removed.length <= 4096, 'Invalid removal list')
+    for (const id of r.removed) {
+      check(token(id) && !native.has(id) && !removed.has(id), 'Duplicate or present removal ' + id)
+      removed.add(id)
+    }
+  }
+  return { snapshot, native, removed, coverage: r.coverage }
+}
+
+/** Compare against one complete baseline. Selection omissions inherit the baseline for preview only. */
+export function reviewRevisions(base: Revision, local: Revision, incoming: Revision) {
+  const inputs = [base, local, incoming]
+  const mapped = inputs.some(
+    (r) => r?.snapshot?.application !== base?.snapshot?.application || r?.identities !== undefined,
+  )
+  const prepare = (r: Revision) => prepareRevision(r, mapped)
+  const start = prepare(base)
+  check(
+    start.coverage === 'complete' && !start.removed.size,
+    'Base must be complete without removals',
+  )
+  for (const r of [local, incoming])
+    check(
+      r?.documentId === base.documentId &&
+        r.scopeId === base.scopeId &&
+        r.snapshot?.building === base.snapshot.building,
+      'Different document, scope or building',
+    )
+  const left = prepare(local),
+    right = prepare(incoming)
+  type Prepared = ReturnType<typeof prepare>
+  // A native object must keep the same shared key throughout this review.
+  const bindings = new Map<string, string>()
+  for (const side of [start, left, right]) {
+    for (const [shared, native] of side.native) {
+      const label = side.snapshot.application + '/' + native
+      check(
+        !bindings.has(label) || bindings.get(label) === shared,
+        'Inconsistent identity map for ' + label,
+      )
+      bindings.set(label, shared)
+    }
+  }
+  const baseline = start.snapshot.elements
+  if (baseline.length) toArq(start.snapshot)
+  function effective(side: Prepared) {
+    for (const id of side.removed) check(start.native.has(id), 'Removal outside base: ' + id)
+    const absent = baseline.filter(
+      (e) => !side.native.has(e.externalId) && !side.removed.has(e.externalId),
+    )
+    check(
+      !absent.length || side.coverage === 'selection',
+      'Complete revision requires explicit removed IDs',
+    )
+    return normalize({ ...start.snapshot, elements: [...side.snapshot.elements, ...absent] })
+  }
+  const a = effective(left),
+    b = effective(right)
+  function index(s: Snapshot) {
+    return new Map(s.elements.map((e) => [e.externalId, e]))
+  }
+  const before = index(start.snapshot),
+    l = index(a),
+    r = index(b)
+  const selected: Element[] = []
+  const rows = compareRevisions(start.snapshot, a, b).map(({ externalId: id, status }) => {
+    const original = before.get(id),
+      mine = l.get(id),
+      theirs = r.get(id)
+    const chosen = status === 'incoming' ? theirs : mine
+    if (chosen) selected.push(chosen)
+    const state = (side: Prepared) =>
+      side.native.has(id)
+        ? 'present'
+        : side.removed.has(id)
+          ? 'removed'
+          : side.coverage === 'selection'
+            ? 'unobserved'
+            : 'absent'
+    const unobserved = state(left) === 'unobserved' || state(right) === 'unobserved'
+    return {
+      externalId: id,
+      status: unobserved && status === 'unchanged' ? ('unobserved' as const) : status,
+      localState: state(left),
+      incomingState: state(right),
+      nativeIds: [start, left, right].map((s) => s.native.get(id) ?? null),
+      base: original ?? null,
+      local: mine ?? null,
+      incoming: theirs ?? null,
+    }
+  })
+  const issues: string[] = []
+  for (const row of rows)
+    if (row.status === 'conflict') issues.push('Conflicting changes: ' + row.externalId)
+  let preview: Snapshot | null = null
+  if (!issues.length) {
+    try {
+      const merged = normalize({ ...start.snapshot, application: 'Arqon', elements: selected })
+      if (merged.elements.length) toArq(merged)
+      const hosts = (s: Snapshot) =>
+        new Map(s.elements.filter((e) => e.kind === 'wall').map((e) => [key(e), e.externalId]))
+      const oldHosts = hosts(start.snapshot),
+        newHosts = hosts(merged)
+      for (const e of merged.elements) {
+        const original = before.get(e.externalId)
+        if (!original) continue
+        check(original.kind === e.kind, 'Changed classification for ' + e.externalId)
+        if (e.host && original.host)
+          check(
+            oldHosts.get(original.floor + '.' + original.host) ===
+              newHosts.get(e.floor + '.' + e.host),
+            'Changed wall identity for ' + key(e),
+          )
+      }
+      preview = merged
+    } catch (error) {
+      issues.push(error instanceof Error ? error.message : String(error))
+    }
+  }
+  return {
+    documentId: base.documentId,
+    scopeId: base.scopeId,
+    partial: left.coverage === 'selection' || right.coverage === 'selection',
+    rows,
+    issues,
+    preview,
+  }
+}

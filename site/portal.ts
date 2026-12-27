@@ -244,9 +244,17 @@ function bindDownload(dest: HTMLElement, a: Pick<Entry, 'file' | 'bytes' | 'sha2
       }
     }
 }
-async function developerKit(dest: HTMLElement, app: 'archicad' | 'revit' | 'blender' | 'codex') {
+async function developerKit(
+  dest: HTMLElement,
+  app: 'archicad' | 'revit' | 'blender' | 'codex' | 'bridge',
+) {
   if (offline) {
-    dest.innerHTML = '<a href="' + external + '#extensions/' + app + '">Get the kit online →</a>'
+    dest.innerHTML =
+      '<a href="' +
+      external +
+      '#extensions/' +
+      (app === 'bridge' ? 'packages' : app) +
+      '">Get the kit online →</a>'
     return
   }
   try {
@@ -257,7 +265,7 @@ async function developerKit(dest: HTMLElement, app: 'archicad' | 'revit' | 'blen
       a.file !==
         'arqon-' +
           app +
-          (app === 'blender' || app === 'codex' ? '-' : '-source-') +
+          (app === 'blender' || app === 'codex' || app === 'bridge' ? '-' : '-source-') +
           a.version +
           '.zip' ||
       !Number.isSafeInteger(a.bytes) ||
@@ -267,7 +275,8 @@ async function developerKit(dest: HTMLElement, app: 'archicad' | 'revit' | 'blen
     )
       throw Error()
     const card = dest.hasAttribute('data-kit')
-    const label = app === 'blender' || app === 'codex' ? 'Download ZIP' : 'Download source'
+    const label =
+      app === 'blender' || app === 'codex' || app === 'bridge' ? 'Download ZIP' : 'Download source'
     dest.innerHTML =
       '<small></small><div class="obtain"><button class="btn">' +
       label +
@@ -440,7 +449,9 @@ node exchange.mjs source input.json review.arq</code></pre>
             '">Checking npm…</div></div>',
         )
         .join('') +
+      `<section class="pkg"><strong>Arqon Bridge · Offline kit</strong><div><p>Compare scoped revisions from SketchUp, Revit, Archicad and Blender. Includes the CLI package and review examples. Node.js 22.12+.</p><div id="bridgeKit" class="get">Checking availability…</div><a href="${repo}/tree/main/packages/bridge">Review guide →</a></div></section>` +
       '<p><a href="#api">TypeScript API →</a> · <a href="#integrations">Integration guide →</a></p>'
+    void developerKit(host.querySelector<HTMLElement>('#bridgeKit')!, 'bridge')
     if (!offline) void packages()
     else
       host

@@ -37,3 +37,7 @@ jobs:
           path: |
             dist/bridge/*.tgz
             dist/bridge/demo.arq
+            dist/bridge/*.json
+            dist/bridge/*.mjs
+            dist/bridge/SHA256SUMS
+            dist/bridge/README.md

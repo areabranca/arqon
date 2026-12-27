@@ -69,6 +69,10 @@ try {
   }
   edit('local.json', 2750)
   edit('incoming.json', 2700)
+  const partial = structuredClone(sample)
+  partial.elements.pop()
+  writeFileSync(join(dir,'partial.json'), JSON.stringify(partial))
+  assert.throws(() => run('compare','model.json','partial.json','incoming.json'), /Selection IDs differ/)
   const diff = JSON.parse(run('compare', 'model.json', 'local.json', 'incoming.json').toString())
   assert.deepEqual(
     diff.map((x) => x.status),

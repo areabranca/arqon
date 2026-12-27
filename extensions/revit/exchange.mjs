@@ -17,7 +17,11 @@ try {
   if (!input || !output || tail.length) throw Error('See README.md for commands')
   if (mode === 'compare' && extra) {
     const [base, local, incoming] = [input, output, extra].map(snapshot)
-    console.log(JSON.stringify(compareRevisions(base, local, incoming), null, 2))
+    const rows = compareRevisions(base, local, incoming)
+    const expected = rows.length
+    if ([base, local, incoming].some(s => s.elements.length !== expected))
+      throw Error('Selection IDs differ. Use arqon-bridge review with explicit coverage and removed IDs.')
+    console.log(JSON.stringify(rows, null, 2))
   } else {
     let data
     if (mode === 'level' && extra) {

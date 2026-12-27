@@ -32,6 +32,7 @@ mkdirSync(downloads, { recursive: true })
 run(process.execPath, '--experimental-strip-types', 'tools/archicad-web.mjs', downloads)
 run(process.execPath, '--experimental-strip-types', 'tools/revit-web.mjs', downloads)
 run(process.execPath, '--experimental-strip-types', 'tools/blender-web.mjs', downloads)
+run(process.execPath, 'tools/bridge-web.mjs', downloads)
 run(process.execPath, 'tools/build-codex.mjs', downloads)
 node('tools/check-codex.mjs')
 const sources = {

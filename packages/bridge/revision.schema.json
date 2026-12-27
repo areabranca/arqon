@@ -1,0 +1,40 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "Arqon Bridge revision",
+  "type": "object",
+  "additionalProperties": false,
+  "definitions": { "token": { "type": "string", "pattern": "^[A-Za-z0-9_{}:.+-]{1,128}$" } },
+  "required": ["documentId", "scopeId", "coverage", "snapshot"],
+  "properties": {
+    "documentId": { "$ref": "#/definitions/token" },
+    "scopeId": { "$ref": "#/definitions/token" },
+    "coverage": { "enum": ["selection", "complete"] },
+    "snapshot": { "$ref": "snapshot.schema.json" },
+    "removed": {
+      "type": "array",
+      "maxItems": 4096,
+      "uniqueItems": true,
+      "items": { "$ref": "#/definitions/token" }
+    },
+    "identities": {
+      "type": "object",
+      "maxProperties": 4096,
+      "propertyNames": { "$ref": "#/definitions/token" },
+      "additionalProperties": { "$ref": "#/definitions/token" }
+    },
+    "frame": {
+      "type": "object",
+      "required": ["rotation", "translationMm"],
+      "additionalProperties": false,
+      "properties": {
+        "rotation": { "enum": [0, 90, 180, 270] },
+        "translationMm": {
+          "type": "array",
+          "minItems": 3,
+          "maxItems": 3,
+          "items": { "type": "integer" }
+        }
+      }
+    }
+  }
+}
