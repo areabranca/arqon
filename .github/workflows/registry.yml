@@ -1,0 +1,64 @@
+name: Verify approved npm release
+on:
+  workflow_dispatch:
+    inputs:
+      run_id:
+        description: GitHub run ID from the original release workflow
+        required: true
+        type: string
+permissions:
+  actions: read
+  contents: read
+
+jobs:
+  registry:
+    if: github.repository == 'areabranca/arqon' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Identify the original release and successful submission
+        id: release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RUN_ID: ${{ inputs.run_id }}
+        run: |
+          [[ "$RUN_ID" =~ ^[0-9]+$ ]]
+          endpoint="repos/$GITHUB_REPOSITORY/actions/runs/$RUN_ID"
+          gh api "$endpoint" > run.json
+          version=$(jq -er 'select(.event == "release" and .path == ".github/workflows/publish.yml") | .head_branch' run.json)
+          [[ "$version" =~ ^v1\.0\.0-rc\.[0-9]+(\.[0-9]+)?$ ]]
+          gh api "$endpoint/jobs" | jq -e 'any(.jobs[]; (.name == "stage" or .name == "publish") and .conclusion == "success")'
+          echo "version=${version#v}" >> "$GITHUB_OUTPUT"
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+          package-manager-cache: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: verified-rc
+          github-token: ${{ github.token }}
+          run-id: ${{ inputs.run_id }}
+          path: verified
+      - name: Verify the exact public package and inspect the rc tag
+        env:
+          VERSION: ${{ steps.release.outputs.version }}
+        run: |
+          cd "verified/$VERSION"
+          sha256sum --check SHA256SUMS
+          archive="areabranca-arqon-$VERSION.tgz"
+          mkdir public-download
+          npm pack "@areabranca/arqon@$VERSION" --registry=https://registry.npmjs.org/ --prefer-online --ignore-scripts --silent --pack-destination public-download
+          cmp "$archive" "public-download/$archive"
+          echo "Verified @areabranca/arqon@$VERSION against the tested archive." >> "$GITHUB_STEP_SUMMARY"
+          npm view @areabranca/arqon dist-tags.rc --prefer-online --registry=https://registry.npmjs.org/ > rc.txt
+          if [[ "$(cat rc.txt)" != "$VERSION" ]]; then
+            echo "::warning::The rc tag currently points to another version. Check dist-tags before changing it."
+          fi
+          tar -xOf "$archive" package/README.md > expected.md
+          npm view "@areabranca/arqon@$VERSION" readme --json --prefer-online --registry=https://registry.npmjs.org/ > metadata.json
+          node - <<'JS'
+          const read = path => require('fs').readFileSync(path, 'utf8')
+          const metadata = read('metadata.json').trim()
+          if (!metadata || JSON.parse(metadata) !== read('expected.md')) {
+            console.log('::warning::Public README metadata is empty or differs from the verified archive. Check the version page.')
+          } else console.log('README matches registry metadata.')
+          JS

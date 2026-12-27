@@ -9,6 +9,9 @@ export function checkReadme(cwd) {
   function read(name, source) {
     const installed = join(cwd, 'node_modules', name)
     const md = readFileSync(join(installed, 'README.md'), 'utf8')
+    const manifest = JSON.parse(readFileSync(join(installed, 'package.json'), 'utf8'))
+    assert.equal(manifest.readmeFilename, 'README.md')
+    assert.equal(manifest.readme, md, name + ' missing or stale README metadata')
     assert.equal(md, readFileSync(source, 'utf8'), name + ' README differs from source')
     assert.ok(md.startsWith('# ') && md.includes(name), name + ' missing introduction')
     for (const [, url] of md.matchAll(/\]\(([^)]+)\)/g)) {

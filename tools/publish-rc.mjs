@@ -10,11 +10,20 @@ const pkg = JSON.parse(readFileSync(join(here, bundled ? 'core.json' : '../packa
 if (pkg.name !== '@areabranca/arqon' || !/^\d+\.\d+\.\d+-rc\.\d+(?:\.\d+)?$/.test(pkg.version))
   throw Error('Expected an Arqon core RC')
 const cwd = bundled ? here : resolve(here, '../dist/release', pkg.version)
-const filename = 'areabranca-arqon-' + pkg.version + '.tgz'
 const args = process.argv.slice(2)
-if (args.length > 1 || args.some((a) => a !== '--publish' && a !== '--dry-run'))
-  throw Error('Use --dry-run or --publish')
-const publish = args[0] === '--publish'
+const viewer = args.includes('--viewer')
+const mode = args.filter((a) => a !== '--viewer')
+if (
+  mode.length > 1 ||
+  args.length !== mode.length + Number(viewer) ||
+  mode.some((a) => !['--stage', '--dry-run'].includes(a))
+)
+  throw Error('Use [--viewer] [--dry-run or --stage]. Direct publication is disabled.')
+const stage = mode[0] === '--stage'
+const name = viewer ? '@areabranca/arqon-viewer' : pkg.name
+const filename = name.slice(1).replace('/', '-') + '-' + pkg.version + '.tgz'
+if (!existsSync(join(cwd, filename)))
+  throw Error('Missing archive. Run npm run release:bundle or extract the complete kit.')
 const registry = '--registry=https://registry.npmjs.org/'
 const npm = (...args) =>
   execFileSync('npm', [...args, registry], {
@@ -29,12 +38,17 @@ if (
     .split(/\r?\n/)
     .includes(hash + '  ' + filename)
 )
-  throw Error('Unverified core archive')
+  throw Error('Unverified archive')
 const meta = JSON.parse(
   execFileSync('tar', ['-xOf', filename, 'package/package.json'], { cwd, encoding: 'utf8' }),
 )
 if (
-  meta.name !== pkg.name ||
+  meta.name !== name ||
+  (viewer && meta.peerDependencies?.[pkg.name] !== pkg.version) ||
+  meta.readmeFilename !== 'README.md' ||
+  !meta.readme ||
+  meta.readme !==
+    execFileSync('tar', ['-xOf', filename, 'package/README.md'], { cwd, encoding: 'utf8' }) ||
   meta.version !== pkg.version ||
   meta.private ||
   meta.publishConfig?.tag !== 'rc' ||
@@ -42,11 +56,17 @@ if (
   meta.publishConfig.registry
 )
   throw Error('Archive metadata mismatch')
-console.log(pkg.name + '@' + pkg.version, 'SHA256', hash)
-if (publish) console.log('Publishing as', npm('whoami').trim())
+console.log(name + '@' + pkg.version, 'SHA256', hash)
+if (
+  stage &&
+  viewer &&
+  npm('view', pkg.name + '@' + pkg.version, 'version', '--prefer-online').trim() !== pkg.version
+)
+  throw Error('The matching core must be public first')
 execFileSync(
   'npm',
   [
+    'stage',
     'publish',
     './' + filename,
     '--ignore-scripts',
@@ -55,7 +75,7 @@ execFileSync(
     '--access',
     'public',
     registry,
-    ...(publish ? [] : ['--dry-run']),
+    ...(stage ? [] : ['--dry-run']),
   ],
   { cwd, stdio: 'inherit' },
 )

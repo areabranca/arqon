@@ -1,4 +1,4 @@
-# Arqon · 1.0.0-rc.18.2
+# Arqon · 1.0.0-rc.18.3
 
 [Areabranca](https://areabranca.pt) · [Open Studio](https://arqon-studio.areabranca.pt/) · [SDK guide](https://github.com/areabranca/arqon/blob/main/docs/distribution.md) · [Node, Vite and React examples](https://github.com/areabranca/arqon/tree/main/integrations)
 
@@ -256,7 +256,7 @@ Install Node 22.12+ and run `npm run setup`. The checked-in WASM binary supports
 - `npm test` builds TypeScript and runs the regression suite.
 - `npm start` serves the classic playground.
 - `npm run standalone` writes `Arqon.html`.
-- `npm pack` builds the package. Then run `node dist/tools/check-package.js areabranca-arqon-1.0.0-rc.18.2.tgz`.
+- `npm pack` builds the package. Then run `node dist/tools/check-package.js areabranca-arqon-1.0.0-rc.18.3.tgz`.
 
 For public model changes, edit `src/model.rs`, run `npm run generate`, and commit the generated contracts with the rebuilt WASM. Rust changes need Rust 1.85.0 and the `wasm32-unknown-unknown` target.
 

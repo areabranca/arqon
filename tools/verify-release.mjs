@@ -1,3 +1,4 @@
+import { packRelease } from './pack-release.mjs'
 import { execFileSync } from 'node:child_process'
 import { mkdirSync, copyFileSync, writeFileSync, readFileSync, mkdtempSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
@@ -19,19 +20,11 @@ try {
   execFileSync(process.execPath, ['tools/example-review.mjs', join(dir, 'review')], {
     stdio: 'inherit',
   })
-  const name = execFileSync(
-    'npm',
-    ['pack', '--silent', '--ignore-scripts', '--pack-destination', dir],
-    { encoding: 'utf8' },
-  ).trim()
+  const name = packRelease(dir)
   const path = join(dir, name)
   execFileSync(process.execPath, ['dist/tools/check-package.js', path], { stdio: 'inherit' })
   execFileSync(process.execPath, ['tools/build-viewer.mjs'], { stdio: 'inherit' })
-  const viewerName = execFileSync(
-    'npm',
-    ['pack', '--silent', '--ignore-scripts', '--pack-destination', dir],
-    { cwd: 'packages/viewer', encoding: 'utf8' },
-  ).trim()
+  const viewerName = packRelease(dir, 'packages/viewer')
   const viewerPath = join(dir, viewerName)
   execFileSync(process.execPath, ['tools/check-examples.mjs', path, viewerPath], {
     stdio: 'inherit',
