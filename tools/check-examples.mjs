@@ -1,5 +1,5 @@
 import { execFileSync } from 'node:child_process'
-import { cpSync, mkdtempSync, rmSync, copyFileSync } from 'node:fs'
+import { readFileSync, cpSync, mkdtempSync, rmSync, copyFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { basename, join, dirname } from 'node:path'
 
@@ -12,7 +12,13 @@ try {
     filter: (path) => !['node_modules', 'dist'].includes(basename(path)),
   })
   const npm = (...args) => execFileSync('npm', args, { cwd, stdio: 'inherit' })
-  npm('install', '--package-lock-only', '--ignore-scripts', '--prefer-offline', '--no-fund')
+  // Resolve a fresh consumer lock, independent of Studio's dev dependencies.
+  npm('install', '--package-lock-only', '--ignore-scripts', '--prefer-online', '--no-fund')
+  const { packages } = JSON.parse(readFileSync(join(cwd, 'package-lock.json'), 'utf8'))
+  const react = packages['node_modules/react']?.version
+  const dom = packages['node_modules/react-dom']?.version
+  if (!react || react !== dom) throw Error('Incompatible React and React DOM versions in examples')
+  console.log('Examples resolved React and React DOM', react)
   npm('audit', '--include=dev', '--audit-level=high')
   npm('ci', '--ignore-scripts', '--prefer-offline', '--no-fund')
   copyFileSync(join(cwd, 'package-lock.json'), join(dirname(process.argv[2]), 'examples-lock.json'))
