@@ -8,6 +8,7 @@ export interface DimensionField {
   end: number
 }
 export type ParametricEdit =
+  | { endpoint: 'start' | 'end'; x: number; y: number }
   | { field: string; mm: number }
   | {
       kind: 'door' | 'window'
@@ -153,7 +154,12 @@ export function previewAuthoring(
   const original = form(before.model)
   if (!original) throw Error('Missing form')
   let edit: { start: number; end: number; text: string }
-  if ('field' in input) {
+  if ('endpoint' in input) {
+    const point = wallEndpoints(source, key).find((p) => p.endpoint === input.endpoint)
+    if (!original.detailing || !point || ![input.x, input.y].every(Number.isSafeInteger))
+      throw Error('Expected a literal endpoint in whole millimetres')
+    edit = { start: point.start, end: point.end, text: '(' + input.x + ' mm, ' + input.y + ' mm)' }
+  } else if ('field' in input) {
     const field = editableDimensions(source, key).find((v) => v.name === input.field)
     if (!field || !Number.isSafeInteger(input.mm) || input.mm < 0)
       throw Error('Expected a literal dimension in whole millimetres')
@@ -193,4 +199,31 @@ export function previewAuthoring(
   const r = compile(next)
   if (!r.success) throw Error(r.diagnostics[0]!.message)
   return { source, next, edit, model: r.model, deltaM3: form(r.model)!.volume - original.volume }
+}
+
+// Capture only complete literal pairs. Comments outside the pair and expressions
+// on other vertices stay untouched when replacing one endpoint.
+export function wallEndpoints(source: string, key: string) {
+  const s = target(source, key)
+  const text = source.slice(s.start, s.end).replace(/\/\/[^\n]*/g, (v) => ' '.repeat(v.length))
+  const path = /\bwall\s+path\s*\[([^\]]+)\]/.exec(text)
+  if (!path) return []
+  const body = path[1]!,
+    base = s.start + path.index + path[0].indexOf('[') + 1
+  const number = '(-?\\s*\\d+(?:\\.\\d+)?)\\s*(mm|cm|m)'
+  const pair = '\\(\\s*' + number + '\\s*,\\s*' + number + '\\s*\\)'
+  return (['start', 'end'] as const).flatMap((endpoint) => {
+    const m = new RegExp(endpoint === 'start' ? '^\\s*' + pair + '(?=\\s*,)' : pair + '\\s*$').exec(
+      body,
+    )
+    if (!m) return []
+    const start = base + m.index + m[0].indexOf('('),
+      end = base + m.index + m[0].lastIndexOf(')') + 1
+    if (source.slice(start, end).includes('//')) return []
+    const mm = (i: number) =>
+      Math.round(
+        Number(m[i]!.replace(/\s/g, '')) * (m[i + 1] === 'm' ? 1000 : m[i + 1] === 'cm' ? 10 : 1),
+      )
+    return [{ endpoint, x: mm(1), y: mm(3), start, end }]
+  })
 }

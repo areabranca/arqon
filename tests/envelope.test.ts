@@ -466,3 +466,66 @@ test('plan cuts preserve layered piers, hosted openings and curved frames above 
   const west = planSection(formMesh(gallery[2]!), 1.2)
   assert.ok(Math.abs(Math.min(...west.vertices.map((p) => p[0])) - 0.08) < 1e-7)
 })
+
+import { wallEndpoints, swingConflicts, rainConnections } from '../sdk/index.js'
+
+test('endpoint moves preserve joins, comments and expressions and reject collapsed paths', () => {
+  const key = 'Ground.Divider'
+  const s = patio.replace('(4.5 m,3.8 m)', '// retain this\n (450 cm,3800 mm)')
+  assert.deepEqual(
+    wallEndpoints(s, key).map((p) => [p.x, p.y]),
+    [
+      [3000, 0],
+      [4500, 3800],
+    ],
+  )
+  const move = { endpoint: 'end' as const, x: 4200, y: 3700 }
+  const p = previewAuthoring(s, key, move, compile)
+  assert.equal(p.next, s.replace('(450 cm,3800 mm)', '(4200 mm, 3700 mm)'))
+  assert.ok(p.deltaM3 < 0)
+  assert.throws(() => previewAuthoring(s, key, { ...move, x: 3000, y: 0 }, compile))
+  assert.throws(() => previewAuthoring(s, key, { ...move, x: NaN }, compile))
+  assert.deepEqual(
+    wallEndpoints(s.replace('450 cm', '400 cm + 50 cm'), key).map((p) => p.endpoint),
+    ['start'],
+  )
+  assert.deepEqual(wallEndpoints(connected, 'Ground.Alcove'), [])
+  const shifted = previewAuthoring(patio, 'Ground.Front', { field: 'Light.at', mm: 4300 }, compile)
+  assert.equal(shifted.next, patio.replace('Light at 4.8 m', 'Light at 4300 mm'))
+})
+test('quarter swing uses hinge orientation and ignores walls beyond the leaf', () => {
+  const blocked = patio
+    .replace('(4.5 m,3.8 m)', '(2 m,0.5 m)')
+    .replace('join start Front', '')
+    .replace('(3 m,0 m)', '(1 m,0.5 m)')
+  assert.deepEqual(swingConflicts(build(patio)), [])
+  assert.deepEqual(swingConflicts(build(blocked)), [
+    { wall: 'Ground.Front', door: 'Entry', obstacle: 'Ground.Divider', height: 1 },
+  ])
+  assert.deepEqual(swingConflicts(build(blocked.replace('swing left', 'swing right'))), [])
+})
+test('drain coordination checks typed ends, diameter, elevation and duplicate matches', () => {
+  const s = patio.replace(
+    'form Cover',
+    'pipe Drain { system rain_water at (-515 mm,-515 mm) vertical length 1 m diameter 90 mm elevation -1 m }\n form Cover',
+  )
+  const m = build(s)
+  assert.deepEqual(
+    rainConnections(m).map((r) => r.status),
+    ['aligned', 'open', 'open', 'open'],
+  )
+  const members = m.floors[0]!.members!,
+    pipe = members[0]!
+  members.push({ ...pipe, id: 'Second' })
+  assert.equal(rainConnections(m)[0]!.status, 'ambiguous')
+  members.pop()
+  pipe.elevation += 0.002
+  assert.equal(rainConnections(m)[0]!.status, 'open')
+  assert.equal(
+    rainConnections(
+      build(s.replaceAll('-515 mm', '-520 mm').replace('diameter 90 mm', 'diameter 100 mm')),
+    )[0]!.status,
+    'diameter',
+  )
+  assert.equal(rainConnections(build(s.replace('rain_water', 'cold_water')))[0]!.status, 'open')
+})

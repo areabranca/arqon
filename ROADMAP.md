@@ -2,7 +2,7 @@
 
 Arqon aims to let architects, engineers and AI tools work on the same reviewable building description. The browser should show how a proposed change affects geometry, quantities and other disciplines before anyone accepts it.
 
-See the [implementation plan](PLAN.md) for the next tasks and checks. Versions after v1.0.0-rc.16 are proposals. Sequence depends on the evidence at each milestone.
+See the [implementation plan](PLAN.md) for the next tasks and checks. Versions after v1.0.0-rc.17 are proposals. Sequence depends on the evidence at each milestone.
 
 ## Implemented in the source tree
 
@@ -50,6 +50,7 @@ See the [implementation plan](PLAN.md) for the next tasks and checks. Versions a
 | 1.0.0-rc.14 | Layered wall runs, mitred corners, gable trimming, curved openings and cross-storey intersection review |
 | 1.0.0-rc.15 | Editable T junctions, hosted doors and windows, lintel deductions, hipped roofs and crossing gables |
 | 1.0.0-rc.16 | Viewport authoring, door swings, oblique branches, compound roof trimming, overhangs and drainage quantities |
+| 1.0.0-rc.17 | Wall endpoint and opening handles, swing screening, rainwater matching and independent IFC junction measurements |
 
 ## Proposed milestones
 

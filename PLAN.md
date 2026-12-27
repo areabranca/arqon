@@ -2,6 +2,10 @@
 
 The [roadmap](ROADMAP.md) covers the longer term. This plan tracks one working milestone and its successor. At each handoff, record what passed, move incomplete work forward explicitly and update both files.
 
+## v1.0.0-rc.17 · Wall editing and operational checks
+
+[Replay the handle edits, swing warning, rainwater matching and pair comparisons](rfcs/0046-operation.md). The 13 export overlaps remain open. Next, inspect the four largest junctions against source precision, extend clearance checks to full volumes and validate fittings and flow direction. Seek an independent authoring review before release.
+
 ## v1.0.0-rc.16 · Parametric architectural authoring
 
 [Replay the patio and authoring checks](rfcs/0045-parametric.md). Next, test direct manipulation of wall endpoints and hosted openings, swing clearance checks and roof drainage connections. Revisit the 13 public-model review pairs.

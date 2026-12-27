@@ -1,3 +1,5 @@
+import { WallHandles } from './WallHandles'
+import { rainConnections, swingConflicts } from '../sdk/operation.js'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import {
   editableDimensions,
@@ -41,6 +43,18 @@ export function Authoring({ source, model, selected, hit, compile, preview, comm
     }
   }, [source, revision, key, input, compile])
   const valid = result && typeof result !== 'string' ? result : null
+  const checks = useMemo(
+    () =>
+      valid
+        ? {
+            swings: swingConflicts(valid.model).filter(
+              (row) => row.wall === key || row.obstacle === key,
+            ),
+            rain: rainConnections(valid.model).filter((row) => row.roof === key),
+          }
+        : null,
+    [valid, key],
+  )
   const callback = useRef(preview)
   callback.current = preview
   useEffect(() => {
@@ -86,13 +100,13 @@ export function Authoring({ source, model, selected, hit, compile, preview, comm
     preview(null)
   }
   const title = t('Edit in 3D', 'Editar em 3D')
-  const numeric = (label: string, value: number, set: (n: number) => void) => (
+  const numeric = (label: string, value: number, set: (n: number) => void, signed = false) => (
     <label>
       {label}
       <input
         type="number"
         step="1"
-        min="0"
+        min={signed ? undefined : 0}
         value={Number.isFinite(value) ? value : ''}
         onChange={(e) => set(e.target.valueAsNumber)}
       />
@@ -145,14 +159,41 @@ export function Authoring({ source, model, selected, hit, compile, preview, comm
                 type="button"
                 key={mode}
                 disabled={mode !== 'dimension' && !g?.detailing}
-                aria-pressed={('field' in input ? 'dimension' : input.kind) === mode}
+                aria-pressed={
+                  ('field' in input || 'endpoint' in input ? 'dimension' : input.kind) === mode
+                }
                 onClick={() => setMode(mode!)}
               >
                 {label}
               </button>
             ))}
           </div>
-          {'field' in input ? (
+          {revision && g?.detailing && (
+            <WallHandles
+              key={key}
+              wall={g}
+              source={revision}
+              id={key}
+              input={input}
+              update={update}
+            />
+          )}
+          {'endpoint' in input ? (
+            <div className="author-tabs">
+              {numeric(
+                (input.endpoint === 'start' ? t('Start', 'Início') : t('End', 'Fim')) + ' X',
+                input.x,
+                (x) => update({ ...input, x }),
+                true,
+              )}
+              {numeric(
+                (input.endpoint === 'start' ? t('Start', 'Início') : t('End', 'Fim')) + ' Y',
+                input.y,
+                (y) => update({ ...input, y }),
+                true,
+              )}
+            </div>
+          ) : 'field' in input ? (
             <>
               {fields.length ? (
                 <>
@@ -236,6 +277,34 @@ export function Authoring({ source, model, selected, hit, compile, preview, comm
             <p role="alert">
               {typeof result === 'string' ? result : t('Source changed', 'O código mudou')}
             </p>
+          )}
+          {checks?.swings.map((row) => (
+            <strong style={{ color: '#995512' }} key={row.wall + row.door + row.obstacle}>
+              {t('Check door swing', 'Verificar abertura')} · {row.wall}.{row.door} → {row.obstacle}{' '}
+              ({Math.round(row.height * 1000)} mm)
+            </strong>
+          ))}
+          {!!checks?.rain.length && (
+            <details>
+              <summary>
+                {t('Rainwater outlets', 'Saídas pluviais')} ·{' '}
+                {checks.rain.filter((r) => r.status === 'aligned').length}/{checks.rain.length}{' '}
+                {t('aligned', 'alinhadas')}
+              </summary>
+              {checks.rain.map((r) => (
+                <p key={r.outlet}>
+                  #{r.outlet} ({[r.x, r.y, r.z].map((v) => Math.round(v * 1000)).join(', ')}) ·{' '}
+                  {r.status === 'open'
+                    ? t('Open', 'Sem ligação')
+                    : r.status === 'diameter'
+                      ? t('Diameter mismatch', 'Diâmetro diferente')
+                      : r.status === 'ambiguous'
+                        ? t('Ambiguous', 'Ambígua')
+                        : t('Aligned', 'Alinhada')}{' '}
+                  {r.pipes.join(', ')}
+                </p>
+              ))}
+            </details>
           )}
           <footer>
             <button type="button" onClick={close}>
