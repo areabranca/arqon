@@ -1,0 +1,154 @@
+{
+  "application": "SketchUp",
+  "building": "Demo",
+  "version": 1,
+  "unit": "mm",
+  "elements": [
+    {
+      "kind": "slab",
+      "id": "Base",
+      "min": [
+        0,
+        0,
+        -200
+      ],
+      "max": [
+        6000,
+        4000,
+        0
+      ],
+      "externalId": "301",
+      "floor": "Ground",
+      "elevation": 0,
+      "floorHeight": 3000
+    },
+    {
+      "kind": "wall",
+      "id": "South",
+      "min": [
+        0,
+        0,
+        0
+      ],
+      "max": [
+        6000,
+        200,
+        2800
+      ],
+      "externalId": "302",
+      "floor": "Ground",
+      "elevation": 0,
+      "floorHeight": 3000
+    },
+    {
+      "kind": "window",
+      "id": "Light",
+      "min": [
+        2000,
+        70,
+        900
+      ],
+      "max": [
+        3200,
+        130,
+        2200
+      ],
+      "host": "South",
+      "externalId": "303",
+      "floor": "Ground",
+      "elevation": 0,
+      "floorHeight": 3000
+    },
+    {
+      "kind": "door",
+      "id": "Entry",
+      "min": [
+        500,
+        80,
+        0
+      ],
+      "max": [
+        1400,
+        120,
+        2100
+      ],
+      "host": "South",
+      "externalId": "304",
+      "floor": "Ground",
+      "elevation": 0,
+      "floorHeight": 3000
+    },
+    {
+      "kind": "room",
+      "id": "Studio",
+      "min": [
+        0,
+        200,
+        0
+      ],
+      "max": [
+        6000,
+        4000,
+        0
+      ],
+      "externalId": "305",
+      "floor": "Ground",
+      "elevation": 0,
+      "floorHeight": 3000
+    },
+    {
+      "kind": "column",
+      "id": "C1",
+      "min": [
+        0,
+        500,
+        0
+      ],
+      "max": [
+        300,
+        800,
+        2500
+      ],
+      "externalId": "306",
+      "floor": "Ground",
+      "elevation": 0,
+      "floorHeight": 3000
+    },
+    {
+      "kind": "beam",
+      "id": "B1",
+      "min": [
+        0,
+        500,
+        2500
+      ],
+      "max": [
+        5800,
+        800,
+        2800
+      ],
+      "externalId": "307",
+      "floor": "Ground",
+      "elevation": 0,
+      "floorHeight": 3000
+    },
+    {
+      "kind": "deck",
+      "id": "Platform",
+      "min": [
+        3600,
+        1100,
+        0
+      ],
+      "max": [
+        5200,
+        2900,
+        200
+      ],
+      "externalId": "308",
+      "floor": "Ground",
+      "elevation": 0,
+      "floorHeight": 3000
+    }
+  ]
+}

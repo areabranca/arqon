@@ -2,13 +2,17 @@
 
 The [roadmap](ROADMAP.md) covers the longer term. This plan tracks one working milestone and its successor. At each handoff, record what passed, move incomplete work forward explicitly and update both files.
 
+## v1.0.0-rc.18.15 · create-arqon and developer onboarding
+
+Run `npm run build:starters` to validate all six starters and create the owner kit. Follow [distribution](docs/distribution.md) for the first npm submission and Bridge trust binding. Public npm create and live OIDC still require owner validation.
+
+### Next · RC.18.16 Archicad MCP pilot
+
+Test the [read-only preview](extensions/archicad/README.md) on Windows in a disposable project. Measure UI responsiveness with empty and large selections and modal dialogs. Verify document binding, cancellation and data minimization before expanding to geometry. Keep writes disabled.
+
 ## v1.0.0-rc.18.14 · Arqon Bridge
 
 Run `npm run build:bridge` then `node tools/publish-rc.mjs --bridge --dry-run`. The [Bridge guide](packages/bridge/README.md) covers scoped revisions, supported transforms, CLI use and owner staging. Fixtures cover all four applications. Desktop interoperability and automatic model updates remain outside this release.
-
-### Next · RC.18.15 create-arqon
-
-Refresh the generator from RC.18.6 and its core/viewer pins from RC.18.4 after checking public availability. Add a team/MCP starter and optional Bridge integration. Run setup, validation and build for every starter and test the public npm create command after release.
 
 ## v1.0.0-rc.18.13 · Advanced MCP and AI Project Intelligence
 

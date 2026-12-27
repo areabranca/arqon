@@ -14,7 +14,7 @@ npm run check
 npm run dev
 ```
 
-Templates are react, vite (default) and node. The generator creates a new directory without installing packages. Setup resolves a lockfile and audits before installing. The Node example prints model information. Both browser templates compile house.arq with the Vite plugin. Keep the matching RC.18.4 core and viewer until both replacements are public. To try the generator locally before publishing, run the following from the repository root.
+Templates are react, vite (default), node, team, bridge and codex. Add --bridge or --mcp as needed. For a multidisciplinary project run `npm create @areabranca/arqon@rc studio -- --template team --bridge` after publication. Build the combined team snapshot before starting MCP. The generator creates a new directory without installing packages. Setup resolves a lockfile and audits before installing. The Node example prints model information. Both browser templates compile house.arq with the Vite plugin. Keep the matching RC.18.4 core and viewer until both replacements are public. To try the generator locally before publishing, run the following from the repository root.
 
 ```sh
 node packages/create-arqon/index.mjs my-house --template vite
@@ -26,7 +26,7 @@ With the RC.18.6 core installed, run `npx arqon-format house.arq` for standard o
 
 ## VS Code
 
-Install arqon.vsix from the developer tools artifact using **Extensions → Install from VSIX**. Open a complete .arq model. Try Ctrl+Space, Format Document and the Problems panel. Diagnostic lines come from the bundled compiler. The extension does not follow imports. Check the assembled project in Studio. Extension version 1.0.1940 tracks RC.18.8.1.
+Install arqon.vsix from the developer tools artifact using **Extensions → Install from VSIX**. Open a complete .arq model. Try Ctrl+Space, Format Document and the Problems panel. Diagnostic lines come from the bundled compiler. The extension does not follow imports. Check the assembled project in Studio. Extension version 1.0.1950 tracks RC.18.15.
 
 ## Share a model
 
@@ -42,15 +42,15 @@ npm run build:ts
 npm --prefix editors/build run setup
 npm --prefix editors/build run build
 node tools/check-editor.mjs
-node tools/check-starters.mjs
+npm run build:starters
 ```
 
 The developer workflow builds the VSIX and the separate starter tarball in dist/developer. It never publishes. After checking the tarball, the npm organization owner can stage the new package independently of the core and viewer using a staging-capable npm CLI.
 
 ```sh
-cd dist/developer
-npm publish areabranca-create-arqon-1.0.0-rc.18.6.tgz --access public --tag rc --dry-run
-npm stage publish areabranca-create-arqon-1.0.0-rc.18.6.tgz --access public --tag rc
+cd dist/create
+node publish-rc.mjs --create --dry-run
+node publish-rc.mjs --create --stage
 ```
 
 Approve the staged version in npm, then verify `npm view @areabranca/create-arqon@rc version` before using the public command.

@@ -13,6 +13,7 @@ const npm = (...args) => run('npm', ...args)
 const node = (file) => run(process.execPath, file)
 if (!process.argv.includes('--assemble')) {
   npm('run', 'build:archicad')
+  npm('run', 'build:starters')
   npm('run', 'build:sketchup')
   run('ruby', 'extensions/sketchup/tests/exporter.rb')
   node('extensions/sketchup/tests/review.mjs')

@@ -10,15 +10,15 @@ Use Node 24, npm 11.15.0 or later and tar. The SDK supports Node 22.12 and newer
 
 Configure [Trusted Publishing](https://docs.npmjs.com/trusted-publishers/) for areabranca/arqon, workflow filename `publish.yml`, environment `npm`, with permission for `npm stage publish`. Direct publishing is unnecessary. Keep the GitHub repository variable `ARQON_NPM_PUBLISH=true`. No npm token is needed in GitHub.
 
-1. Merge the changes into main. Once CI passes, publish a GitHub **prerelease** with tag `v1.0.0-rc.18.14` on that commit. Pushing a tag alone does not trigger staging.
+1. Merge the changes into main. Once CI passes, publish a GitHub **prerelease** with tag `v1.0.0-rc.18.15` on that commit. Pushing a tag alone does not trigger staging.
 2. Wait for verify and stage. The first job audits, builds, tests, checks the packed READMEs and uploads the release kit. The second uses OIDC and submits only the verified core archive under rc. Approve the GitHub environment if prompted. Copy the run ID from the workflow summary.
 3. Review the exact version and source in npm account settings under **Staged Packages**. Approve with 2FA. A successful stage means approval is pending. Check for an existing submission before retrying.
 4. After npm approval, open [Verify approved npm release](https://github.com/areabranca/arqon/actions/workflows/registry.yml), choose Run workflow on main and paste the original run ID. Run while the artifact is retained. The check downloads the exact public version, compares it byte for byte with the original archive and reports README or tag differences separately.
 5. If the version is unavailable, check approval and registry propagation. Rerun only the read-only verification. If the bytes differ, stop and investigate. A later RC may have moved the rc tag. This process leaves latest unchanged.
 
 ```sh
-npm view @areabranca/arqon@1.0.0-rc.18.14 version dist-tags dist.attestations
-npm view @areabranca/arqon@1.0.0-rc.18.14 readme
+npm view @areabranca/arqon@1.0.0-rc.18.15 version dist-tags dist.attestations
+npm view @areabranca/arqon@1.0.0-rc.18.15 readme
 ```
 
 The kit builder copies the npm file list into temporary directories and sets readme and readmeFilename in each distribution manifest. Use these tested archives for staging. The website can render differently from the registry metadata. Check the version page separately.
@@ -89,7 +89,7 @@ Configure a separate npm trusted publisher on @areabranca/arqon-viewer for areab
 ## Install after both approvals
 
 ```sh
-npm install --save-exact @areabranca/arqon@1.0.0-rc.18.14 @areabranca/arqon-viewer@1.0.0-rc.18.14
+npm install --save-exact @areabranca/arqon@1.0.0-rc.18.15 @areabranca/arqon-viewer@1.0.0-rc.18.15
 ```
 
 For browser usage and React cleanup see the [viewer guide](https://github.com/areabranca/arqon/tree/main/packages/viewer).
@@ -107,4 +107,17 @@ npm run build:bridge
 node tools/publish-rc.mjs --bridge --dry-run
 ```
 
-The authorized owner can run `node tools/publish-rc.mjs --bridge --stage` with an npm CLI supporting staging. Inside the extracted release kit use `node publish-rc.mjs` with the same flags. Approve on npm and verify the rc tag and downloaded archive before announcing availability. GitHub builds the tarball without submitting the Bridge package.
+The authorized owner can run `node tools/publish-rc.mjs --bridge --stage` with an npm CLI supporting staging. Inside the extracted release kit use `node publish-rc.mjs` with the same flags. Approve on npm and verify the rc tag and downloaded archive before announcing availability. For subsequent RCs configure the Bridge package on npm with GitHub Actions, owner areabranca, repository arqon, workflow bridge.yml and environment npm. Leave direct publish and tag management disabled. The release workflow checks a prerelease tag on main and stages the verified artifact in a separate OIDC job. Only that job gets id-token write. A manual run also requires an RC tag. Do not retry an already staged version. After approval check the rc tag and compare the public tarball with the verified-bridge artifact.
+
+## First create-arqon release
+
+Run `npm run build:starters`. In dist/create or the extracted owner kit verify SHA256SUMS, run `node publish-rc.mjs --create --dry-run` and use `node publish-rc.mjs --create --stage` for the authorized submission. Approve on npm before using the public command. The Bridge workflow does not publish this package.
+
+### Bridge owner setup
+
+After merging bridge.yml and before publishing the next GitHub prerelease, use a logged-in owner account with npm 11.21.3 or another version supporting npm trust. Review the proposed permissions and complete 2FA locally.
+
+```sh
+npm trust github @areabranca/arqon-bridge --file=bridge.yml --repo=areabranca/arqon --env=npm --allow-stage-publish --no-allow-publish
+npm trust list @areabranca/arqon-bridge
+```

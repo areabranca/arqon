@@ -21,6 +21,7 @@ const root = 'packages/bridge/',
 mkdirSync(kit, { recursive: true })
 for (const [file, target] of [
   [ac + 'exchange.mjs'],
+  [ac + 'mcp.mjs'],
   [ac + 'demo.arq'],
   [ac + 'README.md'],
   ['LICENSE'],

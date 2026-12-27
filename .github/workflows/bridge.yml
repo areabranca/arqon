@@ -1,0 +1,67 @@
+name: Stage Bridge release candidate
+on:
+  release:
+    types: [published]
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: arqon-bridge-rc
+  cancel-in-progress: false
+
+jobs:
+  verify:
+    if: github.repository == 'areabranca/arqon' && github.ref_type == 'tag' && (github.event_name == 'workflow_dispatch' || github.event.release.prerelease)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
+        with:
+          node-version: 24
+          package-manager-cache: false
+      - name: Require a matching RC tag on main
+        run: |
+          git merge-base --is-ancestor HEAD origin/main
+          [[ "$GITHUB_REF_NAME" =~ ^v1\.0\.0-rc\.[0-9]+(\.[0-9]+){0,2}$ ]]
+          node -e "const p=require('./packages/bridge/package.json');if(p.name!=='@areabranca/arqon-bridge'||p.version!==require('./package.json').version||'v'+p.version!==process.env.GITHUB_REF_NAME)process.exit(1)"
+      - run: npm run setup
+      - run: npm run build:archicad
+      - run: node tools/publish-rc.mjs --bridge --dry-run
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: verified-bridge
+          path: dist/bridge/
+          if-no-files-found: error
+  stage:
+    needs: verify
+    environment: npm
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      actions: read
+      id-token: write
+    steps:
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
+        with:
+          node-version: 24
+          package-manager-cache: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
+        with:
+          name: verified-bridge
+          path: verified
+      - name: Stage verified archive with OIDC for human approval
+        working-directory: verified
+        run: |
+          sha256sum --check SHA256SUMS
+          archive="areabranca-arqon-bridge-${GITHUB_REF_NAME#v}.tgz"
+          sha256sum "$archive" | grep -Fx -f - SHA256SUMS
+          tar -xOf "$archive" package/package.json | node -e '
+            const p=JSON.parse(require("node:fs").readFileSync(0,"utf8"))
+            if(p.name!=="@areabranca/arqon-bridge" || "v"+p.version!==process.env.GITHUB_REF_NAME ||
+              p.private || p.publishConfig?.tag!=="rc" || p.publishConfig.access!=="public" ||
+              p.publishConfig.registry) throw Error("Unexpected Bridge manifest")'
+          npm stage publish "./$archive" --ignore-scripts --access public --tag rc --registry=https://registry.npmjs.org/
+          echo "Review @areabranca/arqon-bridge@${GITHUB_REF_NAME#v} in npm Staged Packages. Verify rc after approval." >> "$GITHUB_STEP_SUMMARY"

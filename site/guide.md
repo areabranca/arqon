@@ -24,7 +24,7 @@ The room has an area of 12 m². Change the width to 5 m and check that the area 
 
 Use Format source in the editor toolbar to indent the draft. Choose Share to copy a snapshot link. The entire source, including comments, is readable by anyone with the link. Keep sensitive data private. Download drafts larger than 12 KiB or before opening another snapshot.
 
-[Developer tools](https://github.com/areabranca/arqon/blob/main/docs/developers.md) include a VS Code extension, the arqon-format CLI and Node, React and Vite starters.
+[Developer tools](https://github.com/areabranca/arqon/blob/main/docs/developers.md) include a VS Code extension, the arqon-format CLI and Node, React, Vite, team, Bridge and Codex starters. Download the [starter kit](https://arqon.areabranca.pt/#extensions/packages) for local setup before npm publication.
 
 ## Read a diagnostic
 
@@ -211,7 +211,7 @@ Compilation does not certify structural safety, licensing or code compliance. A 
 
 ## Archicad 30 developer preview
 
-[Windows source and acceptance guide](https://github.com/areabranca/arqon/tree/main/extensions/archicad). Exchange selected basic walls through Bridge JSON on one storey. Native desktop validation is pending.
+[Windows source and acceptance guide](https://github.com/areabranca/arqon/tree/main/extensions/archicad). Exchange selected basic walls through Bridge JSON on one storey. The separate read-only MCP preview can query product information and selection GUIDs. Native desktop validation is pending.
 
 ## Blender 4.3+
 

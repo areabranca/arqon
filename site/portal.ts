@@ -246,14 +246,14 @@ function bindDownload(dest: HTMLElement, a: Pick<Entry, 'file' | 'bytes' | 'sha2
 }
 async function developerKit(
   dest: HTMLElement,
-  app: 'archicad' | 'revit' | 'blender' | 'codex' | 'bridge',
+  app: 'archicad' | 'revit' | 'blender' | 'codex' | 'bridge' | 'create',
 ) {
   if (offline) {
     dest.innerHTML =
       '<a href="' +
       external +
       '#extensions/' +
-      (app === 'bridge' ? 'packages' : app) +
+      (app === 'bridge' || app === 'create' ? 'packages' : app) +
       '">Get the kit online →</a>'
     return
   }
@@ -265,7 +265,9 @@ async function developerKit(
       a.file !==
         'arqon-' +
           app +
-          (app === 'blender' || app === 'codex' || app === 'bridge' ? '-' : '-source-') +
+          (app === 'blender' || app === 'codex' || app === 'bridge' || app === 'create'
+            ? '-'
+            : '-source-') +
           a.version +
           '.zip' ||
       !Number.isSafeInteger(a.bytes) ||
@@ -276,7 +278,9 @@ async function developerKit(
       throw Error()
     const card = dest.hasAttribute('data-kit')
     const label =
-      app === 'blender' || app === 'codex' || app === 'bridge' ? 'Download ZIP' : 'Download source'
+      app === 'blender' || app === 'codex' || app === 'bridge' || app === 'create'
+        ? 'Download ZIP'
+        : 'Download source'
     dest.innerHTML =
       '<small></small><div class="obtain"><button class="btn">' +
       label +
@@ -420,7 +424,7 @@ node exchange.mjs source input.json review.arq</code></pre>
    <h1>Arqon for Archicad 30</h1>
    <p>Exchange straight, axis-aligned basic walls on a single storey via Bridge JSON.</p>
    <p><strong>Source code and offline converter only.</strong> The ZIP does not contain an installable .apx. Windows testing is pending.</p>
-   <div class="get" id="acKit">Checking availability…</div>
+   <p>Includes a separate read-only MCP preview for product information and selected element IDs. Tested against a simulator.</p><div class="get" id="acKit">Checking availability…</div>
    <p><a href="${repo}/tree/main/extensions/archicad">Source and Windows build guide →</a></p></div>
    <div><h2>Try the converter</h2><p>Extract the ZIP and open a terminal in its folder. Use Node.js 22.12 or later.</p>
    <pre><code>node exchange.mjs walls demo.arq input.json Ground
@@ -449,8 +453,10 @@ node exchange.mjs source input.json review.arq</code></pre>
             '">Checking npm…</div></div>',
         )
         .join('') +
+      `<section class="pkg"><strong>create-arqon · Starter kit</strong><div><p>Start with Vite, React, Node.js, a team project, Bridge or Codex. Includes the generator and setup guide for Node.js 22.12+.</p><div id="createKit" class="get">Checking availability…</div><a href="${repo}/tree/main/packages/create-arqon">Starter guide →</a></div></section>` +
       `<section class="pkg"><strong>Arqon Bridge · Offline kit</strong><div><p>Compare scoped revisions from SketchUp, Revit, Archicad and Blender. Includes the CLI package and review examples. Node.js 22.12+.</p><div id="bridgeKit" class="get">Checking availability…</div><a href="${repo}/tree/main/packages/bridge">Review guide →</a></div></section>` +
       '<p><a href="#api">TypeScript API →</a> · <a href="#integrations">Integration guide →</a></p>'
+    void developerKit(host.querySelector<HTMLElement>('#createKit')!, 'create')
     void developerKit(host.querySelector<HTMLElement>('#bridgeKit')!, 'bridge')
     if (!offline) void packages()
     else

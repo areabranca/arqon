@@ -1,0 +1,2 @@
+instance Design of Bay { at (0 m, 0 m) }
+instance Review of Bay { at (5 m, 0 m) }

@@ -11,29 +11,30 @@ if (pkg.name !== '@areabranca/arqon' || !/^\d+\.\d+\.\d+-rc\.\d+(?:\.\d+){0,2}$/
   throw Error('Expected an Arqon core RC')
 
 const args = process.argv.slice(2)
-const viewer = args.includes('--viewer')
-const bridge = args.includes('--bridge')
-const cwd = bundled
-  ? here
-  : bridge
-    ? resolve(here, '../dist/bridge')
-    : resolve(here, '../dist/release', pkg.version)
-const mode = args.filter((a) => a !== '--viewer' && a !== '--bridge')
-if (
-  (viewer && bridge) ||
-  mode.length > 1 ||
-  args.length !== mode.length + Number(viewer) + Number(bridge) ||
-  mode.some((a) => !['--stage', '--dry-run'].includes(a))
-)
-  throw Error('Use [--viewer or --bridge] [--dry-run or --stage]. Direct publication is disabled.')
+const targets = {
+  '--viewer': ['@areabranca/arqon-viewer', '../dist/release/' + pkg.version],
+  '--bridge': ['@areabranca/arqon-bridge', '../dist/bridge'],
+  '--create': ['@areabranca/create-arqon', '../dist/create'],
+}
+const flags = args.filter((a) => Object.hasOwn(targets, a))
+const mode = args.filter((a) => !Object.hasOwn(targets, a))
+if (flags.length > 1 || mode.length > 1 || mode.some((a) => !['--stage', '--dry-run'].includes(a)))
+  throw Error('Use one of --viewer, --bridge or --create and either --stage or --dry-run.')
+const viewer = flags[0] === '--viewer'
+const bridge = flags[0] === '--bridge'
 const stage = mode[0] === '--stage'
-const name = bridge ? '@areabranca/arqon-bridge' : viewer ? '@areabranca/arqon-viewer' : pkg.name
+const [name, folder] = flags.length
+  ? targets[flags[0]]
+  : [pkg.name, '../dist/release/' + pkg.version]
+const cwd = bundled ? here : resolve(here, folder)
 const filename = name.slice(1).replace('/', '-') + '-' + pkg.version + '.tgz'
 if (!existsSync(join(cwd, filename)))
   throw Error(
-    bridge
-      ? 'Run npm run build:bridge or extract the complete Bridge kit.'
-      : 'Missing archive. Run npm run release:bundle or extract the complete kit.',
+    flags[0] === '--create'
+      ? 'Run npm run build:starters or extract the complete create-arqon kit.'
+      : bridge
+        ? 'Run npm run build:bridge or extract the complete Bridge kit.'
+        : 'Missing archive. Run npm run release:bundle or extract the complete kit.',
   )
 const registry = '--registry=https://registry.npmjs.org/'
 const npm = (...args) =>

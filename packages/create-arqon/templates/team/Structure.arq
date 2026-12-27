@@ -1,0 +1,5 @@
+column C1 { at (1 m, 1 m) size (300 mm, 300 mm) height 3.2 m elevation 0 m }
+column C2 { at (8.7 m, 1 m) size (300 mm, 300 mm) height 3.2 m elevation 0 m }
+column C3 { at (1 m, 5.7 m) size (400 mm, 400 mm) height 3.2 m elevation 0 m }
+column C4 { at (8.7 m, 5.7 m) size (400 mm, 400 mm) height 3.2 m elevation 0 m }
+beam North { at (1 m, 5.7 m) size (8.1 m, 400 mm) height 500 mm elevation 3.2 m }

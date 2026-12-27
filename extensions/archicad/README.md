@@ -36,3 +36,18 @@ Alternatively run **Archicad 30 development build** under GitHub Actions. The Wi
 ## Scope
 
 This exchanges nominal, straight, axis-aligned basic wall geometry in project coordinates. It does not reproduce connections, trims, layers, materials, classifications or solids. Use centre reference lines, unlinked tops, even whole-mm thickness and integer mm coordinates. Export checks the entire selection on the active storey. Other storeys and non-wall elements are deliberately excluded by the source projection. A selection is never a full model revision. Do not rely on source comments as authorization to change an existing object.
+
+## Experimental local MCP for Archicad 30
+
+The separate mcp.mjs process uses the built-in Graphisoft JSON interface. No APX build is required for these two queries. Tested against a simulated HTTP endpoint only. Use a disposable project on the same Windows computer and verify the port of the intended Archicad instance. Example in PowerShell from the extracted kit with Node.js 22.12+ and Codex CLI installed.
+
+```powershell
+codex mcp add arqon-archicad -- node (Resolve-Path .\mcp.mjs).Path 19723
+codex mcp list
+```
+
+Restart Codex and ask it to call archicad_info, then select a few elements and call archicad_selection. To remove the registration run `codex mcp remove arqon-archicad`. The client may send returned information to its provider. Use authorized models only. A port identifies an instance, not a document. Verify the open project after switching files.
+
+Only API.GetProductInfo and API.GetSelectedElements are sent to the configured loopback port (19723–19743). No port scanning, polling, writes or generic command relay. Selection output contains the count and at most 100 GUIDs. A request times out after 3.5 seconds and a second concurrent query is rejected. A local timeout cannot cancel work already executing inside Archicad. Heavy analysis should run on an external snapshot. Measure UI latency on Windows before relying on responsiveness. Future native commands that modify the database must use the main thread with bounded work, human review and undo.
+
+[Graphisoft JSON interface](https://archicadapi.graphisoft.com/JSONInterfaceDocumentation/index.html) · [Native command execution policy](https://archicadapi.graphisoft.com/documentation/api_addoncommandexecutionpolicy)

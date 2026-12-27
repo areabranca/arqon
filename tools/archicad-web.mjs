@@ -11,6 +11,7 @@ const file = 'arqon-archicad-source-' + version + '.zip'
 const inputs = {}
 for (const path of [
   'exchange.mjs',
+  'mcp.mjs',
   'runtime.js',
   'bridge.js',
   'arqon.wasm',
