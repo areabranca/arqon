@@ -24,3 +24,9 @@ The static mirror works independently of GitHub. The online catalogue can also d
 ## Channels
 
 Release candidates use experimental. Stable requires a stable release and explicit per-product approval in the distribution policy. A stable core alone cannot promote an extension. The npm panel checks each published rc version separately. If metadata is unavailable it shows no install command.
+
+## Archicad developer kit
+
+The experimental catalogue links to [Archicad 30](https://arqon.areabranca.pt/#extensions/archicad). The website bundle includes downloads/archicad.json and the versioned source ZIP. Keep both when deploying. The download is a development kit, separate from the installer manifest. Revalidate archicad.json and serve ZIP files as application/zip.
+
+To refresh only this kit after building the website, run npm run build:archicad followed by node --experimental-strip-types tools/archicad-web.mjs dist/portal/website/downloads. Publish the ZIP before its metadata.

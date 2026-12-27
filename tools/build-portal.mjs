@@ -12,7 +12,7 @@ const run = (bin, ...args) => execFileSync(bin, args, { stdio: 'inherit' })
 const npm = (...args) => run('npm', ...args)
 const node = (file) => run(process.execPath, file)
 if (!process.argv.includes('--assemble')) {
-  npm('run', 'build:bridge')
+  npm('run', 'build:archicad')
   npm('run', 'build:sketchup')
   run('ruby', 'extensions/sketchup/tests/exporter.rb')
   node('extensions/sketchup/tests/review.mjs')
@@ -29,6 +29,7 @@ cpSync('site/dist', web, {
   filter: (path) => !['site/dist/offline', 'site/dist/Arqon-Playground.html'].includes(path),
 })
 mkdirSync(downloads, { recursive: true })
+run(process.execPath, '--experimental-strip-types', 'tools/archicad-web.mjs', downloads)
 const sources = {
   sketchup: [release, 'dist/sketchup/arqon-' + release + '.rbz'],
   vscode: [read('editors/vscode/package.json').version, 'dist/developer/arqon.vsix'],

@@ -172,33 +172,62 @@ function renderDownloads(all: Download[], channel: string) {
             )
             .join('')
         : '')
-    const button = dest.querySelector('button')
-    if (button)
-      button.onclick = async () => {
-        button.disabled = true
-        const status = dest.querySelector('[role=status]')!
-        status.textContent = 'Checking SHA-256…'
-        try {
-          const response = await fetch('./downloads/' + a.file, {
-            redirect: 'error',
-            signal: AbortSignal.timeout(60000),
-          })
-          if (!response.ok) throw Error()
-          const bytes = await response.arrayBuffer()
-          await verify(a, bytes)
-          const anchor = document.createElement('a')
-          anchor.href = URL.createObjectURL(new Blob([bytes], { type: 'application/octet-stream' }))
-          anchor.download = a.file
-          anchor.click()
-          setTimeout(() => URL.revokeObjectURL(anchor.href), 30000)
-          status.textContent = 'SHA-256 verified'
-        } catch {
-          status.textContent =
-            'Download blocked. Could not verify this file. Check the release page.'
-        } finally {
-          button.disabled = false
-        }
+    bindDownload(dest, a)
+  }
+}
+function bindDownload(dest: HTMLElement, a: Pick<Entry, 'file' | 'bytes' | 'sha256'>) {
+  const button = dest.querySelector('button')
+  if (button)
+    button.onclick = async () => {
+      button.disabled = true
+      const status = dest.querySelector('[role=status]')!
+      status.textContent = 'Checking SHA-256…'
+      try {
+        const response = await fetch('./downloads/' + a.file, {
+          redirect: 'error',
+          signal: AbortSignal.timeout(60000),
+        })
+        if (!response.ok) throw Error()
+        const bytes = await response.arrayBuffer()
+        await verify(a, bytes)
+        const anchor = document.createElement('a')
+        anchor.href = URL.createObjectURL(new Blob([bytes], { type: 'application/octet-stream' }))
+        anchor.download = a.file
+        anchor.click()
+        setTimeout(() => URL.revokeObjectURL(anchor.href), 30000)
+        status.textContent = 'SHA-256 verified'
+      } catch {
+        status.textContent = 'Download blocked. Could not verify this file. Check the release page.'
+      } finally {
+        button.disabled = false
       }
+    }
+}
+async function archicad(dest: HTMLElement) {
+  if (offline) {
+    dest.innerHTML = '<a href="' + external + '#extensions/archicad">Get the kit online →</a>'
+    return
+  }
+  try {
+    const a = await request('./downloads/archicad.json')
+    if (
+      typeof a.version !== 'string' ||
+      !versionPattern.test(a.version) ||
+      a.file !== 'arqon-archicad-source-' + a.version + '.zip' ||
+      !Number.isSafeInteger(a.bytes) ||
+      a.bytes <= 0 ||
+      typeof a.sha256 !== 'string' ||
+      !/^[a-f0-9]{64}$/.test(a.sha256)
+    )
+      throw Error()
+    dest.innerHTML =
+      '<div class="obtain"><button class="btn">Download developer kit ↓</button><small></small></div><div role="status"></div><div class="hash">SHA-256<code></code></div>'
+    dest.querySelector('small')!.textContent =
+      'ZIP · ' + a.version + ' · ' + Math.ceil(a.bytes / 1024) + ' KB'
+    dest.querySelector('code')!.textContent = a.sha256
+    bindDownload(dest, a)
+  } catch {
+    dest.textContent = 'Developer kit unavailable. See the source and build guide below.'
   }
 }
 async function packages() {
@@ -265,8 +294,26 @@ export function portal(tab: string = '') {
     '<div class="intro"><div><h1>Extensions & downloads</h1><p>Work with Arqon in your design tools, editor or browser.</p></div><a href="' +
     history +
     '">Release history →</a></div>'
+  if (tab === 'archicad') {
+    host.innerHTML =
+      top +
+      `
+   <div class="guide"><div><small>Windows x64 · Developer preview</small>
+   <h1>Arqon for Archicad 30</h1>
+   <p>Exchange straight, axis-aligned basic walls on a single storey via Bridge JSON.</p>
+   <p><strong>Source code and offline converter only.</strong> The ZIP does not contain an installable .apx. Windows testing is pending.</p>
+   <div class="get" id="acKit">Checking availability…</div>
+   <p><a href="${repo}/tree/main/extensions/archicad">Source and Windows build guide →</a></p></div>
+   <div><h2>Try the converter</h2><p>Extract the ZIP and open a terminal in its folder. Use Node.js 22.12 or later.</p>
+   <pre><code>node exchange.mjs walls demo.arq input.json Ground
+node exchange.mjs source input.json review.arq</code></pre>
+   <p>Open review.arq in Studio to inspect the two walls. No Archicad installation is needed for this example.</p>
+   <h2>Build the add-on</h2><p>Follow README.md with Visual Studio 2022 and the Archicad 30.3000 DevKit. Test in a disposable project.</p></div></div>`
+    void archicad(host.querySelector<HTMLElement>('#acKit')!)
+    return
+  }
   const footer =
-    '<div class="road"><span>Developer preview</span><a href="https://github.com/areabranca/arqon/tree/main/extensions/archicad">Archicad 30 · Windows source &amp; guide →</a><strong>Planned · Revit and Blender</strong><a href="' +
+    '<div class="road"><span>Developer preview</span><a href="#extensions/archicad">Archicad 30 · Download developer kit →</a><strong>Planned · Revit and Blender</strong><a href="' +
     repo +
     '/blob/main/ROADMAP.md">View roadmap →</a></div>'
   if (isPackages) {

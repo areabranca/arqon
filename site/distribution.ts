@@ -113,7 +113,7 @@ export function newest(a: string, b: string) {
   }
   return 0
 }
-export async function verify(entry: Entry, bytes: ArrayBuffer) {
+export async function verify(entry: Pick<Entry, 'bytes' | 'sha256'>, bytes: ArrayBuffer) {
   if (bytes.byteLength !== entry.bytes) throw Error('Unexpected size')
   const hash = new Uint8Array(await crypto.subtle.digest('SHA-256', bytes))
   if (Array.from(hash, (n) => n.toString(16).padStart(2, '0')).join('') !== entry.sha256)

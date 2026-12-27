@@ -11,7 +11,7 @@ Describe a building in a plain text `.arq` file. Compile it into a typed model, 
 
 | Application | Availability | Get started |
 | --- | --- | --- |
-| Archicad 30 for Windows | Developer preview · native build pending | [Exchange guide and source](https://github.com/areabranca/arqon/tree/main/extensions/archicad) |
+| Archicad 30 for Windows | Developer preview · native build pending | [Developer kit and guide](https://arqon.areabranca.pt/#extensions/archicad) |
 | SketchUp Desktop | Experimental · unsigned | [Download RBZ and installation guide](https://arqon.areabranca.pt/#extensions/sketchup) |
 | Visual Studio Code | Experimental | [Download VSIX and installation guide](https://arqon.areabranca.pt/#extensions/vscode) |
 | Arqon Studio | Browser | [Open Studio](https://arqon-studio.areabranca.pt/) · [Offline HTML](https://arqon.areabranca.pt/#extensions/studio) |
