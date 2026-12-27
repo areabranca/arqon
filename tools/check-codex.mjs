@@ -45,9 +45,17 @@ assert.equal(results.length, messages.length)
 assert.equal(results[0].serverInfo.version, JSON.parse(read('plugin.json')).version)
 assert.deepEqual(
   results[1].tools.map((t) => t.name),
-  ['read_project', 'propose_changes'],
+  [
+    'read_project',
+    'propose_changes',
+    'inspect_project',
+    'query_elements',
+    'get_quantities',
+    'check_clashes',
+    'compare_projects',
+  ],
 )
-for (const t of results[1].tools) assert.ok(t.inputSchema.required.includes('source'))
+for (const t of results[1].tools.slice(0, 2)) assert.ok(t.inputSchema.required.includes('source'))
 assert.equal(JSON.parse(results[2].content[0].text).revision, revision)
 const proposal = JSON.parse(results[3].content[0].text)
 assert.deepEqual(proposal.request, { revision, operations })
@@ -55,3 +63,85 @@ assert.equal(proposal.quantities[0].delta, 3.5)
 for (const r of results.slice(4)) assert.equal(r.isError, true)
 assert.equal(read('components.arq'), source)
 console.log('Codex plugin passed nine skill checks, read, proposal and negative cases')
+for (const t of results[1].tools.slice(2)) assert.ok(t.inputSchema.required.includes('project'))
+const [head, body] = source.split('floor Ground')
+assert.ok(body)
+const project = {
+  entry: 'main.arq',
+  files: { 'main.arq': head + '\nimport "rooms.arq"', 'rooms.arq': 'floor Ground' + body },
+}
+const alternative = {
+  ...project,
+  files: {
+    ...project.files,
+    'rooms.arq': project.files['rooms.arq'].replace('width 5 m', 'width 6 m'),
+  },
+}
+const single = (text) => ({ entry: 'test.arq', files: { 'test.arq': text } })
+const clash = single(read('coordination.arq'))
+const projectRevision = createHash('sha256')
+  .update(JSON.stringify([project.entry, Object.entries(project.files)]))
+  .digest('hex')
+const team = {
+  entry: 'Main.arq',
+  files: Object.fromEntries(readdirSync(resolve(cwd, 'team')).map((n) => [n, read('team/' + n)])),
+}
+const checks = [
+  call('inspect_project', { project: team }),
+  call('inspect_project', { project }),
+  call('query_elements', {
+    project,
+    expectedRevision: projectRevision,
+    id: 'Ground.East',
+    kind: 'room',
+  }),
+  call('get_quantities', { project, floor: 'Ground', limit: 1 }),
+  call('check_clashes', { project: clash, service: 'Ground.Supply' }),
+  call('compare_projects', { project, alternative }),
+  call('compare_projects', {
+    project: clash,
+    alternative: single(read('coordination.arq').replace('3100 mm', '2700 mm')),
+  }),
+  call('inspect_project', {
+    project: { ...project, files: Object.fromEntries(Object.entries(project.files).reverse()) },
+  }),
+  call('inspect_project', { project: alternative, expectedRevision: projectRevision }),
+  call('inspect_project', { project: single('import "../bad.arq"') }),
+  call('inspect_project', { project: single('import "test.arq"') }),
+  call('inspect_project', { project: single('import "missing.arq"') }),
+  call('query_elements', { project, limit: 101 }),
+  call('check_clashes', { project, path: 'a.arq' }),
+  call('inspect_project', { project: single('é'.repeat(131073)) }),
+  call('compare_projects', { project, alternative: single('bad') }),
+  call('inspect_project', {
+    project: { ...project, files: { ...project.files, 'rooms.arq': 'invalid' } },
+  }),
+  call('get_quantities', { project, chapter: 'bogus' }),
+  call('query_elements', { project, floor: 'Missing' }),
+]
+const out = execFileSync(process.execPath, server.args, {
+  cwd,
+  encoding: 'utf8',
+  input: checks.map((m, id) => JSON.stringify({ jsonrpc: '2.0', id, ...m })).join('\n') + '\n',
+})
+  .trim()
+  .split('\n')
+  .map((l) => JSON.parse(l).result)
+assert.equal(out.length, checks.length)
+const data = (i) => JSON.parse(out[i].content[0].text)
+for (const r of out.slice(0, 8)) assert.equal(r.isError, false, r.content[0].text)
+assert.equal(data(0).dependencies.length, 4)
+assert.deepEqual(data(1).dependencies, ['rooms.arq'])
+assert.equal(data(1).projectRevision, projectRevision)
+assert.equal(data(2).rows[0].element.width, 5)
+assert.equal(data(3).rows.length, 1)
+assert.ok(data(3).total > 1)
+assert.equal(data(4).total, 1)
+assert.equal(data(5).delta.roomAreaM2, 3.5)
+assert.notEqual(data(5).alternativeRevision, projectRevision)
+assert.deepEqual(data(6).delta.removedClashes, [data(4).rows[0].id])
+assert.equal(data(7).projectRevision, projectRevision)
+for (const r of out.slice(8)) assert.equal(r.isError, true)
+assert.equal(data(15).side, 'alternative')
+assert.equal(data(16).diagnostics[0].location.file, 'rooms.arq')
+console.log('19 project analysis scenarios passed')

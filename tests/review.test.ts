@@ -103,7 +103,7 @@ test('stdio MCP lists only read and propose, uses exact revision and never write
       .split('\n')
       .map((l) => JSON.parse(l).result)
     assert.equal(results.length, 6)
-    assert.equal(results[1].tools.length, 2)
+    assert.equal(results[1].tools.length, 7)
     assert.equal(JSON.parse(results[2].content[0].text).revision, rev)
     assert.deepEqual(JSON.parse(results[3].content[0].text).request.operations, [widen])
     assert.equal(results[4].isError, true)

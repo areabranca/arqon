@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+import { analysisTools, analyze } from './mcp-analysis.js'
 import { interiorSchedule } from './interior.js'
 import { billOfQuantities } from './bill.js'
 import { screenCircuits } from './circuits.js'
@@ -43,6 +44,7 @@ const inline = (schema: ReturnType<typeof object>) =>
         ['source', ...schema.required],
       )
     : schema
+const reports = analysisTools(plugin)
 const tools = [
   {
     name: 'read_project',
@@ -56,11 +58,13 @@ const tools = [
       'Validate atomic absolute dimensions in metres. Return request JSON for manual Studio review. Never writes.',
     inputSchema: inline(changeRequestSchema()),
   },
+  ...reports,
 ]
 async function call(name: string, args: ChangeRequest) {
   if (!args || typeof args !== 'object' || Array.isArray(args))
     throw Error('Expected tool arguments object.')
   if (!tools.some((t) => t.name === name)) throw Error('Unknown tool')
+  if (reports.some((t) => t.name === name)) return analyze(name, args, plugin ? undefined : file)
   const { source: text, ...requestArgs } = args as ChangeRequest & { source?: unknown }
   if (
     plugin &&
@@ -153,7 +157,7 @@ for await (const line of createInterface({ input: process.stdin, crlfDelay: Infi
       result: {
         protocolVersion: versions.mcp,
         capabilities: { tools: {} },
-        serverInfo: { name: 'arqon', version: '1.0.0-rc.18.12' },
+        serverInfo: { name: 'arqon', version: '1.0.0-rc.18.13' },
       },
     })
   else if (method === 'ping') send(id, { result: {} })

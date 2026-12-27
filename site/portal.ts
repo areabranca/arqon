@@ -1,4 +1,14 @@
 import {
+  createElement,
+  Box,
+  Boxes,
+  PanelsTopLeft,
+  CodeXml,
+  Terminal,
+  Building2,
+  Layers,
+} from 'lucide'
+import {
   repo,
   checked,
   products,
@@ -17,6 +27,38 @@ import pavilion from '../extensions/blender/demo.arq?raw'
 import sketchup from './previews/sketchup.webp'
 import vscode from './previews/vscode.webp'
 import studio from './previews/studio.webp'
+const kits = {
+  blender: {
+    name: 'Blender',
+    platform: 'Blender 4.3+ · Node.js 22.12+',
+    description: 'Import an .arq model as meshes, inspect BIM properties and render with Cycles.',
+  },
+  codex: {
+    name: 'Codex',
+    platform: 'Codex CLI · Node.js 22.12+',
+    description:
+      'Inspect multi-file projects, compare alternatives and validate changes with seven MCP tools.',
+  },
+  archicad: {
+    name: 'Archicad 30',
+    platform: 'Windows x64 · Source kit',
+    description: 'Build the Archicad add-on and exchange straight walls through Arqon Bridge.',
+  },
+  revit: {
+    name: 'Revit 2027',
+    platform: 'Windows x64 · Source kit',
+    description: 'Build the Revit add-in to exchange walls, slabs, doors and windows on one level.',
+  },
+}
+const icons = {
+  sketchup: Box,
+  blender: Boxes,
+  studio: PanelsTopLeft,
+  vscode: CodeXml,
+  codex: Terminal,
+  archicad: Building2,
+  revit: Layers,
+}
 const info = {
   sketchup: {
     name: 'SketchUp',
@@ -139,15 +181,12 @@ function renderDownloads(all: Download[], channel: string) {
     const old = list.filter((v, i) => i > 0 && !v.local && v.release !== a.release)
     dest.innerHTML =
       '<small>' +
-      a.channel[0].toUpperCase() +
-      a.channel.slice(1) +
-      ' · ' +
+      (detail ? a.channel + ' · ' : '') +
       display(a) +
       '</small><div class="obtain">' +
       (a.local
         ? '<button class="btn">' + label + ' ↓</button>'
         : '<a class="btn" href="' + link(a) + '">' + label + ' →</a>') +
-      (detail ? '' : '<a href="#extensions/' + id + '">Install guide →</a>') +
       '</div><div role="status"></div>' +
       (detail
         ? '<div class="hash">SHA-256<code>' +
@@ -227,16 +266,18 @@ async function developerKit(dest: HTMLElement, app: 'archicad' | 'revit' | 'blen
       !/^[a-f0-9]{64}$/.test(a.sha256)
     )
       throw Error()
+    const card = dest.hasAttribute('data-kit')
+    const label = app === 'blender' || app === 'codex' ? 'Download ZIP' : 'Download source'
     dest.innerHTML =
-      '<div class="obtain"><button class="btn">' +
-      (app === 'blender' || app === 'codex' ? 'Download extension ZIP' : 'Download developer kit') +
-      ' ↓</button><small></small></div><div role="status"></div><div class="hash">SHA-256<code></code></div>'
-    dest.querySelector('small')!.textContent =
-      'ZIP · ' + a.version + ' · ' + Math.ceil(a.bytes / 1024) + ' KB'
-    dest.querySelector('code')!.textContent = a.sha256
+      '<small></small><div class="obtain"><button class="btn">' +
+      label +
+      ' ↓</button></div><div role="status"></div>' +
+      (card ? '' : '<div class="hash">SHA-256<code></code></div>')
+    dest.querySelector('small')!.textContent = a.version + ' · ' + Math.ceil(a.bytes / 1024) + ' KB'
+    if (!card) dest.querySelector('code')!.textContent = a.sha256
     bindDownload(dest, a)
   } catch {
-    dest.textContent = 'Developer kit unavailable. See the source and build guide below.'
+    dest.textContent = 'Download unavailable. See the guide for details.'
   }
 }
 async function packages() {
@@ -309,7 +350,7 @@ export function portal(tab: string = '') {
       `
     <div class="detail"><div><small>Experimental · Codex CLI · Node.js 22.12+</small>
     <h1>Arqon for Codex</h1>
-    <p>Inspect a building and propose changes for Studio. Nine workflows cover architecture, engineering coordination, interiors, Portuguese planning, quantities and BIM exchange.</p>
+    <p>Analyse multiple .arq files and compare alternatives using seven MCP tools. Nine workflows cover architecture, engineering coordination, interiors, Portuguese planning, quantities and BIM exchange.</p>
     <div class="get" id="codexKit">Checking availability…</div>
     </div><div><h2>Install the local marketplace</h2>
     <p>Extract the entire ZIP including .agents. Keep the folder and run these commands inside it.</p>
@@ -317,7 +358,7 @@ export function portal(tab: string = '') {
 codex plugin add arqon@areabranca
 codex mcp list</pre>
     <p>Start a new session. Try asking Codex to propose a 6 m width for Ground.East in the included components.arq sample.</p>
-    <p>The local server validates proposals. Codex may send source text to its provider. Use authorized files and review changes in Studio.</p>
+    <p>Try the five-file team example. Studio proposals require a single file. Codex may send source text to its provider. Use authorized files and review changes in Studio.</p>
     <a href="${repo}/blob/main/docs/codex.md">Read the guide →</a></div></div>`
     void developerKit(host.querySelector<HTMLElement>('#codexKit')!, 'codex')
     return
@@ -381,7 +422,7 @@ node exchange.mjs source input.json review.arq</code></pre>
     return
   }
   const footer =
-    '<div class="road"><span>Developer preview</span><a href="#extensions/archicad">Archicad 30 · Download developer kit →</a><a href="#extensions/revit">Revit 2027 · Download developer kit →</a><a href="' +
+    '<div class="road"><span>See upcoming integrations and release plans.</span><a href="' +
     repo +
     '/blob/main/ROADMAP.md">View roadmap →</a></div>'
   if (isPackages) {
@@ -450,39 +491,40 @@ node exchange.mjs source input.json review.arq</code></pre>
       item.docs +
       '">Full documentation →</a></p></div></div>'
   } else {
+    type App = keyof typeof icons
+    const card = (id: App) => {
+      const item = { ...info, ...kits }[id]
+      const guide =
+        id === 'archicad' || id === 'revit'
+          ? 'Build guide'
+          : id === 'studio'
+            ? 'Quick start'
+            : 'Install guide'
+      const get =
+        id in kits
+          ? `<div class="get" data-kit="${id}">Checking releases…</div>`
+          : button(id as Product)
+      return `<section class="product" aria-label="${item.name}"><div class="body">
+        <a class="app-name" href="#extensions/${id}"><span class="glyph ${id}">${createElement(icons[id]).outerHTML}</span><div><h2>${item.name}</h2><small>${item.platform}</small></div></a>
+        <p>${item.description}</p>${get}
+        <div class="app-links"><a href="#extensions/${id}">${guide} →</a>${id === 'studio' ? '<a href="https://arqon-studio.areabranca.pt/">Open Studio ↗</a>' : ''}</div>
+        </div></section>`
+    }
+    const group = (title: string, ids: App[]) =>
+      `<section class="app-group"><h3>${title}</h3><div class="catalogue">${ids.map(card).join('')}</div></section>`
     host.innerHTML =
       heading +
       tabs +
-      '<div class="catalogue">' +
-      products
-        .map(
-          (id) =>
-            '<div class="product"><a href="#extensions/' +
-            id +
-            '">' +
-            image(id) +
-            '</a><div class="body"><small>' +
-            info[id].platform +
-            '</small><h2><a href="#extensions/' +
-            id +
-            '">' +
-            info[id].name +
-            '</a></h2><p>' +
-            info[id].description +
-            '</p>' +
-            (id === 'studio'
-              ? '<a href="https://arqon-studio.areabranca.pt/">Open Studio →</a>'
-              : '') +
-            button(id) +
-            '</div></div>',
-        )
-        .join('') +
-      '</div>' +
       (channel === 'experimental'
-        ? `<a class="blender-link" href="#extensions/blender"><img class="pavilion" src="${blender}" alt="Pavilion in Blender"><div><small>Blender 4.3+ · Experimental</small><h2>Arqon for Blender</h2><p>Import .arq files, inspect BIM elements and render with Cycles.</p>Get the extension and sample →</div></a>
-        <a class="blender-link" href="#extensions/codex"><strong>AI · Codex CLI</strong><div><small>Node.js 22.12+ · Experimental</small><h2>Arqon for Codex</h2><p>Review projects and prepare validated Studio proposals with nine specialist workflows.</p>Get the plugin →</div></a>`
-        : '') +
+        ? group('Design & visualisation', ['sketchup', 'blender', 'studio']) +
+          group('Editors & AI', ['vscode', 'codex']) +
+          group('Developer kits · Build required', ['archicad', 'revit'])
+        : group('Stable releases', products)) +
       footer
+    for (const id of Object.keys(kits) as (keyof typeof kits)[]) {
+      const slot = host.querySelector<HTMLElement>('[data-kit="' + id + '"]')
+      if (slot) void developerKit(slot, id)
+    }
   }
   if (offline) return
   const local = mirror()

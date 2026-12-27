@@ -223,4 +223,4 @@ Compilation does not certify structural safety, licensing or code compliance. A 
 
 ## Codex plugin
 
-[Install Arqon for Codex](https://arqon.areabranca.pt/#extensions/codex) to inspect a single .arq and validate revision-bound proposals for Studio. Only share authorized model text.
+[Install Arqon for Codex](https://arqon.areabranca.pt/#extensions/codex) to inspect multi-file projects, query elements, compare costs and clashes, and validate single-file proposals for Studio. Only share authorized model text.

@@ -2,7 +2,7 @@
 
 ## Codex plugin
 
-[Download the local marketplace](https://arqon.areabranca.pt/#extensions/codex) and follow the [installation guide](https://github.com/areabranca/arqon/blob/main/extensions/codex/README.md). The plugin adds an exact source string to both tool inputs. The standalone file-bound server described below uses the original inputs. Use only one server named arqon per profile.
+[Download the local marketplace](https://arqon.areabranca.pt/#extensions/codex) and follow the [installation guide](https://github.com/areabranca/arqon/blob/main/extensions/codex/README.md). The plugin adds an exact source string to read_project and propose_changes. The standalone file-bound server described below uses the original inputs. Use only one server named arqon per profile.
 
 Arqon is an AI-first language. Its grammar, names, units and diagnostics are designed for assistants such as Codex, and stay readable for architects. Codex helps an architecture studio by working on `.arq`, the shared project language. It can draft a building, read the compiled model, ask Arqon to validate a change, and prepare quantities or licensing findings. A person reviews the result in Studio, saves the `.arq` file, and only then exports IFC for Archicad, SketchUp or other BIM and 3D tools.
 
@@ -318,8 +318,27 @@ Point the server at the same complete `.arq` file that is open in Studio. After 
 | --- | --- |
 | `read_project` | Current revision, rooms, openings, clashes, and any declared planning or PT findings |
 | `propose_changes` | The validated request, changed elements, and before and after totals. No file write |
+| `inspect_project` | Dependencies, unused files, import arguments and room area by storey |
+| `query_elements` | Filter compiled elements by floor, kind and qualified id |
+| `get_quantities` | Filter bill rows by floor and chapter, with priced subtotal and missing price count |
+| `check_clashes` | Filter service and structure intersections by floor and qualified service |
+| `compare_projects` | Compare an alternative against the base, including room areas, priced subtotals and added or removed clash IDs |
 
-`read_project` takes `{}`. For each floor it returns the height, rooms, members and openings with their host wall. If the file does not compile, it returns the diagnostics instead. It does not return walls, slabs, materials, floor elevations, `@study` notes or takeoff totals by wall axes. When services declare a system, it adds `services` with counts and axis lengths. Projects with points also return `points`, and projects with suspended ceilings or underfloor heating return `interior`. Tube and cable lengths are in `installation`, the bill of quantities is in `bill`, and electrical findings are in `circuits`. Codex can read the declared ones in the `.arq` source. For totals, use **Takeoff** in Studio.
+### Team project analysis
+
+Pass `project` to the five analysis tools. The plugin requires it. The standalone server uses its one bound file as main.arq if omitted. Only the supplied sibling names are resolved. Maximum 128 files, 256 KiB of source and 256 KiB expanded. For example, call inspect_project with the following arguments.
+
+```json
+{"project":{"entry":"Main.arq","files":{"Main.arq":"building Studio {\nimport \"Floor.arq\"\n}","Floor.arq":"floor Ground { height 3 m room Bay { at (0 m, 0 m) size (5 m, 4 m) } }"}}}
+```
+
+Reuse the exact project and pass its projectRevision as expectedRevision on later calls. File order does not matter. Renames and edits, including unused files, change the revision. The three filtered tools accept offset (default 0) and limit (1–100, default 50). Quantities cover all matches before pagination. Use id Ground.Bay and kind room for the example.
+
+For compare_projects supply a second project object as alternative. Deltas are alternative minus base. Room area excludes terraces and pools. Compare priced subtotals only with their unpricedRows counts. When completePricing is false the difference cannot establish total savings. Clash IDs track pairs, so a change in overlap on a persistent pair needs a separate check_clashes review.
+
+### Single-file review
+
+The standalone `read_project` takes `{}`. For each floor it returns the height, rooms, members and openings with their host wall. If the file does not compile, it returns the diagnostics instead. It does not return walls, slabs, materials, floor elevations, `@study` notes or takeoff totals by wall axes. When services declare a system, it adds `services` with counts and axis lengths. Projects with points also return `points`, and projects with suspended ceilings or underfloor heating return `interior`. Tube and cable lengths are in `installation`, the bill of quantities is in `bill`, and electrical findings are in `circuits`. Codex can read the declared ones in the `.arq` source. For totals, use **Takeoff** in Studio.
 
 `propose_changes` takes a revision and 1–32 operations. Dimensions are absolute metres at whole-millimetre precision. It compares room area, wall area, listed volume, priced items and structural clashes.
 
@@ -424,7 +443,7 @@ A studio can keep architecture, structure, services and reusable components in s
 - use Studio or the SDK `compileProject` helper to assemble and check the parts
 - treat `@study` responsibilities as coordination notes
 
-To use MCP on a team project, point it at a combined copy saved from Studio. That copy is a snapshot. Changes approved there do not reach the original parts. After approval, make the same edit in the part that owns the element, assemble the project again, and save a new combined copy before the next proposal.
+To propose changes on a combined snapshot, point it at a combined copy saved from Studio. That copy is a snapshot. Changes approved there do not reach the original parts. After approval, make the same edit in the part that owns the element, assemble the project again, and save a new combined copy before the next proposal.
 
 See [team projects](studies.md) and [team review](team-review.md).
 

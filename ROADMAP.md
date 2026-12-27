@@ -2,7 +2,7 @@
 
 Arqon aims to let architects, engineers and AI tools work on the same reviewable building description. The browser should show how a proposed change affects geometry, quantities and other disciplines before anyone accepts it.
 
-See the [implementation plan](PLAN.md) for the next tasks and checks. Versions after v1.0.0-rc.18.12 are proposals. Sequence depends on the evidence at each milestone.
+See the [implementation plan](PLAN.md) for the next tasks and checks. Versions after v1.0.0-rc.18.13 are proposals. Sequence depends on the evidence at each milestone.
 
 ## Implemented in the source tree
 
@@ -65,12 +65,14 @@ See the [implementation plan](PLAN.md) for the next tasks and checks. Versions a
 | 1.0.0-rc.18.10 | Revit 2027 developer preview, level exchange, family matching and revision comparison. Desktop acceptance pending. |
 | 1.0.0-rc.18.11 | Blender ZIP, two-storey geometry projection, Bridge exchange and headless mesh tests |
 | 1.0.0-rc.18.12 | Codex plugin with nine workflows and local validation of single-file proposals |
+| 1.0.0-rc.18.13 | Seven MCP tools, sibling projects, a unified download catalogue and project comparisons |
 
 ## Proposed milestones
 
 | Version | Outcome                 | Demonstration required                                                                                                                                  |
 | ------- | ----------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| 1.0.0-rc.18.13 | Expand MCP analysis | Test focused reports and multi-file revision tracking |
+| 1.0.0-rc.18.14 | Bridge interoperability and distribution | Reconcile stable IDs, units, transforms and explicit deletions across four adapters. Test an installed tarball and verify npm staging readiness. |
+| 1.0.0-rc.18.15 | create-arqon and onboarding | Refresh published package pins, add a team starter with MCP and optional Bridge, and verify clean installs of every template. |
 | Pre-stable | Independent pilot | Replay external projects, measure browser performance and compare survey, official constraints and professional findings |
 | 1.0     | Stable public contracts | Publish compatibility guarantees for syntax, IDs, IR and SDK. Run migration fixtures and reproduce a reviewed project from a clean checkout             |
 

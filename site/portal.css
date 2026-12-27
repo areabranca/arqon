@@ -279,27 +279,93 @@
   display: block;
   border-radius: 12px;
 }
-#portal .blender-link {
-  display: grid;
-  grid-template-columns: minmax(180px, 30%) 1fr;
-  gap: 25px;
+#portal .detail pre {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.app-group {
+  margin: 32px 0;
+}
+#portal .app-group h3 {
+  font-size: 17px;
+  margin: 0 0 15px;
+  letter-spacing: -0.35px;
+}
+#portal .catalogue {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 305px), 1fr));
+  gap: 16px;
+}
+#portal .app-name {
+  display: flex;
   align-items: center;
-  padding: 18px;
-  margin-top: 24px;
-  border: 1px solid var(--line);
-  border-radius: 16px;
+  gap: 14px;
+  color: inherit;
 }
-.blender-link h2 {
-  margin: 8px 0;
-  color: #193331;
+#portal .app-name h2 {
+  margin: 0 0 4px;
+  font-size: 21px;
 }
-.blender-link p {
-  font-weight: 400;
+#portal .app-name small {
+  color: #516a66;
+  font-size: 12px;
 }
-@media (max-width: 640px) {
-  #portal .blender-link {
-    grid-template-columns: 1fr;
-    gap: 15px;
+.glyph {
+  display: grid;
+  place-items: center;
+  width: 46px;
+  height: 46px;
+  flex-shrink: 0;
+  border-radius: 12px;
+  background: #def1e9;
+  color: #09644f;
+}
+.glyph.sketchup,
+.glyph.revit {
+  background: #e2eefc;
+  color: #255696;
+}
+.glyph.blender {
+  background: #fff0dd;
+  color: #995208;
+}
+.glyph.vscode,
+.glyph.archicad {
+  background: #e2f2f7;
+  color: #146480;
+}
+.glyph.codex {
+  background: #eee9fc;
+  color: #6045a5;
+}
+#portal .product .body {
+  gap: 16px;
+  padding: 22px;
+}
+#portal .product p {
+  font-size: 15px;
+  line-height: 1.55;
+  color: #425853;
+}
+.product .get {
+  padding: 14px 0 0;
+  border-top: 1px solid var(--line);
+}
+.product .obtain,
+.product .btn {
+  width: 100%;
+}
+.product .app-links {
+  display: flex;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+  width: 100%;
+}
+@media (max-width: 530px) {
+  #portal .product .body {
+    padding: 17px;
+  }
+  #portal .switcher {
+    gap: 9px;
   }
 }
-#portal .detail pre { white-space: pre-wrap; overflow-wrap: anywhere; }

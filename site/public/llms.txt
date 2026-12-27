@@ -27,4 +27,4 @@ Bridge Snapshot v1 JSON Schema: https://github.com/areabranca/arqon/blob/main/pa
 Archicad developer kit (source, no APX): https://arqon.areabranca.pt/#extensions/archicad
 Revit 2027 developer kit (source, offline converter): https://arqon.areabranca.pt/#extensions/revit
 Blender 4.3+ installable ZIP, Node.js requirement and Pavilion demo: https://arqon.areabranca.pt/#extensions/blender
-- [Codex plugin](https://arqon.areabranca.pt/#extensions/codex) — local marketplace with read_project and propose_changes for single-file source.
+- [Codex plugin](https://arqon.areabranca.pt/#extensions/codex) — seven tools for revision-aware team analysis and single-file proposals.

@@ -15,6 +15,7 @@ for (const path of [
   'THIRD-PARTY-NOTICES.txt',
   'dist/sdk/arqon.wasm',
   'examples/components.arq',
+  'examples/coordination.arq',
 ])
   cpSync(path, plugin + '/' + path.split('/').pop())
 for (const path of [
@@ -26,6 +27,7 @@ for (const path of [
   'wkt-parser/LICENSE.md',
 ])
   cpSync('node_modules/' + path, plugin + '/licenses/' + path)
+cpSync('examples/team', plugin + '/team', { recursive: true })
 const manifest = JSON.parse(readFileSync(plugin + '/plugin.json'))
 if (manifest.version !== version) throw Error('Update the Codex plugin version')
 await build({
