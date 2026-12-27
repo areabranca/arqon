@@ -1,9 +1,15 @@
+import { readMapping, toArq, type Snapshot } from '../../packages/bridge/index'
 import { createCompiler } from '../../sdk/runtime'
 import { geometry } from './geometry'
 import wasm from '../../arqon.wasm?url'
 declare global {
   interface Window {
-    sketchup: { ready(): void; insert(data: string): void }
+    sketchup: {
+      ready(): void
+      insert(data: string, keep: boolean): void
+      save(source: string): void
+    }
+    prepareExport: (encoded: string) => Promise<void>
     prepare: (source: string) => Promise<void>
   }
 }
@@ -21,6 +27,16 @@ window.prepare = async (encoded) => {
       throw Error(result.diagnostics.map((d) => 'Line ' + d.line + ' · ' + d.message).join('\n'))
     const data = geometry(result.model)
     const items = data.floors.flatMap((f) => f.items)
+    const provenance = readMapping(text)
+    for (const item of items) {
+      const row = provenance.get(item.key)
+      if (row)
+        Object.assign(item.meta, {
+          externalId: row.externalId,
+          sourceApplication: row.application,
+          sourceKey: row.key,
+        })
+    }
     if (!items.length) throw Error('No supported geometry in this project.')
     const payload = JSON.stringify(data)
     if (new TextEncoder().encode(payload).length > 16777216)
@@ -54,11 +70,54 @@ window.prepare = async (encoded) => {
     button.onclick = () => {
       button.disabled = true
       button.textContent = 'Importing…'
-      window.sketchup.insert(payload)
+      window.sketchup.insert(payload, Boolean(($('keep') as HTMLInputElement)?.checked))
     }
   } catch (e) {
     $('title').textContent = 'Unable to import'
     $('summary').textContent = 'The SketchUp model is unchanged.'
+    $('report').hidden = false
+    $('report').textContent = (e as Error).message
+  }
+}
+window.prepareExport = async (encoded) => {
+  $('mode').textContent = 'SketchUp · Offline export'
+  $('action').textContent = 'Save to a new file'
+  $('importInfo').hidden = true
+  button.textContent = 'Save .arq…'
+  button.disabled = true
+  try {
+    const input = JSON.parse(
+      new TextDecoder('utf-8', { fatal: true }).decode(bytes(encoded)),
+    ) as Snapshot & { ignored: number }
+    const { source, mapping } = toArq(input)
+    $('exportInfo').hidden = false
+    $('source').textContent = source
+    const compiler = await createCompiler(bytes(wasm.split(',')[1]!))
+    const result = compiler(source)
+    if (!result.success)
+      throw Error(result.diagnostics.map((d) => 'Line ' + d.line + ' · ' + d.message).join('\n'))
+    const data = geometry(result.model)
+    preview(data)
+    $('title').textContent = input.building
+    $('summary').textContent =
+      'Validated · ' +
+      mapping.length +
+      ' classified · ' +
+      data.floors.length +
+      ' storey' +
+      (data.floors.length === 1 ? '' : 's')
+    if (input.ignored) {
+      $('report').hidden = false
+      $('report').textContent =
+        'Excluded top-level objects: ' +
+        input.ignored +
+        '. Includes any unclassified geometry and imported snapshots.'
+    }
+    button.onclick = () => window.sketchup.save(source)
+    button.disabled = false
+  } catch (e) {
+    $('title').textContent = 'Unable to export'
+    $('summary').textContent = 'Correct the classification or geometry and try again.'
     $('report').hidden = false
     $('report').textContent = (e as Error).message
   }

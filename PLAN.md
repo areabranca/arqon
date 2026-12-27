@@ -2,6 +2,10 @@
 
 The [roadmap](ROADMAP.md) covers the longer term. This plan tracks one working milestone and its successor. At each handoff, record what passed, move incomplete work forward explicitly and update both files.
 
+## v1.0.0-rc.18.8 · Bridge and SketchUp export
+
+[Bridge](packages/bridge/README.md) and [SketchUp](extensions/sketchup/README.md) share a versioned exchange format. Check the unsigned build on Windows. Next, target Archicad 30 on Windows for GUID and property mapping, followed by native authoring. Live synchronisation remains future work.
+
 ## v1.0.0-rc.18.7 · Arqon for SketchUp
 
 [Install and test the importer](extensions/sketchup/README.md). Validate the unsigned RBZ in SketchUp Desktop on Windows and macOS before distribution. Next, scope classification and reviewed export of supported native elements.

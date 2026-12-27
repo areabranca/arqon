@@ -2,7 +2,7 @@
 
 Arqon aims to let architects, engineers and AI tools work on the same reviewable building description. The browser should show how a proposed change affects geometry, quantities and other disciplines before anyone accepts it.
 
-See the [implementation plan](PLAN.md) for the next tasks and checks. Versions after v1.0.0-rc.18.7 are proposals. Sequence depends on the evidence at each milestone.
+See the [implementation plan](PLAN.md) for the next tasks and checks. Versions after v1.0.0-rc.18.8 are proposals. Sequence depends on the evidence at each milestone.
 
 ## Implemented in the source tree
 
@@ -59,6 +59,7 @@ See the [implementation plan](PLAN.md) for the next tasks and checks. Versions a
 | 1.0.0-rc.18.5 | Documentation website, interactive WebAssembly playground, discipline examples and AI reference |
 | 1.0.0-rc.18.6 | VS Code extension, formatter, Node, React and Vite starters, shareable playground drafts |
 | 1.0.0-rc.18.7 | SketchUp Desktop extension with offline .arq import, tagged native geometry and metadata inspection |
+| 1.0.0-rc.18.8 | Shared TypeScript bridge, SketchUp classification, validated .arq export and source recovery |
 
 ## Proposed milestones
 

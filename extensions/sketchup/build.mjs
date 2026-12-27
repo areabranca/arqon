@@ -15,6 +15,7 @@ copyFileSync(src + '/arqon.rb', stage + '/arqon.rb')
 for (const file of ['LICENSE', 'THIRD-PARTY-NOTICES.txt'])
   copyFileSync(file, stage + '/arqon/' + file)
 copyFileSync('node_modules/earcut/LICENSE', stage + '/arqon/LICENSE-earcut.txt')
+copyFileSync('packages/bridge/demo.json', stage + '/arqon/demo.json')
 await build({
   configFile: false,
   build: {

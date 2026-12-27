@@ -5,7 +5,8 @@ module Areabranca
     DICTIONARY = 'Areabranca.Arqon.v1'
 
     class Builder
-      def initialize(model, revision)
+      def initialize(model, revision, source = nil)
+        @source = source
         @model = model
         @revision = revision
         @materials = {}
@@ -21,6 +22,7 @@ module Areabranca
         begin
           root = @model.entities.add_group
           stamp(root, data.fetch('building'), 'building')
+          root.set_attribute('Areabranca.Arqon.Original', 'source', Base64.strict_encode64(@source)) if @source
           data['floors'].each do |floor|
             next if floor.fetch('items').empty?
 

@@ -13,9 +13,14 @@ const stub = () => ({
     return null
   },
 })
-async function review(text) {
+async function review(text, exporting = false) {
   const dom = {
     insert: { disabled: true },
+    mode: {},
+    action: {},
+    importInfo: {},
+    exportInfo: {},
+    source: {},
     summary: {},
     report: {},
     title: {},
@@ -29,6 +34,9 @@ async function review(text) {
       ready() {
         ready = true
       },
+      save(value) {
+        result = value
+      },
       insert(value) {
         result = JSON.parse(value)
       },
@@ -37,7 +45,7 @@ async function review(text) {
   const document = { getElementById: (id) => dom[id], createElement: stub, querySelector: stub }
   runInNewContext(bundle, { window, document, atob, TextDecoder, TextEncoder })
   assert.ok(ready)
-  await window.prepare(Buffer.from(text).toString('base64'))
+  await window[exporting ? 'prepareExport' : 'prepare'](Buffer.from(text).toString('base64'))
   assert.equal(result, undefined, 'must wait for explicit confirmation')
   if (dom.insert.disabled) return dom.report.textContent
   dom.insert.onclick()
@@ -114,3 +122,22 @@ for (const file of readdirSync('examples').filter((x) => x.endsWith('.arq'))) {
 }
 assert.ok(projects >= 10)
 console.log(projects, 'projects and', meshes, 'closed part meshes passed')
+
+const input = JSON.parse(readFileSync(dir + '/export.json', 'utf8'))
+const source = await review(JSON.stringify(input), true)
+assert.equal(source, readFileSync('dist/bridge/demo.arq', 'utf8'))
+const imported = await review(source)
+const objects = imported.floors[0].items
+assert.equal(objects.length, 8)
+for (const element of input.elements) {
+  const match = objects.find((i) => i.meta.externalId === element.externalId)
+  assert.equal(match.kind, element.kind)
+  assert.equal(match.meta.sourceKey, element.floor + '.' + element.id)
+}
+const changed = structuredClone(input)
+changed.elements[2].host = 'Absent'
+assert.match(await review(JSON.stringify(changed), true), /needs a wall/)
+changed.elements[2].host = 'South'
+changed.elements[2].min[0] = 700
+assert.match(await review(JSON.stringify(changed), true), /Line .+overlap/i)
+console.log('Classified objects exported, recompiled and reimported with source identities')

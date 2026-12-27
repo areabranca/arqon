@@ -1,6 +1,6 @@
 {
   "name": "@areabranca/arqon",
-  "version": "1.0.0-rc.18.7",
+  "version": "1.0.0-rc.18.8",
   "description": "AI-first language for architecture projects. Compile, query and review .arq buildings, and export IFC4.",
   "homepage": "https://arqon.areabranca.pt/",
   "bugs": "https://github.com/areabranca/arqon/issues",
@@ -183,6 +183,7 @@
     "studio": "vite --config studio/vite.config.ts",
     "build:studio": "npm run audit:deps && tsc -p studio && vite build --config studio/vite.config.ts && node studio/inline.mjs",
     "check:contracts": "node tools/contracts.mjs",
+    "build:bridge": "npm run audit:deps && npm run build:ts && tsc -p packages/bridge && node tools/check-bridge.mjs",
     "build:sketchup": "npm run audit:deps && tsc -p extensions/sketchup && node extensions/sketchup/build.mjs",
     "build:viewer": "npm run audit:deps && node tools/build-viewer.mjs",
     "publish:rc": "node tools/publish-rc.mjs",

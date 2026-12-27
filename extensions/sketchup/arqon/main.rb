@@ -4,19 +4,22 @@ require 'json'
 require 'base64'
 require 'digest/sha2'
 Sketchup.require 'arqon/builder'
+Sketchup.require 'arqon/exporter'
 
 module Areabranca
   module Arqon
     def self.inspect_selection
       model = Sketchup.active_model
       entity = (model.selection.to_a + Array(model.active_path).reverse).find do |candidate|
-        candidate.attribute_dictionary(DICTIONARY, false)
+        candidate.attribute_dictionary(DICTIONARY, false) || candidate.attribute_dictionary(Exporter::CLASSIFIED)
       end
-      return UI.messagebox('Select an imported Arqon group or component first.') unless entity
+      return UI.messagebox('Select an imported or classified Arqon group or component first.') unless entity
 
       lines = []
-      entity.attribute_dictionary(DICTIONARY).each_pair { |key, value| lines << "#{key}   #{value}" }
-      UI.messagebox("Arqon · Source properties (metres)\n\n" + lines.join("\n"))
+      dictionary = entity.attribute_dictionary(DICTIONARY) || entity.attribute_dictionary(Exporter::CLASSIFIED)
+      label = entity.attribute_dictionary(DICTIONARY) ? 'Source properties (metres)' : 'Classification (mm)'
+      dictionary.each_pair { |key, value| lines << "#{key}   #{value}" }
+      UI.messagebox("Arqon · #{label}\n\n" + lines.join("\n"))
     end
 
     def self.open_import
@@ -37,14 +40,14 @@ module Areabranca
         dialog.execute_script("prepare('#{Base64.strict_encode64(bytes)}')")
       end
       done = false
-      dialog.add_action_callback('insert') do |_context, payload|
+      dialog.add_action_callback('insert') do |_context, payload, keep|
         next if done
 
         begin
           raise 'Reopen the importer in the intended model.' unless model == Sketchup.active_model
           raise 'Import exceeds 16 MiB. Use a smaller project.' if payload.bytesize > 16_777_216
 
-          root = Builder.new(model, digest).import(JSON.parse(payload))
+          root = Builder.new(model, digest, keep == true ? bytes : nil).import(JSON.parse(payload))
           done = true
           dialog.close
           model.selection.clear
@@ -64,7 +67,12 @@ module Areabranca
     unless file_loaded?(__FILE__)
       menu = UI.menu('Extensions').add_submenu('Arqon')
       menu.add_item('Import .arq…') { open_import }
+      menu.add_item('Classify selection…') { Exporter.classify }
+      menu.add_item('Remove classification') { Exporter.clear }
+      menu.add_item('Export classified .arq…') { Exporter.review }
+      menu.add_item('Recover original .arq…') { Exporter.recover }
       menu.add_item('Inspect selection') { inspect_selection }
+      menu.add_item('Create export example…') { Exporter.demo }
       file_loaded(__FILE__)
     end
   end

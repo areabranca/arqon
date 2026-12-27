@@ -11,12 +11,32 @@ Import a complete UTF-8 .arq project as native SketchUp objects. The bundled com
 5. Enter the building and floor groups. Select a wall or opening and choose **Extensions → Arqon → Inspect selection**. The inspector shows the original source properties in metres and the source SHA-256. Properties stay at their imported values after manual edits.
 6. Toggle the Arqon tags to isolate roofs, slabs, openings, structure and ceilings. Space outlines are hidden by default. Space-only storeys use the visible Footprints tag. The importer respects existing tag visibility.
 
+## Classify and export
+
+Try **Extensions → Arqon → Create export example…** in an empty model, confirm, then choose **Export classified .arq…**. The demonstration uses eight boxes and footprints. Save as a new file and import it in a different empty model. The resulting openings cut the exported wall. Original SketchUp boxes remain untouched.
+
+For your own geometry, select a single top-level group or component and choose **Classify selection…**. The geometry is measured after applying its world transform. Set a unique element ID per storey, a storey ID and matching elevation and height in whole millimetres. Use ASCII letters first, then letters, numbers or underscores. Use **Remove classification** to exclude an element. Copies need unique IDs.
+
+| Kind | Geometry |
+| --- | --- |
+| room | One horizontal rectangular face at the storey elevation |
+| slab | Box with top at the storey elevation |
+| wall | Uncut box with its long axis along X or Y and even thickness in millimetres |
+| door, window | Separate boxes intersecting the named wall. Enter the wall ID without the storey prefix. Doors start at the host base |
+| column, beam, deck | Closed rectangular boxes |
+
+Use world-axis-aligned solids with six four-corner faces, twelve edges, no holes and no nested geometry. Coordinates round to the nearest millimetre. Wall offsets run from the smaller X or Y coordinate. Include a room, wall or slab on each storey. The compiler may reject overlaps and invalid floor geometry.
+
+The export includes every classified top-level object, including hidden ones. The review counts excluded top-level objects, shows the compiled plan and source, and writes a new file only after explicit confirmation. Changes to exported geometry or classification during review invalidate the preview. Source ID comments are metadata for inspection on re-import. Materials, custom attributes and arbitrary meshes are excluded. Export is a one-way snapshot.
+
+Imported buildings are excluded from classified export. Tick **Keep original source** during import only if the entire .arq, including comments, may travel with the SKP. Select that root and choose **Recover original .arq…** to save the original bytes with a revision check. Recovery excludes all subsequent edits. Files imported before RC.18.8 lack that copy.
+
 ## Mapping and limits
 
 - Edit geometry inside named building, floor and element groups. Doors and windows become unique component instances with schematic frames and panels. Wall layers and pieces are nested groups. Separate touching parts are not boolean-unioned.
 - The converter uses the same profile meshes as IFC export. It supports explicit slab voids, pitched roofs, trimmed walls, hosted fills, stairs, beams, columns and decks. SketchUp uses inches internally. The converter scales geometry without changing model unit settings.
 - Material colours and nominal glass transparency transfer. Textures, Enscape settings, swing animations, quantities and constraints stay outside this snapshot. Review skipped installation elements, interior details and networks in the report.
-- No .skp parsing, live link, export or automatic replacement. Importing again creates another group. Keep the original .arq and use a separate SketchUp copy for evaluation.
+- No direct .skp parsing, live link or automatic replacement. Importing again creates another group. Keep the original .arq and use a separate SketchUp copy for evaluation.
 - One complete file up to 256 KiB. Assemble modular projects first. The review payload is limited to 16 MiB. SketchUp may reject fine details. Geometry errors abort the transaction.
 - Successful compilation verifies syntax and model constraints only. Check dimensions and omissions before using imported geometry.
 
@@ -34,7 +54,9 @@ Run from the root with Node 24, zip, unzip and Ruby 3.2+ available.
 
 ```sh
 npm run setup
+npm run build:bridge
 npm run build:sketchup
+ruby extensions/sketchup/tests/exporter.rb
 node extensions/sketchup/tests/review.mjs
 ruby extensions/sketchup/tests/builder.rb
 ```

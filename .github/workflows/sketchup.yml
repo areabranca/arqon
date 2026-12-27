@@ -16,11 +16,13 @@ jobs:
           node-version: 24
           package-manager-cache: false
       - run: npm run setup
+      - run: npm run build:bridge
       - run: npm run build:sketchup
       - run: |
           ruby -v
           ruby -c dist/sketchup/stage/arqon.rb
           ruby -c dist/sketchup/stage/arqon/main.rb
+          ruby extensions/sketchup/tests/exporter.rb
           node extensions/sketchup/tests/review.mjs
           ruby extensions/sketchup/tests/builder.rb
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
@@ -28,3 +30,10 @@ jobs:
           name: arqon-sketchup
           if-no-files-found: error
           path: dist/sketchup/*.rbz
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: arqon-bridge
+          if-no-files-found: error
+          path: |
+            dist/bridge/*.tgz
+            dist/bridge/demo.arq

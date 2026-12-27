@@ -142,11 +142,32 @@
       footer {
         padding-block: 11px;
       }
+      #source {
+        font:
+          12px/1.6 Consolas,
+          monospace;
+        padding: 14px;
+        color: #dcf7ee;
+        background: #173334;
+        border-radius: 10px;
+        overflow: auto;
+        max-height: 210px;
+      }
+      summary {
+        cursor: pointer;
+        font-weight: 600;
+      }
+      #importInfo {
+        margin-top: 14px;
+      }
+      input {
+        accent-color: #087663;
+      }
     </style>
   </head>
   <body>
     <header>
-      <strong><b>△</b> Arqon</strong><small>SketchUp · Offline import</small>
+      <strong><b>△</b> Arqon</strong><small id="mode">SketchUp · Offline import</small>
     </header>
     <main>
       <h1 id="title">Checking project…</h1>
@@ -161,17 +182,33 @@
       </div>
       <div id="floors"></div>
       <p id="report" hidden></p>
-      <p>
-        Creates a new building group at the model origin. Existing geometry stays in place. Space
-        outlines are hidden except on footprint-only floors.
-      </p>
-      <small
-        >Colours only. Frames and panels are schematic. Swing, textures, costs and design rules stay
-        in your source. Check dimensions after import.</small
-      >
+      <div id="importInfo">
+        <label
+          ><input id="keep" type="checkbox" /> Keep original source in the SKP, including
+          comments</label
+        >
+        <p>
+          Creates a new building group at the model origin. Existing geometry stays in place. Space
+          outlines are hidden except on footprint-only floors.
+        </p>
+        <small
+          >Colours only. Frames and panels are schematic. Swing, textures, costs and design rules
+          stay in your source. Check dimensions after import.</small
+        >
+      </div>
+      <div id="exportInfo" hidden>
+        <p>
+          Only classified geometry is included. Check the generated model before saving. Colours,
+          textures and other metadata stay in SketchUp.
+        </p>
+        <details open>
+          <summary>Generated .arq</summary>
+          <pre id="source"></pre>
+        </details>
+      </div>
     </main>
     <footer>
-      <small>Close to cancel · One undo step</small
+      <small id="action">Close to cancel · One undo step</small
       ><button id="insert" disabled>Import model</button>
     </footer>
     <script src="review.js"></script>

@@ -102,7 +102,7 @@ The Schependomlaan study compared Arqon room outlines with a schedule taken from
 
 ## SketchUp
 
-For native import, install the RBZ and choose **Extensions → Arqon → Import .arq…**. Review the report before adding geometry. Import creates a new group at the model origin each time. Export and synchronisation are outside this first version. The IFC workflow below remains available.
+For native import, install the RBZ and choose **Extensions → Arqon → Import .arq…**. Review the report before adding geometry. Import creates a new group at the model origin each time. Use Classify selection and Export classified .arq for supported native geometry. Live synchronisation remains future work. The IFC workflow below remains available.
 
 Arqon does not write `.skp` files.
 
