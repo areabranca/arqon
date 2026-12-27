@@ -70,7 +70,10 @@ interior = "ceiling", id, "{", "room", id, [ polygon | zone ], "height", length,
            [ "ears", length ], [ "raise", length ], [ "material", id ], "}"
          | "shutter", id, "{", "host", id, "type", shutterType, [ "mount", mount ],
            [ "box", length, [ "depth", length ] ], [ "material", id ], [ "closed", number ],
-           [ "motor", [ "circuit", id, "from", target ] ], "}" ;
+           [ "motor", [ "circuit", id, "from", target ] ], "}"
+         | "slats", id, "{", "at", pair, "size", pair, [ "along", ("x" | "y") ],
+           "slat", length, "gap", length, [ "base", length ], [ "height", length ],
+           [ "material", id ], "}" ;
 zone = "at", pair, "size", pair ;
 roomSide = direction | edge ;
 shutterType = "roller" | "venetian" | "screen" | "blind" ;

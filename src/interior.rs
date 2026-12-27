@@ -26,6 +26,7 @@ pub(super) struct Interior {
     pub tiling: Vec<model::Tiling>,
     pub shutters: Vec<model::Shutter>,
     pub sills: Vec<model::Sill>,
+    pub slats: Vec<model::Slats>,
     regions: Vec<Vec<Point>>,
     pending: Vec<Pending>,
 }

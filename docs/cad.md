@@ -19,6 +19,7 @@ The mapping uses open formats. IFC4 carries the model out. IFC and DXF bring sel
 | `slab`, `roof flat` | IfcSlab | Slab or roof |
 | `stair` | IfcStairFlight | Stair |
 | `sill` | IfcCovering, with an opening for a window sill in the wall | Window or door sill |
+| `slats` | IfcMember with one solid for each piece | Slat screen or ripado |
 | `shutter` | IfcShadingDevice, with an opening for a box in the wall | Shutter or blind |
 | `beam`, `column`, `deck` | IfcBeam, IfcColumn, IfcSlab | Structure |
 | `ceiling` | IfcCovering | Suspended ceiling of its space |

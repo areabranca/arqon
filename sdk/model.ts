@@ -140,6 +140,7 @@ export interface Floor {
   shutters?: Shutter[] | null
   sills?: Sill[] | null
   slab: number
+  slats?: Slats[] | null
   stair: Stair | null
   tiling?: Tiling[] | null
   underfloor?: Underfloor[] | null
@@ -308,6 +309,23 @@ export interface Sill {
   top: number
   wall: string
   width: number
+}
+export interface Slats {
+  across: number
+  alongX: boolean
+  base: number
+  count: number
+  depth: number
+  gap: number
+  height: number
+  id: string
+  length: number
+  materialId?: string | null
+  run: number
+  slat: number
+  width: number
+  x: number
+  y: number
 }
 export interface Stair {
   depth: number

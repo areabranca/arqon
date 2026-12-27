@@ -34,6 +34,7 @@ export const billChapters = [
   'openings',
   'sills',
   'shutters',
+  'slats',
   'structure',
 ] as const
 export type BillChapter = (typeof billChapters)[number]
@@ -60,6 +61,9 @@ export type BillItem =
   | 'sill_stone'
   | 'shutter_curtain'
   | 'shutter_box'
+  | 'slat_screen'
+  | 'slat'
+  | 'slat_profile'
   | 'door'
   | 'window'
   | 'beam'
@@ -316,6 +320,25 @@ export function billOfQuantities(model: Model): BillRow[] {
       })
       add('shutters', 'shutter_box', floor.name, 'un', 1, key, {
         detail: size(s.width, s.boxHeight, s.boxDepth),
+      })
+    }
+    for (const s of floor.slats ?? []) {
+      const key = id(s.id)
+      add('slats', 'slat_screen', floor.name, 'un', 1, key, {
+        detail: size(s.run, s.across, s.height),
+      })
+      add('slats', 'slat', floor.name, 'un', s.count, key, {
+        detail: size(s.slat, s.across, s.height),
+      })
+      const unit = (s.materialId && materials.get(s.materialId)?.unit) || 'm'
+      const amount = {
+        m: s.length,
+        m2: s.count * s.across * s.height,
+        m3: s.count * s.slat * s.across * s.height,
+      }
+      add('slats', 'slat_profile', floor.name, unit, amount[unit], key, {
+        material: s.materialId ?? null,
+        detail: size(s.slat, s.gap),
       })
     }
     if (floor.construction)

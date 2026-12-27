@@ -1,4 +1,5 @@
 import {formMesh,hostedParts,roofDrainage} from './forms.js'
+import { slatPieces } from './slats.js'
 import { CURTAIN, curtainOffset, slabs, wallProfile, openingDetail } from './details.js'
 import type { Member, Model, PointType, ServiceSystem, ShutterType } from './model.js'
 import { axisRise, circuitSystem, isCable, loopRuns, pipeDiameter, runLength, serviceDiscipline } from './services.js'
@@ -711,6 +712,33 @@ export async function exportIFC(model: Model, options: IfcOptions = {}): Promise
             system: m.systems![0]!,
           })
         }
+    }
+    for (const s of floor.slats ?? []) {
+      const key = f + '.' + s.id
+      const member = product(
+        'MEMBER',
+        key,
+        place(base),
+        shape(
+          ...slatPieces(s).map((p) =>
+            solid(rectangle(p.x, p.y, p.width, p.depth), s.height, s.base),
+          ),
+        ),
+        '.USERDEFINED.',
+        true,
+        text('SLATS'),
+      )
+      properties(key, member, {
+        Kind: 'slats',
+        Count: s.count,
+        Slat: s.slat,
+        Gap: s.gap,
+        Height: s.height,
+        Base: s.base,
+        Length: s.length,
+      })
+      if (s.materialId)
+        root('RELASSOCIATESMATERIAL', key, null, '(' + member + '),' + materials.get(s.materialId))
     }
     for (const c of floor.ceilings ?? []) {
       const key = f + '.' + c.id

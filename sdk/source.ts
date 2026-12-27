@@ -50,6 +50,7 @@ export function declarations(text: string) {
           'tiling',
           'shutter',
           'sill',
+          'slats',
         ].includes(kind)
       ) {
         stack.push(undefined)

@@ -14,6 +14,7 @@ mod materials;
 pub mod model;
 mod shutters;
 mod sills;
+mod slats;
 mod stairs;
 mod walls;
 use expressions::Quantity;
@@ -449,6 +450,7 @@ impl Parser {
                     || interior.ceilings.iter().any(|c| &c.id == key)
                     || interior.shutters.iter().any(|v| &v.id == key)
                     || interior.sills.iter().any(|v| &v.id == key)
+                    || interior.slats.iter().any(|v| &v.id == key)
                     || interior.tiling.iter().any(|c| &c.id == key)
                 {
                     return Err(self.error("G013", "Form ID already used on this floor"));
@@ -502,12 +504,14 @@ impl Parser {
                 && roof_thickness.is_none()
                 && underfloor.is_empty()
                 && interior.tiling.is_empty()
-                && interior.ceilings.is_empty();
+                && interior.ceilings.is_empty()
+                && interior.slats.is_empty();
             if interleaved && !bare_reference {
                 return Err(self.error("B011", "Interleaved references require a wall-only floor"));
             }
             floors.push(model::Floor {
                 forms: (!forms.is_empty()).then_some(forms),
+                slats: (!interior.slats.is_empty()).then_some(interior.slats),
                 sills: (!interior.sills.is_empty()).then_some(interior.sills),
                 shutters: (!interior.shutters.is_empty()).then_some(interior.shutters),
                 tiling: (!interior.tiling.is_empty()).then_some(interior.tiling),

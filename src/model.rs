@@ -222,6 +222,23 @@ record!(Sill {
     top: f64,
     embedded: bool
 });
+record!(Slats {
+    #[serde(skip_serializing_if="Option::is_none")] material_id: Option<String>,
+    id: String,
+    x: f64,
+    y: f64,
+    width: f64,
+    depth: f64,
+    along_x: bool,
+    slat: f64,
+    gap: f64,
+    across: f64,
+    run: f64,
+    height: f64,
+    base: f64,
+    count: u32,
+    length: f64
+});
 record!(Tiling {
     id: String,
     room: String,
@@ -241,6 +258,7 @@ record!(Form {
 });
 record!(Floor {
     #[serde(skip_serializing_if="Option::is_none")] forms: Option<Vec<Form>>,
+    #[serde(skip_serializing_if="Option::is_none")] slats: Option<Vec<Slats>>,
     #[serde(skip_serializing_if="Option::is_none")] sills: Option<Vec<Sill>>,
     #[serde(skip_serializing_if="Option::is_none")] shutters: Option<Vec<Shutter>>,
     #[serde(skip_serializing_if="Option::is_none")] tiling: Option<Vec<Tiling>>,

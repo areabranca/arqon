@@ -35,6 +35,7 @@ export function idsFromModel(model: Model): ArqIds {
       ...(floor.tiling ?? []),
       ...(floor.shutters ?? []),
       ...(floor.sills ?? []),
+      ...(floor.slats ?? []),
     ])
       members.push(floor.name + '.' + m.id)
     for (const room of floor.rooms) rooms.push(floor.name + '.' + room.name)

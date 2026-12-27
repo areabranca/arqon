@@ -55,6 +55,7 @@ import interiors from '../examples/interiors.arq?raw'
 import circuitsExample from '../examples/circuits.arq?raw'
 import shutters from '../examples/shutters.arq?raw'
 import sills from '../examples/sills.arq?raw'
+import slats from '../examples/slats.arq?raw'
 import { findClashes, isService } from '../sdk/coordination.js'
 import type { Layers } from '../web/view.js'
 const allLayers: Layers = { architecture: true, structure: true, services: true, tubes: true }
@@ -143,6 +144,7 @@ const examples: Record<string, string> = {
   'Circuits.arq': circuitsExample,
   'Shutters.arq': shutters,
   'Sills.arq': sills,
+  'Slats.arq': slats,
   'Quinta.arq': quinta,
   'Quinta-Plain.arq': quintaPlain,
   'House.arq': house,
@@ -203,7 +205,7 @@ function Explorer({
       : e.kind === 'tiling' ? t('Wall tiles', 'Azulejos')
       : ['duct', 'pipe', 'box', 'point', 'underfloor'].includes(e.kind)
         ? t('Services', 'Instalações')
-        : e.kind === 'wall'
+        : e.kind === 'wall' || e.kind === 'slats'
           ? t('Walls', 'Paredes')
           : e.kind === 'window' || e.kind === 'door' || e.kind === 'shutter' || e.kind === 'sill'
             ? t('Openings', 'Vãos')

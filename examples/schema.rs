@@ -38,6 +38,7 @@ fn normalize(v: &mut Value) {
                                 | "tiling"
                                 | "shutters"
                                 | "sills"
+                                | "slats"
                                 | "forms"
                                 | "detailing"
                                 | "edge" | "chainage" | "crown"

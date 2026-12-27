@@ -1,0 +1,46 @@
+// @arqon 1
+// Demonstration only. Sizes and prices are illustrative, not a design.
+building Screens {
+  material Brick { color "#B5714E" density 900 kg/m3 price 62 EUR/m3 }
+  material Render { color "#EFE7D8" density 1700 kg/m3 price 110 EUR/m3 }
+  material Oak { color "#C4A574" texture wood density 700 kg/m3 price 18 EUR/m }
+  material Steel { color "#8A9094" density 7850 kg/m3 price 42 EUR/m2 }
+  assembly Facade { layers { Render 20 mm Brick 220 mm Render 20 mm } }
+
+  floor Ground {
+    height 2.7 m
+    exterior Facade
+    room Hall { at (0 m, 0 m) size (2.4 m, 4.2 m) }
+    room Living { at east Hall size (6 m, 4.2 m) }
+    wall HallSouth { side Hall south }
+    wall HallWest { side Hall west }
+    wall HallNorth { side Hall north }
+    wall LivingSouth { side Living south }
+    wall LivingEast { side Living east }
+    wall LivingNorth { side Living north }
+    door Entrance { host HallSouth offset 700 mm width 1 m height 2.1 m swing left frame 60 mm }
+    window Garden { host LivingSouth offset 1.6 m width 2.4 m height 2.1 m sill 0 m frame 60 mm }
+
+    // Ripado between the hall and the living room. 25 slats of 50 mm with 100 mm gaps.
+    slats Partition {
+      at (2.325 m, 275 mm)
+      size (150 mm, 3650 mm)
+      along y
+      slat 50 mm
+      gap 100 mm
+      material Oak
+    }
+
+    // A shorter screen beside the garden window, raised above a low bench.
+    slats Screen {
+      at (6.9 m, 80 mm)
+      size (1160 mm, 80 mm)
+      along x
+      slat 40 mm
+      gap 40 mm
+      base 450 mm
+      height 1.8 m
+      material Steel
+    }
+  }
+}

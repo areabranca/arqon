@@ -235,6 +235,8 @@ building Shaded {
 
 Use `sill Name { host Garden }` for the stone at the foot of a window or door. Inside a `window`, `sill` is still the height of the opening. See [sills](../rfcs/0040-sills.md).
 
+Use `slats` for a repeating screen of upright pieces, such as a timber *ripado*. Give `at`, `size`, `slat` and `gap`. The run must fit a whole number of slats and gaps. See [slats](../rfcs/0046-slats.md).
+
 Do not present the lintel or the thermal behaviour of a box as designed. See [shutters](../rfcs/0039-shutters.md).
 
 ### Quantities and electrical circuits

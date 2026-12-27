@@ -14,6 +14,7 @@ import type {
   Tiling,
   Shutter,
   Sill,
+  Slats,
   SpaceKind,
   OpeningKind,
 } from './model.js'
@@ -40,6 +41,7 @@ interface Elements {
   tiling: Tiling
   shutter: Shutter
   sill: Sill
+  slats: Slats
   stair: Stair
 }
 export type ElementKind = keyof Elements
@@ -73,6 +75,8 @@ function collect(floors: Floor[], kind: ElementKind): Elements[ElementKind][] {
       return floors.flatMap((f) => f.underfloor ?? [])
     case 'sill':
       return floors.flatMap((f) => f.sills ?? [])
+    case 'slats':
+      return floors.flatMap((f) => f.slats ?? [])
     case 'shutter':
       return floors.flatMap((f) => f.shutters ?? [])
     case 'tiling':

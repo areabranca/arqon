@@ -18,6 +18,7 @@
 | Doors and windows | Count by size | un |
 | Sills | Window and door sills by size, and their stone in the unit of its price | un, m, m², m³ |
 | Shutters and boxes | Shutters by type, boxes and motors, and the area of the curtain | un, m² |
+| Slat screens | Screens, slats and the profile in the unit of its price | un, m, m², m³ |
 | Structure | Beams, columns, decks, slabs and flat roofs, and stairs | m³, un |
 
 Some items are inferred and marked with an asterisk in Studio: estimated tubes and cables, one mixer tap for each basin, bidet, shower, bath and sink, one breaker for each electrical circuit, and skirting.

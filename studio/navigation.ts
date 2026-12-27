@@ -150,6 +150,16 @@ export function indexProject(text: string, model: Model) {
         },
         m.pointType === 'shutter_motor' ? m.id.replace(/_motor$/, '') : undefined,
       )
+    for (const s of floor.slats ?? [])
+      add(s.id, 'slats', {
+        Count: String(s.count),
+        Slat: number(s.slat * 1000, 'mm'),
+        Gap: number(s.gap * 1000, 'mm'),
+        Run: number(s.run),
+        Height: number(s.height),
+        ...(s.base ? { Base: number(s.base) } : {}),
+        ...(s.materialId ? { Material: s.materialId } : {}),
+      })
     for (const s of floor.sills ?? [])
       add(s.id, 'sill', {
         Host: s.host,

@@ -321,6 +321,15 @@
         "slab": {
           "type": "number"
         },
+        "slats": {
+          "items": {
+            "$ref": "#/definitions/Slats"
+          },
+          "type": [
+            "array",
+            "null"
+          ]
+        },
         "stair": {
           "anyOf": [
             {
@@ -1342,6 +1351,77 @@
       "required": [
         "geometry",
         "thickness"
+      ],
+      "type": "object"
+    },
+    "Slats": {
+      "additionalProperties": false,
+      "properties": {
+        "across": {
+          "type": "number"
+        },
+        "alongX": {
+          "type": "boolean"
+        },
+        "base": {
+          "type": "number"
+        },
+        "count": {
+          "minimum": 0,
+          "type": "integer"
+        },
+        "depth": {
+          "type": "number"
+        },
+        "gap": {
+          "type": "number"
+        },
+        "height": {
+          "type": "number"
+        },
+        "id": {
+          "type": "string"
+        },
+        "length": {
+          "type": "number"
+        },
+        "materialId": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "run": {
+          "type": "number"
+        },
+        "slat": {
+          "type": "number"
+        },
+        "width": {
+          "type": "number"
+        },
+        "x": {
+          "type": "number"
+        },
+        "y": {
+          "type": "number"
+        }
+      },
+      "required": [
+        "across",
+        "alongX",
+        "base",
+        "count",
+        "depth",
+        "gap",
+        "height",
+        "id",
+        "length",
+        "run",
+        "slat",
+        "width",
+        "x",
+        "y"
       ],
       "type": "object"
     },

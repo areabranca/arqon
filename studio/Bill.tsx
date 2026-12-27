@@ -28,6 +28,7 @@ function chapterLabel(c: BillChapter) {
     openings: t('Doors and windows', 'Portas e janelas'),
     sills: t('Sills', 'Soleiras'),
     shutters: t('Shutters and boxes', 'Estores e caixas'),
+    slats: t('Slat screens', 'Ripados'),
     structure: t('Structure', 'Estrutura'),
   }
   return labels[c]
@@ -53,6 +54,9 @@ export function itemLabel(item: BillItem) {
     sill_stone: t('Sill stone', 'Pedra de soleira'),
     shutter_curtain: t('Shutter curtain', 'Pano do estore'),
     shutter_box: t('Shutter box', 'Caixa de estore'),
+    slat_screen: t('Slat screen', 'Ripado'),
+    slat: t('Slat', 'Ripa'),
+    slat_profile: t('Slat profile', 'Perfil de ripa'),
     door: t('Door', 'Porta'),
     window: t('Window', 'Janela'),
     beam: t('Beams', 'Vigas'),

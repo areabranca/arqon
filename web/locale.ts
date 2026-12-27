@@ -181,6 +181,12 @@ export function diagnosticHintText(hint: string) {
       'Indique uma caixa do tipo panel com o sistema deste ponto, como circuit Luzes from Quadro.',
     'Switches, sensors and detectors can control lights, sockets, actuators, valves, sirens and heating or cooling equipment.':
       'Interruptores, sensores e detetores podem comandar luzes, tomadas, atuadores, válvulas, sirenes e equipamentos de climatização.',
+    'Give a positive size. Use along x or along y when the screen is square.':
+      'Indique um tamanho positivo. Use along x ou along y quando o ripado for quadrado.',
+    'Fit a whole number of slats and gaps into the run. Keep slat, gap and depth valid.':
+      'Encaixe um número inteiro de ripas e folgas no comprimento. Mantenha slat, gap e a profundidade válidos.',
+    'Split the screen, or use fewer than 257 slats.':
+      'Divida o ripado, ou use menos de 257 ripas.',
     'Name a window or door on this floor. Each one takes a single sill.':
       'Indique uma janela ou porta deste piso. Cada uma leva uma só soleira.',
     'Use a positive thickness. Only doors and openings at floor level accept raise.':

@@ -22,6 +22,7 @@ import {
 import { systemLabel } from './labels.js'
 import { tiledSurfaces } from '../sdk/surfaces.js'
 import { CURTAIN, curtainOffset, slabs, detailSchedule, openingDetail } from '../sdk/details.js'
+import { slatPieces } from '../sdk/slats.js'
 import { applyLocale, localizeReport, t } from './locale.js'
 import * as T from 'three'
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js'
@@ -43,13 +44,14 @@ import type {
   Tiling,
   Shutter,
   Sill,
+  Slats,
   ServiceSystem,
 } from '../sdk/model.js'
 
 type Roof =
   | { kind: 'roof'; area: number; thickness: number }
   | { kind: 'slab'; area: number; thickness: number }
-type Entity = Form | Member | Sill | Shutter | Ceiling | Tiling | Underfloor | Roof | Room | Wall | Opening | Stair
+type Entity = Form | Member | Sill | Slats | Shutter | Ceiling | Tiling | Underfloor | Roof | Room | Wall | Opening | Stair
 type Mesh = T.Mesh<T.BufferGeometry, T.MeshStandardMaterial>
 type Label = HTMLDivElement & { point: T.Vector3; span: number }
 interface Elements {
@@ -808,6 +810,7 @@ export function mount(
             f.tiling?.some((t) => t === item) ||
             f.forms?.some(g=>g===item)||f.shutters?.some((s) => s === item) ||
             f.sills?.some((s) => s === item) ||
+            f.slats?.some((s) => s === item) ||
             f.stair === item ||
             f.walls.some((w) => w === item || w.openings.some((o) => o === item)))
         )
@@ -852,6 +855,7 @@ export function mount(
           floor.tiling?.find((t) => t.id === local) ??
           floor.forms?.find(g=>g.id===local)??floor.shutters?.find((s) => s.id === local) ??
           floor.sills?.find((s) => s.id === local) ??
+          floor.slats?.find((s) => s.id === local) ??
           (floor.stair?.id === local ? floor.stair : null))
     select(item, false)
   }
@@ -893,6 +897,15 @@ export function mount(
               fmt(item.depth * 1000) +
               ' × ' +
               fmt(item.thickness * 1000) +
+              ' mm'
+          : 'gap' in item
+            ? item.id +
+              ' · ' +
+              item.count +
+              t(' slats · ', ' ripas · ') +
+              fmt(item.slat * 1000) +
+              ' / ' +
+              fmt(item.gap * 1000) +
               ' mm'
           : 'mount' in item
             ? item.id + ' · ' + item.host + ' · ' + fmt(item.width * 1000) + ' × ' + fmt(item.height * 1000) + ' mm'
@@ -1383,6 +1396,30 @@ export function mount(
     // Outlines may follow wall axes. In plan, keep the panel below the wall cut.
     panel.position.y = plan ? 0.03 : c.height
     register(panel, c)
+  }
+  function slatsMesh(floor: Floor, s: Slats) {
+    const cut = plan
+      ? Math.min(1.2, floor.height * 0.7)
+      : $('#cut').checked
+        ? floor.height * 0.4
+        : Infinity
+    const top = s.base + s.height
+    if (s.base >= cut) return
+    const drawn = Math.min(top, cut) - s.base
+    if (drawn <= 1e-6) return
+    for (const p of slatPieces(s)) {
+      const mesh = box(
+        p.width,
+        drawn,
+        p.depth,
+        p.x + p.width / 2,
+        s.base + drawn / 2,
+        -(p.y + p.depth / 2),
+        0xc4a574,
+        s,
+      )
+      if (mesh && s.materialId) paint(mesh, s.materialId)
+    }
   }
   function sillMesh(floor: Floor, s: Sill) {
     const w = floor.walls.find((w) => w.id === s.wall)
@@ -1880,6 +1917,7 @@ export function mount(
         if (!covered) for (const t of floor.tiling ?? []) tilingMesh(floor, t)
         for (const s of floor.shutters ?? []) shutterMesh(floor, s)
         for (const s of floor.sills ?? []) sillMesh(floor, s)
+        for (const s of floor.slats ?? []) slatsMesh(floor, s)
       }
       if ($('#ceiling').checked) {
         if (layers.architecture) for (const c of floor.ceilings ?? []) ceilingMesh(c)

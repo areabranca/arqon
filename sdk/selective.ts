@@ -319,6 +319,7 @@ export function proposeClearance(
     lower.tiling?.length ||
     lower.shutters?.length ||
     lower.sills?.length ||
+    lower.slats?.length ||
     lower.stair ||
     lower.construction?.boundary.length ||
     lower.extraSlabs?.length ||
