@@ -274,3 +274,31 @@
     font-size: 14px;
   }
 }
+.pavilion {
+  width: 100%;
+  display: block;
+  border-radius: 12px;
+}
+#portal .blender-link {
+  display: grid;
+  grid-template-columns: minmax(180px, 30%) 1fr;
+  gap: 25px;
+  align-items: center;
+  padding: 18px;
+  margin-top: 24px;
+  border: 1px solid var(--line);
+  border-radius: 16px;
+}
+.blender-link h2 {
+  margin: 8px 0;
+  color: #193331;
+}
+.blender-link p {
+  font-weight: 400;
+}
+@media (max-width: 640px) {
+  #portal .blender-link {
+    grid-template-columns: 1fr;
+    gap: 15px;
+  }
+}

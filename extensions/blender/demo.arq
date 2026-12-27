@@ -1,0 +1,22 @@
+// @arqon 1
+building Pavilion {
+  floor Ground {
+    elevation 0 mm height 3000 mm construction explicit
+    slab 200 mm boundary [(-200 mm,-200 mm),(8200 mm,-200 mm),(8200 mm,5200 mm),(-200 mm,5200 mm)]
+    room Studio { at (100 mm,100 mm) size (7800 mm,4800 mm) }
+    wall Front { from (0 mm,0 mm) to (8000 mm,0 mm) height 3000 mm thickness 200 mm }
+    wall East { from (8000 mm,100 mm) to (8000 mm,4900 mm) height 3000 mm thickness 200 mm }
+    wall Back { from (0 mm,5000 mm) to (8000 mm,5000 mm) height 3000 mm thickness 200 mm }
+    door Entry { host Front offset 1000 mm width 1000 mm height 2200 mm }
+    window South { host Front offset 3000 mm width 4000 mm height 1700 mm sill 750 mm }
+    window Sunrise { host East offset 900 mm width 3000 mm height 1700 mm sill 750 mm }
+    column C1 { at (0 mm,200 mm) size (250 mm,250 mm) height 2700 mm elevation 0 mm }
+    column C2 { at (0 mm,4550 mm) size (250 mm,250 mm) height 2700 mm elevation 0 mm }
+    beam Lintel { at (0 mm,200 mm) size (250 mm,4600 mm) height 300 mm elevation 2700 mm }
+    deck Terrace { at (0 mm,-1500 mm) size (8000 mm,1300 mm) height 50 mm elevation 0 mm }
+  }
+  floor Upper {
+    elevation 3200 mm height 3000 mm construction explicit
+    slab 200 mm boundary [(-500 mm,-800 mm),(8500 mm,-800 mm),(8500 mm,5500 mm),(-500 mm,5500 mm)]
+  }
+}

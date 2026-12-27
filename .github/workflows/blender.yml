@@ -1,0 +1,35 @@
+name: Blender extension
+on:
+  workflow_dispatch:
+  pull_request:
+    paths: ['extensions/blender/**', 'packages/bridge/**', 'tools/blender-web.mjs', '.github/workflows/blender.yml']
+  push:
+    branches: [main]
+permissions:
+  contents: read
+jobs:
+  blender:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
+        with:
+          node-version: 24
+          package-manager-cache: false
+      - run: npm run setup && npm run build:blender
+      - name: Validate, install and test in a fresh Blender profile
+        run: |
+          cd "$RUNNER_TEMP"
+          curl -fsSL --retry 3 https://download.blender.org/release/Blender4.3/blender-4.3.2-linux-x64.tar.xz -o blender.tar.xz
+          echo "4da1c956673c0485e63054e563ee69198cc8f80d8157dd7592dffc8a6a5592e6  blender.tar.xz" | sha256sum -c -
+          tar -xf blender.tar.xz
+          export PATH="$RUNNER_TEMP/blender-4.3.2-linux-x64:$PATH"
+          cd "$GITHUB_WORKSPACE"
+          bash extensions/blender/test.sh
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: arqon-blender
+          path: dist/blender/
+          if-no-files-found: error

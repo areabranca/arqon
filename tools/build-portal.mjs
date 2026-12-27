@@ -31,6 +31,7 @@ cpSync('site/dist', web, {
 mkdirSync(downloads, { recursive: true })
 run(process.execPath, '--experimental-strip-types', 'tools/archicad-web.mjs', downloads)
 run(process.execPath, '--experimental-strip-types', 'tools/revit-web.mjs', downloads)
+run(process.execPath, '--experimental-strip-types', 'tools/blender-web.mjs', downloads)
 const sources = {
   sketchup: [release, 'dist/sketchup/arqon-' + release + '.rbz'],
   vscode: [read('editors/vscode/package.json').version, 'dist/developer/arqon.vsix'],

@@ -2,6 +2,10 @@
 
 The [roadmap](ROADMAP.md) covers the longer term. This plan tracks one working milestone and its successor. At each handoff, record what passed, move incomplete work forward explicitly and update both files.
 
+## v1.0.0-rc.18.11 · Arqon for Blender
+
+[Install and test](extensions/blender/README.md). Linux headless validation covers eight element kinds, wall cut volumes and persistence. Check desktop preferences and Node discovery on Windows and macOS. Next test cross-application revision comparison on complete matching selections before enabling updates.
+
 ## v1.0.0-rc.18.10 · Arqon for Revit
 
 [Revit 2027 developer kit](extensions/revit/README.md). Check registration, families, native geometry, selection identity and undo on a disposable Windows project before promoting a binary. Next implement a Blender Python adapter against the same level profile (RC.18.11).

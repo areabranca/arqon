@@ -32,3 +32,5 @@ The experimental catalogue links to [Archicad 30](https://arqon.areabranca.pt/#e
 To refresh only this kit after building the website, run npm run build:archicad followed by node --experimental-strip-types tools/archicad-web.mjs dist/portal/website/downloads. Publish the ZIP before its metadata.
 
 The Revit developer kit at #extensions/revit uses downloads/revit.json and a versioned source ZIP. npm run portal packages it after the Bridge tests. Source packages are separate from accepted desktop binaries.
+
+The Blender extension is a separate experimental download. Deploy downloads/blender.json and the matching versioned ZIP together. The Blender workflow tests the ZIP in an isolated profile. Its release number is separate from the three numeric fields required by Blender.

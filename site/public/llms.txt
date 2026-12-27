@@ -26,3 +26,4 @@ Archicad 30 Windows source preview and offline wall conversion: https://github.c
 Bridge Snapshot v1 JSON Schema: https://github.com/areabranca/arqon/blob/main/packages/bridge/snapshot.schema.json
 Archicad developer kit (source, no APX): https://arqon.areabranca.pt/#extensions/archicad
 Revit 2027 developer kit (source, offline converter): https://arqon.areabranca.pt/#extensions/revit
+Blender 4.3+ installable ZIP, Node.js requirement and Pavilion demo: https://arqon.areabranca.pt/#extensions/blender

@@ -12,6 +12,8 @@ import {
   type Entry,
 } from './distribution'
 import './portal.css'
+import blender from './previews/blender.webp'
+import pavilion from '../extensions/blender/demo.arq?raw'
 import sketchup from './previews/sketchup.webp'
 import vscode from './previews/vscode.webp'
 import studio from './previews/studio.webp'
@@ -203,7 +205,7 @@ function bindDownload(dest: HTMLElement, a: Pick<Entry, 'file' | 'bytes' | 'sha2
       }
     }
 }
-async function developerKit(dest: HTMLElement, app: 'archicad' | 'revit') {
+async function developerKit(dest: HTMLElement, app: 'archicad' | 'revit' | 'blender') {
   if (offline) {
     dest.innerHTML = '<a href="' + external + '#extensions/' + app + '">Get the kit online →</a>'
     return
@@ -213,7 +215,7 @@ async function developerKit(dest: HTMLElement, app: 'archicad' | 'revit') {
     if (
       typeof a.version !== 'string' ||
       !versionPattern.test(a.version) ||
-      a.file !== 'arqon-' + app + '-source-' + a.version + '.zip' ||
+      a.file !== 'arqon-' + app + (app === 'blender' ? '-' : '-source-') + a.version + '.zip' ||
       !Number.isSafeInteger(a.bytes) ||
       a.bytes <= 0 ||
       typeof a.sha256 !== 'string' ||
@@ -221,7 +223,9 @@ async function developerKit(dest: HTMLElement, app: 'archicad' | 'revit') {
     )
       throw Error()
     dest.innerHTML =
-      '<div class="obtain"><button class="btn">Download developer kit ↓</button><small></small></div><div role="status"></div><div class="hash">SHA-256<code></code></div>'
+      '<div class="obtain"><button class="btn">' +
+      (app === 'blender' ? 'Download extension ZIP' : 'Download developer kit') +
+      ' ↓</button><small></small></div><div role="status"></div><div class="hash">SHA-256<code></code></div>'
     dest.querySelector('small')!.textContent =
       'ZIP · ' + a.version + ' · ' + Math.ceil(a.bytes / 1024) + ' KB'
     dest.querySelector('code')!.textContent = a.sha256
@@ -294,6 +298,28 @@ export function portal(tab: string = '') {
     '<div class="intro"><div><h1>Extensions & downloads</h1><p>Work with Arqon in your design tools, editor or browser.</p></div><a href="' +
     history +
     '">Release history →</a></div>'
+  if (tab === 'blender') {
+    host.innerHTML =
+      top +
+      `
+    <div class="detail"><div><small>Experimental · Blender 4.3+ · Node.js 22.12+</small>
+    <h1>Arqon for Blender</h1>
+    <p>Import .arq or Bridge JSON as editable meshes. Inspect floors, wall openings and structural elements, then export supported object transforms.</p>
+    <div class="get" id="blenderKit">Checking availability…</div>
+    </div><div><img class="pavilion" src="${blender}" alt="Pavilion rendered in Cycles with a cantilevered slab and framed windows">
+    <p>Pavilion · Cycles render · <a download="Pavilion.arq" href="data:text/plain;charset=utf-8,${encodeURIComponent(pavilion)}">Download sample .arq ↓</a></p></div></div>
+    <div class="guide"><div><h2>Installation</h2><ol>
+    <li>Install Node.js 22.12 or later. Keep the extension ZIP intact.</li>
+    <li>In Blender open Edit → Preferences → Add-ons → Install from Disk. Select the ZIP and enable Arqon for Blender.</li>
+    <li>If needed, set the Node.js executable in the add-on preferences.</li>
+    <li>Use File → Import → Arqon to open Pavilion. Select a mesh and use N → Arqon to inspect its ID and floor.</li>
+    </ol></div><div><h2>Before exporting</h2>
+    <p>Keep the original file. Export creates a new geometry projection of the active object's project. Move doors and windows with their walls. Arbitrary mesh edits, modifiers and unsupported joins can block export.</p>
+    <p>Tested in Blender 4.3.2 background mode on Linux. Desktop testing is pending.</p>
+    <a href="${repo}/tree/main/extensions/blender">Documentation →</a></div></div>`
+    void developerKit(host.querySelector<HTMLElement>('#blenderKit')!, 'blender')
+    return
+  }
   if (tab === 'revit') {
     host.innerHTML =
       top +
@@ -331,7 +357,7 @@ node exchange.mjs source input.json review.arq</code></pre>
     return
   }
   const footer =
-    '<div class="road"><span>Developer preview</span><a href="#extensions/archicad">Archicad 30 · Download developer kit →</a><a href="#extensions/revit">Revit 2027 · Download developer kit →</a><strong>Planned · Blender</strong><a href="' +
+    '<div class="road"><span>Developer preview</span><a href="#extensions/archicad">Archicad 30 · Download developer kit →</a><a href="#extensions/revit">Revit 2027 · Download developer kit →</a><a href="' +
     repo +
     '/blob/main/ROADMAP.md">View roadmap →</a></div>'
   if (isPackages) {
@@ -428,6 +454,9 @@ node exchange.mjs source input.json review.arq</code></pre>
         )
         .join('') +
       '</div>' +
+      (channel === 'experimental'
+        ? `<a class="blender-link" href="#extensions/blender"><img class="pavilion" src="${blender}" alt="Pavilion in Blender"><div><small>Blender 4.3+ · Experimental</small><h2>Arqon for Blender</h2><p>Import .arq files, inspect BIM elements and render with Cycles.</p>Get the extension and sample →</div></a>`
+        : '') +
       footer
   }
   if (offline) return

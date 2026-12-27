@@ -211,7 +211,11 @@ Compilation does not certify structural safety, licensing or code compliance. A 
 
 ## Archicad 30 developer preview
 
-[Windows source and acceptance guide](https://github.com/areabranca/arqon/tree/main/extensions/archicad). Exchange selected basic walls through Bridge JSON on one storey. Native desktop validation is pending. Blender is planned.
+[Windows source and acceptance guide](https://github.com/areabranca/arqon/tree/main/extensions/archicad). Exchange selected basic walls through Bridge JSON on one storey. Native desktop validation is pending.
+
+## Blender 4.3+
+
+[Install the extension and try Pavilion](#extensions/blender). Requires Node.js 22.12+. Export is a geometry projection. Keep your original project.
 
 ## Revit 2027 developer preview
 

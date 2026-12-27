@@ -1,0 +1,13 @@
+schema_version = "1.0.0"
+id = "arqon"
+version = "1.0.1911"
+name = "Arqon for Blender"
+tagline = "Exchange Arqon buildings as architectural and structural meshes"
+maintainer = "Areabranca <https://arqon.areabranca.pt/>"
+type = "add-on"
+website = "https://arqon.areabranca.pt/#extensions/blender"
+tags = ["Import-Export"]
+blender_version_min = "4.3.0"
+license = ["SPDX:Apache-2.0"]
+[permissions]
+files = "Exchange local projects via Node.js and the Arqon compiler"
