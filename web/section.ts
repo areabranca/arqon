@@ -61,3 +61,63 @@ export function sectionSVG(
  <path fill="none" stroke="#12635e" stroke-width="${s / 16}" d="M${l} ${b + 2 * s}h${w}M${l} ${b + s}v${2 * s}M${r} ${b + s}v${2 * s}M${r + 2 * s} ${t}v${h}M${r + s} ${t}h${2 * s}M${r + s} ${b}h${2 * s}"/>
  <g text-anchor="middle"><text x="${l + w / 2}" y="${b + 3.5 * s}">${w} mm</text><text transform="translate(${r + 3.5 * s} ${t + h / 2}) rotate(-90)">${h} mm</text></g></svg>`
 }
+
+type Triple = [number, number, number]
+type Surface = { vertices: Triple[]; faces: Triple[] }
+
+// GPU clipping leaves open shells. Fill the horizontal cut in floor-local
+// coordinates so a top-down camera sees the section instead of the slab.
+export function planSection(mesh: Surface, height: number): Surface {
+  type Edge = (x: number) => number
+  const events = new Map<number, { start: Edge[]; end: Edge[] }>()
+  function event(x: number) {
+    if (!events.has(x)) events.set(x, { start: [], end: [] })
+    return events.get(x)!
+  }
+  for (const face of mesh.faces) {
+    const hits: [number, number][] = []
+    for (let i = 0; i < 3; i++) {
+      let a = mesh.vertices[face[i]!]!,
+        b = mesh.vertices[face[(i + 1) % 3]!]!
+      // Always interpolate shared edges from the lower vertex. The half-open
+      // interval samples the solid just above a sill or opening head.
+      if (a[2] > b[2]) [a, b] = [b, a]
+      if (height < a[2] || height >= b[2]) continue
+      const t = (height - a[2]) / (b[2] - a[2])
+      hits.push([a[0] + t * (b[0] - a[0]), a[1] + t * (b[1] - a[1])])
+    }
+    if (hits.length !== 2) continue
+    hits.sort((a, b) => a[0] - b[0])
+    const [x, y] = hits[0]!,
+      [u, v] = hits[1]!
+    if (x === u) continue
+    const edge = (s: number) => y + ((s - x) / (u - x)) * (v - y)
+    event(x).start.push(edge)
+    event(u).end.push(edge)
+  }
+
+  // Between successive endpoints the order is fixed. Even-odd pairs
+  // describe trapezoids, including around holes and disconnected piers.
+  const active = new Set<Edge>()
+  const vertices: Triple[] = [],
+    faces: Triple[] = []
+  const xs = [...events.keys()].sort((a, b) => a - b)
+  for (let i = 1; i < xs.length; i++) {
+    const x = xs[i - 1]!,
+      u = xs[i]!,
+      mid = (x + u) / 2
+    const { start, end } = events.get(x)!
+    for (const edge of end) active.delete(edge)
+    for (const edge of start) active.add(edge)
+    const edges = [...active].sort((a, b) => a(mid) - b(mid))
+    for (let j = 1; j < edges.length; j += 2) {
+      const lo = edges[j - 1]!,
+        hi = edges[j]!,
+        k = vertices.length
+      vertices.push([x, lo(x), height], [u, lo(u), height], [u, hi(u), height], [x, hi(x), height])
+      if (hi(u) > lo(u)) faces.push([k, k + 1, k + 2])
+      if (hi(x) > lo(x)) faces.push([k, k + 2, k + 3])
+    }
+  }
+  return { vertices, faces }
+}

@@ -429,3 +429,40 @@ test('unsupported drainage, swing and compound clearances fail at compile time',
   ] as const)
     assert.equal(compile(patio.replace(a, b)).success, false, b)
 })
+
+import { planSection } from '../web/section.js'
+
+test('plan cuts preserve layered piers, hosted openings and curved frames above the slab', () => {
+  function area(mesh: ReturnType<typeof formMesh>, height = 1.2) {
+    const { vertices, faces } = planSection(mesh, height)
+    return faces.reduce((sum, [i, j, k]) => {
+      const [x, y, z] = vertices[i]!,
+        [u, v] = vertices[j]!,
+        [s, t] = vertices[k]!
+      assert.equal(z, height)
+      return sum + ((u - x) * (t - y) - (s - x) * (v - y)) / 2
+    }, 0)
+  }
+  const forms = build(connected).floors[0]!.forms!
+  const wall = forms[1]!
+  const layers = wall.detailing!.layers.map((_, i) => formMesh(wall, i))
+  for (const [height, length] of [
+    [0.5, 6.8],
+    [0.85, 2.8],
+    [1.2, 2.8],
+  ] as const) {
+    const total = layers.reduce((sum, mesh) => sum + area(mesh, height), 0)
+    assert.ok(Math.abs(total - length * 0.28) < 1e-7, String(total))
+  }
+  for (const form of [wall, forms.at(-1)!]) {
+    const { frame, panel, lintel } = hostedParts(form)[0]!
+    assert.equal(area(lintel!), 0)
+    assert.ok(area(panel) > 0)
+    assert.equal(frame.filter((piece) => area(piece) > 0).length, 2)
+  }
+  const gallery = build(readFileSync('examples/advanced.arq', 'utf8')).floors[0]!.forms!
+  // Through opening, window void and half-depth recess.
+  assert.ok(Math.abs(area(formMesh(gallery[0]!)) - (4.5 * 0.24 - 1.5 * 0.12)) < 1e-7)
+  const west = planSection(formMesh(gallery[2]!), 1.2)
+  assert.ok(Math.abs(Math.min(...west.vertices.map((p) => p[0])) - 0.08) < 1e-7)
+})

@@ -1,6 +1,6 @@
 import {formMesh,hostedParts,roofDrainage} from '../sdk/forms.js'
 import type {Form} from '../sdk/model.js'
-import {sectionSVG} from './section.js'
+import {sectionSVG, planSection} from './section.js'
 import {studyView,type ViewStudy} from './study-view.js'
 import type { Planning, XY } from '../sdk/planning.js'
 import { findClashes, isService } from '../sdk/coordination.js'
@@ -1768,22 +1768,36 @@ export function mount(
       if (layers.architecture) {
         for(const g of floor.forms??[]){
           if(g.role==='roof'&&!$('#roof').checked)continue
-          const renderPart=({vertices,faces}:ReturnType<typeof formMesh>,color:string|number,glass=false)=>{
-          const shape=new T.BufferGeometry()
-          shape.setAttribute('position',new T.Float32BufferAttribute(vertices.flatMap(([x,y,z])=>[x,z,-y]),3))
-          shape.setIndex(faces.flat())
-          const geometry=shape.toNonIndexed()
-          shape.dispose()
-          geometry.computeVertexNormals()
-          const material=new T.MeshStandardMaterial({color,transparent:glass,opacity:glass?.42:1,depthWrite:!glass,side:T.DoubleSide,roughness:.85})
-          if(plan||$('#cut').checked){
-            renderer.localClippingEnabled=true
-            material.clippingPlanes=[new T.Plane(new T.Vector3(0,-1,0),base+1.2)]
+          const renderPart = (mesh: ReturnType<typeof formMesh>, color: string | number, glass = false) => {
+            const cut = plan ? Math.min(1.2, floor.height * 0.7) : 1.2
+            let clip = plan || $('#cut').checked
+            if (plan && g.role === 'wall') {
+              const section = planSection(mesh, cut)
+              if (section.faces.length) {
+                mesh = section
+                clip = false
+                glass = false
+              } else if (!mesh.vertices.every(p => p[2] <= cut)) return
+            }
+            const shape = new T.BufferGeometry()
+            shape.setAttribute('position', new T.Float32BufferAttribute(mesh.vertices.flatMap(([x,y,z]) => [x,z,-y]), 3))
+            shape.setIndex(mesh.faces.flat())
+            const geometry = shape.toNonIndexed()
+            shape.dispose()
+            geometry.computeVertexNormals()
+            const material = new T.MeshStandardMaterial({
+              color, transparent: glass, opacity: glass ? .42 : 1, depthWrite: !glass, side: T.DoubleSide, roughness: .85,
+            })
+            if (clip) {
+              renderer.localClippingEnabled = true
+              material.clippingPlanes = [new T.Plane(new T.Vector3(0,-1,0), base + cut)]
+            }
+            register(new T.Mesh(geometry,material),g)
           }
-          register(new T.Mesh(geometry,material),g)
-          }
-          for(const [index,band] of (g.detailing?.layers??[null]).entries())
-            renderPart(formMesh(g,index),band?materials.get(band.material)!.color:g.role==='roof'?0x49746e:g.role==='wall'?0xeee7d8:0xb8b8b2)
+          const wallColor = plan ? 0x253941 : 0xeee7d8
+          const fallback = g.role === 'roof' ? 0x49746e : g.role === 'wall' ? wallColor : 0xb8b8b2
+          for (const [index, band] of (g.detailing?.layers ?? [null]).entries())
+            renderPart(formMesh(g, index), band ? materials.get(band.material)!.color : fallback)
           for(const part of roofDrainage(g))renderPart(part.mesh,0x40525c)
           for(const {frame,panel,lintel,fill,opening} of hostedParts(g)){
             for(const piece of frame)renderPart(piece,0x354549)
@@ -1838,7 +1852,7 @@ export function mount(
               depth: thickness,
               bevelEnabled: false,
             }),
-            new T.MeshStandardMaterial({ color: 0xb8b8b2, roughness: 0.9 }),
+            new T.MeshStandardMaterial({ color: plan ? 0xfaf9f6 : 0xb8b8b2, roughness: 0.9 }),
           )
           mesh.rotation.x = -Math.PI / 2
           mesh.position.y = -thickness
