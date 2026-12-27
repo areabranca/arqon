@@ -20,6 +20,12 @@ building House {
 
 The room has an area of 12 m². Change the width to 5 m and check that the area becomes 15 m². Switch to Plan to inspect the footprint. In 3D, drag to orbit, scroll to zoom and right-drag to pan.
 
+## Format and share
+
+Use Format source in the editor toolbar to indent the draft. Choose Share to copy a snapshot link. The entire source, including comments, is readable by anyone with the link. Keep sensitive data private. Download drafts larger than 12 KiB or before opening another snapshot.
+
+[Developer tools](https://github.com/areabranca/arqon/blob/main/docs/developers.md) include a VS Code extension, the arqon-format CLI and Node, React and Vite starters.
+
 ## Read a diagnostic
 
 Remove the unit after 5. The status shows the first compiler error. Select it to jump to the line. Restore the unit to refresh the model. The area in the status bar is the sum of room areas across all floors, independent of which floors are visible.

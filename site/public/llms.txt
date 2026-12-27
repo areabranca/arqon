@@ -4,6 +4,8 @@
 
 ## Documentation
 
+- [Developer tools](https://github.com/areabranca/arqon/blob/main/docs/developers.md)
+
 - [Site guide](./guide.md): Syntax, TypeScript, Vite, React and the agent review workflow.
 - [Grammar](https://raw.githubusercontent.com/areabranca/arqon/main/rfcs/edition-1.ebnf)
 - [Agent instructions](https://raw.githubusercontent.com/areabranca/arqon/main/AGENTS.md)

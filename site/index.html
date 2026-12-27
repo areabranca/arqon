@@ -42,6 +42,9 @@
               ><select id="samples" aria-label="Choose an example"></select
               ><i data-lucide="chevron-down"></i
             ></label>
+            <button id="share" class="btn" aria-label="Share draft" title="Share draft">
+              <i data-lucide="share-2"></i><span>Share</span>
+            </button>
             <button id="download" class="btn"><i data-lucide="download"></i>Download .arq</button>
           </div>
         </div>
@@ -50,6 +53,9 @@
             <div class="tools">
               <i data-lucide="file-code-2"></i><strong id="filename"></strong
               ><span class="space"></span>
+              <button id="format" aria-label="Format source" title="Format source">
+                <i data-lucide="align-left"></i>
+              </button>
               <button id="reset" title="Reset example" aria-label="Reset example">
                 <i data-lucide="rotate-ccw"></i></button
               ><button id="copy" aria-label="Copy source" title="Copy source">
@@ -110,6 +116,20 @@
         <article></article>
       </section>
     </main>
+    <dialog id="sharing" aria-labelledby="shareTitle">
+      <form method="dialog">
+        <h2 id="shareTitle">Share a snapshot</h2>
+        <p>
+          Anyone with this link can read the entire source, including comments. Keep private project
+          data out of links. Edits made later stay in this tab.
+        </p>
+        <input id="url" aria-label="Snapshot link" readonly />
+        <div>
+          <button value="close">Close</button
+          ><button type="button" class="btn" id="copyLink">Copy link</button>
+        </div>
+      </form>
+    </dialog>
     <footer class="wrap">
       <span>Arqon · by <a href="https://areabranca.pt">Areabranca</a></span
       ><a href="https://github.com/areabranca/arqon/blob/main/LICENSE">Apache 2.0</a

@@ -1,0 +1,44 @@
+{
+  "name": "arqon",
+  "displayName": "Arqon",
+  "publisher": "areabranca",
+  "version": "1.0.186",
+  "description": "Local Arqon BIM authoring, compiler diagnostics, completion and formatting.",
+  "license": "Apache-2.0",
+  "repository": "https://github.com/areabranca/arqon",
+  "homepage": "https://arqon.areabranca.pt/",
+  "engines": {
+    "vscode": "^1.90.0"
+  },
+  "categories": [
+    "Programming Languages",
+    "Formatters"
+  ],
+  "main": "./extension.cjs",
+  "capabilities": {
+    "untrustedWorkspaces": {
+      "supported": true
+    }
+  },
+  "contributes": {
+    "languages": [
+      {
+        "id": "arqon",
+        "aliases": [
+          "Arqon"
+        ],
+        "extensions": [
+          ".arq"
+        ],
+        "configuration": "./language.json"
+      }
+    ],
+    "grammars": [
+      {
+        "language": "arqon",
+        "scopeName": "source.arqon",
+        "path": "./grammar.json"
+      }
+    ]
+  }
+}

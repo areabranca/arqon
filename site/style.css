@@ -616,3 +616,51 @@ small {
     font-size: 22px;
   }
 }
+#share {
+  color: var(--green);
+  background: #e2f2ec;
+}
+#share:hover {
+  background: #ceeadf;
+}
+#sharing {
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  width: min(460px, 92vw);
+  padding: 26px;
+  color: inherit;
+  margin: auto;
+}
+#sharing::backdrop {
+  background: #0b283966;
+}
+#sharing input {
+  width: 100%;
+  margin: 20px 0;
+  padding: 12px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  font: inherit;
+}
+#sharing form div {
+  display: flex;
+  justify-content: flex-end;
+  align-items: center;
+  gap: 20px;
+}
+@media (max-width: 650px) {
+  #share span {
+    display: none;
+  }
+  .actions .btn {
+    font-size: 12px;
+  }
+  .source .tools {
+    gap: 4px;
+  }
+  #filename {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+}

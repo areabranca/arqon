@@ -1,0 +1,28 @@
+{
+  "name": "@areabranca/create-arqon",
+  "description": "Create an Arqon BIM starter for Node.js, React or Vite",
+  "version": "1.0.0-rc.18.6",
+  "homepage": "https://arqon.areabranca.pt/",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/areabranca/arqon.git",
+    "directory": "packages/create-arqon"
+  },
+  "license": "Apache-2.0",
+  "type": "module",
+  "engines": {
+    "node": ">=22.12.0"
+  },
+  "bin": {
+    "create-arqon": "./index.mjs"
+  },
+  "files": [
+    "index.mjs",
+    "templates",
+    "LICENSE"
+  ],
+  "publishConfig": {
+    "access": "public",
+    "tag": "rc"
+  }
+}

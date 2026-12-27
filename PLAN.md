@@ -2,6 +2,10 @@
 
 The [roadmap](ROADMAP.md) covers the longer term. This plan tracks one working milestone and its successor. At each handoff, record what passed, move incomplete work forward explicitly and update both files.
 
+## v1.0.0-rc.18.6 · Developer ecosystem and adoption
+
+[Developer tools](docs/developers.md) include a local VSIX, CLI formatter, scoped starter package and shareable playground snapshots. Verify the starter package on npm after first publication and test the extension in a desktop workspace before Marketplace distribution. Next, resume interactive design and persistent constraints.
+
 ## v1.0.0-rc.18.5 · Documentation and interactive playground
 
 [Build and deploy the site](site/README.md). Verify the hosted examples and AI reference after deployment. Next, resume interactive design and persistent constraints.

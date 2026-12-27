@@ -84,6 +84,7 @@
   },
   "bin": {
     "arqon-check": "dist/sdk/language-cli.js",
+    "arqon-format": "dist/sdk/format-cli.js",
     "arqon-readiness": "dist/sdk/readiness-cli.js",
     "arqon-validate-field": "dist/sdk/validation-cli.js",
     "arqon-planning": "dist/sdk/planning-cli.js",

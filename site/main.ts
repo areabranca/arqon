@@ -1,3 +1,5 @@
+import { formatArq } from '../sdk/format'
+import { snapshot, unpack } from './share'
 import '@fontsource/jetbrains-mono/latin-400.css'
 import './style.css'
 import { EditorView, basicSetup } from 'codemirror'
@@ -7,6 +9,8 @@ import { tags } from '@lezer/highlight'
 import {
   createIcons,
   Github,
+  Share2,
+  AlignLeft,
   ArrowUpRight,
   Blocks,
   ChevronDown,
@@ -58,6 +62,8 @@ for (const [id, title, category, tip] of samples) {
 createIcons({
   icons: {
     Github,
+    Share2,
+    AlignLeft,
     ArrowUpRight,
     Blocks,
     ChevronDown,
@@ -201,20 +207,39 @@ function load(id: string) {
   editor.setState(drafts.get(id) ?? state(originals.get(id)!))
   select.value = id
   $('filename').textContent = id + '.arq'
-  $('tip').textContent = samples.find((x) => x[0] === id)![3]
+  $('tip').textContent =
+    samples.find((x) => x[0] === id)?.[3] ??
+    'Shared snapshot · Review the source before using this model.'
   cursor()
   reframe = true
   render()
 }
-function route() {
+function route(): void {
   const [page, id] = location.hash.slice(1).split('/')
+  if (page === 'share') {
+    try {
+      const payload = location.hash.match(/^#share\/v1\/([^/]+)$/)?.[1] ?? ''
+      const text = unpack(payload)
+      if (originals.get('shared') !== text) {
+        if (current === 'shared') current = ''
+        drafts.delete('shared')
+        if (!originals.has('shared')) select.add(new Option('Shared draft', 'shared'))
+        originals.set('shared', text)
+      }
+    } catch {
+      notice('Invalid shared link. Check that the entire link was copied.')
+      history.replaceState(null, '', '#play')
+      return route()
+    }
+  }
   const i = sections.indexOf(page)
   $('docs').hidden = i < 0
   $('gallery').hidden = page !== 'examples'
   $('play').hidden = i >= 0 || page === 'examples'
   if (i >= 0)
     document.querySelector('article')!.innerHTML = marked.parse(chapters[i], { async: false })
-  else if (!$('play').hidden) load(originals.has(id) ? id : current || 'courtyard')
+  else if (!$('play').hidden)
+    load(page === 'share' ? 'shared' : originals.has(id) ? id : current || 'courtyard')
   document.title =
     'Arqon · ' +
     (i >= 0 ? chapters[i].split('\n')[0].slice(2) : page === 'examples' ? 'Examples' : 'Playground')
@@ -224,7 +249,14 @@ function route() {
       a.classList.toggle(
         'active',
         a.hash ===
-          '#' + (a.closest('#toc') ? page : i >= 0 && page !== 'api' ? 'docs' : page || 'play'),
+          '#' +
+            (a.closest('#toc')
+              ? page
+              : i >= 0 && page !== 'api'
+                ? 'docs'
+                : page === 'share'
+                  ? 'play'
+                  : page || 'play'),
       ),
     )
   if ($('play').hidden && viewer) {
@@ -264,6 +296,39 @@ $('copy').onclick = async () => {
     notice('Source copied')
   } catch {
     notice('Select the source and copy it manually.')
+  }
+}
+$('format').onclick = () => {
+  const src = editor.state.doc.toString()
+  const formatted = formatArq(src)
+  if (src !== formatted)
+    editor.dispatch({ changes: { from: 0, to: src.length, insert: formatted } })
+  notice(src === formatted ? 'Already formatted' : 'Source formatted')
+}
+const modal = $('sharing') as HTMLDialogElement
+const url = $('url') as HTMLInputElement
+$('share').onclick = () => {
+  try {
+    const base =
+      location.protocol === 'file:'
+        ? 'https://arqon.areabranca.pt/'
+        : location.origin + location.pathname
+    $('copyLink').textContent = 'Copy link'
+    url.value = base + '#share/v1/' + snapshot(editor.state.doc.toString())
+    modal.showModal()
+    url.select()
+  } catch (e) {
+    notice((e as Error).message)
+  }
+}
+$('copyLink').onclick = async () => {
+  try {
+    await navigator.clipboard.writeText(url.value)
+    modal.close()
+    notice('Snapshot link copied')
+  } catch {
+    url.select()
+    $('copyLink').textContent = 'Copy manually'
   }
 }
 $('download').onclick = () => {

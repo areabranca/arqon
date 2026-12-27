@@ -1,8 +1,8 @@
 {
   "name": "@areabranca/arqon",
-  "version": "1.0.0-rc.18.5",
+  "version": "1.0.0-rc.18.6",
   "description": "AI-first language for architecture projects. Compile, query and review .arq buildings, and export IFC4.",
-  "homepage": "https://github.com/areabranca/arqon#readme",
+  "homepage": "https://arqon.areabranca.pt/",
   "bugs": "https://github.com/areabranca/arqon/issues",
   "keywords": ["architecture", "bim", "ifc", "cad", "wasm", "arqon"],
   "type": "module",
@@ -222,6 +222,7 @@
   },
   "bin": {
     "arqon-check": "dist/sdk/language-cli.js",
+    "arqon-format": "dist/sdk/format-cli.js",
     "arqon-readiness": "dist/sdk/readiness-cli.js",
     "arqon-validate-field": "dist/sdk/validation-cli.js",
     "arqon-planning": "dist/sdk/planning-cli.js",

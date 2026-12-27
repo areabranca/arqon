@@ -1,0 +1,14 @@
+{
+  "name": "arqon-extension-build",
+  "private": true,
+  "scripts": {
+    "setup": "npm audit --include=dev --audit-level=high && npm ci --ignore-scripts",
+    "build": "npm audit --include=dev --audit-level=high && node package.mjs"
+  },
+  "dependencies": {
+    "@vscode/vsce": "^4.1.1"
+  },
+  "overrides": {
+    "minimatch": "11.0.28"
+  }
+}
