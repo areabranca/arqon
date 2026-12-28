@@ -1,0 +1,134 @@
+.studio .cad-review {
+  width: 980px;
+  padding: 20px;
+  overflow: auto;
+}
+.cad-review .cad-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.cad-row strong {
+  font-size: 18px;
+  color: var(--green);
+}
+.cad-row select:first-of-type {
+  margin-left: auto;
+  max-width: 42%;
+}
+.cad-review .cad-body {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 215px;
+  margin-top: 16px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  overflow: hidden;
+  height: 50vh;
+}
+.cad-body canvas {
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+  background:
+    radial-gradient(#d5dfe0 0.8px, transparent 1px) 0 0/18px 18px,
+    #f6f9fa;
+}
+.cad-layers {
+  overflow: auto;
+  padding: 16px;
+  border-left: 1px solid var(--line);
+}
+.cad-layers label {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  overflow-wrap: anywhere;
+  margin-top: 12px;
+  cursor: pointer;
+}
+.cad-layers input {
+  accent-color: currentColor;
+}
+.cad-layers small {
+  margin-left: auto;
+}
+.cad-review p {
+  color: #516677;
+  overflow-wrap: anywhere;
+}
+.cad-review .cad-warning,
+.cad-review [role='alert'] {
+  color: #96420c;
+}
+.studio header .cad-open:not(.monaco-editor *) {
+  color: var(--green);
+  border: 1px solid var(--line);
+}
+@media (max-width: 1450px) {
+  .studio header .saved {
+    display: none;
+  }
+}
+@media (max-width: 850px) {
+  .studio[data-pane] > header {
+    grid-template-columns: auto minmax(0, 1fr) auto auto auto;
+    gap: 3px;
+  }
+  .studio header .project {
+    grid-column: 2/5;
+  }
+  .studio header .locale {
+    grid-column: 5;
+  }
+  .studio header .cad-open {
+    grid-row: 2;
+    grid-column: 3;
+  }
+  .studio header .ifc-export {
+    grid-column: 4;
+  }
+  .studio header .primary {
+    grid-column: 5;
+  }
+}
+@media (max-width: 600px) {
+  .studio .cad-review {
+    padding: 10px;
+  }
+  .cad-review .cad-body {
+    grid-template-columns: 1fr;
+    grid-template-rows: minmax(0, 1fr) 130px;
+    height: 53vh;
+  }
+  .cad-layers {
+    border-top: 1px solid var(--line);
+    padding: 8px;
+  }
+  .cad-row select:first-of-type {
+    max-width: 35%;
+  }
+}
+@media (max-width: 450px) {
+  .cad-review .cad-row:first-child {
+    display: grid;
+    grid-template-columns: 1fr auto auto;
+  }
+  .cad-review .cad-row:first-child select {
+    grid-column: 1/-1;
+    grid-row: 2;
+    width: 100%;
+    max-width: 100%;
+  }
+  .cad-review .cad-body {
+    height: 43dvh;
+    grid-template-rows: minmax(0, 1fr) 106px;
+  }
+  .cad-review p {
+    font-size: 12px;
+    margin: 6px 0;
+  }
+  .cad-review .cad-row:last-child button {
+    width: 100%;
+  }
+}

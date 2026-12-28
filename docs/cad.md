@@ -34,6 +34,7 @@ Each product keeps its `.arq` name in the `Arqon_Identity` property set. An assi
 | From | Format | What becomes `.arq` | What stays outside |
 | --- | --- | --- | --- |
 | Archicad, SketchUp or another BIM tool | Metric IFC | Storeys, and selected rectangular walls with their doors and windows, after review | Other products stay visible as a reference |
+| Studio DXF | Text DXF | Independent 2D linework | BIM classification, inserts, labels and dimensions |
 | ZWCAD or another CAD tool | ASCII DXF | One closed boundary for the Site study | Building drawings, blocks and text |
 | A brief, room list or schedule | Text given to an assistant | A complete draft that the compiler checks | Anything the text does not state |
 
@@ -45,6 +46,7 @@ DWG, SKP and Archicad project files need an IFC or DXF export first.
 
 | Output | From | Use |
 | --- | --- | --- |
+| DXF | Studio **DXF** or `exportDXF` | Visible model-space geometry |
 | IFC4 | Studio **IFC**, `arqon-ifc`, or `exportIFC` | Coordination model of authored geometry |
 | Takeoff CSV | Studio **Takeoff** | Areas, materials and opening schedules |
 | Quantity report | Studio **Quantities** | Slabs, envelopes and opening families on explicit projects |
@@ -115,9 +117,36 @@ If your SketchUp edition cannot import IFC, use the Studio plan and takeoff as a
 
 ## ZWCAD
 
-ZWCAD is a DWG/DXF CAD tool. Arqon does not export building drawings as DWG or DXF.
+### Exchange a schematic plan
 
-Two workflows are supported today.
+Open Connections.arq in Studio. Choose **DXF** or **Alt+K → CAD 2D**. Pick a storey, inspect the omission list and hide unwanted layers. Choose the output units and export. The CAD dialog has its own layer visibility. It starts with all supported layers visible, independent of the 3D view. Open the exported file in a clean CAD drawing and check units, extents and at least one known span.
+
+**Open DXF** replaces the preview with a local reference. Change the storey to return to the project. Original project data stays unchanged. Export writes a new geometry-only DXF of checked layers. Keep the original file. DXF objects are never interpreted as walls or survey evidence automatically.
+
+| Layer | Contents |
+| --- | --- |
+| A-SPACE, A-SLAB, A-VOID | Room boundaries, explicit slab outlines and voids |
+| A-WALL, A-DOOR, A-WINDOW, A-OPENING | Nominal wall and opening footprints, including sampled wall paths |
+| S-* | Structural member bounds |
+| P-*, G-*, E-*, M-*, T-*, F-*, MEP-* | Plumbing, gas, electrical, HVAC, communications, security and untyped points or boxes |
+
+The first system determines a shared service's discipline. This projection combines heights. Joins, trims, door swings, finishes, annotation, roofs, stairs and other details are outside the projection. Openings at different heights can overlap. Member bounds are schematic. Review all dimensions before reuse.
+
+### TypeScript exchange
+
+Use the core package built from RC.18.18 or later. No separate CAD installation is needed.
+
+```ts
+import { importDXF, exportDXF, floorPlan } from '@areabranca/arqon/cad'
+const drawing = importDXF(text, [1000, 2000])
+console.log(drawing.omitted)
+const metres = exportDXF(drawing, 'm')
+const plan = exportDXF(floorPlan(model.floors[0]), 'mm')
+```
+
+Local XY coordinates and radii are metres. The optional origin in metres is subtracted on read and restored on write. This is a translation, not a CRS transformation. Arc angles are counterclockwise degrees from positive X. Supported text entities are LINE, straight LWPOLYLINE (open or closed), ARC and CIRCLE in the XY model plane. Use UTF-8 text with explicit $INSUNITS (1 inches, 2 feet, 4 mm, 5 cm, 6 m). Output is AC1021 text DXF. Layer names are retained, appearance and display flags are discarded. Preview colours are for review only.
+
+Unsupported types, paper space, elevated geometry, nonstandard normals, widths and bulges are counted in omitted. Only ENTITIES is read for geometry. Block definitions, layouts, metadata, style, text and dependencies are not reconstructed. Malformed supported records can reject the file. Limits are 8 MiB, 400,000 pairs, 25,000 entity records, 50,000 vertices per polyline and 100,000 vertices total. Use the independent Site importer below for cadastral work. Native DWG and ZWCAD integration are pending.
 
 ### Bring a survey boundary from ZWCAD into Arqon
 

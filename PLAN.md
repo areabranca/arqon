@@ -2,13 +2,17 @@
 
 The [roadmap](ROADMAP.md) covers the longer term. This plan tracks one working milestone and its successor. At each handoff, record what passed, move incomplete work forward explicitly and update both files.
 
+## v1.0.0-rc.18.18 · CAD 2D and DXF interoperability
+
+Run `npm test` and `npm run check:contracts`. Exercise [CAD exchange](docs/cad.md#zwcad) with Connections.arq and a text DXF. Validate the output independently and record unsupported entities. The Site importer remains separate.
+
+### Next · RC.18.19 ZWCAD
+
+Verify the exchange with a clean drawing on Windows, compare known distances and layers, then implement a selection adapter. Keep classification and project edits explicit.
+
 ## v1.0.0-rc.18.17 · Studio modernization and automated deployment
 
 Exercise the panel controls, Alt+K and project switching in both languages on desktop and mobile. Verify the standalone HTML and simulated deployment with `npm run build:studio` and `node tools/check-studio-deploy.mjs`. Complete [cPanel setup and first live verification](docs/studio-deploy.md) separately.
-
-### Next · RC.18.18 CAD 2D and DXF
-
-Specify layer mapping, units and drawing coordinates. Round-trip a small floor plan and report unsupported entities. Preserve the existing strict survey boundary importer.
 
 ## v1.0.0-rc.18.16 · Live BIM connectivity and Archicad MCP
 

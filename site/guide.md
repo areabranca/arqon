@@ -209,6 +209,10 @@ Compilation does not certify structural safety, licensing or code compliance. A 
 
 [Machine-readable index](./llms.txt) · [Full guide](./guide.md) · [MCP configuration](https://github.com/areabranca/arqon/blob/main/docs/codex.md)
 
+## CAD 2D and DXF
+
+Choose DXF in Studio, select a floor and export the checked layers. Open a UTF-8 text DXF to review independent linework without modifying the project. Check the omissions and units first. The core subpath @areabranca/arqon/cad exposes floorPlan, importDXF and exportDXF. [Formats and limitations](https://github.com/areabranca/arqon/blob/main/docs/cad.md#zwcad).
+
 ## Archicad 30 developer preview
 
 [Windows source and acceptance guide](https://github.com/areabranca/arqon/tree/main/extensions/archicad). Exchange selected basic walls through Bridge JSON on one storey. The local MCP preview inspects up to 32 selected elements with a configured anchor GUID. Compare revisions and screen for bounding-box overlaps. The native add-on enables simple wall conversion and manual review of one height proposal. Native desktop validation is pending.

@@ -110,9 +110,11 @@ import { createEditor, explicitCursor } from './editor'
 import { indexProject, atOffset, placement, type Entry, type Span } from './navigation'
 import {version} from '../package.json'
 import {Workspace,useLayout} from './Workspace'
+import { Cad } from './Cad'
 import { Viewport } from './Viewport'
 import { applyLocale, diagnosticHintText, setLocale, t, locale } from '../web/locale'
 import './style.css'
+import './cad.css'
 
 applyLocale()
 
@@ -729,6 +731,7 @@ function Studio() {
       setMessage(t('Could not read the file.', 'Não foi possível ler o ficheiro.'))
     }
   }
+  const [cad,setCad]=useState(false)
   const [exporting, setExporting] = useState(false)
   async function exchange() {
     if (invalid.current || previewing || exporting) return
@@ -826,6 +829,7 @@ function Studio() {
         </div>
         <div className="spacer" />
         <Workspace layout={layout} change={change} actions={[
+          ...(!issue&&!previewing?[['CAD 2D · DXF',()=>setCad(true)] as [string,()=>void]]:[]),
           [t('Fit model','Enquadrar modelo'),()=>{setPane('View');host.current?.querySelector<HTMLButtonElement>('#fit')?.click()}],
           [t('Toggle floor plan / 3D','Alternar planta / 3D'),()=>{setPane('View');host.current?.querySelector<HTMLButtonElement>('#plan')?.click()}],
           [t('Source code','Código fonte'),()=>setPane('Code')],
@@ -849,6 +853,7 @@ function Studio() {
           <FolderOpen />
           {t('Open', 'Abrir')}<span> .arq / IFC</span>
         </button>
+        <button className="cad-open" title="CAD 2D · DXF" disabled={!!issue||previewing} onClick={()=>setCad(true)}>DXF</button>
         <button
           className="ifc-export"
           aria-label={t('Export IFC', 'Exportar IFC')}
@@ -864,6 +869,7 @@ function Studio() {
           {t('Save .arq', 'Guardar .arq')}
         </button>
       </header>
+      {cad&&<Cad model={data.model} floor={host.current?.querySelector<HTMLSelectElement>('#level')?.value??'*'} close={()=>setCad(false)}/>}
       {filesOpen&&<FilePanel current={source} project={parts} baseline={baseline} checkpoint={setBaseline} change={setParts} compile={compile} close={()=>showFiles(false)} open={(file,source)=>{
         let name=file
         for(let i=2;drafts.current.has(name)||Object.hasOwn(examples,name);i++)name=file.replace(/\.arq$/i,'-'+i+'.arq')

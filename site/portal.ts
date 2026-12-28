@@ -106,7 +106,7 @@ const info = {
     steps: [
       'Open Studio online or download the offline HTML below.',
       'Open the HTML in a browser with WebGL 2 enabled. Select an example or load a local .arq file.',
-      'Use Alt+K for quick actions or the panel controls to expand the model. Save a copy before closing.',
+      'Choose DXF to preview a floor or open a drawing. Check layers and units before exporting. Save a copy before closing.',
     ],
     limits:
       'Online reference links require internet access. Check design and regulatory decisions with the responsible professional.',
