@@ -1,0 +1,45 @@
+{
+  "format": "arqon.template.v1",
+  "template": "Areabranca-Demo",
+  "version": "v1",
+  "archicad": 30,
+  "seedSha256": "REPLACE_WITH_APPROVED_PLN_SHA256",
+  "floor": "Ground",
+  "floorIndex": 0,
+  "library": {
+    "door": "REPLACE_DOOR_UID",
+    "window": "REPLACE_WINDOW_UID"
+  },
+  "surfaces": {
+    "Render": "Reboco",
+    "Finish": "Estuque",
+    "Cork": "Cortiça",
+    "Block": "Bloco"
+  },
+  "mapping": {
+    "materials": {
+      "Render": {
+        "name": "Reboco exterior"
+      },
+      "Cork": {
+        "name": "Cortiça"
+      },
+      "Block": {
+        "name": "Bloco"
+      },
+      "Finish": {
+        "name": "Estuque"
+      }
+    },
+    "assemblies": {
+      "Envelope": {
+        "name": "Arqon - Envelope 250",
+        "core": 3
+      },
+      "Partition": {
+        "name": "Arqon - Partition 120",
+        "core": 2
+      }
+    }
+  }
+}

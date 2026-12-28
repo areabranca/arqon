@@ -11,8 +11,13 @@ if (!Number.isInteger(port) || port < 19723 || port > 19743)
 const sync = process.argv[3] === '--sync'
 if (sync && process.argv.length !== 6) throw Error('Use --sync SOURCE.arq OPENING-RECEIPT.json')
 const { syncTools, syncOpening } = sync ? await import('./opening-sync.mjs') : {}
-const live = !sync && process.argv.length > 3 ? liveReview(process.argv.slice(3)) : null
+const project = process.argv[3] === '--project'
+if (project && process.argv.length !== 10)
+  throw Error('Use --project EXPORT PROJECT REV PROFILE SEED DIR')
+const { projectTools, projectTool } = project ? await import('./project.mjs') : {}
+const live = !project && !sync && process.argv.length > 3 ? liveReview(process.argv.slice(3)) : null
 const tools = [
+  ...(project ? projectTools : []),
   ...(sync ? syncTools : []),
   ...(live ? extraTools : []),
   [
@@ -32,6 +37,8 @@ const tools = [
 }))
 async function inspect(name, args, signal) {
   const query = requestData.bind(null, port, signal)
+  if (project && name.startsWith('archicad_project_'))
+    return projectTool(process.argv.slice(4), name, query)
   if (sync && name.startsWith('archicad_sync_'))
     return syncOpening(
       process.argv[4],

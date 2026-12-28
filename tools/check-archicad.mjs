@@ -22,6 +22,7 @@ const root = 'packages/bridge/',
 mkdirSync(kit, { recursive: true })
 for (const [file, target] of [
   [ac + 'config.json'],
+  ['tools/check-archicad-project.mjs', 'simulate-project.mjs'],
   [ac + 'pilot.mjs'],
   [ac + 'assemblies.mjs'],
   [ac + 'wall-plan.mjs'],
@@ -36,7 +37,14 @@ for (const [file, target] of [
   [ac + 'mapping.json'],
   [ac + 'exchange.mjs'],
   [ac + 'mcp.mjs'],
-  ...['sync.mjs', 'opening-sync.mjs', 'transport.mjs'].map((p) => [ac + p]),
+  ...[
+    'project.mjs',
+    'legup-demo.json',
+    'areabranca.example.json',
+    'sync.mjs',
+    'opening-sync.mjs',
+    'transport.mjs',
+  ].map((p) => [ac + p]),
   ...['review', 'contracts', 'coordination', 'services', 'room-edit', 'source'].map((p) => [
     'dist/sdk/' + p + '.js',
   ]),

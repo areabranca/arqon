@@ -274,3 +274,7 @@ For a storey with slabs, roofs and manual zones run `node surfaces.mjs surfaces.
 For editable GDL screens run `node gdl.mjs slats.arq screens.json Ground slats-map.json` in the extracted Archicad kit. Match surface names and follow the [GDL pilot](https://github.com/areabranca/arqon/tree/main/extensions/archicad#parametric-gdl-slat-screens) in a saved local copy.
 
 For a selected door or window, run `node sync.mjs 19723 openings.arq created.json` in the Archicad kit with the correct port and opening receipt. Follow the [MCP guide](https://github.com/areabranca/arqon/tree/main/extensions/archicad#bidirectional-opening-synchronization) for conflict review and checkpoint creation.
+
+### Local Leg-Up project pilot
+
+Extract the Archicad source kit and run `node simulate-project.mjs .`. For an office trial, [configure a private template profile](https://github.com/areabranca/arqon/tree/main/extensions/archicad#leg-up-and-areabranca-templates). Only a local export is supported. Confirm the revision explicitly and use a disposable copy.

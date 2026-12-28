@@ -162,6 +162,52 @@ public:
     }
 };
 #include "NativeSync.hpp"
+// Validate the open copy on the main thread. Never open, save or switch projects.
+class ProjectCheckCommand final : public ArqonCommand {
+public:
+    GS::String GetName() const override { return "ProjectCheck"; }
+    API_AddOnCommandExecutionPolicy GetExecutionPolicy() const override {
+        return API_AddOnCommandExecutionPolicy::ScheduleForExecutionOnMainThread;
+    }
+    GS::ObjectState Execute(const GS::ObjectState& args, GS::ProcessControl&) const override {
+        try {
+            GS::UniString text;
+            require(args.Get("requirements",text) && text.GetLength()<=32768,"Invalid requirements.");
+            const Json input=Json::parse(text.ToCStr(CC_UTF8).Get());
+            const auto& surfaces=input.at("surfaces");
+            const auto& kinds=input.at("kinds");
+            require(surfaces.is_array() && !surfaces.empty() && surfaces.size()<=64 &&
+                    kinds.is_array() && kinds.size()<=2,"Invalid requirements.");
+            API_ProjectInfo info{};
+            require(ACAPI_ProjectOperation_Project(&info)==NoError && !info.teamwork &&
+                    !info.untitled && info.projectPath,"Save a local project first.");
+            short floor=0;
+            const auto story=activeStory(floor);
+            GS::Array<API_Guid> walls;
+            require(ACAPI_Element_GetElemList(API_WallID,&walls)==NoError,"Cannot check walls.");
+            for(const auto& item:surfaces) {
+                API_Attribute attr{};
+                const auto name=item.get<std::string>();
+                require(!name.empty() && name.find('\0')==std::string::npos &&
+                        lookup(attr,API_MaterialID,name),"Missing surface.");
+            }
+            Json library=Json::object();
+            for(const auto& k:kinds) {
+                const auto kind=k.get<std::string>();
+                require(kind=="door" || kind=="window","Unexpected library type.");
+                OpeningDefault part;
+                library[kind]=part.load(kind=="door");
+            }
+            const Json result={{"release",ARQON_RELEASE},{"archicad",30},
+                {"path",std::string(info.projectPath->ToCStr(CC_UTF8).Get())},
+                {"floorIndex",floor},{"elevation",story.level},{"height",story.height},
+                {"wallCount",walls.GetSize()},{"library",library},{"surfaces",surfaces}};
+            return GS::ObjectState("snapshot",GS::UniString(result.dump().c_str(),CC_UTF8));
+        } catch(const std::exception&) {
+            return GS::ObjectState("error",GS::UniString("Project check failed"));
+        }
+    }
+};
 void reviewHeight(short floor,Story story) {
     const auto path=choose(false);
     if(path.empty()) return;
@@ -227,6 +273,8 @@ GSErrCode RegisterInterface() { return ACAPI_MenuItem_RegisterMenu(menuId,0,Menu
 GSErrCode Initialize() {
     const auto err=ACAPI_MenuItem_InstallMenuHandler(menuId,command);
     if(err!=NoError)return err;
+    const auto project=ACAPI_AddOnAddOnCommunication_InstallAddOnCommandHandler(GS::NewOwned<ProjectCheckCommand>());
+    if(project!=NoError) return project;
     const auto opening=ACAPI_AddOnAddOnCommunication_InstallAddOnCommandHandler(GS::NewOwned<SelectedOpeningCommand>());
     if(opening!=NoError) return opening;
     const auto walls=ACAPI_AddOnAddOnCommunication_InstallAddOnCommandHandler(GS::NewOwned<SelectedWallsCommand>());

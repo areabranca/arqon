@@ -80,6 +80,8 @@ jobs:
           if ($LASTEXITCODE) {throw 'Artifact verification failed'}
           node tools/check-archicad-pilot.mjs pilot
           if ($LASTEXITCODE) {throw 'Pilot simulation failed'}
+          node pilot/simulate-project.mjs pilot
+          if ($LASTEXITCODE) {throw 'Leg-Up template simulation failed'}
           "Windows x64 build and simulated MCP checks passed. Desktop validation pending." >> $env:GITHUB_STEP_SUMMARY
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         with:

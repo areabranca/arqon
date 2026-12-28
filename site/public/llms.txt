@@ -41,3 +41,5 @@ Native wall assemblies, template mapping and external GUID receipts (experimenta
 Native slabs, single-plane roofs and manual zones (create-only preview): https://github.com/areabranca/arqon/tree/main/extensions/archicad#native-slabs-roofs-and-zones
 Parametric GDL slat screens, surface mapping, embedded library installation and placement checks: https://github.com/areabranca/arqon/tree/main/extensions/archicad#parametric-gdl-slat-screens
 Selected door and window synchronization via read-only MCP tools, manual review and checkpoints: https://github.com/areabranca/arqon/tree/main/extensions/archicad#bidirectional-opening-synchronization
+
+Local Leg-Up project export, approved PLN seed and read-only project checks: https://github.com/areabranca/arqon/tree/main/extensions/archicad#leg-up-and-areabranca-templates

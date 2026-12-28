@@ -1,6 +1,51 @@
 # Arqon for Archicad 30 · Windows x64
 
-Development source preview for 1.0.0-rc.18.29. The offline converter is usable with Node 22.12+ on its own. The APX requires a separate native build and desktop acceptance. The public source kit excludes the APX.
+Development source preview for 1.0.0-rc.18.30. The offline converter is usable with Node 22.12+ on its own. The APX requires a separate native build and desktop acceptance. The public source kit excludes the APX.
+
+## Leg-Up and Areabranca templates
+
+Run `node simulate-project.mjs .` inside the extracted kit with Node 22.12+. The simulator uses a temporary folder, synthetic bytes in place of a PLN and a loopback mock. It exercises two revisions, a 2.4 m window in r2, five walls, four deferred openings, project checks and both MCP tools. It cannot certify an APX or a real template.
+
+### Local input contract
+
+Use legup-demo.json as an example of the **proposed local interchange format**. There is no remote Leg-Up endpoint, login or write-back. Export one project with an explicit latest ID and unique revision IDs. Each source is a complete standalone .arq string with its lowercase SHA-256 over exact UTF-8 bytes including line endings. Pass the desired ID explicitly even when choosing latest. The preview reports both IDs. Export again to see newer revisions. Only use trusted files. Hashes detect drift and do not authenticate the exporter.
+
+### Prepare a private office profile once
+
+1. On Windows in Archicad 30 choose New from your approved Areabranca .tpl. Set the active plan, linked libraries, single-leaf door and window defaults, surfaces and building materials. Save an empty local project without walls as Base.pln. Close it and keep this master read-only. Check external library paths remain valid in a copy. Do not rename a .tpl to .pln.
+2. On a disposable copy use **Arqon → Capture door and window defaults**. Copy door.uid and window.uid from the resulting JSON into the library fields in a private copy of areabranca.example.json named office.json. Set the template version, source floor, Archicad storey index, exact surface names and assembly mapping. Surface checks verify availability only. Check material appearance in Archicad. The example expects a 3 m storey at 0 m.
+3. Set seedSha256 to the approved digest from PowerShell `(Get-FileHash .\\Base.pln -Algorithm SHA256).Hash.ToLowerInvariant()`. Keep private profiles, seeds and client exports outside the repository and public site. Change profile version when the office standard changes.
+
+### Run a disposable pilot
+
+In PowerShell from the kit, use separate private paths for actual customer files.
+
+~~~powershell
+$job = @("legup-demo.json","DEMO","r2","office.json","Base.pln")
+$review = node project.mjs preview @job | ConvertFrom-Json
+$review
+~~~
+
+Check the project, revision, building, template, floor and counts before creating a new directory. Creation copies the approved PLN and saves source.arq and binding.json. It never switches the active project. Discard incomplete directories after a failed copy.
+
+~~~powershell
+node project.mjs create @job Pilot $review.token
+~~~
+
+Open the indicated PLN in Pilot with the matching APX. Do not save or edit it yet. Select the intended plan and check it is empty. Replace 19723 with the instance port.
+
+~~~powershell
+node project.mjs check @job Pilot 19723
+node mcp.mjs 19723 --project @job Pilot
+~~~
+
+The optional stdio server offers **archicad_project_preview** and **archicad_project_check** without path arguments or write access. Stop it before resuming the shell. The check compares the exact local path and saved bytes, APX release, active index and levels, zero existing walls, loaded default part UIDs and surface names. It cannot rule out other unsaved elements or validate every library. Try a second copy, a wrong storey and a missing surface first.
+
+~~~powershell
+node project.mjs walls @job Pilot 19723
+~~~
+
+This repeats checks before writing a fresh Pilot/walls.json for **Arqon → Import composite walls from assembly plan**. Keep the active project unchanged and recheck the path manually before importing. The standard assembly plan is portable and cannot enforce the project binding after export. Attribute creation may persist after Undo. Keep the receipt and follow the hosted opening procedure with Pilot/source.arq and the same mapping. This handoff covers one floor of straight assembly walls. Openings are deferred and other geometry is excluded.
 
 ## Bidirectional opening synchronization
 

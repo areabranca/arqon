@@ -2,13 +2,17 @@
 
 The [roadmap](ROADMAP.md) covers the longer term. This plan tracks one working milestone and its successor. At each handoff, record what passed, move incomplete work forward explicitly and update both files.
 
+## v1.0.0-rc.18.30 · Leg-Up and Areabranca templates
+
+Run the [local project pilot](extensions/archicad/README.md#leg-up-and-areabranca-templates). Verify a private office seed, project path, library UIDs and surfaces on Windows. The simulator covers local exports and the first wall handoff. Test the previous opening workflow separately after importing.
+
+### Next · RC.18.31 Desktop validation and Leg-Up export adapter
+
+Compare against an authorized sample export. Check project paths on Windows, wrong-project rejection, template portability, attribute behaviour and Undo before enabling broader automation.
+
 ## v1.0.0-rc.18.29 · Bidirectional synchronization and MCP
 
 The [Windows build on 22cfa5d](https://github.com/areabranca/arqon/actions/runs/52284202226) passed. Repeat for this revision and follow the [opening sync pilot](extensions/archicad/README.md#bidirectional-opening-synchronization). Confirm original and updated GUIDs, library settings, cancellation, stale input, conflict decisions, Undo and latency. The simulator does not establish desktop acceptance.
-
-### Next · RC.18.30 Leg-Up and project templates
-
-Bind an explicitly selected source revision to a disposable project and an approved template. Verify project identity, library availability and surface mappings before proposing any import. Expand live synchronization only after desktop tests.
 
 ## v1.0.0-rc.18.28 · Parametric GDL objects
 
