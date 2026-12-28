@@ -20,6 +20,7 @@ Arqon makes the building something an assistant can write, check and propose aga
 - The compiler returns a line, a code and often a repair hint, so an assistant can correct its own draft.
 - One statement can declare a room, a circuit or a heating loop. The compiler derives walls, areas and lengths.
 - MCP tools return structured rooms, walls, slabs, materials, services, clashes, findings and a rendering brief. They do not ask the assistant to read a screenshot.
+- `renderBrief(source, model)` is an additive SDK export. Existing callers keep the same compile, query and IFC contracts.
 - A proposal is bound to one source revision. A person compares Original and Proposed in Studio before anything is saved.
 
 The language stays readable for architects. The same names, units and diagnostics serve people and assistants.

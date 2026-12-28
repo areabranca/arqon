@@ -183,6 +183,7 @@
       "reconcileBuilding",
       "reconcileStorey",
       "referenceDraft",
+      "renderBrief",
       "resolveIFC",
       "reviewChanges",
       "revision",
@@ -330,7 +331,7 @@
     "./result.schema.json": "13a5249f3678066370ef8707a7dbab1ff94788a2e6cd82d813c701a4c6921705"
   },
   "declarations": {
-    "dist/sdk/index.d.ts": "1037a047f09c9424a906073e4d859d313bc56e889eea4aa567284f489452e40f",
+    "dist/sdk/index.d.ts": "1879747e83aefd991d7b06b1f55d18feb1e771247a725b2627048deb23e42408",
     "dist/sdk/studies.d.ts": "3e5071375d4eff3954fcca58275a1e772b81b8698dfad30a422df552d767bebf",
     "dist/sdk/dimensions.d.ts": "8fd68d6d4bb11f489384f3232c0fad22857820d66b0de0537cb2cdb1a5ddd106",
     "dist/sdk/model.d.ts": "5802e6d50080a08ad4f6b008621d7e6421a6598e8f2455dda58fbd3a2b4efb64",
@@ -353,6 +354,7 @@
     "dist/sdk/project.d.ts": "490e6ed6e5389a7ba07db52646c7da6e046c0949d6359476e8eebb3141bd60fc",
     "dist/sdk/units.d.ts": "aae7dfa14eb3610f34489e3913f873537229db5dcfdad0a9bb59639ebdfaceba",
     "dist/sdk/details.d.ts": "996ad206c54c7c2483e7aaf89ea5fb7d60122cd2ba751e82a9170caef9c056e5",
+    "dist/sdk/render.d.ts": "ce106cb974ba9dfae23e08cc64c3462fcc4d18fe10526fcdccff29581f467a31",
     "dist/sdk/ownership.d.ts": "a2be486725b30a65374fc7233b7b89fd67ebad43ff96ac92e971704061c41b41",
     "dist/sdk/building.d.ts": "2b46573e14eff5070fb4bef264cb635e5b2e6f205b05a5f68d136f9c2c7d3917",
     "dist/sdk/forms.d.ts": "d22ca7eaa4aed8a1a9d36e37871821c9b7a70dcf5d5cd70332aee40c36f99652",

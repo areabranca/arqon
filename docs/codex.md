@@ -245,7 +245,7 @@ Do not present the lintel or the thermal behaviour of a box as designed. See [sh
 
 ### Quantities and electrical circuits
 
-`read_project` returns `bill`, with a row for each item, floor and material. Use it for counts and areas instead of adding them up from the source. Say which rows are `inferred`. Use `tiling` for wall tiles, and `tile` and `waste` in a material to get whole pieces. See [quantities](../rfcs/0037-quantities.md).
+`renderBrief` is an additive SDK export. `read_project` also returns `render`. `read_project` returns `bill`, with a row for each item, floor and material. Use it for counts and areas instead of adding them up from the source. Say which rows are `inferred`. Use `tiling` for wall tiles, and `tile` and `waste` in a material to get whole pieces. See [quantities](../rfcs/0037-quantities.md).
 
 When a project has electrical points, `circuits` returns the Portuguese screen. Give each circuit one use: lighting, sockets, each large machine, heating and cooling, or vehicle charging. Keep up to eight points on a circuit and five heating or cooling units. Declare `section`, `breaker` and `rcd` only when a person supplies them. Report `fail`, `review` and `missing` findings with their clause. A passed screen is not a certified installation. See [circuits](../rfcs/0038-circuits.md).
 
