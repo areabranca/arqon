@@ -1,0 +1,161 @@
+{
+  "base": {
+    "documentId": "Demo01",
+    "scopeId": "Ground",
+    "coverage": "complete",
+    "snapshot": {
+      "version": 1,
+      "application": "ZWCAD",
+      "building": "Atelier",
+      "unit": "mm",
+      "elements": [
+        {
+          "externalId": "Demo01:AF",
+          "id": "HAF",
+          "kind": "wall",
+          "floor": "Ground",
+          "elevation": 0,
+          "floorHeight": 2800,
+          "min": [
+            0,
+            -100,
+            0
+          ],
+          "max": [
+            6000,
+            100,
+            2800
+          ]
+        },
+        {
+          "externalId": "Demo01:B0",
+          "id": "HB0",
+          "kind": "wall",
+          "floor": "Ground",
+          "elevation": 0,
+          "floorHeight": 2800,
+          "min": [
+            5900,
+            0,
+            0
+          ],
+          "max": [
+            6100,
+            4000,
+            2800
+          ]
+        }
+      ]
+    },
+    "identities": {
+      "Demo01:AF": "Demo01:AF",
+      "Demo01:B0": "Demo01:B0"
+    }
+  },
+  "local": {
+    "documentId": "Demo01",
+    "scopeId": "Ground",
+    "coverage": "complete",
+    "snapshot": {
+      "version": 1,
+      "application": "Arqon",
+      "building": "Atelier",
+      "unit": "mm",
+      "elements": [
+        {
+          "externalId": "Demo01:AF",
+          "id": "HAF",
+          "kind": "wall",
+          "floor": "Ground",
+          "elevation": 0,
+          "floorHeight": 2800,
+          "min": [
+            0,
+            -100,
+            0
+          ],
+          "max": [
+            6200,
+            100,
+            2800
+          ]
+        },
+        {
+          "externalId": "Demo01:B0",
+          "id": "HB0",
+          "kind": "wall",
+          "floor": "Ground",
+          "elevation": 0,
+          "floorHeight": 2800,
+          "min": [
+            5900,
+            0,
+            0
+          ],
+          "max": [
+            6100,
+            4000,
+            2800
+          ]
+        }
+      ]
+    },
+    "identities": {
+      "Demo01:AF": "Demo01:AF",
+      "Demo01:B0": "Demo01:B0"
+    }
+  },
+  "incoming": {
+    "documentId": "Demo01",
+    "scopeId": "Ground",
+    "coverage": "complete",
+    "snapshot": {
+      "version": 1,
+      "application": "ZWCAD",
+      "building": "Atelier",
+      "unit": "mm",
+      "elements": [
+        {
+          "externalId": "Demo01:AF",
+          "id": "HAF",
+          "kind": "wall",
+          "floor": "Ground",
+          "elevation": 0,
+          "floorHeight": 2800,
+          "min": [
+            0,
+            -100,
+            0
+          ],
+          "max": [
+            6300,
+            100,
+            2800
+          ]
+        },
+        {
+          "externalId": "Demo01:B0",
+          "id": "HB0",
+          "kind": "wall",
+          "floor": "Ground",
+          "elevation": 0,
+          "floorHeight": 2800,
+          "min": [
+            5900,
+            0,
+            0
+          ],
+          "max": [
+            6100,
+            4400,
+            2800
+          ]
+        }
+      ]
+    },
+    "identities": {
+      "Demo01:AF": "Demo01:AF",
+      "Demo01:B0": "Demo01:B0"
+    }
+  }
+}

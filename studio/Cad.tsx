@@ -1,3 +1,4 @@
+import { Sync } from './Sync'
 import { Sheets } from './Sheets'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { Download, FolderOpen, X } from 'lucide-react'
@@ -91,6 +92,7 @@ export function Cad({
   floor: string
   close: () => void
 }) {
+  const [sync, showSync] = useState(false)
   const [sheets, showSheets] = useState(false)
   const [proposal, propose] = useState<{ drawing: Drawing; review: PlanReview } | null>(null)
   const ref = useRef<HTMLDialogElement>(null),
@@ -157,7 +159,9 @@ export function Cad({
   }
   return (
     <dialog ref={ref} className="cad-review" aria-label="CAD 2D" onCancel={close}>
-      {sheets ? (
+      {sync ? (
+        <Sync compile={compile} open={open} back={() => showSync(false)} />
+      ) : sheets ? (
         <Sheets model={model} floor={level} back={() => showSheets(false)} />
       ) : proposal ? (
         <Conversion {...proposal} compile={compile} open={open} back={() => propose(null)} />
@@ -165,6 +169,11 @@ export function Cad({
         <>
           <div className="cad-row">
             <strong>CAD 2D</strong>
+            {!external && (
+              <button className="open-sync" onClick={() => showSync(true)}>
+                {t('Sync', 'Sincronizar')}
+              </button>
+            )}
             {!external && (
               <button className="open-sheets" onClick={() => showSheets(true)}>
                 {t('Drawings', 'Peças desenhadas')}

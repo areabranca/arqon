@@ -117,6 +117,11 @@ const handle = { type: 'string', pattern: '^[0-9A-Fa-f]{1,16}$' }
 const roles = ['Wall', 'Room', 'Review', 'Ignore']
 const tools = [
   [
+    'zwcad_sync_revision',
+    'Read classified wall and room footprints for offline three-way review. Returns selection coverage only. No writes.',
+    { revision: rev },
+  ],
+  [
     'zwcad_infer',
     'Review 2D candidates in mm. Check uncertain evidence and host dependencies before preview. Never writes.',
     { revision: rev },
@@ -214,6 +219,16 @@ function run(name, args) {
   const byHandle = new Map(rows.map((r) => [r.handle, r]))
   if (args.revision)
     requireState(args.revision === info.revision, 'Stale revision. Read zwcad_selection again.')
+  if (name === 'zwcad_sync_revision') {
+    let snapshot
+    try {
+      snapshot = classify(rows, config).snapshot
+    } catch {
+      throw new ReviewError('Classify the rectangular selection before synchronization.')
+    }
+    requireState(read().info.revision === info.revision, 'Stale selection. Refresh.')
+    return { documentId: config.documentId, scopeId: config.floor, coverage: 'selection', snapshot }
+  }
   if (name === 'zwcad_status') return info
   if (name === 'zwcad_inspect') {
     const row = byHandle.get(args.handle.toUpperCase())

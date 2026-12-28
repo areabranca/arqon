@@ -50,7 +50,7 @@ From the repository root run `npm run setup` then `npm run build:bridge`. This c
 From dist/bridge, using an npm CLI with staging support, first inspect the dry run.
 
 ```sh
-npm stage publish ./areabranca-arqon-bridge-1.0.0-rc.18.22.tgz --access public --tag rc --ignore-scripts --dry-run
+npm stage publish ./areabranca-arqon-bridge-1.0.0-rc.18.23.tgz --access public --tag rc --ignore-scripts --dry-run
 ```
 
 For the first publication the authorized owner can rerun without --dry-run and approve on npm. Verify with `npm view @areabranca/arqon-bridge@rc version`. The GitHub workflow builds artifacts only.
@@ -60,7 +60,7 @@ For the first publication the authorized owner can rerun without --dry-run and a
 With Node.js 22.12+ install the supplied tarball in a clean directory, or use the package once published. The CLI writes to stdout. The library remains dependency-free and usable in browsers.
 
 ```sh
-npm install --ignore-scripts ./areabranca-arqon-bridge-1.0.0-rc.18.22.tgz
+npm install --ignore-scripts ./areabranca-arqon-bridge-1.0.0-rc.18.23.tgz
 npx --no-install arqon-bridge normalize demo.json
 npx --no-install arqon-bridge source demo.json
 npx --no-install arqon-bridge review base.json local.json incoming.json
@@ -77,3 +77,11 @@ Each review file follows revision.schema.json. Example with a partial export and
 - alignSnapshot(snapshot, frame) rounds to mm then rotates counterclockwise about world Z and translates in project mm, including floor elevations. Example frame: `{"rotation":90,"translationMm":[3000,0,500]}`. Only quarter turns are supported. Resolve all other transforms in the host and reject geometry outside Snapshot v1.
 - Review returns a normalized preview with shared IDs or null on conflict or invalid combined geometry. Changing an existing classification or replacing the host of a retained opening blocks the preview. A partial preview is hypothetical. Never replace a live model with it. Validate generated source with the compiler and inspect openings, materials, units and exclusions before accepting. There is no native write-back. Exit codes are 0 for a report without detected issues, 1 for invalid inputs and 2 for review issues.
 - From the unpacked Bridge release kit run `node publish-rc.mjs --bridge --dry-run` then, as owner, `node publish-rc.mjs --bridge --stage`. Use the npm CLI with staging support. The same commands from a checkout use tools/publish-rc.mjs.
+
+## Incremental synchronization
+
+Use `arqon-bridge sync request.json [choices.json]` to print the same report as `await syncPlan(request, choices)`. A request contains base, local and incoming Revision objects. Supply complete native-to-shared identity maps for mixed applications. Use a fixed document and scope. The baseline must be complete within that scope. Preserve the adapter identity maps separately.
+
+Review the returned rows. The choices file contains the exact revision digest and a decisions array of objects with externalId and side (local or incoming). The digest binds decisions to the serialized three inputs. Keep the same property order. It does not authenticate files. Unknown, stale and duplicate decisions are rejected. Resolve every conflict before using the preview. Host identity and geometry checks run again on the proposed result.
+
+Actions are relative to each adapter in the shared millimetre frame. Defer means that a selection did not observe the element. Re-read before writing. Checkpoint is available only after both complete inputs agree. Save that revision alongside the identity maps for the next cycle. An accepted preview alone is insufficient. CLI exit 2 means review issues, exit 1 invalid input. No document is written by the Bridge CLI.

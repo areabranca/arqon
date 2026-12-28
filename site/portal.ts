@@ -415,6 +415,8 @@ codex mcp list</pre>
     <p>Try the offline demo in PowerShell with Node.js 22.12+ and Codex CLI. Run this from the extracted kit.</p>
     <pre><code>codex mcp add zwcad-demo -- node (Resolve-Path .\\mcp.mjs).Path --demo</code></pre>
     <p>For a real drawing use ARQONLIVE and the setup in the README. Only pinned entities are shared. Manual refresh is the default. Automatic refresh depends on command events. Stop sharing with ARQONSTOP.</p>
+    <h2>Review changes across applications</h2>
+    <p>Try DXF → Sync → Demo in Studio. Compare the shared baseline with two revisions, resolve the wall conflict and inspect the compiled result. The kit includes a local example. Native rectangle updates are experimental and require confirmation in ZWCAD.</p>
     <h2>Architectural drawings</h2>
     <p>In Studio choose DXF → Drawings. Review plans, sections and elevations. Export a scaled PDF or SVG, or continue in ZWCAD with a full-size DXF in mm.</p>
     <h2>2D → BIM</h2>

@@ -227,3 +227,30 @@
     min-height: 210px;
   }
 }
+.sync .cad-body {
+  grid-template-columns: minmax(0, 1fr) 42%;
+}
+.sync article {
+  padding: 10px 0;
+  border-bottom: 1px solid var(--line);
+  line-height: 1.6;
+  overflow-wrap: anywhere;
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+}
+.sync article b {
+  color: var(--green);
+}
+.sync article select {
+  width: 100%;
+  margin: 6px 0;
+}
+.sync article small {
+  display: block;
+  color: #52686a;
+}
+@media (max-width: 700px) {
+  .sync .cad-body {
+    grid-template-columns: 1fr;
+  }
+}

@@ -24,6 +24,10 @@ Describe a building in a plain text `.arq` file. Compile it into a typed model, 
 
 The [ZWCAD MCP guide](https://github.com/areabranca/arqon/tree/main/extensions/zwcad) covers ARQONLIVE, manual and optional automatic refresh, and read-only proposals. The catalogue lists available builds, target platforms and desktop test status. The [Archicad MCP preview](https://github.com/areabranca/arqon/tree/main/extensions/archicad) inspects selected elements and flags potential overlaps. The Windows add-on source supports simple wall exchange and manual height review. The Revit preview adds rectangular slabs, hosted doors and windows. Blender imports .arq and Bridge JSON and exports supported geometry from an imported project.
 
+## Cross-application synchronization
+
+Open **DXF → Sync → Demo** in Studio. Choose between the two edits to wall AF and check the independent change to B0. A new draft and choices.json are available after successful compilation. [Try the ZWCAD kit](https://github.com/areabranca/arqon/tree/main/extensions/zwcad#sync) for a file-based review with stable handles. Only a separate, interactive desktop command can update a native rectangle. Windows validation is pending.
+
 ## Architectural drawings
 
 In Studio choose **DXF → Drawings** on the active model. Select the floor plan, X or Y section or a cardinal elevation. Check dimensions and room areas, set A0–A4 paper, orientation, title block and scale. Print PDF or SVG at 100%. DXF exports model geometry and annotations at 1:1 in mm. [Drawing limits and SDK](https://github.com/areabranca/arqon/blob/main/docs/cad.md#architectural-drawings).
@@ -84,7 +88,7 @@ It also connects to design tools. IFC4 carries the approved model to Archicad, S
 Once both packages are public, install the matching pair. The viewer consumes a compiled model from Vite or your server.
 
 ```sh
-npm install --save-exact @areabranca/arqon@1.0.0-rc.18.22 @areabranca/arqon-viewer@1.0.0-rc.18.22
+npm install --save-exact @areabranca/arqon@1.0.0-rc.18.23 @areabranca/arqon-viewer@1.0.0-rc.18.23
 ```
 
 ## An AI-first language
@@ -293,7 +297,7 @@ Install Node 22.12+ and run `npm run setup`. The checked-in WASM binary supports
 - `npm test` builds TypeScript and runs the regression suite.
 - `npm start` serves the classic playground.
 - `npm run standalone` writes `Arqon.html`.
-- `npm pack` builds the package. Then run `node dist/tools/check-package.js areabranca-arqon-1.0.0-rc.18.22.tgz`.
+- `npm pack` builds the package. Then run `node dist/tools/check-package.js areabranca-arqon-1.0.0-rc.18.23.tgz`.
 
 For public model changes, edit `src/model.rs`, run `npm run generate`, and commit the generated contracts with the rebuilt WASM. Rust changes need Rust 1.85.0 and the `wasm32-unknown-unknown` target.
 

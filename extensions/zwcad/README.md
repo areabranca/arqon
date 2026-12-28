@@ -44,6 +44,7 @@ The stdio server reads the last completed AQL snapshot on each request. It does 
 | zwcad_changes | since | Compare with a cached selection. Added, changed and noLongerSelected describe observations only |
 | zwcad_infer | revision | Review wall, room, door and window candidates with dimensions, confidence and unresolved source indices |
 | zwcad_bim_preview | revision, accepted, wall, door, window, sill | Compile a separate Converted / Ground draft at elevation zero. Supply all four heights in mm |
+| zwcad_sync_revision | revision | Return a read-only selection revision for the mapped rectangular profile. Save the returned object as JSON for offline review |
 | zwcad_preview | revision, optional overrides | Compile a candidate with proposed roles for the current snapshot. Never apply or save it |
 
 Example override array: `[{"handle":"AF","role":"Wall"},{"handle":"B0","role":"Ignore"}]`. Use actual handles from zwcad_selection. Ignore is an explicit exclusion. No tool changes the original classification. Unclassified Review objects block compilation. The same rectangle restrictions as offline exchange apply.
@@ -93,3 +94,38 @@ Record edition and build, drawing units, commands and measured extents. Verify U
 Pedir ao Codex “Lê a seleção com zwcad_selection e usa zwcad_infer com a mesma revisão. Mostra as medidas, os handles, as dependências e as ambiguidades. Aguarda a minha escolha.” No exemplo, confirmar Wall0 e Wall1. Pedir zwcad_bim_preview com accepted igual a ["Wall0","Wall1"], wall 2800, door 2100, window 1200 e sill 900. Verificar o texto antes de o guardar separadamente.
 
 Each source index addresses the returned handles array starting at zero. Ignore removes an entity. Wall and Room override layer evidence. Review keeps the original layer for inference. Re-read after edits, never reuse IDs on a different revision. The compiler checks the proposed source. Neither tool saves files or modifies the drawing. For the visual route, use the DXF from the offline review command in Studio. Blocks are available as hints only in direct DXF imports.
+
+## Sync
+
+Use Node.js 22.12+ from the extracted kit. Every output directory must be new. The scope is a selected set of whole-mm, orthogonal rectangular Wall and Room polylines on one storey. Keep a distinct documentId per DWG, even for Save As copies. An AQS file does not identify its source drawing. Verify the file and settings manually. Keep the same IDs and units throughout.
+
+### Offline demo
+
+```powershell
+node sync.mjs start settings.json demo.aqs start
+node sync.mjs review start/baseline.json edited.arq changed.aqs pending
+```
+
+Open pending/request.json in Studio via DXF → Sync. The bundled Demo uses those same revisions. AF measures 6000 mm at baseline, 6200 locally, 6300 in CAD. Pick Local to keep 6200. Check that the independent length change to B0 (4400 mm) also appears. Save choices.json in the kit directory. A newly opened Studio draft stays separate from the original project.
+
+```powershell
+node sync.mjs review start/baseline.json edited.arq changed.aqs resolved choices.json
+```
+
+Inspect resolved/preview.arq and resolved/review.json. If correct, accept the exact reviewed inputs.
+
+```powershell
+node sync.mjs accept start/baseline.json edited.arq changed.aqs approved resolved/review.json
+```
+
+Expect candidate.arq, changes.json, receipt.json and update-AF.aqd. The other rectangle needs no CAD update. Do not apply demo deltas to production drawings.
+
+### Controlled update checklist
+
+1. On a disposable copy assign roles and export the initial AQS using ARQONEXPORT. Start a baseline. Use the generated local.arq for dimensions in mm. Preserve the generated order and mapping comments. Richer sources, extra content and unsupported height edits are rejected. Create new handles in CAD first.
+2. Export a fresh AQS from the same drawing. Repeat review, inspect and accept with your own files. If there are no conflicts, omit choices.json. An exported zwcad_sync_revision JSON can replace the second AQS for review. Native delta generation needs AQS layer information. Re-export and review again if the drawing changes.
+3. For each approved update, pin the corresponding selection via ARQONLIVE with the same document ID. Run ARQONSYNC with the AQD. Check the displayed handle, role and XY bounds in drawing units. The default answer is No. Only confirm for a trusted local delta. It is an unsigned data file. This command checks the pinned handle, current drawing, layer, classification and old rectangle before changing vertices. MCP has no write tool.
+4. Verify rejection after moving the target, changing its layer or using a different document. Verify Undo, handle retention and properties on Windows. No automatic creation or deletion occurs. Refresh or re-export after changes.
+5. Review the accepted candidate.arq and the new AQS against the original baseline. Only when both inputs agree across the tracked scope does accept emit the next baseline.json. Retain the previous baseline until verified. A partial selection defers missing handles. Never assume a missing object was deleted.
+
+For general Bridge adapters use arqon-bridge sync with base, local and incoming Revision objects. Maintain native ID maps outside the generated source. The rectangle workflow is narrower than the shared Bridge API.

@@ -25,6 +25,8 @@ for (const path of [
   'extensions/zwcad/README.md',
   'extensions/zwcad/exchange.mjs',
   'extensions/zwcad/shared.mjs',
+  'extensions/zwcad/sync.mjs',
+  'extensions/zwcad/request.json',
   'extensions/zwcad/mcp.mjs',
   'extensions/zwcad/settings.json',
 ]) {
@@ -43,7 +45,19 @@ for (const line of script.split('\n')) {
   }
 }
 assert.equal(depth, 0)
-for (const cmd of ['LIVE', 'REFRESH', 'SELECT', 'STOP', 'TEST', 'IMPORT', 'EXPORT', 'CLASSIFY', 'CHECK', 'LAYERS'])
+for (const cmd of [
+  'SYNC',
+  'LIVE',
+  'REFRESH',
+  'SELECT',
+  'STOP',
+  'TEST',
+  'IMPORT',
+  'EXPORT',
+  'CLASSIFY',
+  'CHECK',
+  'LAYERS',
+])
   assert(script.includes('(defun c:ARQON' + cmd + ' '))
 const temp = mkdtempSync(join(tmpdir(), 'arqon-zwcad-'))
 try {
@@ -64,6 +78,61 @@ try {
   assert.deepEqual(parts.slice(4, 12).map(Number), [0, -100, 6000, -100, 6000, 100, 0, 100])
   execFileSync(process.execPath, ['tools/check-zwcad-mcp.mjs', temp], { stdio: 'inherit' })
   const demo = read('demo.aqs').replaceAll('\r', '')
+  const sync = (...args) =>
+    execFileSync(process.execPath, ['sync.mjs', ...args], { cwd: temp, stdio: 'pipe' })
+  sync('start', 'settings.json', 'demo.aqs', 'baseline')
+  const baseline = 'baseline/baseline.json'
+  const put = (name, data) => writeFileSync(join(temp, name), data)
+  const local = read('baseline/local.arq').replace('6000 mm, 0 mm', '6200 mm, 0 mm')
+  const incoming = demo.replace(/^6000$/gm, '6300').replace(/^4000$/gm, '4400')
+  put('edited.arq', local)
+  put('changed.aqs', incoming)
+  const args = [baseline, 'edited.arq', 'changed.aqs']
+  sync('review', ...args, 'pending')
+  const request = json('pending/request.json')
+  assert.deepEqual(request, json('request.json'))
+  const pending = json('pending/review.json')
+  assert.equal(pending.report.preview, null)
+  assert.throws(() => sync('accept', ...args, 'invalid', 'pending/review.json'), /conflicts/)
+  const choices = {
+    revision: pending.report.revision,
+    decisions: [{ externalId: 'Demo01:AF', side: 'local' }],
+  }
+  put('choices.json', JSON.stringify(choices))
+  sync('review', ...args, 'resolved', 'choices.json')
+  sync('accept', ...args, 'accepted', 'resolved/review.json')
+  assert.match(read('accepted/candidate.arq'), /6200 mm/)
+  assert.match(read('accepted/candidate.arq'), /4400 mm/)
+  assert.match(
+    read('accepted/update-AF.aqd').replaceAll('\r', ''),
+    /Demo01\nAF\nWall\nA-WALL\n0\n-100\n6300\n100\n0\n-100\n6200\n100\n$/,
+  )
+  assert.throws(() => read('accepted/baseline.json'), /ENOENT/)
+  assert.throws(() => read('accepted/update-B0.aqd'), /ENOENT/)
+  put('edited.arq', local.replace('6200', '6400'))
+  assert.throws(() => sync('review', ...args, 'stale', 'choices.json'), /Stale/)
+  put('edited.arq', local + '\n')
+  assert.throws(() => sync('accept', ...args, 'stale', 'resolved/review.json'), /Stale/)
+  put('edited.arq', local.replace('Demo01:AF', 'Demo02:AF'))
+  assert.throws(() => sync('review', ...args, 'wrong'), /mapping/)
+  put('subset.aqs', demo.split('\nB0\n')[0].replace('\n2\nAF', '\n1\nAF'))
+  sync('review', baseline, 'baseline/local.arq', 'subset.aqs', 'partial')
+  assert.equal(json('partial/review.json').report.rows[1].incomingAction, 'defer')
+  put('confirmed.aqs', incoming.replaceAll('6300', '6200'))
+  const confirmed = [baseline, 'accepted/candidate.arq', 'confirmed.aqs']
+  sync('review', ...confirmed, 'confirmed')
+  sync('accept', ...confirmed, 'next', 'confirmed/review.json')
+  assert.equal(json('next/baseline.json').base.snapshot.elements[0].max[0], 6200)
+  assert.deepEqual(json('next/changes.json'), [])
+  put('room.aqs', read('subset.aqs').replaceAll('Wall', 'Room'))
+  sync('start', 'settings.json', 'room.aqs', 'room')
+  sync('review', 'room/baseline.json', 'room/local.arq', 'room.aqs', 'roomreview')
+  assert(json('roomreview/review.json').report.converged)
+  inputs['edited.arq'] = Buffer.from(local)
+  inputs['changed.aqs'] = Buffer.from(incoming)
+  console.log(
+    'Sync passed conflict resolution, stale inputs, guarded rectangle, partial coverage and confirmed checkpoint',
+  )
   run('bridge', 'demo.aqs', 'draft', 'settings.json')
   const result = json('draft/snapshot.json')
   assert.deepEqual(

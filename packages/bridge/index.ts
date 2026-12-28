@@ -619,6 +619,14 @@ function prepareRevision(r: Revision, mixed: boolean) {
 
 /** Compare against one complete baseline. Selection omissions inherit the baseline for preview only. */
 export function reviewRevisions(base: Revision, local: Revision, incoming: Revision) {
+  return reconcile(base, local, incoming, new Map())
+}
+function reconcile(
+  base: Revision,
+  local: Revision,
+  incoming: Revision,
+  choices: Map<string, Resolution['side']>,
+) {
   const inputs = [base, local, incoming]
   const mapped = inputs.some(
     (r) => r?.snapshot?.application !== base?.snapshot?.application || r?.identities !== undefined,
@@ -677,7 +685,10 @@ export function reviewRevisions(base: Revision, local: Revision, incoming: Revis
     const original = before.get(id),
       mine = l.get(id),
       theirs = r.get(id)
-    const chosen = status === 'incoming' ? theirs : mine
+    const chosen =
+      status === 'incoming' || (status === 'conflict' && choices.get(id) === 'incoming')
+        ? theirs
+        : mine
     if (chosen) selected.push(chosen)
     const state = (side: Prepared) =>
       side.native.has(id)
@@ -701,7 +712,8 @@ export function reviewRevisions(base: Revision, local: Revision, incoming: Revis
   })
   const issues: string[] = []
   for (const row of rows)
-    if (row.status === 'conflict') issues.push('Conflicting changes: ' + row.externalId)
+    if (row.status === 'conflict' && !choices.has(row.externalId))
+      issues.push('Conflicting changes: ' + row.externalId)
   let preview: Snapshot | null = null
   if (!issues.length) {
     try {
@@ -735,4 +747,93 @@ export function reviewRevisions(base: Revision, local: Revision, incoming: Revis
     issues,
     preview,
   }
+}
+
+export interface SyncRequest {
+  base: Revision
+  local: Revision
+  incoming: Revision
+}
+export interface Resolution {
+  externalId: string
+  side: 'local' | 'incoming'
+}
+export interface SyncChoices {
+  revision: string
+  decisions: Resolution[]
+}
+
+/** Fingerprint the exact JSON review inputs, including frames, native IDs and coverage. */
+export async function syncRevision(request: SyncRequest) {
+  const data = new TextEncoder().encode(JSON.stringify(request))
+  const bytes = await globalThis.crypto.subtle.digest('SHA-256', data)
+  return Array.from(new Uint8Array(bytes), (n) => n.toString(16).padStart(2, '0')).join('')
+}
+
+/** Side-specific actions in the shared millimetre frame. Missing selection rows never imply removal. */
+export async function syncPlan(request: SyncRequest, choices?: SyncChoices) {
+  keysOf(request, ['base', 'local', 'incoming'], 'sync request')
+  const { base, local, incoming } = request
+  const revision = await syncRevision(request)
+  const decisions = new Map<string, Resolution['side']>()
+  if (choices !== undefined) {
+    keysOf(choices, ['revision', 'decisions'], 'choices')
+    check(choices.revision === revision, 'Stale decisions. Review the current revisions.')
+    check(
+      Array.isArray(choices.decisions) && choices.decisions.length <= 12288,
+      'Invalid decisions',
+    )
+    for (const choice of choices.decisions) {
+      keysOf(choice, ['externalId', 'side'], 'decision')
+      check(
+        (choice.side === 'local' || choice.side === 'incoming') &&
+          !decisions.has(choice.externalId),
+        'Invalid or duplicate decision',
+      )
+      decisions.set(choice.externalId, choice.side)
+    }
+  }
+  const report = reconcile(base, local, incoming, decisions)
+  const conflicts = new Set(
+    report.rows.filter((r) => r.status === 'conflict').map((r) => r.externalId),
+  )
+  for (const id of decisions.keys()) check(conflicts.has(id), 'Decision outside conflict set')
+  const merged = new Map(report.preview?.elements.map((e) => [e.externalId, e]))
+  const rows = report.rows.map((row) => {
+    const id = row.externalId
+    const proposed = merged.get(id) ?? null
+    const bindings = new Map<string, string>()
+    for (const [index, side] of [base, local, incoming].entries()) {
+      const native = row.nativeIds[index],
+        app = side.snapshot.application
+      if (!native) continue
+      check(!bindings.has(app) || bindings.get(app) === native, 'Changed native binding for ' + id)
+      bindings.set(app, native)
+    }
+    function action(side: 'local' | 'incoming') {
+      const state = side === 'local' ? row.localState : row.incomingState
+      if (!report.preview) return 'blocked' as const
+      if (state === 'unobserved') return 'defer' as const
+      if (!row[side]) return proposed ? ('create' as const) : ('none' as const)
+      if (!proposed) return 'remove' as const
+      return JSON.stringify(row[side]) === JSON.stringify(proposed)
+        ? ('none' as const)
+        : ('update' as const)
+    }
+    return {
+      ...row,
+      resolution: decisions.get(id) ?? null,
+      proposed,
+      localAction: action('local'),
+      incomingAction: action('incoming'),
+    }
+  })
+  const converged =
+    !!report.preview &&
+    !report.partial &&
+    rows.every((r) => r.localAction === 'none' && r.incomingAction === 'none')
+  // Only two fully observed, agreeing snapshots may advance the checkpoint.
+  const checkpoint: Revision | null = converged ? structuredClone(local) : null
+  if (checkpoint) delete checkpoint.removed
+  return { ...report, rows, revision, converged, checkpoint }
 }

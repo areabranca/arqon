@@ -64,7 +64,9 @@ try {
     [deleted, p, 'local'],
   ])
     assert.equal(compareRevisions(p, l, r)[0].status, status)
-  const { alignSnapshot, reviewRevisions } = await import(pathToFileURL(join(dir, 'consumer.mjs')))
+  const { alignSnapshot, reviewRevisions, syncPlan } = await import(
+    pathToFileURL(join(dir, 'consumer.mjs'))
+  )
   const revision = (snapshot, coverage = 'complete', removed = []) => ({
     documentId: 'Project42',
     scopeId: 'Ground',
@@ -163,6 +165,36 @@ try {
   writeFileSync(join(dir, 'removed.json'), JSON.stringify(removal))
   assert.throws(() => run('review', 'base.json', 'removed.json', 'incoming.json'), { status: 2 })
   assert.ok(compile(toArq(report.preview).source).success)
+  const conflictRequest = { base, local: change, incoming: removal }
+  const pending = await syncPlan(conflictRequest)
+  assert.equal(pending.preview, null)
+  const choices = { revision: pending.revision, decisions: [{ externalId: '308', side: 'local' }] }
+  const picked = await syncPlan(conflictRequest, choices)
+  assert.equal(picked.rows.at(-1).incomingAction, 'create')
+  assert.equal(picked.rows[0].incomingAction, 'defer')
+  assert.equal(picked.checkpoint, null)
+  const discarded = await syncPlan(conflictRequest, {
+    ...choices,
+    decisions: [{ externalId: '308', side: 'incoming' }],
+  })
+  assert.equal(discarded.rows.at(-1).localAction, 'remove')
+  assert.equal(discarded.preview.elements.length, 7)
+  await assert.rejects(syncPlan({ ...conflictRequest, local: base }, choices), /Stale/)
+  await assert.rejects(
+    syncPlan(conflictRequest, {
+      ...choices,
+      decisions: [...choices.decisions, ...choices.decisions],
+    }),
+    /duplicate/,
+  )
+  await assert.rejects(
+    syncPlan(conflictRequest, { ...choices, decisions: [{ externalId: '303', side: 'local' }] }),
+    /outside/,
+  )
+  assert.equal((await syncPlan({ base, local: base, incoming: base })).converged, true)
+  writeFileSync(join(dir, 'request.json'), JSON.stringify(conflictRequest))
+  writeFileSync(join(dir, 'choices.json'), JSON.stringify(choices))
+  assert.deepEqual(JSON.parse(run('sync', 'request.json', 'choices.json')), picked)
   console.log('Installed CLI, revisions, transforms, host checks and 16 adapter pairs passed')
   rmSync('dist/bridge', { recursive: true, force: true })
   mkdirSync('dist/bridge', { recursive: true })

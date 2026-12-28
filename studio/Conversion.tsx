@@ -12,7 +12,7 @@ import { Viewport } from './Viewport'
 import { t } from '../web/locale'
 
 type Compiler = (s: string) => Result
-function ModelPreview({ source, compile }: { source: string; compile: Compiler }) {
+export function ModelPreview({ source, compile }: { source: string; compile: Compiler }) {
   const host = useRef<HTMLDivElement>(null)
   useEffect(() => {
     const v = mount(compile, source, { root: host.current!, embedded: true })
