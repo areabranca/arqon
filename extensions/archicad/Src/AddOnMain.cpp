@@ -12,6 +12,7 @@
 #include <filesystem>
 #include <fstream>
 #include "Openings.hpp"
+#include "OpeningSync.hpp"
 #include "Surfaces.hpp"
 #include "ObjectState.hpp"
 
@@ -160,6 +161,7 @@ public:
         }
     }
 };
+#include "NativeSync.hpp"
 void reviewHeight(short floor,Story story) {
     const auto path=choose(false);
     if(path.empty()) return;
@@ -211,6 +213,7 @@ GSErrCode command(const API_MenuParams* p) {
         if(p->menuItemRef.itemIndex==7) importSurfaces(floor,story);
         if(p->menuItemRef.itemIndex==8) installScreen();
         if(p->menuItemRef.itemIndex==9) importScreens(floor,story);
+        if(p->menuItemRef.itemIndex==10) reviewOpeningSync();
     } catch(const std::exception& ex) { ACAPI_WriteReport("Arqon: %s",true,ex.what()); }
     return NoError;
 }
@@ -224,6 +227,8 @@ GSErrCode RegisterInterface() { return ACAPI_MenuItem_RegisterMenu(menuId,0,Menu
 GSErrCode Initialize() {
     const auto err=ACAPI_MenuItem_InstallMenuHandler(menuId,command);
     if(err!=NoError)return err;
+    const auto opening=ACAPI_AddOnAddOnCommunication_InstallAddOnCommandHandler(GS::NewOwned<SelectedOpeningCommand>());
+    if(opening!=NoError) return opening;
     const auto walls=ACAPI_AddOnAddOnCommunication_InstallAddOnCommandHandler(GS::NewOwned<SelectedWallsCommand>());
     if(walls!=NoError) return walls;
     return ACAPI_AddOnAddOnCommunication_InstallAddOnCommandHandler(GS::NewOwned<StatusCommand>());

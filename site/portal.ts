@@ -47,7 +47,7 @@ const kits = {
   archicad: {
     name: 'Archicad 30',
     platform: 'Windows x64 · Source kit',
-    description: 'Build the Archicad add-on and exchange straight walls through Arqon Bridge.',
+    description: 'Create native elements and review door and window changes in both directions.',
   },
   revit: {
     name: 'Revit 2027',
@@ -475,6 +475,9 @@ node exchange.mjs source input.json review.arq</code></pre>
    <h2>Parametric GDL screens</h2>
    <pre><code>node gdl.mjs slats.arq screens.json Ground slats-map.json</code></pre>
    <p>Map two template surfaces and review 40 slats grouped into two editable objects. The Windows add-on installs the library part separately. Undo removes placements only. <a href="${repo}/tree/main/extensions/archicad#parametric-gdl-slat-screens">Test spacing and rotation →</a></p>
+   <h2>Review a door or window</h2>
+   <pre><code>node sync.mjs 19723 openings.arq created.json</code></pre>
+   <p>Select one imported opening. Compare the original receipt with the source and Archicad before exporting a proposal. <a href="${repo}/tree/main/extensions/archicad#bidirectional-opening-synchronization">Resolve conflicts and configure MCP →</a></p>
    <h2>Windows pilot</h2>
    <p>Download the development artifact from a successful <a href="${repo}/actions/workflows/archicad.yml">Windows build</a>. Load the matching APX in Archicad 30 Demo and check the instance port.</p>
    <pre><code>node pilot.mjs 19723 connection.json</code></pre>

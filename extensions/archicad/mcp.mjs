@@ -4,12 +4,16 @@ import { liveReview, extraTools, ReviewError } from './live.mjs'
 import { readFileSync } from 'node:fs'
 const release = JSON.parse(readFileSync(new URL('./config.json', import.meta.url))).arqonVersion
 import { createInterface } from 'node:readline'
-import { request } from 'node:http'
+import { requestData } from './transport.mjs'
 const port = Number(process.argv[2])
 if (!Number.isInteger(port) || port < 19723 || port > 19743)
   throw Error('Pass the Archicad port (19723–19743)')
-const live = process.argv.length > 3 ? liveReview(process.argv.slice(3)) : null
+const sync = process.argv[3] === '--sync'
+if (sync && process.argv.length !== 6) throw Error('Use --sync SOURCE.arq OPENING-RECEIPT.json')
+const { syncTools, syncOpening } = sync ? await import('./opening-sync.mjs') : {}
+const live = !sync && process.argv.length > 3 ? liveReview(process.argv.slice(3)) : null
 const tools = [
+  ...(sync ? syncTools : []),
   ...(live ? extraTools : []),
   [
     'archicad_native_status',
@@ -26,45 +30,17 @@ const tools = [
   inputSchema: { type: 'object', properties, required, additionalProperties: false },
   annotations: { readOnlyHint: true },
 }))
-function requestData(signal, command, parameters = {}) {
-  return new Promise((resolve, reject) => {
-    const req = request(
-      {
-        host: '127.0.0.1',
-        port,
-        method: 'POST',
-        path: '/',
-        agent: false,
-        signal: AbortSignal.any([signal, AbortSignal.timeout(3500)]),
-        headers: { 'Content-Type': 'application/json' },
-      },
-      (res) => {
-        const chunks = []
-        let size = 0
-        res.on('error', reject)
-        res.on('data', (data) => {
-          size += data.length
-          if (size > 1048576) res.destroy(Error('Response too large'))
-          else chunks.push(data)
-        })
-        res.on('end', () => {
-          try {
-            if (res.statusCode !== 200) throw Error('Unexpected HTTP status')
-            const data = JSON.parse(Buffer.concat(chunks).toString())
-            if (data.succeeded !== true || !data.result) throw Error('Command failed')
-            resolve(data.result)
-          } catch (error) {
-            reject(error)
-          }
-        })
-      },
-    )
-    req.on('error', reject)
-    req.end(JSON.stringify({ command, parameters }))
-  })
-}
 async function inspect(name, args, signal) {
-  const query = requestData.bind(null, signal)
+  const query = requestData.bind(null, port, signal)
+  if (sync && name.startsWith('archicad_sync_'))
+    return syncOpening(
+      process.argv[4],
+      process.argv[5],
+      query,
+      name.slice('archicad_sync_'.length),
+      args,
+      signal,
+    )
   if (name === 'archicad_native_status') {
     const host = await inspect('archicad_info', {}, signal)
     if (host.version !== 30) throw new ReviewError('Archicad 30 is required.')
@@ -153,9 +129,11 @@ async function handle(line) {
     Object.entries(args).some(
       ([key, value]) =>
         !Object.hasOwn(schema.properties, key) ||
-        (key === 'heightMm'
-          ? !Number.isSafeInteger(value) || value < 1
-          : typeof value !== 'string' || !/^[a-f0-9]{64}$/.test(value)),
+        (key === 'prefer'
+          ? !['source', 'native'].includes(value)
+          : key === 'heightMm'
+            ? !Number.isSafeInteger(value) || value < 1
+            : typeof value !== 'string' || !/^[a-f0-9]{64}$/.test(value)),
     )
   )
     return send(id, { error: { code: -32602, message: 'Unknown tool or unexpected arguments' } })

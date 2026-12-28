@@ -2,7 +2,7 @@ name: Archicad 30 development build
 on:
   workflow_dispatch:
   pull_request:
-    paths: ['extensions/archicad/**', 'packages/bridge/**', 'tools/check-archicad*.mjs', 'tools/check-live.mjs', 'tools/archicad-web.mjs', '.github/workflows/archicad.yml']
+    paths: ['extensions/archicad/**', 'packages/bridge/**', 'tools/check-archicad*.mjs', 'tools/check-live.mjs', 'tools/check-opening-sync.mjs', 'tools/archicad-web.mjs', '.github/workflows/archicad.yml']
   push:
     branches: [main]
 permissions:
@@ -19,6 +19,7 @@ jobs:
       - run: npm run setup && npm run build:archicad
         env:
           ARQON_OPENING_TEST: dist/archicad/synthetic-openings.json
+          ARQON_SYNC_TEST: dist/archicad/synthetic-sync.json
       - name: Compare reference producers against the same millimetre fixture
         working-directory: packages/bridge/conformance
         shell: bash
@@ -62,6 +63,9 @@ jobs:
           Get-Content -Raw pilot/synthetic-openings.json | & ./extensions/archicad/build/Release/wall_test.exe
           if ($LASTEXITCODE) {throw "Native hosted opening validation failed"}
           Remove-Item pilot/synthetic-openings.json
+          Get-Content -Raw pilot/synthetic-sync.json | & ./extensions/archicad/build/Release/wall_test.exe
+          if ($LASTEXITCODE) {throw "Opening synchronization validation failed"}
+          Remove-Item pilot/synthetic-sync.json
           node pilot/surfaces.mjs pilot/surfaces.arq pilot/surfaces-test.json Ground
           if ($LASTEXITCODE) {throw "Surface conversion failed"}
           Get-Content -Raw pilot/surfaces-test.json | & ./extensions/archicad/build/Release/wall_test.exe

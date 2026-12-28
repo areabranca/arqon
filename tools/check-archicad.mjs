@@ -36,6 +36,10 @@ for (const [file, target] of [
   [ac + 'mapping.json'],
   [ac + 'exchange.mjs'],
   [ac + 'mcp.mjs'],
+  ...['sync.mjs', 'opening-sync.mjs', 'transport.mjs'].map((p) => [ac + p]),
+  ...['review', 'contracts', 'coordination', 'services', 'room-edit', 'source'].map((p) => [
+    'dist/sdk/' + p + '.js',
+  ]),
   [ac + 'live.mjs'],
   [ac + 'demo.arq'],
   [ac + 'README.md'],

@@ -2,6 +2,7 @@
 #undef NDEBUG
 #endif
 #include "Openings.hpp"
+#include "OpeningSync.hpp"
 #include "Surfaces.hpp"
 #include "Slats.hpp"
 #include "SlatScripts.hpp"
@@ -10,6 +11,28 @@
 using namespace Arqon;
 int main() {
     Json input; std::cin >> input;
+    if(input.value("action","")=="openingDimensions.v1") {
+        const auto current=input.at("before");
+        const auto result=checkedSync(input,current);
+        assert(result.width==2400 && result.centre()==2.2 && result.sill==800);
+        auto reject=[](const Json& proposal,const Json& live){
+            try {checkedSync(proposal,live);} catch(const std::exception&) {return;}
+            assert(false);
+        };
+        for(auto path:{"/guid","/project","/hostGuid","/stamp","/hostStamp","/uid","/wall/height","/values/width"}) {
+            Json live=current;live[Json::json_pointer(path)]=0;reject(input,live);
+        }
+        Json clash=input;
+        clash["before"]["neighbors"]["next"]={{"offset",3200},{"width",800},{"height",1500},{"sill",800}};
+        reject(clash,clash.at("before"));
+        for(auto path:{"/after/height","/after/offset","/after/sill","/after/width"}) {
+            Json bad=input;bad[Json::json_pointer(path)]=10000;reject(bad,current);
+        }
+        Json bad=input;bad["after"]["width"]=2150.5;reject(bad,current);
+        bad=input;bad["after"]["hostGuid"]="another";reject(bad,current);
+        bad=input;bad["after"]=current.at("values");reject(bad,current);
+        return 0;
+    }
     if(input.value("format","")=="arqon.archicad.slats.v1") {
         const auto screens=parseScreens(input,{0,2700});
         assert(screens.size()==2);

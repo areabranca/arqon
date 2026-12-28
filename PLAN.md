@@ -2,13 +2,17 @@
 
 The [roadmap](ROADMAP.md) covers the longer term. This plan tracks one working milestone and its successor. At each handoff, record what passed, move incomplete work forward explicitly and update both files.
 
+## v1.0.0-rc.18.29 · Bidirectional synchronization and MCP
+
+The [Windows build on 22cfa5d](https://github.com/areabranca/arqon/actions/runs/52284202226) passed. Repeat for this revision and follow the [opening sync pilot](extensions/archicad/README.md#bidirectional-opening-synchronization). Confirm original and updated GUIDs, library settings, cancellation, stale input, conflict decisions, Undo and latency. The simulator does not establish desktop acceptance.
+
+### Next · RC.18.30 Leg-Up and project templates
+
+Bind an explicitly selected source revision to a disposable project and an approved template. Verify project identity, library availability and surface mappings before proposing any import. Expand live synchronization only after desktop tests.
+
 ## v1.0.0-rc.18.28 · Parametric GDL objects
 
 The [RC.18.27 Windows build](https://github.com/areabranca/arqon/actions/runs/52268434316) passed. Repeat for this revision and follow the [GDL checklist](extensions/archicad/README.md#parametric-gdl-slat-screens). Check the embedded library entry, two footprints, surface names, manual gap change, GUIDs and Undo. Portable tests cannot establish GDL execution in Archicad.
-
-### Next · RC.18.29 Bidirectional synchronization and MCP
-
-Use creation receipts to identify elements. Compare the source, last accepted state and current native values. Preview a single parameter edit, detect conflicts and recheck identity before explicit approval. Test Undo and capture a fresh snapshot before updating a checkpoint.
 
 ## v1.0.0-rc.18.27 · Native slabs, roofs and zones
 

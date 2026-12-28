@@ -19,7 +19,7 @@ Read [what Arqon is for](https://github.com/areabranca/arqon/blob/main/docs/over
 | Codex CLI | Experimental · Node.js 22.12+ | [Seven MCP tools and plugin ZIP](https://arqon.areabranca.pt/#extensions/codex) |
 | ZWCAD 2024 Standard | LISP + selection MCP preview · desktop tests pending | [Download and guide](https://arqon.areabranca.pt/#extensions/zwcad) |
 | Revit 2027 for Windows | Developer preview · desktop tests pending | [Developer kit and guide](https://arqon.areabranca.pt/#extensions/revit) |
-| Archicad 30 for Windows | Native walls, openings, slabs, roofs, zones and GDL screens · desktop checks pending | [Developer kit and guide](https://arqon.areabranca.pt/#extensions/archicad) |
+| Archicad 30 for Windows | Native BIM and bidirectional opening review via MCP · desktop checks pending | [Developer kit and guide](https://arqon.areabranca.pt/#extensions/archicad) |
 | SketchUp Desktop | Experimental · unsigned | [Download RBZ and installation guide](https://arqon.areabranca.pt/#extensions/sketchup) |
 | Visual Studio Code | Experimental | [Download VSIX and installation guide](https://arqon.areabranca.pt/#extensions/vscode) |
 | Arqon Studio | Browser | [Open Studio](https://arqon-studio.areabranca.pt/) · [Offline HTML](https://arqon.areabranca.pt/#extensions/studio) |
@@ -96,7 +96,7 @@ It also connects to design tools. IFC4 carries the approved model to Archicad, S
 Once both packages are public, install the matching pair. The viewer consumes a compiled model from Vite or your server.
 
 ```sh
-npm install --save-exact @areabranca/arqon@1.0.0-rc.18.28 @areabranca/arqon-viewer@1.0.0-rc.18.28
+npm install --save-exact @areabranca/arqon@1.0.0-rc.18.29 @areabranca/arqon-viewer@1.0.0-rc.18.29
 ```
 
 ## An AI-oriented language
@@ -306,7 +306,7 @@ Install Node 22.12+ and run `npm run setup`. The checked-in WASM binary supports
 - `npm test` builds TypeScript and runs the regression suite.
 - `npm start` serves the classic playground.
 - `npm run standalone` writes `Arqon.html`.
-- `npm pack` builds the package. Then run `node dist/tools/check-package.js areabranca-arqon-1.0.0-rc.18.28.tgz`.
+- `npm pack` builds the package. Then run `node dist/tools/check-package.js areabranca-arqon-1.0.0-rc.18.29.tgz`.
 
 For public model changes, edit `src/model.rs`, run `npm run generate`, and commit the generated contracts with the rebuilt WASM. Rust changes need Rust 1.85.0 and the `wasm32-unknown-unknown` target.
 

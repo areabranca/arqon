@@ -2,7 +2,7 @@
 
 Arqon aims to let architects, engineers and AI tools work on the same reviewable building description. The browser should show how a proposed change affects geometry, quantities and other disciplines before anyone accepts it.
 
-See the [implementation plan](PLAN.md) for the next tasks and checks. Versions after v1.0.0-rc.18.28 are proposals. Sequence depends on the evidence at each milestone.
+See the [implementation plan](PLAN.md) for the next tasks and checks. Versions after v1.0.0-rc.18.29 are proposals. Sequence depends on the evidence at each milestone.
 
 ## Implemented in the source tree
 
@@ -80,13 +80,13 @@ See the [implementation plan](PLAN.md) for the next tasks and checks. Versions a
 | 1.0.0-rc.18.25 | Native walls and assemblies, explicit material mapping and GUID receipts. Windows build passed. Orientation and Undo checks pending |
 | 1.0.0-rc.18.26 | Native doors and windows from captured defaults and wall GUIDs. Windows build passed. Desktop acceptance pending |
 | 1.0.0-rc.18.27 | Slabs with holes, independent roof planes and manual zones. Windows build passed. Desktop acceptance pending |
-| 1.0.0-rc.18.28 | Parametric GDL screen, embedded library installer, surface mapping and GUID receipt. Windows build, script and desktop validation pending |
+| 1.0.0-rc.18.28 | Parametric GDL screen, embedded library installer, surface mapping and GUID receipt. Windows build passed. Script and desktop validation pending |
+| 1.0.0-rc.18.29 | Bidirectional review of a selected door or window via MCP, conflict resolution, in-place proposal and verified checkpoint. Windows and desktop checks pending |
 
 ## Proposed milestones
 
 | Version | Outcome                 | Demonstration required                                                                                                                                  |
 | ------- | ----------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| 1.0.0-rc.18.29 | Bidirectional synchronization | Resolve concurrent edits using persistent GUID mappings |
 | 1.0.0-rc.18.30 | Leg-Up and project templates | Create a test project from an explicitly chosen template |
 | Pre-stable | Independent pilot | Replay external projects, measure browser performance and compare survey, official constraints and professional findings |
 | 1.0     | Stable public contracts | Publish compatibility guarantees for syntax, IDs, IR and SDK. Run migration fixtures and reproduce a reviewed project from a clean checkout             |

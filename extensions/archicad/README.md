@@ -1,6 +1,52 @@
 # Arqon for Archicad 30 · Windows x64
 
-Development source preview for 1.0.0-rc.18.28. The offline converter is usable with Node 22.12+ on its own. The APX requires a separate native build and desktop acceptance. The public source kit excludes the APX.
+Development source preview for 1.0.0-rc.18.29. The offline converter is usable with Node 22.12+ on its own. The APX requires a separate native build and desktop acceptance. The public source kit excludes the APX.
+
+## Bidirectional opening synchronization
+
+This pilot covers one selected native door or window created with the hosted opening workflow. It compares its GUID and host GUID with the opening receipt, the current Arqon source and a fresh Archicad reading. It never replaces an element. It does not synchronize entire projects, materials, library parameters, swings, object families, walls or GDL objects.
+
+### Start in a disposable copy
+
+1. Use the matching Windows APX on a saved local project. Follow the [opening pilot](#native-doors-and-windows) to place the openings once. Keep the final opening receipt as created.json. The wall receipt alone is insufficient. Verify the active project and plan manually. A copy with the same project name and GUIDs cannot be distinguished.
+2. Select exactly one imported opening, for example Ground.View on North. Use the correct port for that Archicad instance. In the extracted kit run the preview. It reads a complete compiled .arq and the receipt on each call.
+3. For the demo, change the width of View from 2 m to 2.4 m in your working source. Preview again and check base, source and native values in millimetres. Copy the new revision into REV below. Keep the offset at 1000 mm. The target centre along the reversed host should move from 2000 to 2200 mm.
+4. Only use the output command appropriate for the direction under review. Each output must be a new file.
+
+```sh
+node sync.mjs 19723 openings.arq created.json
+node sync.mjs 19723 openings.arq created.json to_archicad REV change.json
+```
+
+Choose **Arqon → Review opening synchronization** with the same opening selected. Review the project, host and opening GUIDs and the before/after fields. Decline first. Try again and confirm. The add-on rechecks selection and native state, masks only changed fields in one Undo command and reads back the result. Proposals are unsigned. The add-on cannot see changes to your source after export. Regenerate the file after any edit.
+
+For the reverse test change a dimension in Archicad, preview again, then use the current revision.
+
+```sh
+node sync.mjs 19723 openings.arq created.json to_source REV candidate.arq
+```
+
+Review candidate.arq in Studio. Only explicit, editable opening literals are supported. The compiler verifies the candidate before export. After accepting the changes in the working source, preview again. When both sides agree, use the new revision to save a separate checkpoint.
+
+```sh
+node sync.mjs 19723 openings.arq created.json checkpoint REV next.json
+```
+
+Use next.json in place of created.json for later reviews. Only the selected row advances. Undo in Archicad does not rewind files. Preview again after Undo. Keep project files, receipts and proposals private.
+
+### Conflicts and scope
+
+The four fields are width, height, near-jamb offset and sill relative to the wall bottom. A field changed on only one side follows that side. Identical concurrent edits converge. Changes to different fields combine if the result passes validation. When the same field diverges, append source or native to the output command to explicitly resolve conflicting fields. Review the result on both sides, preview between operations and update the checkpoint last. Do not reuse stale revisions. Opening dimensions must resolve to whole millimetres. The selected wall must remain a straight centred composite in the original direction. The native check limits neighboring openings to 64 per type and independent cut checks to 256 per project.
+
+### Codex and MCP
+
+Use absolute paths and bind only the intended project. In PowerShell from the extracted kit:
+
+```powershell
+codex mcp add arqon-sync -- node (Resolve-Path .\mcp.mjs).Path 19723 --sync (Resolve-Path .\openings.arq).Path (Resolve-Path .\created.json).Path
+```
+
+Ask Codex to call archicad_sync_preview and show the three sets of values. With that revision, archicad_sync_to_archicad prepares a proposal, archicad_sync_to_source prepares a compiler-checked change request and archicad_sync_checkpoint verifies agreement. For conflicts use the optional prefer argument with source or native. These tools do not write files or edit the model. The CLI above exports review copies. Restart with the new receipt after a checkpoint. Selection reads are on demand and scheduled on the Archicad main thread. Measure UI responsiveness on the actual project before expanding the scope.
 
 ## Parametric GDL slat screens
 
