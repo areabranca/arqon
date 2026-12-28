@@ -2,13 +2,17 @@
 
 The [roadmap](ROADMAP.md) covers the longer term. This plan tracks one working milestone and its successor. At each handoff, record what passed, move incomplete work forward explicitly and update both files.
 
+## v1.0.0-rc.18.27 · Native slabs, roofs and zones
+
+The [RC.18.26 Windows build](https://github.com/areabranca/arqon/actions/runs/52266754552) passed. Repeat for this revision and follow the [surface checklist](extensions/archicad/README.md#native-slabs-roofs-and-zones). Check slab holes, projected areas, roof intersections, zone stamps, receipt GUIDs and Undo in a disposable copy. The synthetic 15-room case is a converter test.
+
+### Next · RC.18.28 Parametric GDL objects
+
+Map the slatted screen to an explicitly chosen library part. Validate its parameter names, units, orientation and extent before preview and reversible creation.
+
 ## v1.0.0-rc.18.26 · Native doors and windows
 
 The [RC.18.25 Windows build](https://github.com/areabranca/arqon/actions/runs/52263136304) passed. Repeat for this revision and follow the [opening checklist](extensions/archicad/README.md#native-doors-and-windows). Confirm host orientation, single-leaf defaults, sill levels, receipt integrity, repeat rejection and Undo in a disposable copy. The synthetic pilot does not establish desktop acceptance.
-
-### Next · RC.18.27 Slabs, roofs and zones
-
-Map storeys, planar boundaries, slab voids and zone names. Preview unsupported roof profiles before any native creation. Verify areas, GUIDs and Undo.
 
 ## v1.0.0-rc.18.25 · Native walls and assemblies
 

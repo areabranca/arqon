@@ -62,6 +62,10 @@ jobs:
           Get-Content -Raw pilot/synthetic-openings.json | & ./extensions/archicad/build/Release/wall_test.exe
           if ($LASTEXITCODE) {throw "Native hosted opening validation failed"}
           Remove-Item pilot/synthetic-openings.json
+          node pilot/surfaces.mjs pilot/surfaces.arq pilot/surfaces-test.json Ground
+          if ($LASTEXITCODE) {throw "Surface conversion failed"}
+          Get-Content -Raw pilot/surfaces-test.json | & ./extensions/archicad/build/Release/wall_test.exe
+          if ($LASTEXITCODE) {throw "Surface geometry failed"}
           Copy-Item extensions/archicad/build/Release/Arqon.apx,extensions/archicad/build/Release/build.json,extensions/archicad/build/Release/wall-test.json pilot/
           Copy-Item extensions/archicad/verify-apx.mjs,extensions/archicad/JSON-LICENSE.txt pilot/
           node pilot/verify-apx.mjs pilot/Arqon.apx pilot/build.json

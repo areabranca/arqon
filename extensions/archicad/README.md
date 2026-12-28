@@ -1,6 +1,27 @@
 # Arqon for Archicad 30 · Windows x64
 
-Development source preview for 1.0.0-rc.18.26. The offline converter is usable with Node 22.12+ on its own. The APX requires a separate native build and desktop acceptance. The public source kit excludes the APX.
+Development source preview for 1.0.0-rc.18.27. The offline converter is usable with Node 22.12+ on its own. The APX requires a separate native build and desktop acceptance. The public source kit excludes the APX.
+
+## Native slabs, roofs and zones
+
+This is a create-only pilot. Use a disposable saved local file with editable layers. Run the converter in the extracted kit with Node 22.12 or later.
+
+```sh
+node surfaces.mjs surfaces.arq plan.json Ground
+```
+
+1. Inspect plan.json. The file contains just one storey. Coordinates, elevations, vertical thickness and rise are in millimetres. Divide area2 by 2,000,000 to obtain projected square metres after deducting holes. Check the building, storey and outlines before continuing.
+2. Load the matching development APX. Select a Basic slab, a Basic single-plane roof and a valid zone category as tool defaults. On the active floor plan check the project, layer visibility and storey manually. For this example the storey starts at 0 m and is 3 m high. Matching elevations alone cannot identify a document.
+3. Choose **Arqon → Import slabs, roofs and zones**, select plan.json and specify a new receipt file. Review counts and projected areas. Confirm once. Repeat imports create duplicates. The local receipt links source IDs and individual plane IDs to new GUIDs. If receipt writing fails, check the Archicad report before taking further action.
+4. Verify the 220 mm slab top at storey level, the 2 × 2 m through-hole and 44 m² net slab area. Check the L-shaped Studio (9 m²) and Office (12 m²) stamps. These are manual zones whose boundaries stay fixed after a wall edit. Zone category rules may change scheduled areas. Confirm the four roof planes meet without gaps, project to 48 m² and rise from 3 to 5 m at the underside. Vertical thickness is 200 mm. The sloped planes use perpendicular thickness and vertical edge trims.
+5. Check every receipt GUID and Undo the batch. All seven elements should disappear together. Discard the receipt after Undo. Test cancellation, mismatched levels, invalid rings and locked layers. Confirm no partial batch survives a failed creation. Record desktop observations separately from converter tests.
+
+### Scope
+
+- Explicit floor slabs include additional plates and internal voids. Automatic floors use one slab per space, including stair wells and the pool level adjustment. Only rooms produce manual zones. Tool defaults supply materials and zone category.
+- Flat room roofs, horizontal XY roof profiles, constant-thickness XZ/YZ folded sections, hip and cross forms convert to independent single-plane roofs. Shared external IDs group planes in the receipt. Each plane has its own # suffix. No associative multi-plane roof or automatic junction editing is implied.
+- Unsupported roof cuts, shifts, drainage details, tapered profiles and non-integral millimetre vertices stop conversion. Check the exported plan before import. Native limits include 1,024 points per ring, 2,048 vertices per element, 32,768 per batch, 4,096 elements and 1 km per footprint axis. Plans over 4 MiB are rejected.
+- Other elements use separate workflows. This command does not create walls, openings, stairs or GDL objects. There is no automatic update or write through MCP.
 
 ## Native doors and windows
 

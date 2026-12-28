@@ -25,6 +25,8 @@ for (const [file, target] of [
   [ac + 'assemblies.mjs'],
   [ac + 'wall-plan.mjs'],
   [ac + 'openings.mjs'],
+  [ac + 'surfaces.mjs'],
+  [ac + 'surfaces.arq'],
   [ac + 'openings.arq'],
   [ac + 'assemblies.arq'],
   [ac + 'mapping.json'],
@@ -218,4 +220,91 @@ try {
   )
 } finally {
   rmSync(work, { force: true, recursive: true })
+}
+const surfacesDir = mkdtempSync(join(tmpdir(), 'surfaces-'))
+try {
+  function surfaces(src, floor = 'Ground') {
+    const output = join(surfacesDir, 'plan.json')
+    rmSync(output, { force: true })
+    execFileSync(process.execPath, [kit + 'surfaces.mjs', src, output, floor], { stdio: 'pipe' })
+    return json(output).elements
+  }
+  const example = surfaces(kit + 'surfaces.arq')
+  assert.equal(example[0].rings.length, 2)
+  assert.equal(example[0].area2, 88e6)
+  assert.equal(
+    example.filter((e) => e.kind === 'zone').reduce((a, r) => a + r.area2, 0),
+    42e6,
+  )
+  assert.deepEqual(
+    example.filter((e) => e.kind === 'roof').map((e) => e.rise),
+    [2000, -2000, -2000, 2000],
+  )
+  const pitches = surfaces('examples/roofs.arq', 'Gallery')
+  assert.equal(pitches.filter((e) => e.kind === 'slab').length, 2)
+  for (const name of ['Gallery.Pavilion', 'Gallery.GalleryRoof']) {
+    const planes = pitches.filter((e) => e.externalId === name)
+    assert.equal(planes.length, name.endsWith('Pavilion') ? 4 : 8)
+    assert.equal(
+      planes.reduce((s, p) => s + p.area2, 0),
+      96e6,
+    )
+  }
+  assert.deepEqual(
+    surfaces('examples/connections.arq')
+      .filter((e) => e.kind === 'roof')
+      .map((e) => [e.rise, e.depth]),
+    [
+      [1760, 200],
+      [-1760, 200],
+    ],
+  )
+  assert.equal(
+    surfaces('examples/components.arq').filter((e) => e.kind === 'roof' && e.rise === 0).length,
+    2,
+  )
+  assert.throws(
+    () => surfaces('examples/parametric.arq'),
+    /Unsupported cut, shift or roof drainage/,
+  )
+  assert.throws(() => surfaces(kit + 'surfaces.arq', 'Unknown'), /Unknown storey/)
+  const model = join(surfacesDir, 'synthetic.arq')
+  const rooms = Array.from(
+    { length: 15 },
+    (_, i) => 'room R' + i + ' { at (' + i * 3 + ' m,0 m) size (3 m,6 m) }',
+  )
+  const roofs = Array.from(
+    { length: 3 },
+    (_, i) =>
+      'form Cover' +
+      i +
+      ' { roof hip at (' +
+      i * 15 +
+      ' m,0 m) size (15 m,6 m) eaves 3 m rise 2 m depth 200 mm }',
+  )
+  writeFileSync(
+    model,
+    [
+      '// @arqon 1',
+      'building Sample { floor Ground { height 3 m construction explicit',
+      'slab 200 mm boundary [(0 m,0 m),(45 m,0 m),(45 m,6 m),(0 m,6 m)]',
+      ...rooms,
+      ...roofs,
+      '} }',
+    ].join('\n'),
+  )
+  execFileSync(process.execPath, ['dist/sdk/language-cli.js', model], { stdio: 'pipe' })
+  const synthetic = surfaces(model)
+  assert.equal(synthetic.filter((e) => e.kind === 'zone').length, 15)
+  assert.equal(synthetic.filter((e) => e.kind === 'roof').length, 12)
+  for (const kind of ['slab', 'roof', 'zone'])
+    assert.equal(
+      synthetic.filter((e) => e.kind === kind).reduce((a, r) => a + r.area2, 0),
+      540e6,
+    )
+  console.log(
+    'Native slab holes, projected roof areas, gables, profiles and synthetic 15-room / 3-roof checks passed',
+  )
+} finally {
+  rmSync(surfacesDir, { force: true, recursive: true })
 }

@@ -254,3 +254,5 @@ Get the [offline developer kit](https://arqon.areabranca.pt/#extensions/packages
 Native composite walls use `node assemblies.mjs assemblies.arq plan.json Ground mapping.json` in the [Archicad kit](https://arqon.areabranca.pt/#extensions/archicad). Match native materials first. Attribute creation is permanent. Test wall Undo in a disposable copy.
 
 For doors and windows, prepare hosts with --defer-openings, import them once and capture the active defaults. Use [the hosted opening pilot](https://github.com/areabranca/arqon/tree/main/extensions/archicad#native-doors-and-windows) to check host GUIDs and review the plan before creating any openings.
+
+For a storey with slabs, roofs and manual zones run `node surfaces.mjs surfaces.arq plan.json Ground` in the extracted Archicad kit. Review the [seven-element pilot](https://github.com/areabranca/arqon/tree/main/extensions/archicad#native-slabs-roofs-and-zones) before creating new elements.

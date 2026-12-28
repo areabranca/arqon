@@ -5,6 +5,7 @@
 #include <filesystem>
 #include <fstream>
 #include "Openings.hpp"
+#include "Surfaces.hpp"
 #include "ObjectState.hpp"
 
 namespace {
@@ -38,6 +39,7 @@ Story activeStory(short& index) {
 }
 #include "NativeAssemblies.hpp"
 #include "NativeOpenings.hpp"
+#include "NativeSurfaces.hpp"
 void createWalls(short floor, Story story) {
     const auto path=choose(false);
     if(path.empty()) return;
@@ -198,6 +200,7 @@ GSErrCode command(const API_MenuParams* p) {
         if(p->menuItemRef.itemIndex==4) importAssemblies(floor,story);
         if(p->menuItemRef.itemIndex==5) captureDefaults();
         if(p->menuItemRef.itemIndex==6) importOpenings(floor,story);
+        if(p->menuItemRef.itemIndex==7) importSurfaces(floor,story);
     } catch(const std::exception& ex) { ACAPI_WriteReport("Arqon: %s",true,ex.what()); }
     return NoError;
 }

@@ -37,3 +37,4 @@ Architectural drawing sheets in Studio via DXF → Drawings. Use @areabranca/arq
 DXF → Sync → Demo reviews conflicts. Use zwcad_sync_revision for read-only exchange. Require explicit human approval. https://github.com/areabranca/arqon/tree/main/extensions/zwcad#sync
 Native Archicad 30 Windows pilot with archicad_native_status, read-only MCP diagnostics and basic wall test: https://github.com/areabranca/arqon/tree/main/extensions/archicad#windows-pilot
 Native wall assemblies, template mapping and external GUID receipts (experimental, separate hosted door and window import): https://github.com/areabranca/arqon/tree/main/extensions/archicad#native-walls-and-assemblies
+Native slabs, single-plane roofs and manual zones (create-only preview): https://github.com/areabranca/arqon/tree/main/extensions/archicad#native-slabs-roofs-and-zones
