@@ -256,3 +256,5 @@ Native composite walls use `node assemblies.mjs assemblies.arq plan.json Ground 
 For doors and windows, prepare hosts with --defer-openings, import them once and capture the active defaults. Use [the hosted opening pilot](https://github.com/areabranca/arqon/tree/main/extensions/archicad#native-doors-and-windows) to check host GUIDs and review the plan before creating any openings.
 
 For a storey with slabs, roofs and manual zones run `node surfaces.mjs surfaces.arq plan.json Ground` in the extracted Archicad kit. Review the [seven-element pilot](https://github.com/areabranca/arqon/tree/main/extensions/archicad#native-slabs-roofs-and-zones) before creating new elements.
+
+For editable GDL screens run `node gdl.mjs slats.arq screens.json Ground slats-map.json` in the extracted Archicad kit. Match surface names and follow the [GDL pilot](https://github.com/areabranca/arqon/tree/main/extensions/archicad#parametric-gdl-slat-screens) in a saved local copy.

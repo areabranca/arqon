@@ -66,6 +66,10 @@ jobs:
           if ($LASTEXITCODE) {throw "Surface conversion failed"}
           Get-Content -Raw pilot/surfaces-test.json | & ./extensions/archicad/build/Release/wall_test.exe
           if ($LASTEXITCODE) {throw "Surface geometry failed"}
+          node pilot/gdl.mjs pilot/slats.arq pilot/slats-test.json Ground pilot/slats-map.json
+          if ($LASTEXITCODE) {throw "GDL conversion failed"}
+          Get-Content -Raw -Encoding utf8 pilot/slats-test.json | & ./extensions/archicad/build/Release/wall_test.exe
+          if ($LASTEXITCODE) {throw "GDL parameter validation failed"}
           Copy-Item extensions/archicad/build/Release/Arqon.apx,extensions/archicad/build/Release/build.json,extensions/archicad/build/Release/wall-test.json pilot/
           Copy-Item extensions/archicad/verify-apx.mjs,extensions/archicad/JSON-LICENSE.txt pilot/
           node pilot/verify-apx.mjs pilot/Arqon.apx pilot/build.json

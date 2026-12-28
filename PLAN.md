@@ -2,13 +2,17 @@
 
 The [roadmap](ROADMAP.md) covers the longer term. This plan tracks one working milestone and its successor. At each handoff, record what passed, move incomplete work forward explicitly and update both files.
 
+## v1.0.0-rc.18.28 · Parametric GDL objects
+
+The [RC.18.27 Windows build](https://github.com/areabranca/arqon/actions/runs/52268434316) passed. Repeat for this revision and follow the [GDL checklist](extensions/archicad/README.md#parametric-gdl-slat-screens). Check the embedded library entry, two footprints, surface names, manual gap change, GUIDs and Undo. Portable tests cannot establish GDL execution in Archicad.
+
+### Next · RC.18.29 Bidirectional synchronization and MCP
+
+Use creation receipts to identify elements. Compare the source, last accepted state and current native values. Preview a single parameter edit, detect conflicts and recheck identity before explicit approval. Test Undo and capture a fresh snapshot before updating a checkpoint.
+
 ## v1.0.0-rc.18.27 · Native slabs, roofs and zones
 
 The [RC.18.26 Windows build](https://github.com/areabranca/arqon/actions/runs/52266754552) passed. Repeat for this revision and follow the [surface checklist](extensions/archicad/README.md#native-slabs-roofs-and-zones). Check slab holes, projected areas, roof intersections, zone stamps, receipt GUIDs and Undo in a disposable copy. The synthetic 15-room case is a converter test.
-
-### Next · RC.18.28 Parametric GDL objects
-
-Map the slatted screen to an explicitly chosen library part. Validate its parameter names, units, orientation and extent before preview and reversible creation.
 
 ## v1.0.0-rc.18.26 · Native doors and windows
 

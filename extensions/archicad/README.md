@@ -1,6 +1,40 @@
 # Arqon for Archicad 30 · Windows x64
 
-Development source preview for 1.0.0-rc.18.27. The offline converter is usable with Node 22.12+ on its own. The APX requires a separate native build and desktop acceptance. The public source kit excludes the APX.
+Development source preview for 1.0.0-rc.18.28. The offline converter is usable with Node 22.12+ on its own. The APX requires a separate native build and desktop acceptance. The public source kit excludes the APX.
+
+## Parametric GDL slat screens
+
+This pilot creates one editable Object per Arqon slats declaration. It does not import arbitrary GDL, update existing objects or write through MCP. The add-on contains its own fixed scripts. The source kit exposes copies in Slats-Parameters.gdl, Slats-Plan.gdl and Slats-Model.gdl for inspection. These text files are not installable GSM binaries.
+
+### Convert without Archicad
+
+Use Node 22.12 or later from the extracted kit. Edit slats-map.json with the exact **Surface** names present in the target template. The Oak and Steel names are examples. If a screen has no material, provide a top-level defaultSurface. Missing names stop conversion or native preflight. Existing surfaces are reused without editing them.
+
+```sh
+node gdl.mjs slats.arq screens.json Ground slats-map.json
+```
+
+Check the output before placement. Lengths in JSON are millimetres. Each row describes an axis-aligned footprint at the minimum X and Y corner. The run is count × slat width + (count − 1) × clear gap. The add-on rotates Y screens 90° and shifts the insertion point by one depth in positive X. Other storeys and non-screen elements are excluded.
+
+### Windows pilot for GDL
+
+1. Use a disposable saved local project in Archicad 30 with an editable embedded library. Load the matching development APX. Select a plan at elevation zero with a 2.7 m storey height for the demo.
+2. Run **Arqon → Install Arqon Slats v1** once. The installer requests separate confirmation and refuses to replace an existing part. **Undo does not remove a library installation.** If installation fails, inspect the embedded library for a partial entry before retrying.
+3. Choose the installed **Arqon Slats v1** as the default in Object Settings. Verify that you trust this specific part. The add-on checks the selected name, identity and scalar parameter types, not the contents of third-party library scripts.
+4. Choose **Arqon → Import parametric slat screens**, pick screens.json and choose a new JSON path for the receipt. Confirm the project, storey, library UID, screen count and surfaces. Import only once. Repeating creates duplicates.
+5. Check the two GUIDs against the receipt. In plan and 3D, verify Partition has 25 oak slats running along Y from (2325, 275) mm with a 3650 × 150 mm run and depth. Its top is 2700 mm. Screen has 15 steel slats along X from (6900, 80) mm, starts 450 mm above the storey and ends at 2250 mm.
+6. In Object Settings change Partition's clear gap from 100 to 80 mm. Its run should change from 3650 to 3170 mm while preserving count and GUID. Check the stamp-free plan rectangles and 3D blocks. Undo the edit, then undo placement. Both screens should disappear while the library part remains. Discard the stale receipt. Separately test an incorrect default, a missing surface, locked layer and cancellation.
+
+| GDL parameter | Type | Meaning |
+| --- | --- | --- |
+| arq_count | Integer | 1–256 upright slats |
+| arq_width | Length | Width of one slat along the run |
+| arq_gap | Length | Clear distance, including zero |
+| arq_depth | Length | Thickness across the run |
+| arq_height | Length | Height above the insertion level |
+| arq_surface | Surface | Existing Archicad surface |
+
+GDL lengths use metres. The parameter script derives A, B and ZZYZX. Position, angle and base level are native element properties. Receipts capture the original plan, library UID and object GUIDs. Edits in Archicad do not propagate to the source file. Verify actual script execution and dimensions on the target installation before production use.
 
 ## Native slabs, roofs and zones
 

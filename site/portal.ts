@@ -472,6 +472,9 @@ node exchange.mjs source input.json review.arq</code></pre>
    <h2>Slabs, roofs and zones</h2>
    <pre><code>node surfaces.mjs surfaces.arq plan.json Ground</code></pre>
    <p>Review a slab with a 4 m² opening, four roof planes and two manual zones. Import once in a saved local copy. <a href="${repo}/tree/main/extensions/archicad#native-slabs-roofs-and-zones">Check areas and Undo →</a></p>
+   <h2>Parametric GDL screens</h2>
+   <pre><code>node gdl.mjs slats.arq screens.json Ground slats-map.json</code></pre>
+   <p>Map two template surfaces and review 40 slats grouped into two editable objects. The Windows add-on installs the library part separately. Undo removes placements only. <a href="${repo}/tree/main/extensions/archicad#parametric-gdl-slat-screens">Test spacing and rotation →</a></p>
    <h2>Windows pilot</h2>
    <p>Download the development artifact from a successful <a href="${repo}/actions/workflows/archicad.yml">Windows build</a>. Load the matching APX in Archicad 30 Demo and check the instance port.</p>
    <pre><code>node pilot.mjs 19723 connection.json</code></pre>

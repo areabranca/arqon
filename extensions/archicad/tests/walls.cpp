@@ -3,11 +3,50 @@
 #endif
 #include "Openings.hpp"
 #include "Surfaces.hpp"
+#include "Slats.hpp"
+#include "SlatScripts.hpp"
 #include <cassert>
 #include <iostream>
 using namespace Arqon;
 int main() {
     Json input; std::cin >> input;
+    if(input.value("format","")=="arqon.archicad.slats.v1") {
+        const auto screens=parseScreens(input,{0,2700});
+        assert(screens.size()==2);
+        const auto& y=screens.front();
+        const auto& x=screens.back();
+        assert(y.anchorX()==2475 && y.y==275 && y.run==3650 && y.count==25);
+        assert(x.anchorX()==6900 && x.y==80 && x.base==450 && x.count==15);
+        assert(x.values(17)[5]==17 && x.values(17)[4]==1.8);
+        for(const auto& s:screens) {
+            const double c=std::cos(s.rotation()), d=std::sin(s.rotation());
+            for(int i=0;i<s.count;++i) {
+                const int u=i*(s.slat+s.gap);
+                const auto left=s.anchorX()+u*c-s.across*d;
+                const auto bottom=s.y+u*d;
+                assert(std::abs(left-(s.alongX?s.x+u:s.x))<1e-6);
+                assert(std::abs(bottom-(s.alongX?s.y:s.y+u))<1e-6);
+            }
+        }
+        auto reject=[](const Json& bad){
+            try {parseScreens(bad,{0,2700});} catch(const std::exception&) {return;}
+            assert(false);
+        };
+        for(auto path:{"/objects/0/count","/objects/0/axis","/objects/0/slat","/objects/1/surface",
+            "/objects/0/run","/objects/1/gap","/height"}) {
+            Json bad=input; bad[Json::json_pointer(path)]=0; reject(bad);
+        }
+        Json bad=input; bad["objects"][0]["count"]=257; reject(bad);
+        bad=input; bad["objects"][0]["base"]=1; reject(bad);
+        bad=input; bad["objects"][1]=bad["objects"][0]; reject(bad);
+        bad=input; bad["objects"][0]["script"]="BLOCK 1,1,1"; reject(bad);
+        bad=input; bad["objects"][1]["material"]="Oak"; reject(bad);
+        Json touching=input; touching["objects"][1]["gap"]=0; touching["objects"][1]["run"]=600;
+        assert(parseScreens(touching,{0,2700}).back().gap==0);
+        touching["objects"][1]["count"]=1; touching["objects"][1]["run"]=40;
+        assert(parseScreens(touching,{0,2700}).back().count==1);
+        return 0;
+    }
     if(input.value("format","")=="arqon.archicad.surfaces.v1") {
         const auto items=parseSurfaces(input,{0,3000});
         assert(items.size()==7 && items.front().area2==88000000 && items.front().rings.size()==2);

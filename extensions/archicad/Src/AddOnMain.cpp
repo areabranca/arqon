@@ -1,5 +1,12 @@
 #include "APIEnvir.h"
 #include "ACAPinc.h"
+#include "BuiltInLibrary.hpp"
+#include "GSUnID.hpp"
+#include "CH.hpp"
+#include "StringConversion.hpp"
+#include "Slats.hpp"
+#include "SlatScripts.hpp"
+#include <cstring>
 #include "RS.hpp"
 #include <commdlg.h>
 #include <filesystem>
@@ -40,6 +47,7 @@ Story activeStory(short& index) {
 #include "NativeAssemblies.hpp"
 #include "NativeOpenings.hpp"
 #include "NativeSurfaces.hpp"
+#include "NativeSlats.hpp"
 void createWalls(short floor, Story story) {
     const auto path=choose(false);
     if(path.empty()) return;
@@ -201,6 +209,8 @@ GSErrCode command(const API_MenuParams* p) {
         if(p->menuItemRef.itemIndex==5) captureDefaults();
         if(p->menuItemRef.itemIndex==6) importOpenings(floor,story);
         if(p->menuItemRef.itemIndex==7) importSurfaces(floor,story);
+        if(p->menuItemRef.itemIndex==8) installScreen();
+        if(p->menuItemRef.itemIndex==9) importScreens(floor,story);
     } catch(const std::exception& ex) { ACAPI_WriteReport("Arqon: %s",true,ex.what()); }
     return NoError;
 }

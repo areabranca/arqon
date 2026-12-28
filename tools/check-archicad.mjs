@@ -13,6 +13,7 @@ import {
   capabilities,
 } from '../packages/bridge/dist/index.js'
 import { compile } from '../dist/sdk/index.js'
+import { slatPieces } from '../dist/sdk/slats.js'
 const read = (p) => readFileSync(p, 'utf8'),
   json = (p) => JSON.parse(read(p))
 const root = 'packages/bridge/',
@@ -26,6 +27,9 @@ for (const [file, target] of [
   [ac + 'wall-plan.mjs'],
   [ac + 'openings.mjs'],
   [ac + 'surfaces.mjs'],
+  [ac + 'gdl.mjs'],
+  [ac + 'slats.arq'],
+  [ac + 'slats-map.json'],
   [ac + 'surfaces.arq'],
   [ac + 'openings.arq'],
   [ac + 'assemblies.arq'],
@@ -307,4 +311,62 @@ try {
   )
 } finally {
   rmSync(surfacesDir, { force: true, recursive: true })
+}
+const gdlWork = mkdtempSync(join(tmpdir(), 'slat-case-'))
+try {
+  const scripts = read(ac + 'Src/SlatScripts.hpp')
+  for (const section of ['Parameters', 'Plan', 'Model']) {
+    const body = scripts.split('screen' + section + '[]=R"GDL(')[1]?.split(')GDL";')[0]
+    assert.ok(body?.length > 50)
+    if (section !== 'Parameters') {
+      assert.match(body, /FOR arq_i = 1 TO arq_count/)
+      assert.match(body, /\(arq_i - 1\) \* \(arq_width \+ arq_gap\)/)
+    }
+    writeFileSync(kit + 'Slats-' + section + '.gdl', body)
+  }
+  const output = join(gdlWork, 'screens.json')
+  function convertScreens(
+    file = kit + 'slats.arq',
+    map = kit + 'slats-map.json',
+    floor = 'Ground',
+  ) {
+    execFileSync(process.execPath, [kit + 'gdl.mjs', file, output, floor, map], { stdio: 'pipe' })
+    return json(output)
+  }
+  const screens = convertScreens()
+  const source = read(kit + 'slats.arq')
+  const compiled = compile(source).model.floors[0].slats
+  assert.deepEqual(
+    screens.objects.map((s) => s.count),
+    [25, 15],
+  )
+  assert.equal(screens.objects[1].base, 450)
+  assert.equal(screens.objects[1].surface, 'Metal - Aço')
+  for (const [i, s] of screens.objects.entries()) {
+    const expected = slatPieces(compiled[i])
+    const [x, y] = s.origin
+    const actual = Array.from({ length: s.count }, (_, j) => {
+      const u = j * (s.slat + s.gap)
+      return s.axis === 'x' ? [x + u, y, s.slat, s.across] : [x, y + u, s.across, s.slat]
+    })
+    assert.deepEqual(
+      actual,
+      expected.map((p) => [p.x, p.y, p.width, p.depth].map((m) => Math.round(m * 1000))),
+    )
+  }
+  assert.throws(() => convertScreens(), /EEXIST/)
+  rmSync(output)
+  assert.throws(() => convertScreens(undefined, undefined, 'Wrong'), /Choose a storey/)
+  const missing = join(gdlWork, 'missing.json')
+  writeFileSync(missing, '{"surfaces":{"Oak":"Wood"}}')
+  assert.throws(() => convertScreens(undefined, missing), /Steel/)
+  const unassigned = join(gdlWork, 'blank.arq')
+  writeFileSync(unassigned, source.replace('      material Oak\n', ''))
+  execFileSync(process.execPath, ['dist/sdk/language-cli.js', unassigned], { stdio: 'pipe' })
+  assert.throws(() => convertScreens(unassigned), /defaultSurface/)
+  writeFileSync(missing, '{"surfaces":{"Steel":"Steel"},"defaultSurface":"Wood"}')
+  assert.equal(convertScreens(unassigned, missing).objects[0].surface, 'Wood')
+  console.log('Slat parameters, all 40 SDK footprints, surface mapping and overwrite checks passed')
+} finally {
+  rmSync(gdlWork, { recursive: true, force: true })
 }
