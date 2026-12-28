@@ -30,3 +30,5 @@ Blender 4.3+ installable ZIP, Node.js requirement and Pavilion demo: https://arq
 - [Codex plugin](https://arqon.areabranca.pt/#extensions/codex) — seven tools for revision-aware team analysis and single-file proposals.
 - [Bridge developer kit](https://arqon.areabranca.pt/#extensions/packages) — scoped revisions, aligned snapshots, explicit removals and offline CLI.
 - [create-arqon](https://arqon.areabranca.pt/#extensions/packages) — Vite, React, Node, team, Bridge and Codex project starters.
+
+ZWCAD 2024 Standard LISP preview: https://arqon.areabranca.pt/#extensions/zwcad

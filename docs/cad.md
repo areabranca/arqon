@@ -117,6 +117,10 @@ If your SketchUp edition cannot import IFC, use the Studio plan and takeoff as a
 
 ## ZWCAD
 
+### ZWCAD 2024 Standard LISP preview
+
+Run `npm run build:zwcad` and open dist/zwcad, or extract the [portal ZIP](https://arqon.areabranca.pt/#extensions/zwcad). Use APPLOAD with Arqon.lsp and test demo.aqp with ARQONTEST. See [the complete workflow](../extensions/zwcad/README.md) before importing. Classify selected rectangles explicitly. Review preserves original handles separately from the DXF. Compiled candidates are new drafts. Windows testing is pending.
+
 ### Exchange a schematic plan
 
 Open Connections.arq in Studio. Choose **DXF** or **Alt+K → CAD 2D**. Pick a storey, inspect the omission list and hide unwanted layers. Choose the output units and export. The CAD dialog has its own layer visibility. It starts with all supported layers visible, independent of the 3D view. Open the exported file in a clean CAD drawing and check units, extents and at least one known span.
@@ -146,7 +150,7 @@ const plan = exportDXF(floorPlan(model.floors[0]), 'mm')
 
 Local XY coordinates and radii are metres. The optional origin in metres is subtracted on read and restored on write. This is a translation, not a CRS transformation. Arc angles are counterclockwise degrees from positive X. Supported text entities are LINE, straight LWPOLYLINE (open or closed), ARC and CIRCLE in the XY model plane. Use UTF-8 text with explicit $INSUNITS (1 inches, 2 feet, 4 mm, 5 cm, 6 m). Output is AC1021 text DXF. Layer names are retained, appearance and display flags are discarded. Preview colours are for review only.
 
-Unsupported types, paper space, elevated geometry, nonstandard normals, widths and bulges are counted in omitted. Only ENTITIES is read for geometry. Block definitions, layouts, metadata, style, text and dependencies are not reconstructed. Malformed supported records can reject the file. Limits are 8 MiB, 400,000 pairs, 25,000 entity records, 50,000 vertices per polyline and 100,000 vertices total. Use the independent Site importer below for cadastral work. Native DWG and ZWCAD integration are pending.
+Unsupported types, paper space, elevated geometry, nonstandard normals, widths and bulges are counted in omitted. Only ENTITIES is read for geometry. Block definitions, layouts, metadata, style, text and dependencies are not reconstructed. Malformed supported records can reject the file. Limits are 8 MiB, 400,000 pairs, 25,000 entity records, 50,000 vertices per polyline and 100,000 vertices total. Use the independent Site importer below for cadastral work. Direct DWG parsing is outside this module.
 
 ### Bring a survey boundary from ZWCAD into Arqon
 

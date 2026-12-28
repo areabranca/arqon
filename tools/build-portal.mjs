@@ -31,6 +31,7 @@ cpSync('site/dist', web, {
 })
 mkdirSync(downloads, { recursive: true })
 run(process.execPath, '--experimental-strip-types', 'tools/archicad-web.mjs', downloads)
+run(process.execPath, '--experimental-strip-types', 'tools/zwcad-web.mjs', downloads)
 run(process.execPath, '--experimental-strip-types', 'tools/revit-web.mjs', downloads)
 run(process.execPath, '--experimental-strip-types', 'tools/blender-web.mjs', downloads)
 run(process.execPath, 'tools/bridge-web.mjs', downloads)

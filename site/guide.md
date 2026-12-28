@@ -209,6 +209,10 @@ Compilation does not certify structural safety, licensing or code compliance. A 
 
 [Machine-readable index](./llms.txt) · [Full guide](./guide.md) · [MCP configuration](https://github.com/areabranca/arqon/blob/main/docs/codex.md)
 
+## ZWCAD 2024 Standard
+
+Download the [experimental LISP kit](https://arqon.areabranca.pt/#extensions/zwcad). Use APPLOAD and ARQONIMPORT with demo.aqp in a clean drawing. Check selected linework before exporting. Node.js converts the selection to DXF or a reviewed Bridge candidate. Windows acceptance is pending.
+
 ## CAD 2D and DXF
 
 Choose DXF in Studio, select a floor and export the checked layers. Open a UTF-8 text DXF to review independent linework without modifying the project. Check the omissions and units first. The core subpath @areabranca/arqon/cad exposes floorPlan, importDXF and exportDXF. [Formats and limitations](https://github.com/areabranca/arqon/blob/main/docs/cad.md#zwcad).

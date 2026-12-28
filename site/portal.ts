@@ -28,6 +28,11 @@ import sketchup from './previews/sketchup.webp'
 import vscode from './previews/vscode.webp'
 import studio from './previews/studio.webp'
 const kits = {
+  zwcad: {
+    name: 'ZWCAD 2024 Standard',
+    platform: 'Windows · LISP + Node.js',
+    description: 'Bring in plan outlines and convert classified 2D selections into reviewed Arqon drafts.',
+  },
   blender: {
     name: 'Blender',
     platform: 'Blender 4.3+ · Node.js 22.12+',
@@ -58,6 +63,7 @@ const icons = {
   codex: Terminal,
   archicad: Building2,
   revit: Layers,
+  zwcad: Layers,
 }
 const info = {
   sketchup: {
@@ -246,7 +252,7 @@ function bindDownload(dest: HTMLElement, a: Pick<Entry, 'file' | 'bytes' | 'sha2
 }
 async function developerKit(
   dest: HTMLElement,
-  app: 'archicad' | 'revit' | 'blender' | 'codex' | 'bridge' | 'create',
+  app: 'zwcad' | 'archicad' | 'revit' | 'blender' | 'codex' | 'bridge' | 'create',
 ) {
   if (offline) {
     dest.innerHTML =
@@ -265,7 +271,7 @@ async function developerKit(
       a.file !==
         'arqon-' +
           app +
-          (app === 'blender' || app === 'codex' || app === 'bridge' || app === 'create'
+          (app === 'zwcad' || app === 'blender' || app === 'codex' || app === 'bridge' || app === 'create'
             ? '-'
             : '-source-') +
           a.version +
@@ -278,7 +284,7 @@ async function developerKit(
       throw Error()
     const card = dest.hasAttribute('data-kit')
     const label =
-      app === 'blender' || app === 'codex' || app === 'bridge' || app === 'create'
+      app === 'zwcad' || app === 'blender' || app === 'codex' || app === 'bridge' || app === 'create'
         ? 'Download ZIP'
         : 'Download source'
     dest.innerHTML =
@@ -396,6 +402,20 @@ codex mcp list</pre>
     <p>Tested in Blender 4.3.2 background mode on Linux. Desktop testing is pending.</p>
     <a href="${repo}/tree/main/extensions/blender">Documentation →</a></div></div>`
     void developerKit(host.querySelector<HTMLElement>('#blenderKit')!, 'blender')
+    return
+  }
+  if (tab === 'zwcad') {
+    host.innerHTML = top + `
+    <div class="guide"><div><small>Windows · Experimental</small>
+    <h1>Arqon for ZWCAD 2024 Standard</h1>
+    <p>Load Arqon.lsp with APPLOAD in a clean model-space drawing. Run ARQONIMPORT and select demo.aqp. Native desktop validation is pending.</p>
+    <div class="get" id="zwKit">Checking availability…</div>
+    <p><a href="${repo}/tree/main/extensions/zwcad">Setup and acceptance checklist →</a></p></div>
+    <div><h2>Review a selection</h2><p>Use ARQONLAYERS or ARQONCLASSIFY, then ARQONCHECK and ARQONEXPORT. Try the included selection with Node.js 22.12+.</p>
+    <pre><code>node exchange.mjs review demo.aqs review
+node exchange.mjs bridge demo.aqs draft settings.json</code></pre>
+    <p>Only explicitly classified rectangular walls and rooms become draft elements. Review the result in Studio.</p></div></div>`
+    void developerKit(host.querySelector<HTMLElement>('#zwKit')!, 'zwcad')
     return
   }
   if (tab === 'revit') {
@@ -533,7 +553,7 @@ node exchange.mjs source input.json review.arq</code></pre>
       heading +
       tabs +
       (channel === 'experimental'
-        ? group('Design & visualisation', ['sketchup', 'blender', 'studio']) +
+        ? group('Design & visualisation', ['sketchup', 'blender', 'studio', 'zwcad']) +
           group('Editors & AI', ['vscode', 'codex']) +
           group('Developer kits · Build required', ['archicad', 'revit'])
         : group('Stable releases', products)) +

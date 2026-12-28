@@ -13,6 +13,7 @@ Describe a building in a plain text `.arq` file. Compile it into a typed model, 
 | --- | --- | --- |
 | Blender 4.3+ | Experimental · Node.js 22.12+ | [Install ZIP and sample](https://arqon.areabranca.pt/#extensions/blender) |
 | Codex CLI | Experimental · Node.js 22.12+ | [Seven MCP tools and plugin ZIP](https://arqon.areabranca.pt/#extensions/codex) |
+| ZWCAD 2024 Standard | LISP preview · desktop tests pending | [Download and guide](https://arqon.areabranca.pt/#extensions/zwcad) |
 | Revit 2027 for Windows | Developer preview · desktop tests pending | [Developer kit and guide](https://arqon.areabranca.pt/#extensions/revit) |
 | Archicad 30 for Windows | Developer preview · native build pending | [Developer kit and guide](https://arqon.areabranca.pt/#extensions/archicad) |
 | SketchUp Desktop | Experimental · unsigned | [Download RBZ and installation guide](https://arqon.areabranca.pt/#extensions/sketchup) |
@@ -75,7 +76,7 @@ It also connects to design tools. IFC4 carries the approved model to Archicad, S
 Once both packages are public, install the matching pair. The viewer consumes a compiled model from Vite or your server.
 
 ```sh
-npm install --save-exact @areabranca/arqon@1.0.0-rc.18.18 @areabranca/arqon-viewer@1.0.0-rc.18.18
+npm install --save-exact @areabranca/arqon@1.0.0-rc.18.19 @areabranca/arqon-viewer@1.0.0-rc.18.19
 ```
 
 ## An AI-first language
@@ -100,7 +101,7 @@ The assistant drafts and proposes. A person decides.
 | --- | --- | --- |
 | Archicad | IFC4 model | IFC exported from Archicad, as a reference. Selected walls and openings convert to `.arq` |
 | SketchUp | [Native .arq import](https://github.com/areabranca/arqon/tree/main/extensions/sketchup) or IFC4 | Reviewed .arq from classified objects or IFC as a reference |
-| ZWCAD | Schematic DXF floor plan or IFC4 where supported | DXF geometry reference or a single survey boundary |
+| ZWCAD | Schematic floor plan via LISP or DXF | Selected geometry, classified wall and room candidates or a single DXF survey boundary |
 | Codex and other assistants | Source, MCP results and diagnostics | A draft `.arq` or a proposal for review |
 
 [create-arqon starter kit](https://arqon.areabranca.pt/#extensions/packages) · [Six project templates](https://github.com/areabranca/arqon/tree/main/packages/create-arqon)
@@ -284,7 +285,7 @@ Install Node 22.12+ and run `npm run setup`. The checked-in WASM binary supports
 - `npm test` builds TypeScript and runs the regression suite.
 - `npm start` serves the classic playground.
 - `npm run standalone` writes `Arqon.html`.
-- `npm pack` builds the package. Then run `node dist/tools/check-package.js areabranca-arqon-1.0.0-rc.18.18.tgz`.
+- `npm pack` builds the package. Then run `node dist/tools/check-package.js areabranca-arqon-1.0.0-rc.18.19.tgz`.
 
 For public model changes, edit `src/model.rs`, run `npm run generate`, and commit the generated contracts with the rebuilt WASM. Rust changes need Rust 1.85.0 and the `wasm32-unknown-unknown` target.
 

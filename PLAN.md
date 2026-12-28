@@ -2,13 +2,17 @@
 
 The [roadmap](ROADMAP.md) covers the longer term. This plan tracks one working milestone and its successor. At each handoff, record what passed, move incomplete work forward explicitly and update both files.
 
+## v1.0.0-rc.18.19 · Arqon for ZWCAD 2024 Standard
+
+Run `npm run build:zwcad`. Follow the [LISP guide](extensions/zwcad/README.md) in a disposable drawing. Verify the 6000 and 4000 mm outlines, layer classification, DXF and compiled Bridge candidate. Desktop acceptance remains pending.
+
+### Next · RC.18.20 ZWCAD MCP
+
+Prototype a read-only local selection review using the Standard-compatible LISP workflow. Bind the document and selection revision, handle stale data, and test responsiveness before attempting native writes. Continue the CAD sequence before expanding Archicad.
+
 ## v1.0.0-rc.18.18 · CAD 2D and DXF interoperability
 
 Run `npm test` and `npm run check:contracts`. Exercise [CAD exchange](docs/cad.md#zwcad) with Connections.arq and a text DXF. Validate the output independently and record unsupported entities. The Site importer remains separate.
-
-### Next · RC.18.19 ZWCAD
-
-Verify the exchange with a clean drawing on Windows, compare known distances and layers, then implement a selection adapter. Keep classification and project edits explicit.
 
 ## v1.0.0-rc.18.17 · Studio modernization and automated deployment
 

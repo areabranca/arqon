@@ -60,8 +60,8 @@ Point MCP at one complete compilable `.arq` file. For team analysis pass the exp
 - Studio can open a local metric IFC, align it and convert selected walls and hosted openings after human review.
 - Archicad is the BIM documentation target for that IFC.
 - SketchUp can visualise the IFC when the edition includes an importer.
-- Archicad, SketchUp and ZWCAD have no native Arqon plugin.
-- ZWCAD DXF import accepts one closed survey boundary, not a full drawing.
+- Check each extension guide before using a desktop preview. ZWCAD Standard uses LISP and offline exchange.
+- Keep the Site survey importer separate from the Studio CAD preview. Never infer a wall from an unclassified entity.
 - Native SKP, Archicad and DWG files stay outside Arqon. Bring design changes back to `.arq`.
 
 See [docs/studio.md](docs/studio.md), [docs/users.md](docs/users.md), [docs/codex.md](docs/codex.md) and [docs/cad.md](docs/cad.md).
