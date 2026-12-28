@@ -1,6 +1,6 @@
 # Arqon in the architecture studio
 
-Arqon is an AI-first language for architecture projects, and the bridge between a studio and its tools. An architecture studio needs one description that people and assistants can both use. Arqon is that language: named `.arq` source that architects, specialty consultants, engineers and Codex can read, check and propose against. Studio is the review desk. Archicad, SketchUp and ZWCAD receive snapshots of the approved model.
+Arqon is a language for architecture projects, oriented toward AI, and the bridge between a studio and its tools. An architecture studio needs one description that people and assistants can both use. Today it is hard for AI to work across Archicad, Revit, SketchUp, ZWCAD and other BIM or CAD applications, and hard to bridge those tools without losing names, units and later edits. Arqon is that shared language: named `.arq` source that architects, specialty consultants, engineers and Codex can read, check and propose against. Studio is the review desk. Archicad, SketchUp and ZWCAD receive snapshots of the approved model. See [what Arqon is for](overview.md).
 
 A local IFC can be opened in Studio as a measured reference. Converted walls and openings become authored `.arq` geometry. The `.arq` file stays the source of truth.
 
@@ -15,9 +15,10 @@ Use **Project files** to review separate component, architecture, structure and 
 Use Arqon so that:
 
 - architecture, specialties and engineering work from the same named building
-- Codex can generate, read, validate and prepare proposals against that language
+- Codex and other assistants can generate, read, validate and prepare proposals against that language
+- people and AI can move a checked model between the studio tools without treating any one application as the source
 - quantity maps and licensing packs are derived from the compiled model
-- Archicad, SketchUp and ZWCAD receive a checked snapshot rather than a second unofficial model
+- Archicad, SketchUp and ZWCAD receive a checked snapshot of the approved project
 - a person remains responsible for approval, issue and professional judgement
 
 The language is the interface. Studio is the review desk. CAD, BIM and 3D tools are outlets.
@@ -94,7 +95,7 @@ Unsupported shapes stay as reference. Storey reconciliation currently covers dis
 
 ## AI contract
 
-The language is AI-first. A project is text with stable names, explicit units and one small grammar, so an assistant can write it. The compiler answers with a line, a code and often a hint, so the assistant can correct it. Proposals are tied to a revision, so a person can review them.
+The language is oriented toward AI. A project is text with stable names, explicit units and one small grammar, so an assistant can write it and then carry the approved model to the studio tools. The compiler answers with a line, a code and often a hint, so the assistant can correct it. Proposals are tied to a revision, so a person can review them.
 
 | Task | AI may do | Studio or a person must do |
 | --- | --- | --- |
@@ -181,28 +182,29 @@ No single check replaces the others.
 Already usable as a studio bridge:
 
 - `.arq` as a readable project language, including explicit construction and sibling imports
-- Studio review of plan, 3D, takeoff, quantities, studies and proposals
+- Studio review of plan, 3D, takeoff, quantities, studies, drawings and proposals
 - English and Portuguese Studio interface
 - Codex or another assistant through MCP or a copied prompt
 - quantity maps from the compiled model
 - Portuguese and site licensing screens with declared evidence
 - local metric IFC as a reference, with selective wall and opening conversion
 - IFC4 snapshots of authored geometry for tools that import IFC4, such as Archicad and some SketchUp editions
-- DXF survey-boundary import from CAD
+- DXF survey-boundary import, schematic plans, architectural sheets and reviewed 2D-to-BIM conversion
 - team files, responsibilities, 3D measurements, north and solar studies
+- experimental SketchUp, ZWCAD, Archicad, Revit and Blender extensions, at the status listed in the downloads catalogue
 
-Still outside the current release:
+Still outside a finished native round-trip:
 
-- native SketchUp, Archicad or ZWCAD plugins
-- full reconstruction of an arbitrary IFC, SKP or DWG as `.arq`
-- building drawing export to DWG/DXF
+- full reconstruction of an arbitrary IFC, SKP, Archicad or DWG file as `.arq`
+- treating a native CAD or BIM edit as issued until it is written back to `.arq`
 - MCP expansion of unassembled `import` files
 - automatic licensing approval
 
-Use the language now for coordination, AI proposals, quantities, licensing preparation and reviewed IFC conversion. The current tools are a studio bridge with a person still responsible for issue.
+Use the language now for coordination, AI proposals, quantities, licensing preparation, drawings and reviewed exchange. The current tools are a studio bridge with a person still responsible for issue. Desktop acceptance of native pilots remains as recorded in each extension guide.
 
 ## Related guides
 
+- [What Arqon is for](overview.md)
 - [Project team guide](users.md)
 - [Codex and AI](codex.md)
 - [CAD and BIM exchange](cad.md)

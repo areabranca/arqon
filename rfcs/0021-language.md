@@ -1,6 +1,6 @@
 # Arqon language edition 1 · candidate specification
 
-Arqon is AI-first. The grammar is small and ordered, names are stable, units are explicit and every error has a line and a code. An assistant can generate a building and correct it from the diagnostics.
+Arqon is a language oriented toward AI. The grammar is small and ordered, names are stable, units are explicit and every error has a line and a code. An assistant can generate a building and correct it from the diagnostics. The same source is the bridge to CAD and BIM tools. See [what Arqon is for](../docs/overview.md).
 
 The [grammar](edition-1.ebnf) describes the ordered building language in 0.9.9-alpha.1. The native and WebAssembly compilers share one parser. The [migration guide](0022-migration.md) covers the checker and release criteria.
 

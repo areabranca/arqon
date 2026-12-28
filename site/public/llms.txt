@@ -1,6 +1,6 @@
 # Arqon
 
-> Text-based BIM projects compiled to typed models for human review, coordination and IFC4 export. Edition 1.
+> Language for architecture projects, oriented toward AI, and a bridge between CAD and BIM tools. Named .arq source compiles to typed models for human review, coordination and IFC4 export. Edition 1. See https://github.com/areabranca/arqon/blob/main/docs/overview.md
 
 ## Documentation
 
@@ -12,7 +12,8 @@
 
 - [Developer tools](https://github.com/areabranca/arqon/blob/main/docs/developers.md)
 
-- [Site guide](./guide.md): Syntax, TypeScript, Vite, React and the agent review workflow.
+- [What Arqon is for](https://github.com/areabranca/arqon/blob/main/docs/overview.md): Main problem, why the language is oriented toward AI, secondary problems and features.
+- [Site guide](./guide.md): Problem, syntax, TypeScript, Vite, React and the agent review workflow.
 - [Grammar](https://raw.githubusercontent.com/areabranca/arqon/main/rfcs/edition-1.ebnf)
 - [Agent instructions](https://raw.githubusercontent.com/areabranca/arqon/main/AGENTS.md)
 - [Model](https://raw.githubusercontent.com/areabranca/arqon/main/schema/model.schema.json)

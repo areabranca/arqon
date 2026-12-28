@@ -1,6 +1,6 @@
 # Arqon developer tools
 
-Start in the [playground](https://arqon.areabranca.pt/#play) or read the [guide](https://arqon.areabranca.pt/#docs). The official website serves [Markdown](https://arqon.areabranca.pt/guide.md) and an [AI index](https://arqon.areabranca.pt/llms.txt).
+Start in the [playground](https://arqon.areabranca.pt/#play) or read the [guide](https://arqon.areabranca.pt/#docs). The problem, the AI orientation and the bridge between tools are in [what Arqon is for](overview.md). The official website serves [Markdown](https://arqon.areabranca.pt/guide.md) and an [AI index](https://arqon.areabranca.pt/llms.txt).
 
 ## Create a project
 

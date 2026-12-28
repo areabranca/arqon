@@ -5,7 +5,11 @@
 [![CI](https://github.com/areabranca/arqon/actions/workflows/test.yml/badge.svg)](https://github.com/areabranca/arqon/actions/workflows/test.yml)
 [![npm rc](https://img.shields.io/npm/v/@areabranca/arqon/rc)](https://www.npmjs.com/package/@areabranca/arqon)
 
-Describe a building in a plain text `.arq` file. Compile it into a typed model, inspect rooms and quantities, review AI proposals and export IFC4. Architects can inspect the same source in plan and 3D in Studio.
+Arqon is a language for architecture projects, oriented toward AI, and a bridge between the software a studio already uses. Today it is hard for an assistant to work across Archicad, Revit, SketchUp, ZWCAD and other BIM or CAD tools, and hard to carry a checked model from one of those tools to another. Arqon gives people and assistants one named `.arq` source, a compiler that checks it, and Studio for human review. After approval, snapshots go to the tools that document or visualise the building.
+
+Describe the building in a plain text `.arq` file. Compile it into a typed model, inspect rooms and quantities, review AI proposals and export IFC4. Architects can inspect the same source in plan and 3D in Studio.
+
+Read [what Arqon is for](https://github.com/areabranca/arqon/blob/main/docs/overview.md) for the main problem, why the language is oriented toward AI, the secondary problems and the features that serve them.
 
 ## Extensions and downloads
 
@@ -95,9 +99,9 @@ Once both packages are public, install the matching pair. The viewer consumes a 
 npm install --save-exact @areabranca/arqon@1.0.0-rc.18.28 @areabranca/arqon-viewer@1.0.0-rc.18.28
 ```
 
-## An AI-first language
+## An AI-oriented language
 
-A drawing or a mesh is hard for an assistant to edit safely. Arqon makes the building something it can reason about:
+A drawing, a mesh or a native BIM file is hard for an assistant to edit safely, and harder still to carry from one architecture application to another. Arqon makes the building something an assistant can reason about:
 
 | Design choice | What it gives the assistant |
 | --- | --- |
@@ -273,6 +277,7 @@ Contracts: [model schema](https://github.com/areabranca/arqon/blob/main/schema/m
 
 | Area | Guide |
 | --- | --- |
+| What Arqon is for | [docs/overview.md](https://github.com/areabranca/arqon/blob/main/docs/overview.md) |
 | Studio editing | [studio/README.md](https://github.com/areabranca/arqon/blob/main/studio/README.md) |
 | Codex and AI | [docs/codex.md](https://github.com/areabranca/arqon/blob/main/docs/codex.md) |
 | CAD, BIM and SketchUp | [docs/cad.md](https://github.com/areabranca/arqon/blob/main/docs/cad.md) |

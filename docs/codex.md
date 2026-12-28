@@ -4,15 +4,15 @@
 
 [Download the local marketplace](https://arqon.areabranca.pt/#extensions/codex) and follow the [installation guide](https://github.com/areabranca/arqon/blob/main/extensions/codex/README.md). The plugin adds an exact source string to read_project and propose_changes. The standalone file-bound server described below uses the original inputs. Use only one server named arqon per profile.
 
-Arqon is an AI-first language. Its grammar, names, units and diagnostics are designed for assistants such as Codex, and stay readable for architects. Codex helps an architecture studio by working on `.arq`, the shared project language. It can draft a building, read the compiled model, ask Arqon to validate a change, and prepare quantities or licensing findings. A person reviews the result in Studio, saves the `.arq` file, and only then exports IFC for Archicad, SketchUp or other BIM and 3D tools.
+Arqon is a language oriented toward AI. Its grammar, names, units and diagnostics are designed for assistants such as Codex, and stay readable for architects. Today it is hard for an assistant to work on Archicad, Revit, SketchUp, ZWCAD and other architecture software, and hard to bridge those tools. Codex helps a studio by working on `.arq`, the shared project language. It can draft a building, read the compiled model, ask Arqon to validate a change, and prepare quantities or licensing findings. A person reviews the result in Studio, saves the `.arq` file, and only then exports IFC for Archicad, SketchUp or other BIM and 3D tools. See [what Arqon is for](overview.md).
 
 Studio itself makes no AI network calls. Codex may send project text, comments and prices to its provider. Share only projects you are allowed to disclose.
 
 Read the [studio specification](studio.md) for roles. This guide is the working contract for assistants.
 
-## Why an AI-first language
+## Why a language oriented toward AI
 
-A CAD file asks an assistant to interpret lines. A `.arq` file states what the building is. That makes the work shorter and easier to check:
+A CAD or BIM file asks an assistant to interpret lines, meshes or a proprietary object model. Each architecture application needs a different reading, and a bridge from one tool to another loses names and later edits. A `.arq` file states what the building is. That makes the work shorter and easier to check:
 
 1. **Write.** Codex turns a brief into a complete `.arq` draft.
 2. **Check.** The compiler returns each error with its line, a code and often a hint. Codex corrects the draft until it is valid.
