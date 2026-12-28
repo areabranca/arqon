@@ -53,6 +53,7 @@ assert.deepEqual(
     'get_quantities',
     'check_clashes',
     'compare_projects',
+    'render_project',
   ],
 )
 for (const t of results[1].tools.slice(0, 2)) assert.ok(t.inputSchema.required.includes('source'))
@@ -63,7 +64,7 @@ assert.equal(proposal.quantities[0].delta, 3.5)
 for (const r of results.slice(4)) assert.equal(r.isError, true)
 assert.equal(read('components.arq'), source)
 console.log('Codex plugin passed nine skill checks, read, proposal and negative cases')
-for (const t of results[1].tools.slice(2)) assert.ok(t.inputSchema.required.includes('project'))
+for (const t of results[1].tools.slice(2, -1)) assert.ok(t.inputSchema.required.includes('project'))
 const [head, body] = source.split('floor Ground')
 assert.ok(body)
 const project = {
@@ -145,3 +146,21 @@ for (const r of out.slice(8)) assert.equal(r.isError, true)
 assert.equal(data(15).side, 'alternative')
 assert.equal(data(16).diagnostics[0].location.file, 'rooms.arq')
 console.log('19 project analysis scenarios passed')
+
+const render = JSON.parse(
+  execFileSync(process.execPath, server.args, {
+    cwd,
+    encoding: 'utf8',
+    input:
+      JSON.stringify({
+        jsonrpc: '2.0',
+        id: 1,
+        ...call('render_project', { source, view: 'axon' }),
+      }) + '\n',
+  }),
+).result
+assert.equal(render.isError, false)
+assert.equal(render.content[1].mimeType, 'image/png')
+assert.equal(JSON.parse(render.content[0].text).revision, revision)
+assert.equal(Buffer.from(render.content[1].data, 'base64').subarray(1, 4).toString(), 'PNG')
+console.log('Packaged Codex PNG preview passed')

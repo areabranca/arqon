@@ -1,0 +1,213 @@
+import { crc32, deflateSync } from 'node:zlib'
+import { formMesh } from './forms.js'
+import { conventional } from './wall-mesh.js'
+import { slabs } from './details.js'
+import { slatPieces } from './slats.js'
+import type { Model } from './model.js'
+
+type Point = [number, number, number]
+type Ring = [number, number][]
+type Triangle = [Point, Point, Point, number]
+const width = 1024,
+  height = 768
+function chunk(name: string, bytes: Buffer) {
+  const data = Buffer.concat([Buffer.from(name), bytes])
+  const out = Buffer.alloc(data.length + 8)
+  out.writeUInt32BE(bytes.length)
+  data.copy(out, 4)
+  out.writeUInt32BE(crc32(data), out.length - 4)
+  return out
+}
+function png(rgb: Buffer) {
+  const header = Buffer.alloc(13)
+  header.writeUInt32BE(width)
+  header.writeUInt32BE(height, 4)
+  header[8] = 8
+  header[9] = 2
+  return Buffer.concat([
+    Buffer.from('89504e470d0a1a0a', 'hex'),
+    chunk('IHDR', header),
+    chunk('IDAT', deflateSync(rgb)),
+    chunk('IEND', Buffer.alloc(0)),
+  ])
+}
+export function preview(model: Model, args: Record<string, unknown>) {
+  const { floor, view = 'axon', roof = false } = args
+  if (
+    Object.keys(args).some((k) => !['view', 'floor', 'roof'].includes(k)) ||
+    (view !== 'axon' && view !== 'top') ||
+    typeof roof !== 'boolean' ||
+    (floor !== undefined && typeof floor !== 'string')
+  )
+    throw Error('Use view axon or top, an optional floor name and a boolean roof.')
+  const f = floor === undefined ? model.floors[0] : model.floors.find((x) => x.name === floor)
+  if (!f) throw Error('Unknown floor')
+  const palette = new Map(model.materials.map((m) => [m.id, parseInt(m.color.slice(1), 16)]))
+  const triangles: Triangle[] = []
+  function add(mesh: ReturnType<typeof formMesh>, color: number) {
+    if (mesh.faces.length + triangles.length > 40000) throw Error('Preview exceeds 40000 triangles')
+    for (const [a, b, c] of mesh.faces)
+      triangles.push([mesh.vertices[a]!, mesh.vertices[b]!, mesh.vertices[c]!, color])
+  }
+  function plate(boundary: Ring, at: number, depth: number, color: number, holes: Ring[] = []) {
+    if (boundary.length < 3 || depth <= 0) return
+    add(
+      formMesh({
+        boundary,
+        at,
+        depth,
+        plane: 'xy',
+        shift: [0, 0],
+        role: 'slab',
+        id: '',
+        volume: 0,
+        cuts: holes.map((boundary) => ({ boundary, depth })),
+      }),
+      color,
+    )
+  }
+  const plates = slabs(f)
+  for (const p of plates)
+    plate(p.geometry.boundary, -p.thickness, p.thickness, 0xe6ddce, p.geometry.voids)
+  if (!plates.length)
+    for (const r of f.rooms)
+      plate(
+        r.boundary,
+        -Math.max(0.01, f.slab),
+        Math.max(0.01, f.slab),
+        palette.get(r.finish ?? '') ?? 0xe2d4bd,
+      )
+  for (const w of f.walls) {
+    const material = model.assemblies.find((a) => a.id === w.assembly)?.layers[0]?.material
+    for (const mesh of conventional(w)) add(mesh, palette.get(material ?? '') ?? 0xfffcf3)
+  }
+  for (const g of f.forms ?? []) {
+    if (g.role === 'roof' && !roof) continue
+    if (g.detailing)
+      g.detailing.layers.forEach((band, i) =>
+        add(formMesh(g, i), palette.get(band.material) ?? 0xfff8ea),
+      )
+    else add(formMesh(g), g.role === 'roof' ? 0x567976 : 0xf7f2e7)
+  }
+  for (const s of f.slats ?? [])
+    for (const { x, y, width: w, depth: d } of slatPieces(s))
+      plate(
+        [
+          [x, y],
+          [x + w, y],
+          [x + w, y + d],
+          [x, y + d],
+        ],
+        s.base,
+        s.height,
+        palette.get(s.materialId ?? '') ?? 0xb68654,
+      )
+  if (!triangles.length) throw Error('No supported geometry on this floor')
+  return {
+    floor: f.name,
+    view,
+    roof,
+    triangles: triangles.length,
+    image: raster(triangles, view === 'top'),
+  }
+}
+// Orthographic projection, depth-tested triangles and a directional shadow map.
+function raster(scene: Triangle[], top: boolean) {
+  const W = 2 * width,
+    H = 2 * height
+  const screen = ([x, y, z]: Point): Point =>
+    top
+      ? [x, -y, z]
+      : [0.8 * x + 0.6 * y, 0.39 * x - 0.52 * y - 0.76 * z, 0.456 * x - 0.608 * y + 0.65 * z]
+  const light = ([x, y, z]: Point): Point => [x + 0.48 * z, y + 0.32 * z, z]
+  function fit(project: (p: Point) => Point) {
+    let l = Infinity,
+      r = -Infinity,
+      b = Infinity,
+      t = -Infinity
+    for (const [a, c, d] of scene)
+      for (const v of [a, c, d]) {
+        const [x, y] = project(v)
+        l = Math.min(l, x)
+        r = Math.max(r, x)
+        b = Math.min(b, y)
+        t = Math.max(t, y)
+      }
+    const scale = 0.86 * Math.min(W / (r - l), H / (t - b))
+    if (!Number.isFinite(scale)) throw Error('Invalid preview bounds')
+    return (p: Point): Point => {
+      const [x, y, z] = project(p)
+      return [W / 2 + (x - (l + r) / 2) * scale, H / 2 + (y - (b + t) / 2) * scale, z]
+    }
+  }
+  const camera = fit(screen),
+    sun = fit(light)
+  const depth = new Float32Array(W * H),
+    shadow = new Float32Array(W * H).fill(-Infinity)
+  const colors = new Uint32Array(W * H).fill(0xf1f3ef)
+  depth.fill(-Infinity)
+  let budget = 120000000
+  for (const pass of [0, 1])
+    for (const [a, b, c, color] of scene) {
+      const project = pass ? camera : sun
+      const [x, y, z] = project(a),
+        [u, v, w] = project(b),
+        [i, j, k] = project(c)
+      const det = (u - x) * (j - y) - (i - x) * (v - y)
+      if (Math.abs(det) < 1e-8) continue
+      const left = Math.ceil(Math.min(x, u, i)),
+        right = Math.floor(Math.max(x, u, i)),
+        low = Math.ceil(Math.min(y, v, j)),
+        high = Math.floor(Math.max(y, v, j))
+      budget -= (right - left + 1) * (high - low + 1)
+      if (budget < 0) throw Error('Preview overdraw limit reached')
+      const [sx, sy] = sun(a),
+        [tx, ty] = sun(b),
+        [qx, qy] = sun(c)
+      const nx = (b[1] - a[1]) * (c[2] - a[2]) - (c[1] - a[1]) * (b[2] - a[2])
+      const ny = (b[2] - a[2]) * (c[0] - a[0]) - (c[2] - a[2]) * (b[0] - a[0])
+      const nz = (b[0] - a[0]) * (c[1] - a[1]) - (c[0] - a[0]) * (b[1] - a[1])
+      const illumination =
+        0.69 +
+        0.31 *
+          Math.max(0, (Math.sign(-det) * (nz - 0.48 * nx - 0.32 * ny)) / Math.hypot(nx, ny, nz))
+      for (let Y = low; Y <= high; Y++)
+        for (let X = left; X <= right; X++) {
+          const m = ((X - x) * (j - y) - (Y - y) * (i - x)) / det,
+            n = ((Y - y) * (u - x) - (X - x) * (v - y)) / det
+          if (m < -1e-8 || n < -1e-8 || m + n > 1.00000001) continue
+          const p = Y * W + X,
+            d = z + m * (w - z) + n * (k - z)
+          if (!pass) {
+            shadow[p] = Math.max(shadow[p]!, d)
+            continue
+          }
+          if (d < depth[p]!) continue
+          depth[p] = d
+          const index =
+            Math.round(sy + m * (ty - sy) + n * (qy - sy)) * W +
+            Math.round(sx + m * (tx - sx) + n * (qx - sx))
+          const shade =
+            illumination *
+            (shadow[index]! > a[2] + m * (b[2] - a[2]) + n * (c[2] - a[2]) + 0.025 ? 0.76 : 1)
+          colors[p] =
+            (Math.round((color >> 16) * shade) << 16) |
+            (Math.round(((color >> 8) & 255) * shade) << 8) |
+            Math.round((color & 255) * shade)
+        }
+    }
+  const raw = Buffer.alloc(height * (width * 3 + 1))
+  let pos = 0
+  for (let y = 0; y < H; y += 2) {
+    pos++
+    for (let x = 0; x < W; x += 2) {
+      const p = y * W + x
+      for (let shift = 16; shift >= 0; shift -= 8) {
+        let sum = 0
+        for (const idx of [p, p + 1, p + W, p + W + 1]) sum += (colors[idx]! >> shift) & 255
+        raw[pos++] = Math.round(sum / 4)
+      }
+    }
+  }
+  return png(raw)
+}

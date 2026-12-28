@@ -2,13 +2,17 @@
 
 The [roadmap](ROADMAP.md) covers the longer term. This plan tracks one working milestone and its successor. At each handoff, record what passed, move incomplete work forward explicitly and update both files.
 
+## v1.0.0-rc.18.32 · Office pilot and import reconciliation
+
+Repeat the [RC.18.31 Windows build](https://github.com/areabranca/arqon/actions/runs/52383085710) on this revision. Follow the [office checklist](extensions/archicad/README.md#office-reconciliation) and check an authorized Leg-Up export and private PLN. The synthetic fixture exercises five walls and nineteen layer instances. Review the [Codex PNG preview](docs/codex.md#render-a-single-arq-file) against Connections in Studio.
+
+### Next · RC.18.33 Rendering and visual review
+
+Investigate named cameras, paired revision views and explicit geometry coverage. Keep the desktop trial open until checked with a real project.
+
 ## v1.0.0-rc.18.31 · Desktop validation and Leg-Up export adapter
 
 The [RC.18.30 Windows workflow](https://github.com/areabranca/arqon/actions/runs/52382097037) passed. Repeat for this revision and follow the [three desktop observations](extensions/archicad/README.md#desktop-validation). Compare the example field mapping with a permitted export. Verify library portability, exact paths, visual geometry and retained attributes in a disposable copy. The mock cannot establish desktop acceptance.
-
-### Next · RC.18.32 Office pilot and import reconciliation
-
-Verify a real office mapping and repeat the trial. Compare imported axes and composite layers before expanding automated writes.
 
 ## v1.0.0-rc.18.30 · Leg-Up and Areabranca templates
 
@@ -84,7 +88,7 @@ Run `npm run build:bridge` then `node tools/publish-rc.mjs --bridge --dry-run`. 
 
 ## v1.0.0-rc.18.13 · Advanced MCP and AI Project Intelligence
 
-Run `npm run build:codex` to validate the seven tools against the bundled compiler. The five-file team example covers parameterized imports. Keep proposals single-file until review can map a change back to each owner and source.
+Run `npm run build:codex` to validate the eight tools against the bundled compiler. The five-file team example covers parameterized imports. Keep proposals single-file until review can map a change back to each owner and source.
 
 ## v1.0.0-rc.18.12 · Arqon for Codex
 

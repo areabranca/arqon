@@ -8,6 +8,14 @@ Arqon by Areabranca is a language oriented toward AI. Its grammar, names, units 
 
 Studio itself makes no AI network calls. Codex may send project text, comments and prices to its provider. Share only projects you are allowed to disclose.
 
+## Render a single .arq file
+
+Ask Codex to use `render_project` to show the Ground floor of Connections in axonometric view without its roof. Then request a second frame with the roof on. Check the revision returned with each PNG. For a separate architectural visualization, pair the image with the same revision's `read_project` rendering brief. Review any generated image against the model before presenting it.
+
+The plugin accepts the complete single-file source (up to 256 KiB). A fixed-file MCP server reads the configured file instead. Options are `view` (axon or top), `floor` (exact name, default first floor) and `roof` (boolean, default false). A successful response contains JSON metadata followed by an MCP image block with a 1024 × 768 PNG. The tool writes no files.
+
+The renderer uses compiled wall solids, opening cuts, slabs, forms and slats. Top is an overhead projection, not a cut plan. Only explicit roof forms are toggled. Conventional walls use the first assembly colour. Automatic floors use room footprints. Lighting and shadows are illustrative. No textures, glazing, leaves, furniture, stairs, services, site context or solar study are rendered. Complexity limits include 40,000 triangles and a raster workload cap. Use Studio for detailed review.
+
 Read the [studio specification](studio.md) for roles. This guide is the working contract for assistants.
 
 ## Why a language oriented toward AI
@@ -463,3 +471,13 @@ See [team projects](studies.md) and [team review](team-review.md).
 Save the `.arq` file. Export IFC4 from the approved model. Check the snapshot in Archicad or SketchUp against a known room and opening. If the design changes in another tool, bring the change back to `.arq` and compile again. See [CAD and BIM exchange](cad.md).
 
 MCP setup for other clients is also described in [RFC 0009](../rfcs/0009-review.md).
+
+## Export a local PNG
+
+After building the repository, choose a new output file. The CLI uses the same renderer as MCP.
+
+~~~sh
+node tools/render.mjs examples/connections.arq atelier.png axon Ground
+node tools/render.mjs examples/connections.arq roof.png axon Ground --roof
+node tools/render.mjs examples/connections.arq overhead.png top Ground
+~~~

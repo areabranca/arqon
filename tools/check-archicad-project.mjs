@@ -190,8 +190,56 @@ try {
   state.evidence.present = [false, ...present.slice(1)]
   await assert.rejects(desktop('imported'), /Missing imported/)
   state.evidence.present = present
+  await assert.rejects(desktop('imported'), /Missing native geometry/)
+  const geometry = {
+    rows: receipt.walls
+      .map(({ guid, from, to, base, height, thickness, assembly }) => ({
+        guid,
+        from,
+        to,
+        base,
+        height,
+        thickness,
+        floor: 0,
+        standard: true,
+        assembly: receipt.materials.length + receipt.assemblies.findIndex((a) => a.id === assembly),
+      }))
+      .reverse(),
+    stacks: Object.fromEntries(
+      receipt.assemblies.map((a, i) => [
+        receipt.materials.length + i,
+        a.layers.map((l, j) => ({
+          material: receipt.materials.findIndex((m) => m.id === l.material),
+          mm: l.mm,
+          core: j + 1 === a.core,
+        })),
+      ]),
+    ),
+  }
+  state.evidence.geometry = geometry
+  const row = geometry.rows[0]
+  const skin = geometry.stacks[row.assembly][0]
+  for (const [object, key, value, expected] of [
+    [row, 'from', row.to, /\.from/],
+    [row, 'thickness', row.thickness + 1, /\.thickness/],
+    [row, 'base', 0.1, /\.base/],
+    [row, 'floor', 1, /\.storey/],
+    [row, 'standard', false, /orientation/],
+    [row, 'assembly', -1, /\.assembly/],
+    [skin, 'core', !skin.core, /\.core/],
+    [skin, 'mm', skin.mm + 1, /layer1.thickness/],
+    [skin, 'material', -1, /layer1.material/],
+  ]) {
+    const original = object[key]
+    object[key] = value
+    await assert.rejects(desktop('imported'), expected)
+    assert(!existsSync(join(out, 'desktop-imported.json')))
+    object[key] = original
+  }
   const imported = await desktop('imported')
   assert.equal(imported.newAttributes, 1)
+  assert.equal(imported.reconciliation.walls, 5)
+  assert.equal(imported.reconciliation.layers, 19)
   await assert.rejects(desktop('undone'), /Wrong active/)
   state.wallCount = 0
   state.evidence.walls = []

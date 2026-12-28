@@ -20,6 +20,7 @@ Point MCP at one complete compilable `.arq` file. For team analysis pass the exp
 
 - Generate a complete draft `.arq` or a revision-bound proposal
 - Read rooms, openings, members, clashes and declared licensing findings
+- Use render_project for an axonometric or overhead PNG of one compiled floor. Verify its revision against read_project and describe omissions.
 - Ask the compiler and review tools to validate a candidate
 - Explain the before and after totals returned by `propose_changes`. `read_project` returns walls, slabs, materials, elevations and a rendering brief. It returns no takeoff
 - Prepare licensing findings from declared evidence
@@ -47,7 +48,7 @@ Point MCP at one complete compilable `.arq` file. For team analysis pass the exp
 
 ## Editing rules
 
-- All seven MCP tools are read-only. Keep projectRevision separate from the revision used by propose_changes.
+- All eight MCP tools are read-only. Keep projectRevision separate from the revision used by propose_changes.
 - Propose absolute metre values at whole-millimetre precision.
 - Use `Floor.Element` IDs from the current revision.
 - Proposals edit rectangular rooms, openings declared directly on a floor, and service elevations. For anything else, return a candidate `.arq`.

@@ -6,6 +6,59 @@ import { inspectProject } from './project.mjs'
 import { requestData } from './transport.mjs'
 import { check, read } from './wall-plan.mjs'
 const digest = (value) => createHash('sha256').update(JSON.stringify(value)).digest('hex')
+// Compare by GUID, retaining the directed axis and first-to-last layer order.
+function reconcile(receipt, geometry, floor) {
+  const rows = geometry?.rows
+  check(
+    Array.isArray(rows) &&
+      rows.length === receipt.walls.length &&
+      rows.length <= 512 &&
+      geometry.stacks,
+    'Missing native geometry or pilot limit exceeded',
+  )
+  const index = new Map(rows.map((row) => [row.guid.toLowerCase(), row]))
+  const close = (a, b) => Number.isFinite(a) && Math.abs(a - b) <= 1e-6
+  const pair = (a, b) => Array.isArray(a) && a.length === 2 && a.every((v, i) => close(v, b[i]))
+  const issues = []
+  let layers = 0
+  receipt.walls.forEach((w, i) => {
+    const r = index.get(w.guid.toLowerCase())
+    check(r, 'Missing geometry for wall ' + (i + 1))
+    const diff = (ok, field) => {
+      if (!ok) issues.push(i + 1 + '.' + field)
+    }
+    diff(r.standard === true, 'orientation/profile')
+    diff(r.floor === floor, 'storey')
+    for (const field of ['from', 'to']) diff(pair(r[field], w[field]), field)
+    for (const field of ['base', 'height', 'thickness']) diff(close(r[field], w[field]), field)
+    const which = receipt.assemblies.findIndex((a) => a.id === w.assembly)
+    const spec = receipt.assemblies[which],
+      key = receipt.materials.length + which
+    diff(r.assembly === key, 'assembly')
+    const stack = geometry.stacks[key]
+    diff(Array.isArray(stack) && stack.length === spec.layers.length, 'layers')
+    spec.layers.forEach((layer, j) => {
+      const item = stack?.[j]
+      const label = 'layer' + (j + 1) + '.'
+      diff(
+        item?.material === receipt.materials.findIndex((m) => m.id === layer.material),
+        label + 'material',
+      )
+      diff(close(item?.mm, layer.mm), label + 'thickness')
+      diff(item?.core === (j + 1 === spec.core), label + 'core')
+      layers++
+    })
+  })
+  check(
+    !issues.length,
+    'Reconciliation failed (receipt row.field): ' +
+      issues.slice(0, 20).join(', ') +
+      ' (' +
+      issues.length +
+      ')',
+  )
+  return { walls: rows.length, layers, unit: 'mm', tolerance: 1e-6 }
+}
 function ids(values) {
   check(Array.isArray(values), 'Missing GUID list')
   const normalized = values.map((x) => {
@@ -96,12 +149,14 @@ try {
     if (phase === 'imported') {
       check(same(expected, walls), 'Native GUIDs differ from wall receipt')
       check(present.every(Boolean), 'Missing imported attributes')
+      report.reconciliation = reconcile(receipt, evidence.geometry, job.binding.floorIndex)
     } else {
       const imported = previous('imported')
       check(
         imported.before === report.before &&
           imported.receipt === report.receipt &&
           imported.wallCount === expected.length &&
+          imported.reconciliation?.walls === expected.length &&
           imported.present.every(Boolean),
         'Inconsistent import evidence',
       )

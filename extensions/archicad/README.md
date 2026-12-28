@@ -1,6 +1,6 @@
 # Arqon for Archicad 30 · Windows x64
 
-Development source preview for 1.0.0-rc.18.31. The offline converter is usable with Node 22.12+ on its own. The APX requires a separate native build and desktop acceptance. The public source kit excludes the APX.
+Development source preview for 1.0.0-rc.18.32. The offline converter is usable with Node 22.12+ on its own. The APX requires a separate native build and desktop acceptance. The public source kit excludes the APX.
 
 ## Leg-Up and Areabranca templates
 
@@ -305,3 +305,9 @@ Live conversion requires the fixed Arqon.SelectedWalls command and rejects more 
 Record build, locale, selection size (0, 1, 32, 33), elapsed time and visible UI pauses while orbiting. Repeat with a modal dialog, cancelled request, unavailable add-on, locked wall, changed anchor and a duplicate project. Verify ping responsiveness separately from desktop responsiveness. Confirm one Undo restores geometry. Native execution and UI latency remain unverified.
 
 [Graphisoft JSON interface](https://archicadapi.graphisoft.com/JSONInterfaceDocumentation/index.html) · [Native command execution policy](https://archicadapi.graphisoft.com/documentation/api_addoncommandexecutionpolicy)
+
+## Office reconciliation
+
+Run the three desktop checks above in a private copy with up to 512 straight composite walls before creating openings. Use a matching APX. The imported step matches each GUID to its receipt row, checks storey, directed start and end, base, height, thickness, centred reference, orientation, profile and assigned composite. It compares each layer in order by mapped building material index, thickness and core flag. The 0.000001 mm allowance handles floating-point roundoff only. The pilot expects exact model dimensions.
+
+On mismatch no successful imported report is written. For example, 3.layer2.material refers to the third wall in walls-created.json and its second layer. Compare the mapping and active template before retrying. Do not repeat import into an occupied file. The report counts layer instances across walls. Checks do not cover the properties behind a material name, junction cleanup, finishes, structural performance or automatic repairs. Record observed desktop results and visual discrepancies separately.

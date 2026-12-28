@@ -50,3 +50,46 @@ test('read_project returns walls, slabs, materials, elevation and the rendering 
   assert.equal(read.render.rooms.length, 4)
   assert.equal(read.study, undefined)
 })
+
+test('MCP renders a deterministic floor PNG with roof and view options, rejecting paths and missing floors', () => {
+  const frames = [
+    {},
+    {},
+    { roof: true },
+    { view: 'top' },
+    { floor: 'absent' },
+    { path: 'other.arq' },
+    { view: 'bad' },
+  ]
+  const input =
+    frames
+      .map((args, id) =>
+        JSON.stringify({
+          id,
+          jsonrpc: '2.0',
+          method: 'tools/call',
+          params: { name: 'render_project', arguments: args },
+        }),
+      )
+      .join('\n') + '\n'
+  const result = execFileSync(process.execPath, ['dist/sdk/mcp.js', 'examples/connections.arq'], {
+    input,
+    encoding: 'utf8',
+    maxBuffer: 4000000,
+  })
+    .trim()
+    .split('\n')
+    .map((line) => JSON.parse(line).result)
+  for (const r of result.slice(0, 4)) {
+    assert.equal(r.isError, false)
+    const image = r.content[1]
+    assert.equal(image.mimeType, 'image/png')
+    const png = Buffer.from(image.data, 'base64')
+    assert.equal(png.subarray(0, 8).toString('hex'), '89504e470d0a1a0a')
+    assert.equal(png.readUInt32BE(16), 1024)
+    assert.equal(png.readUInt32BE(20), 768)
+  }
+  assert.deepEqual(result[0], result[1])
+  for (const r of result.slice(2, 4)) assert.notEqual(r.content[1].data, result[0].content[1].data)
+  for (const r of result.slice(4)) assert.equal(r.isError, true)
+})

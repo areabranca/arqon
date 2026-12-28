@@ -150,7 +150,12 @@ export async function inspectProject(args, query, phase) {
   const { addOnCommandResponse: r } = await query('API.ExecuteAddOnCommand', {
     addOnCommandId: { commandNamespace: 'Arqon', commandName: 'ProjectCheck' },
     addOnCommandParameters: {
-      requirements: JSON.stringify({ surfaces: job.surfaces, kinds: job.kinds, attributes }),
+      requirements: JSON.stringify({
+        surfaces: job.surfaces,
+        kinds: job.kinds,
+        attributes,
+        reconcile: phase === 'imported',
+      }),
     },
   })
   check(r?.snapshot, 'Check the saved local project, library defaults, surfaces and matching APX')

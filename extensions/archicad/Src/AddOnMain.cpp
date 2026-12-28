@@ -162,6 +162,49 @@ public:
     }
 };
 #include "NativeSync.hpp"
+// Positional catalog keys avoid returning project or attribute names over the wire.
+using PilotCatalog=std::vector<std::pair<API_AttributeIndex,int>>;
+int pilotKey(const PilotCatalog& catalog, API_AttributeIndex index) {
+    for(const auto& item:catalog) if(item.first==index) return item.second;
+    return -1;
+}
+Json pilotGeometry(const GS::Array<API_Guid>& walls,const PilotCatalog& materials,const PilotCatalog& composites) {
+    require(walls.GetSize()<=512,"Reconciliation pilot supports at most 512 walls.");
+    Json rows=Json::array(),stacks=Json::object();
+    for(const auto& guid:walls) {
+        API_Element element{};
+        element.header.guid=guid;
+        require(ACAPI_Element_Get(&element)==NoError && element.header.type==API_WallID,"Cannot read wall.");
+        const auto& w=element.wall;
+        const int key=w.modelElemStructureType==API_CompositeStructure?pilotKey(composites,w.composite):-1;
+        const auto slot=std::to_string(key);
+        if(key>=0 && !stacks.contains(slot)) {
+            API_Attribute attr{};
+            attr.header.typeID=API_CompWallID;
+            attr.header.index=w.composite;
+            CompositeDefs holder;
+            auto& d=holder.defs;
+            require(ACAPI_Attribute_Get(&attr)==NoError && attr.compWall.nComps>0 && attr.compWall.nComps<=48 &&
+                    ACAPI_Attribute_GetDefExt(API_CompWallID,w.composite,&d)==NoError && d.cwall_compItems,
+                    "Cannot read composite layers.");
+            Json layers=Json::array();
+            for(int i=0;i<attr.compWall.nComps;++i) {
+                const auto& skin=(*d.cwall_compItems)[i];
+                layers.push_back({{"material",pilotKey(materials,skin.buildingMaterial)},
+                    {"mm",1000.0*skin.fillThick},{"core",(skin.flagBits&APICWallComp_Core)!=0}});
+            }
+            stacks[slot]=layers;
+        }
+        const bool conventional=w.type==APIWtyp_Normal && w.profileType==APISect_Normal && w.angle==0 &&
+            w.referenceLineLocation==APIWallRefLine_Center && w.relativeTopStory==0 && w.offset==0 &&
+            w.flipped && !w.hasDoor && !w.hasWindow;
+        rows.push_back({{"guid",std::string(APIGuidToString(guid).ToCStr().Get())},
+            {"floor",element.header.floorInd},{"standard",conventional},{"assembly",key},
+            {"from",{1000.0*w.begC.x,1000.0*w.begC.y}},{"to",{1000.0*w.endC.x,1000.0*w.endC.y}},
+            {"base",1000.0*w.bottomOffset},{"height",1000.0*w.height},{"thickness",1000.0*w.thickness}});
+    }
+    return {{"rows",rows},{"stacks",stacks}};
+}
 // Validate the open copy on the main thread. Never open, save or switch projects.
 class ProjectCheckCommand final : public ArqonCommand {
 public:
@@ -195,6 +238,7 @@ public:
             if(input.contains("attributes")) {
                 const auto& attrs=input.at("attributes");
                 require(attrs.is_array() && attrs.size()<=128 && walls.GetSize()<=4096,"Pilot limit exceeded.");
+                PilotCatalog materials,composites;
                 Json present=Json::array();
                 for(const auto& item:attrs) {
                     const auto name=item.at("name").get<std::string>();
@@ -202,12 +246,15 @@ public:
                     require((kind=="material" || kind=="composite") && !name.empty() &&
                             name.find('\0')==std::string::npos,"Invalid attribute.");
                     API_Attribute attr{};
-                    present.push_back(lookup(attr,kind=="material"?API_BuildingMaterialID:API_CompWallID,name));
+                    const bool found=lookup(attr,kind=="material"?API_BuildingMaterialID:API_CompWallID,name);
+                    if(found) (kind=="material"?materials:composites).emplace_back(attr.header.index,static_cast<int>(present.size()));
+                    present.push_back(found);
                 }
                 Json ids=Json::array();
                 for(const auto& wall:walls)
                     ids.push_back(std::string(APIGuidToString(wall).ToCStr().Get()));
                 evidence={{"present",present},{"walls",ids}};
+                if(input.value("reconcile",false)) evidence["geometry"]=pilotGeometry(walls,materials,composites);
             }
             Json library=Json::object();
             for(const auto& k:kinds) {

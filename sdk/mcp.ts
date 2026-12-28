@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+import { preview } from './preview.js'
 import { analysisTools, analyze } from './mcp-analysis.js'
 import { interiorSchedule } from './interior.js'
 import { billOfQuantities } from './bill.js'
@@ -62,6 +63,22 @@ const tools = [
     inputSchema: inline(changeRequestSchema()),
   },
   ...reports,
+  {
+    name: 'render_project',
+    description:
+      'Return a 1024 x 768 PNG of one compiled floor, first by default. Axonometric or overhead, fixed lighting. Roof forms hidden by default. Use read_project for the rendering brief.',
+    inputSchema: inline(
+      object(
+        {
+          floor: { type: 'string' },
+          view: { type: 'string', enum: ['axon', 'top'] },
+          roof: { type: 'boolean' },
+        },
+        [],
+      ),
+    ),
+    annotations: { readOnlyHint: true },
+  },
 ]
 async function call(name: string, args: ChangeRequest) {
   if (!args || typeof args !== 'object' || Array.isArray(args))
@@ -76,6 +93,23 @@ async function call(name: string, args: ChangeRequest) {
     throw Error('Expected complete .arq source up to 262144 UTF-8 bytes.')
   const source = plugin ? (text as string) : await readFile(file!, 'utf8')
   if (plugin) args = requestArgs
+  if (name === 'render_project') {
+    if (Buffer.byteLength(source) > versions.maxBytes) throw Error('Source too large')
+    const result = compile(source)
+    if (!result.success) return result
+    const { image, ...frame } = preview(result.model, { ...args })
+    return {
+      image,
+      metadata: {
+        ...frame,
+        revision: await revision(source),
+        width: 1024,
+        height: 768,
+        scope:
+          'Walls, slabs, forms and slats. Openings shown as cuts. Illustrative colours and fixed shadows. No services, furnishings or solar analysis.',
+      },
+    }
+  }
   if (name === 'read_project') {
     if (Object.keys(args).length) throw Error('No arguments expected.')
     const r = compile(source)
@@ -171,7 +205,7 @@ for await (const line of createInterface({ input: process.stdin, crlfDelay: Infi
       result: {
         protocolVersion: versions.mcp,
         capabilities: { tools: {} },
-        serverInfo: { name: 'arqon', version: '1.0.0-rc.18.31' },
+        serverInfo: { name: 'arqon', version: '1.0.0-rc.18.32' },
       },
     })
   else if (method === 'ping') send(id, { result: {} })
@@ -182,7 +216,13 @@ for await (const line of createInterface({ input: process.stdin, crlfDelay: Infi
       send(id, {
         result: {
           isError: 'success' in data && !data.success,
-          content: [{ type: 'text', text: JSON.stringify(data) }],
+          content:
+            'image' in data && Buffer.isBuffer(data.image)
+              ? [
+                  { type: 'text', text: JSON.stringify(data.metadata) },
+                  { type: 'image', mimeType: 'image/png', data: data.image.toString('base64') },
+                ]
+              : [{ type: 'text', text: JSON.stringify(data) }],
         },
       })
     } catch (e) {
