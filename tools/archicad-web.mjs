@@ -12,6 +12,9 @@ const inputs = {}
 for (const path of [
   'pilot.mjs',
   'assemblies.mjs',
+  'wall-plan.mjs',
+  'openings.mjs',
+  'openings.arq',
   'assemblies.arq',
   'mapping.json',
   'exchange.mjs',
@@ -32,6 +35,8 @@ for (const path of [
   'Src/APIEnvir.h',
   'Src/Walls.hpp',
   'Src/Assemblies.hpp',
+  'Src/Openings.hpp',
+  'Src/NativeOpenings.hpp',
   'Src/NativeAssemblies.hpp',
   'tests/walls.cpp',
   'CMakeLists.txt',

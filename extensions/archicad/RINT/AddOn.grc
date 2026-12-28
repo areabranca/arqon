@@ -8,4 +8,6 @@
     "Export selected walls to Bridge JSON..."
     "Review wall height proposal..."
     "Import composite walls from assembly plan..."
+    "Capture door and window defaults..."
+    "Import hosted doors and windows..."
 }

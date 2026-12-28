@@ -17,6 +17,8 @@ jobs:
           node-version: 24
           package-manager-cache: false
       - run: npm run setup && npm run build:archicad
+        env:
+          ARQON_OPENING_TEST: dist/archicad/synthetic-openings.json
       - name: Compare reference producers against the same millimetre fixture
         working-directory: packages/bridge/conformance
         shell: bash
@@ -57,6 +59,9 @@ jobs:
           if ($LASTEXITCODE) {throw "Assembly plan failed"}
           Get-Content -Raw pilot/assembly-test.json | & ./extensions/archicad/build/Release/wall_test.exe
           if ($LASTEXITCODE) {throw "Native assembly validation failed"}
+          Get-Content -Raw pilot/synthetic-openings.json | & ./extensions/archicad/build/Release/wall_test.exe
+          if ($LASTEXITCODE) {throw "Native hosted opening validation failed"}
+          Remove-Item pilot/synthetic-openings.json
           Copy-Item extensions/archicad/build/Release/Arqon.apx,extensions/archicad/build/Release/build.json,extensions/archicad/build/Release/wall-test.json pilot/
           Copy-Item extensions/archicad/verify-apx.mjs,extensions/archicad/JSON-LICENSE.txt pilot/
           node pilot/verify-apx.mjs pilot/Arqon.apx pilot/build.json

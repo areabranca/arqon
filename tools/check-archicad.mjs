@@ -23,6 +23,9 @@ for (const [file, target] of [
   [ac + 'config.json'],
   [ac + 'pilot.mjs'],
   [ac + 'assemblies.mjs'],
+  [ac + 'wall-plan.mjs'],
+  [ac + 'openings.mjs'],
+  [ac + 'openings.arq'],
   [ac + 'assemblies.arq'],
   [ac + 'mapping.json'],
   [ac + 'exchange.mjs'],
@@ -162,6 +165,54 @@ try {
   assert.equal(result.deferredOpenings.length, 26)
   assert.equal(result.deferredOpenings.filter((o) => o.kind === 'window').length, 16)
   assert.equal(result.assemblies.length, 1)
+  // Synthetic GUIDs and defaults are only used by portable tests.
+  const defaults = {
+    format: 'arqon.archicad.defaults.v1',
+    project: 'Synthetic',
+    door: { uid: 'demo-door', name: 'Single door', reflected: false },
+    window: { uid: 'demo-window', name: 'Single window', reflected: false },
+  }
+  const library = join(work, 'defaults.json'),
+    receipt = join(work, 'receipt.json')
+  writeFileSync(library, JSON.stringify(defaults))
+  function mockReceipt(data) {
+    const value = structuredClone(data)
+    value.format = 'arqon.archicad.receipt.v1'
+    value.walls.forEach(
+      (w, i) => (w.guid = '11111111-2222-3333-4444-' + String(i + 1).padStart(12, '0')),
+    )
+    return value
+  }
+  function prepare(src, value) {
+    writeFileSync(receipt, JSON.stringify(value))
+    const out = join(work, 'prepared.json')
+    rmSync(out, { force: true })
+    execFileSync(
+      process.execPath,
+      [kit + 'openings.mjs', src, receipt, kit + 'mapping.json', library, out],
+      { stdio: 'pipe' },
+    )
+    return json(out)
+  }
+  const sampleReceipt = mockReceipt(result)
+  const prepared = prepare(stress, sampleReceipt)
+  assert.equal(prepared.openings.length, 26)
+  assert.equal(prepared.openings.filter((o) => o.kind === 'door').length, 10)
+  assert.equal(prepared.openings[0].sill, 800)
+  assert.equal(prepared.openings.at(-1).swing, 'left')
+  if (process.env.ARQON_OPENING_TEST)
+    writeFileSync(process.env.ARQON_OPENING_TEST, JSON.stringify(prepared), { flag: 'wx' })
+  sampleReceipt.walls[0].to[0]++
+  assert.throws(() => prepare(stress, sampleReceipt), /Stale wall receipt/)
+  sampleReceipt.walls[0].guid = sampleReceipt.walls[1].guid
+  assert.throws(() => prepare(stress, sampleReceipt), /repeated host GUID/)
+  convert(kit + 'openings.arq', 'hosts.json', kit + 'mapping.json', '--defer-openings')
+  const demoPlan = prepare(kit + 'openings.arq', mockReceipt(json(join(work, 'hosts.json'))))
+  assert.equal(demoPlan.openings.length, 4)
+  assert.equal(demoPlan.openings.find((o) => o.host === 'North').width, 2000)
+  console.log(
+    'Hosted opening conversion, reversed host, stale receipt and duplicate GUID checks passed',
+  )
   console.log(
     'Native assembly mapping, direction and synthetic 35-wall / 26-opening preflight passed',
   )

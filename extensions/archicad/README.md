@@ -1,6 +1,27 @@
 # Arqon for Archicad 30 · Windows x64
 
-Development source preview for 1.0.0-rc.18.25. The offline converter is usable with Node 22.12+ on its own. The APX requires a separate native build and desktop acceptance. The public source kit excludes the APX.
+Development source preview for 1.0.0-rc.18.26. The offline converter is usable with Node 22.12+ on its own. The APX requires a separate native build and desktop acceptance. The public source kit excludes the APX.
+
+## Native doors and windows
+
+This is a two-step, create-only desktop pilot. Work in a **saved local copy** with editable layers. A wall receipt and opening receipt are local records, not synchronized project state. The existing MCP tools do not write openings.
+
+1. Match mapping.json to the template as described below. From the extracted kit run the first command. Check the five directed wall axes and four deferred openings.
+2. On the active 0 m plan (3 m storey height), run **Arqon → Import composite walls from assembly plan** with hosts.json. Save the new wall receipt as walls-created.json. Reuse an existing matching RC.18.25 receipt if those walls were already created. Do not import walls twice.
+3. Set the Archicad Door and Window tool defaults to loaded single-leaf parts, for example via Favorites. Choose a left-hand door as the baseline. Use **Arqon → Capture door and window defaults** and save defaults.json. This records the local project name, library part names, IDs and reflection. Keep it private. Capture again if you change the project or settings.
+4. Run the second command and inspect openings.json before importing. Distances are millimetres. Offset starts at the wall's directed start and ends at the near jamb. Native centre distance is offset plus half the width. The sill is relative to the wall bottom. Left uses the chosen hand, right mirrors it. Frames are recorded for review. Actual frame, reveal, marker and other parameters use the current Archicad defaults. Verify them manually. Double-leaf families are excluded.
+5. Choose **Arqon → Import hosted doors and windows** with openings.json, choose a fresh receipt path and confirm. Check the active document yourself. The add-on compares the project name and the target wall GUIDs and geometry. Copies with identical names and GUIDs cannot be distinguished. Hosts with existing doors, windows or standalone cuts are refused.
+
+```sh
+node assemblies.mjs openings.arq hosts.json Ground mapping.json --defer-openings
+node openings.mjs openings.arq walls-created.json mapping.json defaults.json openings.json
+```
+
+### Desktop acceptance
+
+Check Entry and Link on South and Divider, View on reversed North (centre x=6 m, y=5 m) and Garden on East. Both windows have 800 mm sills and 1500 mm height. Compare GUIDs and dimensions against the receipt. Test duplicate import, changed host, wrong project, changed default, locked layer, cancellation and incompatible library dimensions. Verify a failed batch leaves no partial openings. One Undo should remove all four openings while retaining the five host GUIDs. Discard the obsolete opening receipt after Undo. If saving the receipt fails after placement, use the Archicad report instead of repeating the import.
+
+The Windows workflow exercises a synthetic 35-wall, 26-opening plan through the portable C++ validator. This does not test the Archicad user interface, GDL behavior or an actual customer model.
 
 ## Native walls and assemblies
 

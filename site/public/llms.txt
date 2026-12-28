@@ -36,4 +36,4 @@ ZWCAD 2024 Standard LISP and read-only selection MCP (ARQONLIVE, ARQONREFRESH, A
 Architectural drawing sheets in Studio via DXF → Drawings. Use @areabranca/arqon/drawings on RC.18.22. https://github.com/areabranca/arqon/blob/main/docs/cad.md#architectural-drawings
 DXF → Sync → Demo reviews conflicts. Use zwcad_sync_revision for read-only exchange. Require explicit human approval. https://github.com/areabranca/arqon/tree/main/extensions/zwcad#sync
 Native Archicad 30 Windows pilot with archicad_native_status, read-only MCP diagnostics and basic wall test: https://github.com/areabranca/arqon/tree/main/extensions/archicad#windows-pilot
-Native wall assemblies, template mapping and external GUID receipts (experimental, no hosted openings): https://github.com/areabranca/arqon/tree/main/extensions/archicad#native-walls-and-assemblies
+Native wall assemblies, template mapping and external GUID receipts (experimental, separate hosted door and window import): https://github.com/areabranca/arqon/tree/main/extensions/archicad#native-walls-and-assemblies

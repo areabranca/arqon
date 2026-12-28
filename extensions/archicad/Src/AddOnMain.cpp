@@ -4,7 +4,7 @@
 #include <commdlg.h>
 #include <filesystem>
 #include <fstream>
-#include "Assemblies.hpp"
+#include "Openings.hpp"
 #include "ObjectState.hpp"
 
 namespace {
@@ -37,6 +37,7 @@ Story activeStory(short& index) {
     return {mm(level),mm(top-level)};
 }
 #include "NativeAssemblies.hpp"
+#include "NativeOpenings.hpp"
 void createWalls(short floor, Story story) {
     const auto path=choose(false);
     if(path.empty()) return;
@@ -195,6 +196,8 @@ GSErrCode command(const API_MenuParams* p) {
         if(p->menuItemRef.itemIndex==2) exportSelection(floor,story);
         if(p->menuItemRef.itemIndex==3) reviewHeight(floor,story);
         if(p->menuItemRef.itemIndex==4) importAssemblies(floor,story);
+        if(p->menuItemRef.itemIndex==5) captureDefaults();
+        if(p->menuItemRef.itemIndex==6) importOpenings(floor,story);
     } catch(const std::exception& ex) { ACAPI_WriteReport("Arqon: %s",true,ex.what()); }
     return NoError;
 }

@@ -463,7 +463,12 @@ node exchange.mjs source input.json review.arq</code></pre>
    <p>Open review.arq in Studio to inspect the two walls. No Archicad installation is needed for this example.</p>
    <h2>Composite walls</h2>
    <pre><code>node assemblies.mjs assemblies.arq plan.json Ground mapping.json</code></pre>
-   <p>Match mapping.json to your template. Review five walls and two composites in plan.json. The add-on asks separately before creating permanent attributes. Undo removes walls only. Doors and windows are excluded.</p>
+   <p>Match mapping.json to your template. Review five walls and two composites in plan.json. The add-on asks separately before creating permanent attributes. Undo removes walls only. This step creates solid hosts.</p>
+   <h2>Doors and windows</h2>
+   <pre><code>node assemblies.mjs openings.arq hosts.json Ground mapping.json --defer-openings</code></pre>
+   <p>Import hosts.json once in a saved local copy. Save the wall receipt as walls-created.json and capture the door and window defaults as defaults.json.</p>
+   <pre><code>node openings.mjs openings.arq walls-created.json mapping.json defaults.json openings.json</code></pre>
+   <p>Review the four openings before importing. Current single-leaf library defaults control frames. <a href="${repo}/tree/main/extensions/archicad#native-doors-and-windows">Desktop checklist →</a></p>
    <h2>Windows pilot</h2>
    <p>Download the development artifact from a successful <a href="${repo}/actions/workflows/archicad.yml">Windows build</a>. Load the matching APX in Archicad 30 Demo and check the instance port.</p>
    <pre><code>node pilot.mjs 19723 connection.json</code></pre>

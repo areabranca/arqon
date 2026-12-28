@@ -1,12 +1,32 @@
 #ifdef NDEBUG
 #undef NDEBUG
 #endif
-#include "Assemblies.hpp"
+#include "Openings.hpp"
 #include <cassert>
 #include <iostream>
 using namespace Arqon;
 int main() {
     Json input; std::cin >> input;
+    if(input.value("format","")=="arqon.archicad.openings.v1") {
+        const auto plan=parseOpenings(input,{0,3000});
+        assert(plan.guids.size()==35 && plan.rows.size()==26 && plan.rows.front().centre()==1.5);
+        assert(plan.rows.front().sill==800 && plan.rows.back().swing=="left");
+        auto reject=[](const Json& bad){
+            try {parseOpenings(bad,{0,3000});} catch(const std::exception&) {return;}
+            assert(false);
+        };
+        for(auto path:{"/openings/0/width","/openings/0/host","/receipt/walls/0/guid","/library/window/uid"}) {
+            Json bad=input; bad[Json::json_pointer(path)]=0; reject(bad);
+        }
+        Json clash=input;
+        clash["openings"][1]["host"]=clash["receipt"]["deferredOpenings"][1]["host"]="W0";
+        reject(clash);
+        Json bad=input; bad["openings"][0]["offset"]=7800; reject(bad);
+        bad=input; bad["openings"][0]["sill"]=1700; reject(bad);
+        bad=input; bad["openings"][0]["width"]=901;
+        assert(std::abs(parseOpenings(bad,{0,3000}).rows.front().centre()-1.4505)<1e-9);
+        return 0;
+    }
     if(input.contains("format")) {
         const auto plan=parseAssemblies(input,{0,3000});
         assert(plan.walls.size()==5 && plan.walls[2].axis.x==8000 && plan.walls[2].axis.endX==0);

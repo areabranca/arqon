@@ -2,13 +2,17 @@
 
 The [roadmap](ROADMAP.md) covers the longer term. This plan tracks one working milestone and its successor. At each handoff, record what passed, move incomplete work forward explicitly and update both files.
 
+## v1.0.0-rc.18.26 · Native doors and windows
+
+The [RC.18.25 Windows build](https://github.com/areabranca/arqon/actions/runs/52263136304) passed. Repeat for this revision and follow the [opening checklist](extensions/archicad/README.md#native-doors-and-windows). Confirm host orientation, single-leaf defaults, sill levels, receipt integrity, repeat rejection and Undo in a disposable copy. The synthetic pilot does not establish desktop acceptance.
+
+### Next · RC.18.27 Slabs, roofs and zones
+
+Map storeys, planar boundaries, slab voids and zone names. Preview unsupported roof profiles before any native creation. Verify areas, GUIDs and Undo.
+
 ## v1.0.0-rc.18.25 · Native walls and assemblies
 
 The [RC.18.24 Windows build](https://github.com/areabranca/arqon/actions/runs/52261542862) passed. Repeat for this revision and follow the [native wall checklist](extensions/archicad/README.md#native-walls-and-assemblies). Test template matches, orientation, conflicts, GUID stability and separate attribute and wall operations. The 35-wall synthetic conversion does not establish desktop acceptance.
-
-### Next · RC.18.26 Hosted openings
-
-Verify the active document, host GUID and current geometry. Map door and window library parts, preview placement and validate width, sill, swing and Undo. Keep destructive replacement disabled.
 
 ## v1.0.0-rc.18.24 · Native Archicad 30 pilot
 
