@@ -2,7 +2,7 @@
 
 Arqon aims to let architects, engineers and AI tools work on the same reviewable building description. The browser should show how a proposed change affects geometry, quantities and other disciplines before anyone accepts it.
 
-See the [implementation plan](PLAN.md) for the next tasks and checks. Versions after v1.0.0-rc.18.23 are proposals. Sequence depends on the evidence at each milestone.
+See the [implementation plan](PLAN.md) for the next tasks and checks. Versions after v1.0.0-rc.18.24 are proposals. Sequence depends on the evidence at each milestone.
 
 ## Implemented in the source tree
 
@@ -76,12 +76,18 @@ See the [implementation plan](PLAN.md) for the next tasks and checks. Versions a
 | 1.0.0-rc.18.21 | Review orthogonal DXF and ZWCAD candidates, compile selected geometry and preview a new draft in Studio. Real drawing validation pending |
 | 1.0.0-rc.18.22 | Architectural plans, orthogonal sections, elevations and scaled sheets. Print and desktop checks pending |
 | 1.0.0-rc.18.23 | Bridge revision decisions, incremental ZWCAD rectangle changes and Studio review. Native Undo and Windows acceptance pending |
+| 1.0.0-rc.18.24 | Archicad 30 x64 development workflow, APX version check and MCP wall pilot. Confirm the new binary and desktop behavior on Windows |
 
 ## Proposed milestones
 
 | Version | Outcome                 | Demonstration required                                                                                                                                  |
 | ------- | ----------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| After CAD | Archicad Windows pilot | Verify Archicad 30 on Windows, selection latency, cancellation, project identity and bounded geometry queries, confirmation and Undo on disposable projects. |
+| 1.0.0-rc.18.25 | Native walls and assemblies | Validate materials, composite order and reference lines |
+| 1.0.0-rc.18.26 | Hosted openings | Verify door and window parameters preserve wall identity |
+| 1.0.0-rc.18.27 | Slabs, roofs and zones | Check boundaries and storey relationships |
+| 1.0.0-rc.18.28 | GDL objects | Review a parametric slatted screen |
+| 1.0.0-rc.18.29 | Bidirectional synchronization | Resolve concurrent edits using persistent GUID mappings |
+| 1.0.0-rc.18.30 | Leg-Up and project templates | Create a test project from an explicitly chosen template |
 | Pre-stable | Independent pilot | Replay external projects, measure browser performance and compare survey, official constraints and professional findings |
 | 1.0     | Stable public contracts | Publish compatibility guarantees for syntax, IDs, IR and SDK. Run migration fixtures and reproduce a reviewed project from a clean checkout             |
 

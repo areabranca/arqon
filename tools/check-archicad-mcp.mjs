@@ -30,7 +30,7 @@ const send = (id, method, name, args = {}) =>
   )
 try {
   send(1, 'tools/list')
-  assert.equal((await next()).result.tools.length, 2)
+  assert.equal((await next()).result.tools.length, 3)
   send(2, 'tools/call', 'archicad_info')
   send(3, 'ping')
   send(4, 'tools/call', 'archicad_selection')

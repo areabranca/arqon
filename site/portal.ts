@@ -461,6 +461,10 @@ node exchange.mjs source input.json review.arq</code></pre>
    <pre><code>node exchange.mjs walls demo.arq input.json Ground
 node exchange.mjs source input.json review.arq</code></pre>
    <p>Open review.arq in Studio to inspect the two walls. No Archicad installation is needed for this example.</p>
+   <h2>Windows pilot</h2>
+   <p>Download the development artifact from a successful <a href="${repo}/actions/workflows/archicad.yml">Windows build</a>. Load the matching APX in Archicad 30 Demo and check the instance port.</p>
+   <pre><code>node pilot.mjs 19723 connection.json</code></pre>
+   <p>Follow the <a href="${repo}/tree/main/extensions/archicad#windows-pilot">two-wall test</a> in a disposable project. Test Undo and record UI pauses separately.</p>
    <h2>Build the add-on</h2><p>Follow README.md with Visual Studio 2022 and the Archicad 30.3000 DevKit. Test in a disposable project.</p></div></div>`
     void developerKit(host.querySelector<HTMLElement>('#acKit')!, 'archicad')
     return

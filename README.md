@@ -15,7 +15,7 @@ Describe a building in a plain text `.arq` file. Compile it into a typed model, 
 | Codex CLI | Experimental · Node.js 22.12+ | [Seven MCP tools and plugin ZIP](https://arqon.areabranca.pt/#extensions/codex) |
 | ZWCAD 2024 Standard | LISP + selection MCP preview · desktop tests pending | [Download and guide](https://arqon.areabranca.pt/#extensions/zwcad) |
 | Revit 2027 for Windows | Developer preview · desktop tests pending | [Developer kit and guide](https://arqon.areabranca.pt/#extensions/revit) |
-| Archicad 30 for Windows | Developer preview · native build pending | [Developer kit and guide](https://arqon.areabranca.pt/#extensions/archicad) |
+| Archicad 30 for Windows | Native pilot · Windows desktop checks pending | [Developer kit and guide](https://arqon.areabranca.pt/#extensions/archicad) |
 | SketchUp Desktop | Experimental · unsigned | [Download RBZ and installation guide](https://arqon.areabranca.pt/#extensions/sketchup) |
 | Visual Studio Code | Experimental | [Download VSIX and installation guide](https://arqon.areabranca.pt/#extensions/vscode) |
 | Arqon Studio | Browser | [Open Studio](https://arqon-studio.areabranca.pt/) · [Offline HTML](https://arqon.areabranca.pt/#extensions/studio) |
@@ -23,6 +23,10 @@ Describe a building in a plain text `.arq` file. Compile it into a typed model, 
 [Developer packages](https://arqon.areabranca.pt/#extensions/packages) · [Release history and checksums](https://github.com/areabranca/arqon/releases) · [Distribution guide](https://github.com/areabranca/arqon/blob/main/docs/portal.md)
 
 The [ZWCAD MCP guide](https://github.com/areabranca/arqon/tree/main/extensions/zwcad) covers ARQONLIVE, manual and optional automatic refresh, and read-only proposals. The catalogue lists available builds, target platforms and desktop test status. The [Archicad MCP preview](https://github.com/areabranca/arqon/tree/main/extensions/archicad) inspects selected elements and flags potential overlaps. The Windows add-on source supports simple wall exchange and manual height review. The Revit preview adds rectangular slabs, hosted doors and windows. Blender imports .arq and Bridge JSON and exports supported geometry from an imported project.
+
+## Native Archicad 30 pilot
+
+Use the [Windows pilot guide](https://github.com/areabranca/arqon/tree/main/extensions/archicad#windows-pilot) to check the loaded APX release and two selected basic walls via local MCP. The public ZIP contains source. The [Windows workflow](https://github.com/areabranca/arqon/actions/workflows/archicad.yml) packages a development APX separately after a successful build. Native wall exchange needs no IFC conversion.
 
 ## Cross-application synchronization
 
@@ -88,7 +92,7 @@ It also connects to design tools. IFC4 carries the approved model to Archicad, S
 Once both packages are public, install the matching pair. The viewer consumes a compiled model from Vite or your server.
 
 ```sh
-npm install --save-exact @areabranca/arqon@1.0.0-rc.18.23 @areabranca/arqon-viewer@1.0.0-rc.18.23
+npm install --save-exact @areabranca/arqon@1.0.0-rc.18.24 @areabranca/arqon-viewer@1.0.0-rc.18.24
 ```
 
 ## An AI-first language
@@ -297,7 +301,7 @@ Install Node 22.12+ and run `npm run setup`. The checked-in WASM binary supports
 - `npm test` builds TypeScript and runs the regression suite.
 - `npm start` serves the classic playground.
 - `npm run standalone` writes `Arqon.html`.
-- `npm pack` builds the package. Then run `node dist/tools/check-package.js areabranca-arqon-1.0.0-rc.18.23.tgz`.
+- `npm pack` builds the package. Then run `node dist/tools/check-package.js areabranca-arqon-1.0.0-rc.18.24.tgz`.
 
 For public model changes, edit `src/model.rs`, run `npm run generate`, and commit the generated contracts with the rebuilt WASM. Rust changes need Rust 1.85.0 and the `wasm32-unknown-unknown` target.
 

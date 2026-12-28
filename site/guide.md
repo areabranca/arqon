@@ -231,6 +231,8 @@ Choose DXF in Studio, select a floor and export the checked layers. Open a UTF-8
 
 ## Archicad 30 developer preview
 
+The [native pilot](https://github.com/areabranca/arqon/tree/main/extensions/archicad#windows-pilot) verifies the matching APX via archicad_native_status. Run node pilot.mjs 19723 connection.json on the instance port. After import, select both demo walls and run node pilot.mjs 19723 geometry.json --demo-walls. Both commands are read-only and create fresh local reports.
+
 [Windows source and acceptance guide](https://github.com/areabranca/arqon/tree/main/extensions/archicad). Exchange selected basic walls through Bridge JSON on one storey. The local MCP preview inspects up to 32 selected elements with a configured anchor GUID. Compare revisions and screen for bounding-box overlaps. The native add-on enables simple wall conversion and manual review of one height proposal. Native desktop validation is pending.
 
 ## Blender 4.3+

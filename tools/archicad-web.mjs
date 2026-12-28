@@ -10,6 +10,7 @@ assert.match(version, versionPattern)
 const file = 'arqon-archicad-source-' + version + '.zip'
 const inputs = {}
 for (const path of [
+  'pilot.mjs',
   'exchange.mjs',
   'mcp.mjs',
   'live.mjs',
@@ -30,6 +31,8 @@ for (const path of [
   'tests/walls.cpp',
   'CMakeLists.txt',
   'build.ps1',
+  'verify-apx.mjs',
+  'JSON-LICENSE.txt',
   'config.json',
   'RFIX/Identity.grc.in',
   'RFIX.win/AddOnMain.rc2',

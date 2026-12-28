@@ -1,6 +1,32 @@
 # Arqon for Archicad 30 · Windows x64
 
-Development source preview for RC.18.16. The offline converter is usable with Node 22.12+ on its own. The APX requires a separate native build and desktop acceptance. No precompiled or signed add-on is included.
+Development source preview for 1.0.0-rc.18.24. The offline converter is usable with Node 22.12+ on its own. The APX requires a separate native build and desktop acceptance. The public source kit excludes the APX.
+
+## Windows pilot
+
+Two ZIPs serve different purposes. The public development kit contains source, compiler and scripts. After a successful [Windows job](https://github.com/areabranca/arqon/actions/workflows/archicad.yml) on this revision, download **arqon-archicad-30-development-only** from that run and extract it separately. The Windows artifact includes Arqon.apx, build.json, wall-test.json and matching scripts. It uses placeholder IDs. Use Archicad 30 Demo with a disposable project. For a licensed deployment build locally with your registered IDs. Keep this experimental build private.
+
+In PowerShell in the extracted Windows artifact, use Node.js 22.12+ and verify the build before loading it.
+
+```powershell
+node verify-apx.mjs Arqon.apx build.json
+```
+
+This checks Windows x64 headers, expected marker strings and the SHA-256 recorded by the build. It cannot certify publisher identity or desktop compatibility. In Add-On Manager load Arqon.apx. Use the actual instance port in place of 19723. No Codex installation is needed for these tests.
+
+```powershell
+node pilot.mjs 19723 connection.json
+```
+
+Confirm passed is true and the host and add-on versions are correct. In an empty project on a storey at 0 m with the next level at 3 m, use centred Basic Wall defaults on an editable layer. From the Arqon menu import walls.json once. Select just the two created walls, then run the test below.
+
+```powershell
+node pilot.mjs 19723 geometry.json --demo-walls
+```
+
+Expect passed true and matchedWalls 2. Use a fresh report filename on each run. These checks spawn the actual local MCP sidecar and compare two native reads with the fixture in millimetres. They do not write to the model. The JSON reports include timings, versions and check results. No project paths, source text or GUIDs are recorded. The selected GUID used as a temporary anchor is not proof of document identity. Confirm the document yourself, especially after Save As.
+
+Test Undo after import. Confirm both walls disappear. Reimport only after confirming the old pair is gone. Check the manual height proposal and Undo as described below. Keep UI pauses and Undo observations separately. A passing connection or geometry report alone does not establish desktop acceptance.
 
 ## Try the converter first
 
@@ -15,7 +41,7 @@ The example has two walls 6 m and 4 m long, 200 mm thick and 2.8 m high. The flo
 
 ## Build the native add-on
 
-Use Visual Studio 2022 with Desktop development with C++, a Windows SDK, CMake 3.24+, Python 3 and the full [Graphisoft Windows DevKit 30.3000](https://github.com/GRAPHISOFT/archicad-api-devkit/releases/tag/30.3000), including Examples. The DevKit is separate and subject to Graphisoft terms. CMake downloads nlohmann/json 3.12.0 (MIT) with a pinned SHA-256. Keep its copyright and license in any binary distribution.
+Use Node.js 22.12+, Visual Studio 2022 with Desktop development with C++, a Windows SDK, CMake 3.24+, Python 3 and the full [Graphisoft Windows DevKit 30.3000](https://github.com/GRAPHISOFT/archicad-api-devkit/releases/tag/30.3000), including Examples. The DevKit is separate and subject to Graphisoft terms. CMake downloads nlohmann/json 3.12.0 (MIT) with a pinned SHA-256. Keep its copyright and license in any binary distribution.
 
 In a VS 2022 developer PowerShell at extensions/archicad (or the standalone kit folder with build.ps1):
 
@@ -48,7 +74,7 @@ codex mcp list
 
 Restart Codex and ask it to call archicad_info, then select a few elements and call archicad_selection. To remove the registration run `codex mcp remove arqon-archicad`. The client may send returned information to its provider. Use authorized models only. A port identifies an instance, not a document. Verify the open project after switching files.
 
-The default mode exposes only these two tools. Use the actual instance port (19723–19743). Pick a stable element in a disposable project and copy its GUID from archicad_selection. In the kit directory register the expanded mode instead.
+The default mode also exposes archicad_native_status. This checks the loaded APX release and protocol without a selection. Use the actual instance port (19723–19743). Pick a stable element in a disposable project and copy its GUID from archicad_selection. In the kit directory register the expanded mode instead.
 
 ```powershell
 codex mcp remove arqon-archicad

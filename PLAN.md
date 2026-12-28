@@ -2,13 +2,17 @@
 
 The [roadmap](ROADMAP.md) covers the longer term. This plan tracks one working milestone and its successor. At each handoff, record what passed, move incomplete work forward explicitly and update both files.
 
+## v1.0.0-rc.18.24 · Native Archicad 30 pilot
+
+Run npm run build:archicad and the Windows workflow. The [pilot guide](extensions/archicad/README.md#windows-pilot) covers the development artifact, status query and two-wall test. Capture connection and geometry reports and independently verify Undo, active document identity, selection changes and UI responsiveness. Simulator success does not close desktop acceptance. Retain the IFC workflow independently.
+
+### Next · RC.18.25 Native wall assemblies
+
+Record a working Windows build first. Map layer order, materials, thickness and reference lines to native attributes. Preview missing or ambiguous mappings before creating walls. Check IDs survive edits and verify the result after Undo.
+
 ## v1.0.0-rc.18.23 · Cross-application synchronization
 
 Run npm run build:zwcad and try DXF → Sync → Demo. Follow the [controlled update checklist](extensions/zwcad/README.md#sync) on ZWCAD 2024 Standard. Check document identity, one changed handle, manual edits between review and acceptance, Undo and a new export before recording a checkpoint. Native execution and the printed drawing pilot remain open.
-
-### Next · Archicad 30 Windows pilot
-
-Compile and validate the existing add-on on Windows. Establish project and GUID mappings before expanding native geometry. Measure responsiveness, cancellation and Undo on a disposable project. Keep the existing IFC workflow available independently.
 
 ## v1.0.0-rc.18.22 · Architectural drawings
 

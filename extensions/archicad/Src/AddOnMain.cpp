@@ -110,17 +110,33 @@ Json selectedWalls(short floor, Story story, unsigned limit, API_Guid* target=nu
     }
     return snapshot(walls,story);
 }
-class SelectedWallsCommand final : public API_AddOnCommand {
+class ArqonCommand : public API_AddOnCommand {
 public:
-    GS::String GetName() const override { return "SelectedWalls"; }
     GS::String GetNamespace() const override { return "Arqon"; }
     GS::Optional<GS::UniString> GetSchemaDefinitions() const override { return GS::NoValue; }
     GS::Optional<GS::UniString> GetInputParametersSchema() const override { return GS::NoValue; }
     GS::Optional<GS::UniString> GetResponseSchema() const override { return GS::NoValue; }
+    bool IsProcessWindowVisible() const override { return false; }
+    void OnResponseValidationFailed(const GS::ObjectState&) const override {}
+};
+// Only constants are read here. Model calls stay on the main thread.
+class StatusCommand final : public ArqonCommand {
+public:
+    GS::String GetName() const override { return "Status"; }
+    API_AddOnCommandExecutionPolicy GetExecutionPolicy() const override {
+        return API_AddOnCommandExecutionPolicy::InstantExecutionOnParallelThread;
+    }
+    GS::ObjectState Execute(const GS::ObjectState&, GS::ProcessControl&) const override {
+        return GS::ObjectState("release", GS::UniString(ARQON_RELEASE), "protocol", 1,
+                               "archicad", 30, "maxWalls", 32);
+    }
+};
+class SelectedWallsCommand final : public ArqonCommand {
+public:
+    GS::String GetName() const override { return "SelectedWalls"; }
     API_AddOnCommandExecutionPolicy GetExecutionPolicy() const override {
         return API_AddOnCommandExecutionPolicy::ScheduleForExecutionOnMainThread;
     }
-    bool IsProcessWindowVisible() const override { return false; }
     GS::ObjectState Execute(const GS::ObjectState&, GS::ProcessControl&) const override {
         try {
             short floor=0;
@@ -131,7 +147,6 @@ public:
             return GS::ObjectState("error",GS::UniString("Unsupported wall selection"));
         }
     }
-    void OnResponseValidationFailed(const GS::ObjectState&) const override {}
 };
 void reviewHeight(short floor,Story story) {
     const auto path=choose(false);
@@ -191,6 +206,8 @@ GSErrCode RegisterInterface() { return ACAPI_MenuItem_RegisterMenu(menuId,0,Menu
 GSErrCode Initialize() {
     const auto err=ACAPI_MenuItem_InstallMenuHandler(menuId,command);
     if(err!=NoError)return err;
-    return ACAPI_AddOnAddOnCommunication_InstallAddOnCommandHandler(GS::NewOwned<SelectedWallsCommand>());
+    const auto walls=ACAPI_AddOnAddOnCommunication_InstallAddOnCommandHandler(GS::NewOwned<SelectedWallsCommand>());
+    if(walls!=NoError) return walls;
+    return ACAPI_AddOnAddOnCommunication_InstallAddOnCommandHandler(GS::NewOwned<StatusCommand>());
 }
 GSErrCode FreeData() { return NoError; }

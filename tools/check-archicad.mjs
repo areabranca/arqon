@@ -20,6 +20,8 @@ const root = 'packages/bridge/',
   kit = 'dist/archicad/'
 mkdirSync(kit, { recursive: true })
 for (const [file, target] of [
+  [ac + 'config.json'],
+  [ac + 'pilot.mjs'],
   [ac + 'exchange.mjs'],
   [ac + 'mcp.mjs'],
   [ac + 'live.mjs'],
@@ -33,6 +35,7 @@ for (const [file, target] of [
   [root + 'snapshot.schema.json'],
 ])
   copyFileSync(file, kit + (target ?? file.split('/').pop()))
+assert.equal(json(ac + 'config.json').arqonVersion, json('package.json').version)
 const schema = json(root + 'snapshot.schema.json')
 const valid = new Ajv().compile(schema)
 const sample = json(root + 'walls.json'),

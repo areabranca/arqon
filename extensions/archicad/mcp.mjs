@@ -1,6 +1,8 @@
 #!/usr/bin/env node
 // Opt-in local stdio sidecar. No discovery, polling, writes or arbitrary JSON commands.
 import { liveReview, extraTools, ReviewError } from './live.mjs'
+import { readFileSync } from 'node:fs'
+const release = JSON.parse(readFileSync(new URL('./config.json', import.meta.url))).arqonVersion
 import { createInterface } from 'node:readline'
 import { request } from 'node:http'
 const port = Number(process.argv[2])
@@ -9,6 +11,10 @@ if (!Number.isInteger(port) || port < 19723 || port > 19743)
 const live = process.argv.length > 3 ? liveReview(process.argv.slice(3)) : null
 const tools = [
   ...(live ? extraTools : []),
+  [
+    'archicad_native_status',
+    'Check Archicad 30 and the loaded Arqon APX version without reading the model.',
+  ],
   ['archicad_info', 'Read the connected Archicad version, build and language.'],
   [
     'archicad_selection',
@@ -59,6 +65,31 @@ function requestData(signal, command, parameters = {}) {
 }
 async function inspect(name, args, signal) {
   const query = requestData.bind(null, signal)
+  if (name === 'archicad_native_status') {
+    const host = await inspect('archicad_info', {}, signal)
+    if (host.version !== 30) throw new ReviewError('Archicad 30 is required.')
+    let data
+    try {
+      data = (
+        await query('API.ExecuteAddOnCommand', {
+          addOnCommandId: { commandNamespace: 'Arqon', commandName: 'Status' },
+          addOnCommandParameters: {},
+        })
+      ).addOnCommandResponse
+    } catch {
+      throw new ReviewError(
+        'Arqon.Status unavailable. Check Add-On Manager, the port and APX version.',
+      )
+    }
+    if (
+      data?.protocol !== 1 ||
+      data.archicad !== 30 ||
+      data.release !== release ||
+      data.maxWalls !== 32
+    )
+      throw new ReviewError('Incompatible Arqon APX. Load the matching ' + release + ' build.')
+    return { ...host, release, protocol: 1, maxWalls: 32 }
+  }
   if (name !== 'archicad_info' && name !== 'archicad_selection')
     return live(name, args, query, signal)
   if (name === 'archicad_info') {
@@ -105,7 +136,7 @@ async function handle(line) {
     return result({
       protocolVersion: '2025-06-18',
       capabilities: { tools: {} },
-      serverInfo: { name: 'arqon-archicad', version: '0.2.0' },
+      serverInfo: { name: 'arqon-archicad', version: release },
     })
   if (method === 'ping') return result({})
   if (method === 'tools/list') return result({ tools })

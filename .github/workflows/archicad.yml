@@ -2,7 +2,7 @@ name: Archicad 30 development build
 on:
   workflow_dispatch:
   pull_request:
-    paths: ['extensions/archicad/**', 'packages/bridge/**', 'tools/check-archicad.mjs', '.github/workflows/archicad.yml']
+    paths: ['extensions/archicad/**', 'packages/bridge/**', 'tools/check-archicad*.mjs', 'tools/check-live.mjs', 'tools/archicad-web.mjs', '.github/workflows/archicad.yml']
   push:
     branches: [main]
 permissions:
@@ -37,15 +37,31 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
           persist-credentials: false
-      - shell: pwsh
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
+        with:
+          node-version: 24
+          package-manager-cache: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
+        with:
+          name: arqon-archicad-exchange
+          path: pilot
+      - name: Build and verify the Windows pilot
+        shell: pwsh
         run: |
           $zip = "$env:RUNNER_TEMP/kit.zip"
           Invoke-WebRequest 'https://github.com/GRAPHISOFT/archicad-api-devkit/releases/download/30.3000/API.Development.Kit.WIN.30.3000.zip' -OutFile $zip
           if ((Get-FileHash $zip).Hash -ne '4bff20da39614970426e5a88fb49bb74c742abd56592c94ca76406ed1d831b73') {throw 'DevKit mismatch'}
           Expand-Archive $zip "$env:RUNNER_TEMP/devkit"
           ./extensions/archicad/build.ps1 -Support "$env:RUNNER_TEMP/devkit/Support"
+          Copy-Item extensions/archicad/build/Release/Arqon.apx,extensions/archicad/build/Release/build.json,extensions/archicad/build/Release/wall-test.json pilot/
+          Copy-Item extensions/archicad/verify-apx.mjs,extensions/archicad/JSON-LICENSE.txt pilot/
+          node pilot/verify-apx.mjs pilot/Arqon.apx pilot/build.json
+          if ($LASTEXITCODE) {throw 'Artifact verification failed'}
+          node tools/check-archicad-pilot.mjs pilot
+          if ($LASTEXITCODE) {throw 'Pilot simulation failed'}
+          "Windows x64 build and simulated MCP checks passed. Desktop validation pending." >> $env:GITHUB_STEP_SUMMARY
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         with:
           name: arqon-archicad-30-development-only
-          path: extensions/archicad/build/Release/Arqon.apx
+          path: pilot/
           if-no-files-found: error

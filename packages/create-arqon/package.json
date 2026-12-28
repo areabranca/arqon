@@ -1,7 +1,7 @@
 {
   "name": "@areabranca/create-arqon",
   "description": "Create an Arqon BIM starter for Node.js, React, Vite, team projects, Bridge and Codex",
-  "version": "1.0.0-rc.18.23",
+  "version": "1.0.0-rc.18.24",
   "homepage": "https://arqon.areabranca.pt/",
   "repository": {
     "type": "git",
