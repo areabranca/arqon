@@ -93,3 +93,96 @@ test('CAD preserves opening spans instead of exporting individual construction s
     apertures.length,
   )
 })
+
+import { inferPlan, planSource, planDefaults } from '../sdk/cad.js'
+const example = () => importDXF(readFileSync('examples/conversion.dxf', 'utf8'))
+test('BIM proposal recovers spans, holes, room and reversed pairs through a second export', () => {
+  const d = example()
+  const line = d.entities[7]!
+  assert(line.kind === 'LINE')
+  ;[line.from, line.to] = [line.to, line.from]
+  const r = inferPlan(d)
+  assert.deepEqual(r, inferPlan(d))
+  assert.deepEqual(
+    r.unresolved.map((u) => u.sources),
+    [[9]],
+  )
+  assert.equal(r.candidates.length, 7)
+  const ids = r.candidates.map((c) => c.id)
+  const built = compile(planSource(d, ids))
+  assert(built.success)
+  const floor = built.model.floors[0]!
+  assert.equal(floor.walls.length, 4)
+  assert.equal(floor.rooms.length, 1)
+  assert(floor.walls.every((w) => w.thickness === 0.2))
+  for (const unit of ['mm', 'ft', 'in', 'm'] as const) {
+    const again = importDXF(exportDXF(floorPlan(floor), unit))
+    const second = inferPlan(again)
+    assert.equal(second.candidates.length, 7)
+    assert.deepEqual(second.unresolved, [])
+    assert(
+      compile(
+        planSource(
+          again,
+          second.candidates.map((c) => c.id),
+        ),
+      ).success,
+    )
+  }
+  assert.throws(() => planSource(d, ['Wall1']), /joining/)
+  assert.throws(() => planSource(d, ['Window5']), /host/)
+  assert.throws(() => planSource(d, ids, { ...planDefaults, sill: 2000 }), /exceeds/)
+  assert.throws(() => planSource(d, ['Wall6', 'Wall6']))
+  assert.throws(() => planSource(d, []))
+})
+test('ambiguity, orphan openings, duplicate hosts and conflicting labels remain unresolved', () => {
+  const d = example()
+  d.entities = d.entities.slice(7, 9)
+  d.entities.push({ kind: 'LINE', layer: 'A-WALL', from: [0, 4], to: [6, 4] })
+  assert.equal(inferPlan(d).candidates.length, 0)
+  const [, , door, , wall, win] = example().entities
+  d.entities = [wall!, wall!, win!, door!]
+  assert.equal(inferPlan(d).candidates.length, 0)
+  d.entities = [{ ...wall!, layer: 'Window_Door' }]
+  assert.equal(inferPlan(d).candidates.length, 0)
+  d.entities = Array(513).fill(wall)
+  assert.throws(() => inferPlan(d), /512/)
+})
+test('INSERT is evidence only and cannot supply executable names or missing geometry', () => {
+  const d = example()
+  d.entities = d.entities.slice(4, 6)
+  d.entities[1]!.layer = '0'
+  const text = exportDXF(d).replace(
+    /0\r?\nENDSEC(?=\s+0\s+EOF)/,
+    '0\nINSERT\n8\n0\n2\nJanela_100\n10\n6000\n20\n2000\n0\nENDSEC',
+  )
+  const parsed = importDXF(text)
+  assert.equal(parsed.omitted.INSERT, 1)
+  assert.equal(inferPlan(parsed).candidates[1]?.kind, 'window')
+  assert(!planSource(parsed, ['Wall0', 'Window1']).includes('Janela'))
+  parsed.entities.pop()
+  assert.equal(inferPlan(parsed).candidates.length, 1)
+})
+test('four enclosing walls give clear internal dimensions, never span a partition or an open side', () => {
+  const d = example()
+  d.entities.shift()
+  const room = inferPlan(d).candidates.find((c) => c.kind === 'room')
+  assert(room?.kind === 'room')
+  assert.deepEqual(room.size, [5800, 3800])
+  assert.deepEqual(room.at, [100, 100])
+  d.entities.push({
+    kind: 'LWPOLYLINE',
+    layer: 'Wall',
+    closed: true,
+    points: [
+      [3, 0],
+      [3.1, 0],
+      [3.1, 4],
+      [3, 4],
+    ],
+  })
+  assert(!inferPlan(d).candidates.some((c) => c.kind === 'room'))
+  d.entities.splice(5, 1)
+  d.entities.pop()
+  assert(!inferPlan(d).candidates.some((c) => c.kind === 'room'))
+})

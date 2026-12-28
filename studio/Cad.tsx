@@ -9,7 +9,9 @@ import {
   type Unit,
   type XY,
 } from '../sdk/cad'
-import type { Model } from '../sdk/model'
+import { Conversion } from './Conversion'
+import { inferPlan, type PlanReview } from '../sdk/cad'
+import type { Model, Result } from '../sdk/model'
 import { t } from '../web/locale'
 
 const palette = ['#137566', '#bb5629', '#3067b3', '#9a5998', '#997129', '#3f6072']
@@ -75,7 +77,20 @@ function Preview({ entities, colors }: { entities: Entity[]; colors: Map<string,
   return <canvas aria-label={t('CAD preview', 'Pré-visualização CAD')} ref={ref} />
 }
 
-export function Cad({ model, floor, close }: { model: Model; floor: string; close: () => void }) {
+export function Cad({
+  model,
+  floor,
+  close,
+  compile,
+  open,
+}: {
+  compile: (s: string) => Result
+  open: (s: string) => void
+  model: Model
+  floor: string
+  close: () => void
+}) {
+  const [proposal, propose] = useState<{ drawing: Drawing; review: PlanReview } | null>(null)
   const ref = useRef<HTMLDialogElement>(null),
     file = useRef<HTMLInputElement>(null)
   const [level, setLevel] = useState(
@@ -140,108 +155,138 @@ export function Cad({ model, floor, close }: { model: Model; floor: string; clos
   }
   return (
     <dialog ref={ref} className="cad-review" aria-label="CAD 2D" onCancel={close}>
-      <div className="cad-row">
-        <strong>CAD 2D</strong>
-        <select
-          aria-label={t('Drawing', 'Desenho')}
-          value={external ? '*' : level}
-          disabled={busy}
-          onChange={(e) => {
-            setLevel(e.target.value)
-            load(null)
-            reset()
-            setUnit('mm')
-          }}
-        >
-          {external && (
-            <option value="*" disabled>
-              {external.name}
-            </option>
+      {proposal ? (
+        <Conversion {...proposal} compile={compile} open={open} back={() => propose(null)} />
+      ) : (
+        <>
+          <div className="cad-row">
+            <strong>CAD 2D</strong>
+            <select
+              aria-label={t('Drawing', 'Desenho')}
+              value={external ? '*' : level}
+              disabled={busy}
+              onChange={(e) => {
+                setLevel(e.target.value)
+                load(null)
+                reset()
+                setUnit('mm')
+              }}
+            >
+              {external && (
+                <option value="*" disabled>
+                  {external.name}
+                </option>
+              )}
+              {model.floors.map((f) => (
+                <option key={f.name}>{f.name}</option>
+              ))}
+            </select>
+            <input
+              hidden
+              ref={file}
+              type="file"
+              accept=".dxf"
+              onChange={(e) => {
+                const f = e.target.files?.[0]
+                e.target.value = ''
+                if (f) void read(f)
+              }}
+            />
+            <button disabled={busy} onClick={() => file.current?.click()}>
+              <FolderOpen />
+              {t('Open DXF', 'Abrir DXF')}
+            </button>
+            <button aria-label={t('Close', 'Fechar')} onClick={close}>
+              <X />
+            </button>
+          </div>
+          <div className="cad-body">
+            <Preview entities={visible} colors={colors} />
+            <div className="cad-layers">
+              <strong>
+                {t('Layers', 'Camadas')} · {layers.size}
+              </strong>
+              {[...layers].map(([key, n]) => (
+                <label key={key} style={{ color: colors.get(key) }}>
+                  <input
+                    type="checkbox"
+                    checked={!hidden.has(key)}
+                    onChange={() => {
+                      const s = new Set(hidden)
+                      if (s.has(key)) s.delete(key)
+                      else s.add(key)
+                      hide(s)
+                    }}
+                  />
+                  {key} <small>{n}</small>
+                </label>
+              ))}
+            </div>
+          </div>
+          <p>
+            {external
+              ? t(
+                  'Independent reference · Geometry only. Does not edit the project.',
+                  'Referência independente · Apenas geometria. Não altera o projeto.',
+                )
+              : t(
+                  'Schematic footprints and openings · All heights. No trims, labels or dimensions.',
+                  'Projeção esquemática de contornos e vãos a todas as alturas. Sem remates, textos ou cotas.',
+                )}
+          </p>
+          {!!Object.keys(drawing.omitted).length && (
+            <p className="cad-warning">
+              {t('Omitted', 'Omitido')} ·{' '}
+              {Object.entries(drawing.omitted)
+                .map(([k, v]) => k + ' × ' + v)
+                .join(' · ')}
+            </p>
           )}
-          {model.floors.map((f) => (
-            <option key={f.name}>{f.name}</option>
-          ))}
-        </select>
-        <input
-          hidden
-          ref={file}
-          type="file"
-          accept=".dxf"
-          onChange={(e) => {
-            const f = e.target.files?.[0]
-            e.target.value = ''
-            if (f) void read(f)
-          }}
-        />
-        <button disabled={busy} onClick={() => file.current?.click()}>
-          <FolderOpen />
-          {t('Open DXF', 'Abrir DXF')}
-        </button>
-        <button aria-label={t('Close', 'Fechar')} onClick={close}>
-          <X />
-        </button>
-      </div>
-      <div className="cad-body">
-        <Preview entities={visible} colors={colors} />
-        <div className="cad-layers">
-          <strong>
-            {t('Layers', 'Camadas')} · {layers.size}
-          </strong>
-          {[...layers].map(([key, n]) => (
-            <label key={key} style={{ color: colors.get(key) }}>
-              <input
-                type="checkbox"
-                checked={!hidden.has(key)}
-                onChange={() => {
-                  const s = new Set(hidden)
-                  if (s.has(key)) s.delete(key)
-                  else s.add(key)
-                  hide(s)
+          {error && <p role="alert">{error}</p>}
+          <div className="cad-row">
+            <span>
+              {visible.length} / {drawing.entities.length} {t('entities', 'entidades')}
+            </span>
+            <select
+              aria-label={t('Export units', 'Unidades de saída')}
+              value={unit}
+              onChange={(e) => setUnit(e.target.value as Unit)}
+            >
+              {['mm', 'cm', 'm', 'in', 'ft'].map((v) => (
+                <option key={v}>{v}</option>
+              ))}
+            </select>
+            {external && (
+              <button
+                disabled={busy || !visible.length}
+                onClick={() => {
+                  try {
+                    const input = {
+                      ...drawing,
+                      entities: visible,
+                      blocks: (drawing.blocks ?? []).filter((b) => !hidden.has(b.layer)),
+                    }
+                    propose({ drawing: input, review: inferPlan(input) })
+                    fail('')
+                  } catch (e) {
+                    fail(String(e))
+                  }
                 }}
-              />
-              {key} <small>{n}</small>
-            </label>
-          ))}
-        </div>
-      </div>
-      <p>
-        {external
-          ? t(
-              'Independent reference · Geometry only. Does not edit the project.',
-              'Referência independente · Apenas geometria. Não altera o projeto.',
-            )
-          : t(
-              'Schematic footprints and openings · All heights. No trims, labels or dimensions.',
-              'Projeção esquemática de contornos e vãos a todas as alturas. Sem remates, textos ou cotas.',
+              >
+                2D → BIM
+              </button>
             )}
-      </p>
-      {!!Object.keys(drawing.omitted).length && (
-        <p className="cad-warning">
-          {t('Omitted', 'Omitido')} ·{' '}
-          {Object.entries(drawing.omitted)
-            .map(([k, v]) => k + ' × ' + v)
-            .join(' · ')}
-        </p>
+            <button
+              className="primary"
+              disabled={busy || !visible.length || !!error}
+              onClick={save}
+            >
+              <Download />
+              {t('Export visible DXF', 'Exportar DXF visível')}
+            </button>
+          </div>
+        </>
       )}
-      {error && <p role="alert">{error}</p>}
-      <div className="cad-row">
-        <span>
-          {visible.length} / {drawing.entities.length} {t('entities', 'entidades')}
-        </span>
-        <select
-          aria-label={t('Export units', 'Unidades de saída')}
-          value={unit}
-          onChange={(e) => setUnit(e.target.value as Unit)}
-        >
-          {['mm', 'cm', 'm', 'in', 'ft'].map((v) => (
-            <option key={v}>{v}</option>
-          ))}
-        </select>
-        <button className="primary" disabled={busy || !visible.length || !!error} onClick={save}>
-          <Download />
-          {t('Export visible DXF', 'Exportar DXF visível')}
-        </button>
-      </div>
     </dialog>
   )
 }

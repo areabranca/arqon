@@ -3,7 +3,8 @@
 import { createInterface } from 'node:readline'
 import { createHash } from 'node:crypto'
 import { lstatSync, readFileSync, openSync, closeSync, readSync, fstatSync } from 'node:fs'
-import { selection, classify } from './shared.mjs'
+import { inferPlan, planSource, planDefaults } from './cad.js'
+import { selection, classify, compile } from './shared.mjs'
 const [channel, settings, ...rest] = process.argv.slice(2)
 const demo = channel === '--demo' && !settings
 if (!demo && (!channel?.toLowerCase().endsWith('.aql') || !settings || rest.length))
@@ -116,6 +117,31 @@ const handle = { type: 'string', pattern: '^[0-9A-Fa-f]{1,16}$' }
 const roles = ['Wall', 'Room', 'Review', 'Ignore']
 const tools = [
   [
+    'zwcad_infer',
+    'Review 2D candidates in mm. Check uncertain evidence and host dependencies before preview. Never writes.',
+    { revision: rev },
+  ],
+  [
+    'zwcad_bim_preview',
+    'Compile selected candidate IDs into a new Ground draft with reviewed dimensions in mm. Never writes.',
+    {
+      revision: rev,
+      accepted: {
+        type: 'array',
+        maxItems: 64,
+        minItems: 1,
+        uniqueItems: true,
+        items: { type: 'string', pattern: '^(Wall|Room|Window|Door)[0-9]{1,2}$' },
+      },
+      ...Object.fromEntries(
+        Object.keys(planDefaults).map((k) => [
+          k,
+          { type: 'integer', minimum: k === 'sill' ? 0 : 1, maximum: 30000 },
+        ]),
+      ),
+    },
+  ],
+  [
     'zwcad_status',
     'Check published snapshot age and mode. This cannot confirm that ZWCAD is still open.',
     {},
@@ -169,6 +195,8 @@ function valid(schema, v) {
       typeof v === 'string' &&
       (schema.enum ? schema.enum.includes(v) : new RegExp(schema.pattern).test(v))
     )
+  if (schema.type === 'integer')
+    return Number.isInteger(v) && v >= schema.minimum && v <= schema.maximum
   if (schema.type === 'array')
     return Array.isArray(v) && v.length <= schema.maxItems && v.every((x) => valid(schema.items, x))
   return (
@@ -191,6 +219,44 @@ function run(name, args) {
     const row = byHandle.get(args.handle.toUpperCase())
     requireState(row, 'Handle outside the pinned selection.')
     return { ...info, coordinateUnit: 'm', ...row, lengthM: length(row.entity) }
+  }
+  if (name === 'zwcad_infer' || name === 'zwcad_bim_preview') {
+    const active = rows.filter((r) => r.role !== 'Ignore')
+    const drawing = {
+      unit: info.sourceUnit,
+      origin: [0, 0],
+      omitted: {},
+      entities: active.map(({ role, entity }) =>
+        role === 'Review' ? entity : { ...entity, layer: role },
+      ),
+    }
+    const meta = {
+      ...info,
+      applied: false,
+      ignored: rows.filter((r) => r.role === 'Ignore').map((r) => r.handle),
+      handles: active.map((r) => r.handle),
+      coordinateUnit: 'mm',
+    }
+    let answer
+    try {
+      if (name === 'zwcad_infer')
+        answer = {
+          ...meta,
+          ...inferPlan(drawing),
+          heights: { ...planDefaults, wall: config.heightMm },
+        }
+      else {
+        const source = planSource(drawing, args.accepted, args)
+        compile(source)
+        answer = { ...meta, source }
+      }
+    } catch {
+      throw new ReviewError(
+        'Review candidate IDs, host dependencies, coordinates and heights. No changes applied.',
+      )
+    }
+    requireState(read().info.revision === info.revision, 'Selection changed during review. Retry.')
+    return answer
   }
   if (name === 'zwcad_preview') {
     const seen = new Set(),

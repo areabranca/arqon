@@ -213,6 +213,10 @@ Compilation does not certify structural safety, licensing or code compliance. A 
 
 Download the [experimental LISP kit](https://arqon.areabranca.pt/#extensions/zwcad). Use APPLOAD and ARQONIMPORT with demo.aqp in a clean drawing. Check selected linework before exporting. Node.js converts the selection to DXF or a reviewed Bridge candidate. Windows acceptance is pending. ARQONLIVE publishes a bounded selection to a private local file. The read-only MCP tools compare revisions and preview proposed classifications. Use ARQONREFRESH after edits and ARQONSTOP before closing the drawing.
 
+## Review 2D proposals
+
+In Studio open the [example DXF](https://raw.githubusercontent.com/areabranca/arqon/main/examples/conversion.dxf), choose 2D → BIM, select the seven candidates, confirm heights in mm and preview in 3D. Check the door and window before opening a new draft. Only visible geometry is considered. ZWCAD MCP supports zwcad_infer and zwcad_bim_preview for the pinned revision.
+
 ## CAD 2D and DXF
 
 Choose DXF in Studio, select a floor and export the checked layers. Open a UTF-8 text DXF to review independent linework without modifying the project. Check the omissions and units first. The core subpath @areabranca/arqon/cad exposes floorPlan, importDXF and exportDXF. [Formats and limitations](https://github.com/areabranca/arqon/blob/main/docs/cad.md#zwcad).

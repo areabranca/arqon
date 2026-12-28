@@ -187,3 +187,17 @@ Codex can read the approved `.arq` model and list storeys, a known room size and
 6. Record any mismatch as a source correction in Arqon, then export again.
 
 Independent professional review is still required before issue.
+
+## Review a 2D plan
+
+1. Open [conversion.dxf](../examples/conversion.dxf) from Studio's DXF dialog. Check units, layers and omissions. Hide unrelated layers before choosing **2D → BIM**. Visibility changes the input and candidate IDs.
+2. Expect four 200 mm walls, one 1000 mm door, one 2000 mm window and one 5800 × 3800 mm room. The circle stays unresolved. Check each layer, source number, host and offset. Studio numbers visible entities from one. SDK indices start at zero.
+3. Check wall, door and window heights and sill in mm. Defaults are 2700, 2100, 1200 and 900. These are assumptions. Select the seven elements and preview in 3D. A new selection or height invalidates the preview.
+4. Inspect the openings and 22.04 m² room. Open the new draft only after review. Save separately. This single-storey proposal uses local coordinates and zero elevation. Verify origin and level manually.
+
+The SDK exports `inferPlan(drawing)`, `planDefaults` and `planSource(drawing, acceptedIds, heights)` from `@areabranca/arqon/cad`. Retain the same drawing throughout review. Compile the returned text and check success before use. Source names derive from indices. Confidence is a rule-based indication of evidence strength, never a measured probability.
+
+- Up to 512 visible entities and 512 block hints. Coordinates round to mm. Horizontal or vertical line pairs need matching extents, a shared layer and a unique partner. Wall strips need 60–600 mm thickness and whole-mm centre lines.
+- Closed rectangular footprints support English and Portuguese layer tokens such as WALL, PAREDE, SPACE, SALA, DOOR, PORTA, WINDOW and JANELA. Four complete centre lines can imply a clear rectangular room without a separate outline. Check for missing partitions.
+- An opening must match the full strip thickness inside one wall or connect alternating touching strips. Joined walls require their connecting openings. No empty gaps are bridged. A named planar single INSERT may classify a footprint at its insertion point. Block geometry is omitted, with no width inferred from names.
+- Check every unresolved group and omission. Rotated geometry, curves, arbitrary polygons, door arcs, assemblies and vertical details need manual modelling. Overlapping inputs and furniture can give false positives. Evaluate real plans against manually measured references before relying on quantities.

@@ -14,6 +14,7 @@ export interface Drawing {
   unit: Unit
   origin: XY
   entities: Entity[]
+  blocks?: { name: string; layer: string; at: XY }[]
   omitted: Record<string, number>
 }
 const units = {
@@ -147,7 +148,7 @@ export function importDXF(text: string, origin: XY = [0, 0]): Drawing {
   check(ended && seen && scale, 'Require ENTITIES, EOF and explicit $INSUNITS')
   for (const record of records) {
     const kind = record[0]![1]
-    if (!['LINE', 'LWPOLYLINE', 'CIRCLE', 'ARC'].includes(kind)) {
+    if (!['LINE', 'LWPOLYLINE', 'CIRCLE', 'ARC', 'INSERT'].includes(kind)) {
       omit(d, /^[A-Z0-9_]{1,48}$/.test(kind) ? kind : 'UNKNOWN')
       continue
     }
@@ -181,6 +182,12 @@ export function importDXF(text: string, origin: XY = [0, 0]): Drawing {
     }
     const xy = (x: number, y: number): XY => [x * scale - origin[0], y * scale - origin[1]]
     const at = (k: number) => xy(n(k), n(k + 10))
+    if (kind === 'INSERT') {
+      omit(d, kind)
+      if (fields.has(2) && fields.has(10) && fields.has(20) && n(70, 1) === 1 && n(71, 1) === 1)
+        (d.blocks ??= []).push({ name: get(2).slice(0, 128), layer: name, at: at(10) })
+      continue
+    }
     let e: Entity
     if (kind === 'LINE') e = { kind, layer: name, from: at(10), to: at(11) }
     else if (kind === 'LWPOLYLINE') {
@@ -512,3 +519,10 @@ export function floorPlan(f: Floor): Drawing {
   if (f.roofThickness) omit(d, 'ROOF')
   return d
 }
+export {
+  inferPlan,
+  planSource,
+  planDefaults,
+  type PlanCandidate,
+  type PlanReview,
+} from './inference.js'

@@ -869,7 +869,13 @@ function Studio() {
           {t('Save .arq', 'Guardar .arq')}
         </button>
       </header>
-      {cad&&<Cad model={data.model} floor={host.current?.querySelector<HTMLSelectElement>('#level')?.value??'*'} close={()=>setCad(false)}/>}
+      {cad&&<Cad compile={result} open={source=>{
+        let name='Converted.arq'
+        for(let i=2;drafts.current.has(name)||Object.hasOwn(examples,name)||name===doc.current.name;i++)name='Converted-'+i+'.arq'
+        load({name,source,good:source})
+        setCad(false)
+        setPane('View')
+      }} model={data.model} floor={host.current?.querySelector<HTMLSelectElement>('#level')?.value??'*'} close={()=>setCad(false)}/>}
       {filesOpen&&<FilePanel current={source} project={parts} baseline={baseline} checkpoint={setBaseline} change={setParts} compile={compile} close={()=>showFiles(false)} open={(file,source)=>{
         let name=file
         for(let i=2;drafts.current.has(name)||Object.hasOwn(examples,name);i++)name=file.replace(/\.arq$/i,'-'+i+'.arq')

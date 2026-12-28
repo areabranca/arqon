@@ -42,6 +42,8 @@ The stdio server reads the last completed AQL snapshot on each request. It does 
 | zwcad_selection | none | Read pinned handles, layer names, roles and lengths. Keep the revision for comparison |
 | zwcad_inspect | revision, handle | Inspect one WCS geometry in metres. Arc angles are counterclockwise degrees |
 | zwcad_changes | since | Compare with a cached selection. Added, changed and noLongerSelected describe observations only |
+| zwcad_infer | revision | Review wall, room, door and window candidates with dimensions, confidence and unresolved source indices |
+| zwcad_bim_preview | revision, accepted, wall, door, window, sill | Compile a separate Converted / Ground draft at elevation zero. Supply all four heights in mm |
 | zwcad_preview | revision, optional overrides | Compile a candidate with proposed roles for the current snapshot. Never apply or save it |
 
 Example override array: `[{"handle":"AF","role":"Wall"},{"handle":"B0","role":"Ignore"}]`. Use actual handles from zwcad_selection. Ignore is an explicit exclusion. No tool changes the original classification. Unclassified Review objects block compilation. The same rectangle restrictions as offline exchange apply.
@@ -85,3 +87,9 @@ Pick desenho/plan.aqp in ARQONIMPORT. The command creates new schematic closed p
 ## Windows acceptance
 
 Record edition and build, drawing units, commands and measured extents. Verify Undo after import, cancel, locked layers, an inch drawing, malformed input, unsupported objects and explicit Ignore. Check that the source drawing stays unchanged during review. A failed import attempts to remove newly created entities. Check for remaining layers and objects before saving. Keep original DWGs and private selection reports local.
+
+## 2D → BIM no Codex
+
+Pedir ao Codex “Lê a seleção com zwcad_selection e usa zwcad_infer com a mesma revisão. Mostra as medidas, os handles, as dependências e as ambiguidades. Aguarda a minha escolha.” No exemplo, confirmar Wall0 e Wall1. Pedir zwcad_bim_preview com accepted igual a ["Wall0","Wall1"], wall 2800, door 2100, window 1200 e sill 900. Verificar o texto antes de o guardar separadamente.
+
+Each source index addresses the returned handles array starting at zero. Ignore removes an entity. Wall and Room override layer evidence. Review keeps the original layer for inference. Re-read after edits, never reuse IDs on a different revision. The compiler checks the proposed source. Neither tool saves files or modifies the drawing. For the visual route, use the DXF from the offline review command in Studio. Blocks are available as hints only in direct DXF imports.

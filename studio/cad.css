@@ -132,3 +132,39 @@
     width: 100%;
   }
 }
+.conversion .cad-body {
+  grid-template-columns: minmax(0, 1fr) 36%;
+  margin-bottom: 14px;
+}
+.conversion .instructions {
+  padding: 24px;
+  overflow: auto;
+  background: #f6faf9;
+}
+.conversion .view {
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+}
+.conversion .stage {
+  flex: 1;
+  min-height: 0;
+  position: relative;
+}
+.conversion input[type='number'] {
+  width: 78px;
+  padding: 5px;
+}
+.conversion .cad-row button {
+  margin-left: auto;
+}
+.conversion .cad-layers small {
+  color: #516677;
+}
+@media (max-width: 700px) {
+  .conversion .cad-body {
+    grid-template-columns: 1fr;
+    grid-template-rows: 1fr 1fr;
+    height: 62vh;
+  }
+}

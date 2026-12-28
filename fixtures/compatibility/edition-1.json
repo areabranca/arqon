@@ -219,7 +219,10 @@
     "./cad": [
       "exportDXF",
       "floorPlan",
-      "importDXF"
+      "importDXF",
+      "inferPlan",
+      "planDefaults",
+      "planSource"
     ],
     "./geography": [
       "area",
@@ -355,7 +358,8 @@
     "dist/sdk/survey.d.ts": "631b3a0d1fb06347297022daa628b0d7c7fef966e3f77782e52692e69181f330",
     "dist/sdk/evidence.d.ts": "1d3ea790cb38675296b7eaae55ec897fe2863e40e6d7a8c4900ad24cf03ea495",
     "dist/sdk/field-review.d.ts": "e5421078faecdd3bd0ce77dd5b897b90de2806712bbae7cbfc18a75fe7056513",
-    "dist/sdk/cad.d.ts": "2e750204570c3d74594898da7d20e652a03d5910a9f5c3097cad76a26fc2f076",
+    "dist/sdk/cad.d.ts": "0c512f11ac645e85697e4bd2669d032e8fcf0b9822b8f3624c0f288f08a2826a",
+    "dist/sdk/inference.d.ts": "83d6fe2a46c0a5446c71bc3e1cf0d114b6f67ef06af9b4caaf95bd97882040c3",
     "dist/sdk/envelope.d.ts": "63ed9d192dbfea6364085a194d29a92691f5fb6ea2f1fc79dfa5278409fb8c39",
     "dist/sdk/field.d.ts": "7da9007c5bce8cdf15cab6e826ce8f964e1c2972469e7524274a5989ac4a212f",
     "dist/sdk/dxf.d.ts": "0c501d362348de955f4f2ec66d429e102ff87292f84391a474b9a316435df9e1",

@@ -415,6 +415,9 @@ codex mcp list</pre>
     <p>Try the offline demo in PowerShell with Node.js 22.12+ and Codex CLI. Run this from the extracted kit.</p>
     <pre><code>codex mcp add zwcad-demo -- node (Resolve-Path .\\mcp.mjs).Path --demo</code></pre>
     <p>For a real drawing use ARQONLIVE and the setup in the README. Only pinned entities are shared. Manual refresh is the default. Automatic refresh depends on command events. Stop sharing with ARQONSTOP.</p>
+    <h2>2D → BIM</h2>
+    <p>Ask Codex to run zwcad_infer on the current revision. Review the handles, proposed walls, rooms, openings and heights before zwcad_bim_preview. To inspect geometry visually, open the exported DXF in Studio, choose 2D → BIM and preview your selection in 3D.</p>
+    <p><a href="${repo}/blob/main/examples/conversion.dxf">Example drawing on GitHub →</a></p>
     <h2>Offline exchange</h2>
     <pre><code>node exchange.mjs review demo.aqs review
 node exchange.mjs bridge demo.aqs draft settings.json</code></pre>
