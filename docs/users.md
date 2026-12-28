@@ -24,6 +24,17 @@ Switch the interface with **EN** and **PT**. On a narrow screen, switch between 
 4. Undo once to restore the original size.
 5. Choose **Save .arq** or press Ctrl/Cmd+S.
 
+## Fifteen-minute path
+
+1. Open **Interiors.arq**.
+2. Turn on **Ceilings**. The suspended panels hide the room divisions.
+3. In Explorer, hide **Slabs** and **Suspended ceilings**. The rooms stay readable without a cutaway.
+4. Open **Takeoff** or **Bill of quantities** and check the compiled totals.
+5. Choose **Brief** to download a rendering brief and a PNG of the current view.
+6. Export **IFC** after the source is valid.
+
+The brief lists named rooms, finishes, materials, and any declared `@study` north and time. Keep the `.arq` file as the source. A render is a view of that model.
+
 Open **Quinta.arq** for a three-storey example. Open **Courtyard.arq** for a small set of named rooms. Open **Physical.arq** to see explicit walls and a slab. Open **Envelope.arq** for the quantity schedule. Open **Networks.arq** for water, drainage, gas, electricity and air conditioning. Open **Points.arq** for sockets, lights, KNX, fixtures and irrigation. Open **Systems.arq** for alarms, data, sound, solar, hot water, heating and air conditioning. Open **Interiors.arq** for suspended ceilings and underfloor heating. Open **Shutters.arq** for shutters, boxes and motors. Open **Sills.arq** for window and door sills. Open **Slats.arq** for slat screens. Open **Team.arq** for architecture, structure, services and studies.
 
 Studio stores the current draft in this browser when local storage is available. Save the file before switching projects or clearing browser data.
@@ -48,6 +59,7 @@ Studio stores the current draft in this browser when local storage is available.
 | Studies | Responsibilities, measure, north, sun and column compression |
 | Check source | See edition, size and repair hints |
 | IFC | Download the approved authored building as IFC4 |
+| Brief | Download a rendering brief and a PNG of the current view |
 
 Invalid source keeps the last valid preview on screen. Save, Takeoff and IFC wait until the file compiles again.
 

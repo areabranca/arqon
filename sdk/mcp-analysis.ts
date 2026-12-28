@@ -7,6 +7,7 @@ import {
   versions,
   type Model,
   type ProjectFiles,
+  listedSlabs,
 } from './index.js'
 import { readFile } from 'node:fs/promises'
 const string = { type: 'string', minLength: 1 }
@@ -151,6 +152,7 @@ function elements(model: Model) {
       add(w.id, 'wall', w)
       for (const o of w.openings) add(o.id, o.kind, { ...o, host: f.name + '.' + w.id })
     }
+    for (const s of listedSlabs(f)) add(s.id, 'slab', s)
     for (const m of f.members ?? []) add(m.id, m.kind, m)
     if (f.stair) add(f.stair.id, 'stair', f.stair)
     const extra = {

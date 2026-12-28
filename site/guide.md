@@ -53,6 +53,10 @@ npx arqon-check house.arq
 
 Explore [discipline examples](#examples), read the [language guide](#language) or use [Studio](https://arqon-studio.areabranca.pt/) to review imported files, quantities and proposals.
 
+## Fifteen-minute path
+
+Open [Studio](https://arqon-studio.areabranca.pt/) and choose **Interiors.arq**. Turn on **Ceilings**, then hide **Slabs** and **Suspended ceilings** in Explorer. Review quantities, download **Brief** for a rendering brief and a PNG of the current view, then export IFC. Keep the `.arq` file as the source.
+
 ---
 # Language guide
 
@@ -213,7 +217,7 @@ Arqon by Areabranca is oriented toward AI because architecture software is hard 
 
 ## MCP integration
 
-Point an MCP client at the installed `arqon-mcp` executable with the absolute path of a single compilable file as its argument. Assemble imports first. Use `read_project` to inspect the project and `propose_changes` for a revision-bound proposal. Both tools are read-only.
+Point an MCP client at the installed `arqon-mcp` executable with the absolute path of a single compilable file as its argument. Assemble imports first. Use `read_project` to inspect rooms, walls, slabs, materials, elevations, a rendering brief and `propose_changes` for a revision-bound proposal. Both tools are read-only.
 
 Compilation does not certify structural safety, licensing or code compliance. A qualified professional must review those decisions.
 

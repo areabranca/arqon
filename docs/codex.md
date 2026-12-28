@@ -316,7 +316,7 @@ Point the server at the same complete `.arq` file that is open in Studio. After 
 
 | Tool | Result |
 | --- | --- |
-| `read_project` | Current revision, rooms, openings, clashes, and any declared planning or PT findings |
+| `read_project` | Current revision, rooms, walls, slabs, materials, elevations, clashes, a rendering brief, and any declared planning, PT or `@study` findings |
 | `propose_changes` | The validated request, changed elements, and before and after totals. No file write |
 | `inspect_project` | Dependencies, unused files, import arguments and room area by storey |
 | `query_elements` | Filter compiled elements by floor, kind and qualified id |
@@ -338,7 +338,7 @@ For compare_projects supply a second project object as alternative. Deltas are a
 
 ### Single-file review
 
-The standalone `read_project` takes `{}`. For each floor it returns the height, rooms, members and openings with their host wall. If the file does not compile, it returns the diagnostics instead. It does not return walls, slabs, materials, floor elevations, `@study` notes or takeoff totals by wall axes. When services declare a system, it adds `services` with counts and axis lengths. Projects with points also return `points`, and projects with suspended ceilings or underfloor heating return `interior`. Tube and cable lengths are in `installation`, the bill of quantities is in `bill`, and electrical findings are in `circuits`. Codex can read the declared ones in the `.arq` source. For totals, use **Takeoff** in Studio.
+The standalone `read_project` takes `{}`. For each floor it returns the elevation, height, slab, rooms, walls, slabs, members and openings with their host wall. It also returns the building name, materials and assemblies. If the file does not compile, it returns the diagnostics instead. A declared `@study` is included. `render` is a brief for a renderer or image model: named rooms, finishes, materials, slabs, ceilings and a prompt that asks to keep the approved geometry. When services declare a system, it adds `services` with counts and axis lengths. Projects with points also return `points`, and projects with suspended ceilings or underfloor heating return `interior`. Tube and cable lengths are in `installation`, the bill of quantities is in `bill`, and electrical findings are in `circuits`. For totals, use **Takeoff** in Studio.
 
 `propose_changes` takes a revision and 1–32 operations. Dimensions are absolute metres at whole-millimetre precision. It compares room area, wall area, listed volume, priced items and structural clashes.
 

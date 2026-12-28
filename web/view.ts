@@ -217,6 +217,7 @@ export interface ViewerHandle {
   show(result: Result, source?: string): void
   highlight(id: string | null, reveal?: boolean): void
   camera(): { x: number; y: number; z: number }
+  snapshot(): Snapshot
   dispose(): void
 }
 export function mount(
@@ -2228,6 +2229,24 @@ export function mount(
     update()
   }
   $('#reset').click()
+  function capture(): Snapshot {
+    const coords = (v: T.Vector3) => [v.x, -v.z, v.y]
+    const preview = document.createElement('canvas')
+    preview.width = Math.min(900, canvas.width)
+    preview.height = Math.max(1, Math.round((canvas.height * preview.width) / canvas.width))
+    const ctx = preview.getContext('2d')!
+    ctx.fillStyle = '#eff4f3'
+    ctx.fillRect(0, 0, preview.width, preview.height)
+    renderer.render(scene, camera)
+    ctx.drawImage(canvas, 0, 0, preview.width, preview.height)
+    return {
+      eye: coords(camera.position),
+      direction: coords(camera.getWorldDirection(new T.Vector3())),
+      up: coords(new T.Vector3(0, 1, 0).applyQuaternion(camera.quaternion)),
+      height: (camera.top - camera.bottom) / camera.zoom,
+      png: preview.toDataURL('image/png'),
+    }
+  }
   return {
     show,
     annotate(layer){
@@ -2300,16 +2319,10 @@ export function mount(
       }
       if(box.isEmpty()){fit();return null}
       frameBounds(box.expandByScalar(.35))
-      const coords=(v:T.Vector3)=>[v.x,-v.z,v.y]
-      const preview=document.createElement('canvas')
-      preview.width=Math.min(900,canvas.width)
-      preview.height=Math.max(1,Math.round(canvas.height*preview.width/canvas.width))
-      const ctx=preview.getContext('2d')!
-      ctx.fillStyle='#eff4f3'
-      ctx.fillRect(0,0,preview.width,preview.height)
-      renderer.render(scene,camera)
-      ctx.drawImage(canvas,0,0,preview.width,preview.height)
-      return {eye:coords(camera.position),direction:coords(camera.getWorldDirection(new T.Vector3())),up:coords(new T.Vector3(0,1,0).applyQuaternion(camera.quaternion)),height:(camera.top-camera.bottom)/camera.zoom,png:preview.toDataURL('image/png')}
+      return capture()
+    },
+    snapshot() {
+      return capture()
     },
     layers(next) {
       layers = next

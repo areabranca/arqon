@@ -157,7 +157,7 @@ Open the local URL printed in the terminal. Use a browser with WebGL 2. For an o
 2. Select **East** and set Width to `6`. Combined area changes from 31.5 m² to 35 m².
 3. Undo, then **Save .arq**.
 
-The [Studio guide](https://github.com/areabranca/arqon/blob/main/studio/README.md) covers editing, team files, IFC references and the other examples.
+The [Studio guide](https://github.com/areabranca/arqon/blob/main/studio/README.md) covers editing, team files, IFC references and the other examples. For a short review loop, open **Interiors.arq**, turn on **Ceilings**, hide **Slabs** and **Suspended ceilings**, then use **Brief** and **IFC**.
 
 ## How a project moves
 

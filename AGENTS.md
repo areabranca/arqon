@@ -21,7 +21,7 @@ Point MCP at one complete compilable `.arq` file. For team analysis pass the exp
 - Generate a complete draft `.arq` or a revision-bound proposal
 - Read rooms, openings, members, clashes and declared licensing findings
 - Ask the compiler and review tools to validate a candidate
-- Explain the before and after totals returned by `propose_changes`. `read_project` returns no takeoff
+- Explain the before and after totals returned by `propose_changes`. `read_project` returns walls, slabs, materials, elevations and a rendering brief. It returns no takeoff
 - Prepare licensing findings from declared evidence
 - Draft one sibling part of a team project for a person to assemble in Studio
 - Treat a local IFC as reference context until a person converts selected hosts in Studio

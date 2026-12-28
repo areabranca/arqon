@@ -4,7 +4,11 @@ by [Areabranca](https://areabranca.pt)
 
 Open the hosted demo at [https://arqon-studio.areabranca.pt/](https://arqon-studio.areabranca.pt/), or run `npm run setup` then `npm run studio` at the repository root. Open the Vite URL printed in your terminal. Node 22.12+ and a browser with WebGL 2 are required. The core npm package remains usable without React, Monaco or a browser.
 
-Switch the interface with **EN** and **PT**. Arqon is a language for architecture projects, oriented toward AI, and Studio is where a person reviews it. Start with [what Arqon is for](../docs/overview.md), the [studio specification](../docs/studio.md) and the [project team guide](../docs/users.md). For Codex, follow [the MCP and prompt workflow](../docs/codex.md). For Archicad, SketchUp or ZWCAD, use [CAD and BIM exchange](../docs/cad.md).
+Switch the interface with **EN** and **PT**. Arqon by Areabranca is a language for architecture projects, oriented toward AI, and Studio is where a person reviews it. A studio needs one named, checkable description that people, assistants, quantities and CAD or BIM tools can trust. Start with [what Arqon is for](../docs/overview.md), the [studio specification](../docs/studio.md) and the [project team guide](../docs/users.md). For Codex, follow [the MCP and prompt workflow](../docs/codex.md). For Archicad, SketchUp or ZWCAD, use [CAD and BIM exchange](../docs/cad.md).
+
+## Fifteen-minute path
+
+Choose **Interiors.arq**. Turn on **Ceilings**, then hide **Slabs** and **Suspended ceilings** in Explorer so the rooms stay visible without a cutaway. Review **Takeoff**, download **Brief** for a rendering brief and a PNG of the current view, then export **IFC**. See the [project team guide](../docs/users.md).
 
 ## Workspace
 
@@ -70,7 +74,7 @@ Select **Points.arq** and switch to plan to see the map of sockets, switches, li
 
 Select **Systems.arq** for alarms, data, sound, solar panels, hot water, heating and air conditioning. Use **All services** in the status bar to show one discipline in plan and 3D. **Points** has its own filter for the list and the CSV. See [building systems](../rfcs/0034-building-systems.md).
 
-Select **Interiors.arq** for suspended ceilings and underfloor heating. Turn on **Ceilings** to see the panels, their heights and the lights. **Ceilings and floors** lists voids, items to review and pipe lengths by manifold. In Explorer, select a slab or hide **Slabs** and **Suspended ceilings** to read the room layout without a cutaway. See [interiors](../rfcs/0035-interiors.md).
+Select **Interiors.arq** for suspended ceilings and underfloor heating. Turn on **Ceilings** to see the panels, their heights and the lights. **Ceilings and floors** lists voids, items to review and pipe lengths by manifold. In Explorer, select a slab or hide **Slabs** and **Suspended ceilings** to read the room layout without a cutaway. **Brief** downloads the rendering brief and a PNG of the current view. See [interiors](../rfcs/0035-interiors.md).
 
 **Tubes shown** in the status bar shows or hides pipes, conduits and estimated runs. **Takeoff** always counts them, with their cables. See [tubes and cables](../rfcs/0036-installation.md).
 

@@ -19,7 +19,7 @@ Arqon makes the building something an assistant can write, check and propose aga
 - The source is plain text with one small grammar, stable names such as `Ground.East`, and units on every length.
 - The compiler returns a line, a code and often a repair hint, so an assistant can correct its own draft.
 - One statement can declare a room, a circuit or a heating loop. The compiler derives walls, areas and lengths.
-- MCP tools return structured rooms, services, clashes and findings. They do not ask the assistant to read a screenshot.
+- MCP tools return structured rooms, walls, slabs, materials, services, clashes, findings and a rendering brief. They do not ask the assistant to read a screenshot.
 - A proposal is bound to one source revision. A person compares Original and Proposed in Studio before anything is saved.
 
 The language stays readable for architects. The same names, units and diagnostics serve people and assistants.
@@ -56,6 +56,7 @@ Features sit under the problem they serve.
 ### Studio
 
 - Plan, 3D, explorer, properties and source editing
+- Rendering brief and a PNG of the current view
 - Hide slabs and suspended ceilings to read room divisions
 - Takeoff, quantities, bill, networks, points and circuits
 - Studies for responsibilities, measurements, north, sun and shadows

@@ -18,6 +18,9 @@ import {
   reviewChanges,
   pointSchedule,
   serviceSchedule,
+  listedSlabs,
+  readStudy,
+  renderBrief,
   type ChangeRequest,
 } from './index.js'
 
@@ -49,7 +52,7 @@ const tools = [
   {
     name: 'read_project',
     description:
-      'Read the current revision, rooms, structure, services, typed service lengths, electrical, plumbing, data, alarm, solar and heating points with circuits, commands and missing connections, suspended ceilings, underfloor heating, tube and cable quantities, a bill of quantities, a Portuguese screen of electrical circuits, clashes, planning, survey reconciliation, municipal PDM and PT findings when declared, and hosted openings. Distances are in metres except PT fields ending in Mm, which use millimetres.',
+      'Read the current revision, rooms, walls, slabs, materials, floor elevations, structure, services, typed service lengths, electrical, plumbing, data, alarm, solar and heating points with circuits, commands and missing connections, suspended ceilings, underfloor heating, tube and cable quantities, a bill of quantities, a Portuguese screen of electrical circuits, clashes, planning, survey reconciliation, municipal PDM and PT findings when declared, hosted openings, a declared @study, and a rendering brief. Distances are in metres except PT fields ending in Mm, which use millimetres.',
     inputSchema: inline(object({})),
   },
   {
@@ -119,14 +122,25 @@ async function call(name: string, args: ChangeRequest) {
       ...(circuits.findings.length ? { circuits } : {}),
       bill: billOfQuantities(model),
       clashes: findClashes(r.model).map((c) => ({ ...c, suggestedElevation: route(c.service) })),
+      building: model.building,
+      materials: model.materials,
+      assemblies: model.assemblies,
+      ...(/^[ \t]*\/\/[ \t]*@study\b/m.test(source) ? { study: readStudy(source) } : {}),
+      render: renderBrief(source, model),
       floors: r.model.floors.map((f) => ({
         name: f.name,
+        elevation: f.elevation,
+        height: f.height,
+        slab: f.slab,
+        ...(f.roofThickness ? { roofThickness: f.roofThickness } : {}),
         rooms: f.rooms,
+        walls: f.walls,
+        slabs: listedSlabs(f),
         members: f.members ?? [],
+        ...(f.ceilings ? { ceilings: f.ceilings } : {}),
         ...(f.shutters ? { shutters: f.shutters } : {}),
         ...(f.sills ? { sills: f.sills } : {}),
         ...(f.slats ? { slats: f.slats } : {}),
-        height: f.height,
         openings: f.walls.flatMap((w) => w.openings.map((o) => ({ ...o, host: w.id }))),
       })),
     }

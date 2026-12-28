@@ -49,6 +49,7 @@ export const Arqon = Object.freeze({
   pinLanguage,
 })
 export * from './details.js'
+export * from './render.js'
 import { roomTarget, proposeEdit, type RoomValues } from './room-edit.js'
 export type { RoomValues, Dimension, TextEdit } from './room-edit.js'
 export function proposeRoomEdit(source: string, key: string, changes: Partial<RoomValues>) {

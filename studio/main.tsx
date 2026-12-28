@@ -60,6 +60,8 @@ import { findClashes, isService } from '../sdk/coordination.js'
 import type { Layers } from '../web/view.js'
 const allLayers: Layers = { architecture: true, structure: true, services: true, tubes: true }
 import { exportIFC } from '../sdk/ifc.js'
+import { renderBrief } from '../sdk/render.js'
+import { revision } from '../sdk/review.js'
 import { Review } from './Review'
 import { RoomTools } from './RoomTools'
 import { roomTarget, type TextEdit } from '../sdk/room-edit.js'
@@ -754,6 +756,31 @@ function Studio() {
       setExporting(false)
     }
   }
+  async function brief() {
+    if (invalid.current || previewing) return
+    const current = live.current
+    const shot = viewer.current?.snapshot()
+    const payload = {
+      ...(await revision(doc.current.good).then((rev) => ({ revision: rev }))),
+      ...renderBrief(doc.current.good, current.model),
+      view: shot
+        ? { eye: shot.eye, direction: shot.direction, up: shot.up, height: shot.height }
+        : null,
+    }
+    const stem = docName.replace(/\.arq$/i, '')
+    const json = document.createElement('a')
+    json.href = URL.createObjectURL(new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' }))
+    json.download = stem + '-render.json'
+    json.click()
+    setTimeout(() => URL.revokeObjectURL(json.href), 1000)
+    if (shot) {
+      const png = document.createElement('a')
+      png.href = shot.png
+      png.download = stem + '-view.png'
+      png.click()
+    }
+    setMessage(t('Rendering brief exported', 'Briefing de renderização exportado'))
+  }
   function download() {
     if (invalid.current) return
     const a = document.createElement('a')
@@ -863,6 +890,18 @@ function Studio() {
         >
           <Boxes />
           <span>{exporting ? '…' : 'IFC'}</span>
+        </button>
+        <button
+          className="ifc-export"
+          aria-label={t('Export rendering brief', 'Exportar briefing de renderização')}
+          title={t(
+            'Download a rendering brief and a PNG of the current view. The brief follows the approved model.',
+            'Descarregar um briefing de renderização e um PNG da vista atual. O briefing segue o modelo aprovado.',
+          )}
+          disabled={!!issue || previewing}
+          onClick={() => void brief()}
+        >
+          {t('Brief', 'Briefing')}
         </button>
         <button className="primary" onClick={download} disabled={!!issue}>
           <Download />
