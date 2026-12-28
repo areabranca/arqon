@@ -2,13 +2,17 @@
 
 The [roadmap](ROADMAP.md) covers the longer term. This plan tracks one working milestone and its successor. At each handoff, record what passed, move incomplete work forward explicitly and update both files.
 
+## v1.0.0-rc.18.20 · ZWCAD MCP and live selection review
+
+Run `npm run build:zwcad`. The [kit guide](extensions/zwcad/README.md) includes the offline demo, opt-in file channel, Codex registration and Windows checks. Capture actual event delivery, latency, expiry and stop behavior before desktop acceptance. No model write tool is enabled.
+
+### Next · RC.18.21 2D to BIM
+
+Compare classification candidates with reviewed drawings, record reasons for uncertain geometry, and require explicit acceptance of hosts and inferred dimensions before producing a draft. Keep the original DWG and selection unchanged.
+
 ## v1.0.0-rc.18.19 · Arqon for ZWCAD 2024 Standard
 
 Run `npm run build:zwcad`. Follow the [LISP guide](extensions/zwcad/README.md) in a disposable drawing. Verify the 6000 and 4000 mm outlines, layer classification, DXF and compiled Bridge candidate. Desktop acceptance remains pending.
-
-### Next · RC.18.20 ZWCAD MCP
-
-Prototype a read-only local selection review using the Standard-compatible LISP workflow. Bind the document and selection revision, handle stale data, and test responsiveness before attempting native writes. Continue the CAD sequence before expanding Archicad.
 
 ## v1.0.0-rc.18.18 · CAD 2D and DXF interoperability
 

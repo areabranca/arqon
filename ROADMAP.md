@@ -2,7 +2,7 @@
 
 Arqon aims to let architects, engineers and AI tools work on the same reviewable building description. The browser should show how a proposed change affects geometry, quantities and other disciplines before anyone accepts it.
 
-See the [implementation plan](PLAN.md) for the next tasks and checks. Versions after v1.0.0-rc.18.19 are proposals. Sequence depends on the evidence at each milestone.
+See the [implementation plan](PLAN.md) for the next tasks and checks. Versions after v1.0.0-rc.18.20 are proposals. Sequence depends on the evidence at each milestone.
 
 ## Implemented in the source tree
 
@@ -72,12 +72,12 @@ See the [implementation plan](PLAN.md) for the next tasks and checks. Versions a
 | 1.0.0-rc.18.17 | Studio workspace layouts, quick actions and opt-in verified cPanel deployment |
 | 1.0.0-rc.18.18 | CAD module, schematic floor plans and layer-filtered text DXF exchange in Studio |
 | 1.0.0-rc.18.19 | ZWCAD 2024 Standard LISP preview, selection exchange and reviewed Bridge conversion. Windows acceptance pending |
+| 1.0.0-rc.18.20 | ZWCAD selection MCP, live file channel, manual and optional event refresh, revision review and compiled previews. Desktop test pending |
 
 ## Proposed milestones
 
 | Version | Outcome                 | Demonstration required                                                                                                                                  |
 | ------- | ----------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| 1.0.0-rc.18.20 | ZWCAD MCP | Review live selections and proposed changes |
 | 1.0.0-rc.18.21 | 2D to BIM | Review ambiguous classifications before conversion |
 | 1.0.0-rc.18.22 | Architectural drawings | Generate and check plans, sections and elevations |
 | 1.0.0-rc.18.23 | Cross-application synchronization | Reconcile conflicting edits against a shared revision |

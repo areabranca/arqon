@@ -30,8 +30,8 @@ import studio from './previews/studio.webp'
 const kits = {
   zwcad: {
     name: 'ZWCAD 2024 Standard',
-    platform: 'Windows · LISP + Node.js',
-    description: 'Bring in plan outlines and convert classified 2D selections into reviewed Arqon drafts.',
+    platform: 'Windows · LISP + MCP',
+    description: 'Review selected CAD entities with Codex, compare changes and preview Arqon drafts.',
   },
   blender: {
     name: 'Blender',
@@ -411,7 +411,11 @@ codex mcp list</pre>
     <p>Load Arqon.lsp with APPLOAD in a clean model-space drawing. Run ARQONIMPORT and select demo.aqp. Native desktop validation is pending.</p>
     <div class="get" id="zwKit">Checking availability…</div>
     <p><a href="${repo}/tree/main/extensions/zwcad">Setup and acceptance checklist →</a></p></div>
-    <div><h2>Review a selection</h2><p>Use ARQONLAYERS or ARQONCLASSIFY, then ARQONCHECK and ARQONEXPORT. Try the included selection with Node.js 22.12+.</p>
+    <div><h2>Review a selection with Codex</h2>
+    <p>Try the offline demo in PowerShell with Node.js 22.12+ and Codex CLI. Run this from the extracted kit.</p>
+    <pre><code>codex mcp add zwcad-demo -- node (Resolve-Path .\\mcp.mjs).Path --demo</code></pre>
+    <p>For a real drawing use ARQONLIVE and the setup in the README. Only pinned entities are shared. Manual refresh is the default. Automatic refresh depends on command events. Stop sharing with ARQONSTOP.</p>
+    <h2>Offline exchange</h2>
     <pre><code>node exchange.mjs review demo.aqs review
 node exchange.mjs bridge demo.aqs draft settings.json</code></pre>
     <p>Only explicitly classified rectangular walls and rooms become draft elements. Review the result in Studio.</p></div></div>`

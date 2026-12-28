@@ -117,6 +117,10 @@ If your SketchUp edition cannot import IFC, use the Studio plan and takeoff as a
 
 ## ZWCAD
 
+### ZWCAD MCP
+
+Use the [local setup and test guide](../extensions/zwcad/README.md) to register the kit with Codex. ARQONLIVE pins only selected handles. Start in Manual, run ARQONREFRESH after edits and ARQONSTOP before closing. Optional Auto attempts refresh on command events. Reports refer to the last published selection, which can differ from the live drawing. Preview results are candidates for review.
+
 ### ZWCAD 2024 Standard LISP preview
 
 Run `npm run build:zwcad` and open dist/zwcad, or extract the [portal ZIP](https://arqon.areabranca.pt/#extensions/zwcad). Use APPLOAD with Arqon.lsp and test demo.aqp with ARQONTEST. See [the complete workflow](../extensions/zwcad/README.md) before importing. Classify selected rectangles explicitly. Review preserves original handles separately from the DXF. Compiled candidates are new drafts. Windows testing is pending.

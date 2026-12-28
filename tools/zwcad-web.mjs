@@ -23,6 +23,8 @@ for (const path of [
   'extensions/zwcad/Arqon.lsp',
   'extensions/zwcad/README.md',
   'extensions/zwcad/exchange.mjs',
+  'extensions/zwcad/shared.mjs',
+  'extensions/zwcad/mcp.mjs',
   'extensions/zwcad/settings.json',
 ]) {
   inputs[path.split('/').pop()] = readFileSync(path)
@@ -40,7 +42,7 @@ for (const line of script.split('\n')) {
   }
 }
 assert.equal(depth, 0)
-for (const cmd of ['TEST', 'IMPORT', 'EXPORT', 'CLASSIFY', 'CHECK', 'LAYERS'])
+for (const cmd of ['LIVE', 'REFRESH', 'SELECT', 'STOP', 'TEST', 'IMPORT', 'EXPORT', 'CLASSIFY', 'CHECK', 'LAYERS'])
   assert(script.includes('(defun c:ARQON' + cmd + ' '))
 const temp = mkdtempSync(join(tmpdir(), 'arqon-zwcad-'))
 try {
@@ -59,6 +61,7 @@ try {
   assert.deepEqual(parts.slice(0, 4), ['ARQON-PLAN-1', '2', 'A-WALL', '4'])
   assert.equal(parts.length, 22)
   assert.deepEqual(parts.slice(4, 12).map(Number), [0, -100, 6000, -100, 6000, 100, 0, 100])
+  execFileSync(process.execPath, ['tools/check-zwcad-mcp.mjs', temp], { stdio: 'inherit' })
   const demo = read('demo.aqs').replaceAll('\r', '')
   run('bridge', 'demo.aqs', 'draft', 'settings.json')
   const result = json('draft/snapshot.json')

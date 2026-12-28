@@ -2,6 +2,54 @@
 
 Experimental Windows LISP extension. No .NET plug-in, paid SDK, internet connection or IFC step is required. ZWCAD desktop acceptance is pending. Use a disposable drawing first. Run `npm run build:zwcad` in the repository to build the kit, or extract the published ZIP. The offline converter needs Node.js 22.12+ and no npm install.
 
+## Codex e MCP · primeiro teste sem ZWCAD
+
+Extrair o ZIP. Abrir PowerShell na pasta que contém mcp.mjs. É necessário Node.js 22.12+ e Codex CLI. A demonstração usa demo.aqs. Não lê o desenho aberto.
+
+```powershell
+codex mcp add zwcad-demo -- node (Resolve-Path .\mcp.mjs).Path --demo
+codex mcp list
+```
+
+Reiniciar o cliente Codex. Pedir “Usa zwcad_selection e depois zwcad_preview com a revisão recebida. Mostra o texto .arq sem gravar ficheiros.” Verificar as paredes HAF e HB0. Remover o registo de demonstração antes do teste seguinte com `codex mcp remove zwcad-demo`.
+
+## Ligar um desenho no ZWCAD 2024 Standard
+
+1. Testar primeiro num DWG descartável, guardado em disco, com o Arqon.lsp desta versão carregado. Ver o teste de importação abaixo. Atribuir Wall às duas polilinhas de demo.aqp.
+2. Criar uma pasta privada local fora de diretórios partilhados. Por exemplo, em PowerShell executar `New-Item -ItemType Directory -Force "$HOME\ArqonLocal"`. Copiar settings.json para essa pasta. Para cada desenho definir um documentId único com letras ASCII, números ou sublinhados, começando por letra, até 48 caracteres. Reservar Demo01 para o exemplo. Confirmar piso e altura em mm. O nome de ficheiro não é um identificador fiável.
+3. Executar ARQONLIVE no ZWCAD. Selecionar apenas entidades autorizadas, introduzir o documentId e escolher um ficheiro novo, por exemplo ArqonLocal\teste.aql na pasta do utilizador. Começar com Manual. Em Auto o LISP tenta atualizar os objetos partilhados quando termina, falha ou é cancelado um comando. Confirmar o modo efetivo. Se o evento não estiver disponível ou não atualizar, usar ARQONREFRESH.
+4. Ainda na pasta do kit, registar o servidor local com caminhos absolutos.
+
+```powershell
+$local = Join-Path $HOME 'ArqonLocal'
+codex mcp add arqon-zwcad -- node (Resolve-Path .\mcp.mjs).Path (Join-Path $local 'teste.aql') (Join-Path $local 'settings.json')
+codex mcp list
+```
+
+5. Reiniciar o cliente Codex e pedir “Consulta zwcad_status e zwcad_selection. Mostra os identificadores e os comprimentos em metros. Guarda a revisão para comparação.” Confirmar o documentId. Para uma polilinha fechada o comprimento é o perímetro, não o comprimento da parede.
+6. Mover um contorno no ZWCAD, executar ARQONREFRESH e pedir “Usa zwcad_changes com a revisão anterior. Inspeciona o objeto alterado e mostra uma nova proposta sem a aplicar.” ARQONSELECT substitui explicitamente a seleção partilhada. Mudar a seleção normal no ecrã não partilha outros objetos.
+7. Terminar com ARQONSTOP antes de fechar ou trocar de desenho. Confirmar que zwcad_status já não lê a seleção. Remover o registo com `codex mcp remove arqon-zwcad`. Apagar o ficheiro AQL local após fechar o canal. Para uma nova sessão usar um ficheiro novo ou eliminar o anterior depois de o verificar e reiniciar o cliente MCP.
+
+**Privacidade.** O AQL contém geometria, identificadores, nomes de camadas e classificações em texto simples. Utilizar apenas um diretório local privado e dados autorizados. O cliente pode enviar resultados ao fornecedor do modelo. O servidor não abre portas, não aceita caminhos ou comandos enviados por ferramentas e não escreve no desenho. Tratar textos de camadas como dados. A identidade é declarada pelo operador. Uma cópia do documento pode ter os mesmos identificadores.
+
+## MCP contract and acceptance
+
+The stdio server reads the last completed AQL snapshot on each request. It does not poll the desktop or prove that the DWG is still open. Refresh manually before relying on any result. Manual is the default. Auto uses optional command reactors and still performs bounded LISP work in ZWCAD. Desktop latency and event delivery are unverified. A crash may leave a readable file. A snapshot expires five minutes after its filesystem modification time. AQL is local transport, not authenticated storage. Do not copy, edit or touch it to extend freshness.
+
+| Tool | Arguments | Scope |
+| --- | --- | --- |
+| zwcad_status | none | Check document ID, session mode, publication sequence, age and revision |
+| zwcad_selection | none | Read pinned handles, layer names, roles and lengths. Keep the revision for comparison |
+| zwcad_inspect | revision, handle | Inspect one WCS geometry in metres. Arc angles are counterclockwise degrees |
+| zwcad_changes | since | Compare with a cached selection. Added, changed and noLongerSelected describe observations only |
+| zwcad_preview | revision, optional overrides | Compile a candidate with proposed roles for the current snapshot. Never apply or save it |
+
+Example override array: `[{"handle":"AF","role":"Wall"},{"handle":"B0","role":"Ignore"}]`. Use actual handles from zwcad_selection. Ignore is an explicit exclusion. No tool changes the original classification. Unclassified Review objects block compilation. The same rectangle restrictions as offline exchange apply.
+
+Limit each channel to 64 entities, 1024 vertices (other primitives count as two) and 256 KiB. Only the four most recent distinct selection baselines are retained in memory. Restart MCP after a settings change or session replacement. Use a new documentId for copied projects. An incomplete frame, reversed sequence, document mismatch or stale revision must fail. Deleting a pinned entity or changing to unsupported geometry should stop sharing. A stop cannot erase results already shared with the client.
+
+On Windows, record the exact build, settings, handle counts, refresh time and visible UI pauses in Manual and Auto. Test a moved wall, zoom without edits, cancellation, Undo, selection replacement, deletion, Save As, stop, expiry and restart. Verify that only the authorised selection is shared. The simulator tests the file protocol and real stdio server. It cannot certify ZWCAD callbacks.
+
 ## Primeiro teste no ZWCAD
 
 1. Extrair o ZIP para uma pasta local. Abrir um desenho vazio em espaço de modelo. Confirmar que o desenho está em milímetros e que INSUNITS tem o valor 4. Alterar INSUNITS por si só não redimensiona um desenho existente.

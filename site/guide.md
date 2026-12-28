@@ -211,7 +211,7 @@ Compilation does not certify structural safety, licensing or code compliance. A 
 
 ## ZWCAD 2024 Standard
 
-Download the [experimental LISP kit](https://arqon.areabranca.pt/#extensions/zwcad). Use APPLOAD and ARQONIMPORT with demo.aqp in a clean drawing. Check selected linework before exporting. Node.js converts the selection to DXF or a reviewed Bridge candidate. Windows acceptance is pending.
+Download the [experimental LISP kit](https://arqon.areabranca.pt/#extensions/zwcad). Use APPLOAD and ARQONIMPORT with demo.aqp in a clean drawing. Check selected linework before exporting. Node.js converts the selection to DXF or a reviewed Bridge candidate. Windows acceptance is pending. ARQONLIVE publishes a bounded selection to a private local file. The read-only MCP tools compare revisions and preview proposed classifications. Use ARQONREFRESH after edits and ARQONSTOP before closing the drawing.
 
 ## CAD 2D and DXF
 
