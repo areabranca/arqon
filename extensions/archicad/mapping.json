@@ -1,0 +1,12 @@
+{
+  "materials": {
+    "Render": { "name": "Reboco exterior" },
+    "Cork": { "name": "Cortiça" },
+    "Block": { "name": "Bloco" },
+    "Finish": { "name": "Estuque" }
+  },
+  "assemblies": {
+    "Envelope": { "name": "Arqon - Envelope 250", "core": 3 },
+    "Partition": { "name": "Arqon - Partition 120", "core": 2 }
+  }
+}

@@ -53,6 +53,10 @@ jobs:
           if ((Get-FileHash $zip).Hash -ne '4bff20da39614970426e5a88fb49bb74c742abd56592c94ca76406ed1d831b73') {throw 'DevKit mismatch'}
           Expand-Archive $zip "$env:RUNNER_TEMP/devkit"
           ./extensions/archicad/build.ps1 -Support "$env:RUNNER_TEMP/devkit/Support"
+          node pilot/assemblies.mjs pilot/assemblies.arq pilot/assembly-test.json Ground pilot/mapping.json
+          if ($LASTEXITCODE) {throw "Assembly plan failed"}
+          Get-Content -Raw pilot/assembly-test.json | & ./extensions/archicad/build/Release/wall_test.exe
+          if ($LASTEXITCODE) {throw "Native assembly validation failed"}
           Copy-Item extensions/archicad/build/Release/Arqon.apx,extensions/archicad/build/Release/build.json,extensions/archicad/build/Release/wall-test.json pilot/
           Copy-Item extensions/archicad/verify-apx.mjs,extensions/archicad/JSON-LICENSE.txt pilot/
           node pilot/verify-apx.mjs pilot/Arqon.apx pilot/build.json

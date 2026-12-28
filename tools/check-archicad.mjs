@@ -1,4 +1,4 @@
-import { copyFileSync, readFileSync, mkdirSync, mkdtempSync, rmSync } from 'node:fs'
+import { writeFileSync, copyFileSync, readFileSync, mkdirSync, mkdtempSync, rmSync } from 'node:fs'
 import { execFileSync } from 'node:child_process'
 import { tmpdir } from 'node:os'
 import { join, resolve } from 'node:path'
@@ -22,6 +22,9 @@ mkdirSync(kit, { recursive: true })
 for (const [file, target] of [
   [ac + 'config.json'],
   [ac + 'pilot.mjs'],
+  [ac + 'assemblies.mjs'],
+  [ac + 'assemblies.arq'],
+  [ac + 'mapping.json'],
   [ac + 'exchange.mjs'],
   [ac + 'mcp.mjs'],
   [ac + 'live.mjs'],
@@ -99,3 +102,69 @@ try {
   rmSync(dir, { recursive: true, force: true })
 }
 console.log('Bridge schema, units, four adapter fixtures, wall projection and offline CLI passed')
+const work = mkdtempSync(join(tmpdir(), 'assemblies-'))
+try {
+  const convert = (src, out, map = kit + 'mapping.json', ...flags) =>
+    execFileSync(
+      process.execPath,
+      [kit + 'assemblies.mjs', src, join(work, out), 'Ground', map, ...flags],
+      { stdio: 'pipe' },
+    )
+  convert(kit + 'assemblies.arq', 'demo.json')
+  const demo = json(join(work, 'demo.json'))
+  assert.equal(demo.building, 'GardenOffice')
+  assert.deepEqual(demo.walls[2].from, [8000, 5000])
+  assert.deepEqual(
+    demo.assemblies[0].layers.map((l) => l.mm),
+    [20, 60, 150, 20],
+  )
+  assert.throws(() => convert(kit + 'assemblies.arq', 'demo.json'), /EEXIST/)
+  const mapping = json(kit + 'mapping.json')
+  const invalid = join(work, 'invalid.json')
+  mapping.materials.Block.name = mapping.materials.Cork.name
+  delete mapping.materials.Finish
+  mapping.assemblies.Envelope.core = 0
+  writeFileSync(invalid, JSON.stringify(mapping))
+  assert.throws(
+    () => convert(kit + 'assemblies.arq', 'bad.json', invalid),
+    /Envelope.*\n.*Block.*\n.*Finish/,
+  )
+  const prefix = read(kit + 'assemblies.arq').split('    slab')[0]
+  const rows = Array.from(
+    { length: 35 },
+    (_, i) => 'wall W' + i + ' { from (0 m,' + i + ' m) to (8 m,' + i + ' m) assembly Envelope }',
+  )
+  const openings = Array.from(
+    { length: 26 },
+    (_, i) =>
+      (i < 16 ? 'window' : 'door') +
+      ' O' +
+      i +
+      ' { host W' +
+      i +
+      ' offset 1 m width 1 m ' +
+      (i < 16 ? 'height 1.5 m sill 800 mm' : 'height 2.2 m swing left') +
+      ' }',
+  )
+  const stress = join(work, 'synthetic.arq')
+  writeFileSync(
+    stress,
+    prefix +
+      '    slab 200 mm boundary [(-1 m,-1 m),(9 m,-1 m),(9 m,35 m),(-1 m,35 m)]\n' +
+      [...rows, ...openings].join('\n') +
+      '\n}\n}\n',
+  )
+  execFileSync(process.execPath, ['dist/sdk/language-cli.js', stress], { stdio: 'pipe' })
+  assert.throws(() => convert(stress, 'stress.json'), /26 openings require/)
+  convert(stress, 'stress.json', kit + 'mapping.json', '--defer-openings')
+  const result = json(join(work, 'stress.json'))
+  assert.equal(result.walls.length, 35)
+  assert.equal(result.deferredOpenings.length, 26)
+  assert.equal(result.deferredOpenings.filter((o) => o.kind === 'window').length, 16)
+  assert.equal(result.assemblies.length, 1)
+  console.log(
+    'Native assembly mapping, direction and synthetic 35-wall / 26-opening preflight passed',
+  )
+} finally {
+  rmSync(work, { force: true, recursive: true })
+}

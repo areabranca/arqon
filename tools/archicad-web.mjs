@@ -11,6 +11,9 @@ const file = 'arqon-archicad-source-' + version + '.zip'
 const inputs = {}
 for (const path of [
   'pilot.mjs',
+  'assemblies.mjs',
+  'assemblies.arq',
+  'mapping.json',
   'exchange.mjs',
   'mcp.mjs',
   'live.mjs',
@@ -28,6 +31,8 @@ for (const path of [
   'Src/AddOnMain.cpp',
   'Src/APIEnvir.h',
   'Src/Walls.hpp',
+  'Src/Assemblies.hpp',
+  'Src/NativeAssemblies.hpp',
   'tests/walls.cpp',
   'CMakeLists.txt',
   'build.ps1',

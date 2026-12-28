@@ -2,13 +2,17 @@
 
 The [roadmap](ROADMAP.md) covers the longer term. This plan tracks one working milestone and its successor. At each handoff, record what passed, move incomplete work forward explicitly and update both files.
 
+## v1.0.0-rc.18.25 · Native walls and assemblies
+
+The [RC.18.24 Windows build](https://github.com/areabranca/arqon/actions/runs/52261542862) passed. Repeat for this revision and follow the [native wall checklist](extensions/archicad/README.md#native-walls-and-assemblies). Test template matches, orientation, conflicts, GUID stability and separate attribute and wall operations. The 35-wall synthetic conversion does not establish desktop acceptance.
+
+### Next · RC.18.26 Hosted openings
+
+Verify the active document, host GUID and current geometry. Map door and window library parts, preview placement and validate width, sill, swing and Undo. Keep destructive replacement disabled.
+
 ## v1.0.0-rc.18.24 · Native Archicad 30 pilot
 
 Run npm run build:archicad and the Windows workflow. The [pilot guide](extensions/archicad/README.md#windows-pilot) covers the development artifact, status query and two-wall test. Capture connection and geometry reports and independently verify Undo, active document identity, selection changes and UI responsiveness. Simulator success does not close desktop acceptance. Retain the IFC workflow independently.
-
-### Next · RC.18.25 Native wall assemblies
-
-Record a working Windows build first. Map layer order, materials, thickness and reference lines to native attributes. Preview missing or ambiguous mappings before creating walls. Check IDs survive edits and verify the result after Undo.
 
 ## v1.0.0-rc.18.23 · Cross-application synchronization
 

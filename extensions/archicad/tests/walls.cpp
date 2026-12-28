@@ -1,12 +1,25 @@
 #ifdef NDEBUG
 #undef NDEBUG
 #endif
-#include "Walls.hpp"
+#include "Assemblies.hpp"
 #include <cassert>
 #include <iostream>
 using namespace Arqon;
 int main() {
     Json input; std::cin >> input;
+    if(input.contains("format")) {
+        const auto plan=parseAssemblies(input,{0,3000});
+        assert(plan.walls.size()==5 && plan.walls[2].axis.x==8000 && plan.walls[2].axis.endX==0);
+        const auto& shell=plan.composites.at("Envelope");
+        assert(shell.total==250 && shell.core==3 && shell.layers[1].material=="Cork");
+        for(auto path:{"/walls/0/thickness","/walls/0/assembly","/assemblies/0/layers/1/material","/assemblies/0/core","/height","/assemblies/0/layers/1/mm"}) {
+            Json bad=input; bad[Json::json_pointer(path)]=0;
+            try {parseAssemblies(bad,{0,3000});return 1;} catch(const std::exception&) {}
+        }
+        Json duplicate=input; duplicate["walls"][1]=input.at("walls").at(0);
+        try {parseAssemblies(duplicate,{0,3000});return 1;} catch(const std::exception&) {}
+        return 0;
+    }
     Story story{0,3000};
     auto walls=parse(input,story);
     assert(walls.size()==2 && walls[0].x==6000 && walls[0].endY==4000 && walls[1].y==0);

@@ -453,7 +453,7 @@ node exchange.mjs source input.json review.arq</code></pre>
       `
    <div class="guide"><div><small>Windows x64 · Developer preview</small>
    <h1>Arqon for Archicad 30</h1>
-   <p>Exchange straight, axis-aligned basic walls on a single storey via Bridge JSON.</p>
+   <p>Import native composite walls from a single storey or exchange basic walls via Bridge JSON.</p>
    <p><strong>Source code and offline converter only.</strong> The ZIP does not contain an installable .apx. Windows testing is pending.</p>
    <p>Inspect selections and flag possible overlaps with local MCP. Wall previews and manual height review require the native add-on. Simulator tested.</p><div class="get" id="acKit">Checking availability…</div>
    <p><a href="${repo}/tree/main/extensions/archicad">Source and Windows build guide →</a></p></div>
@@ -461,6 +461,9 @@ node exchange.mjs source input.json review.arq</code></pre>
    <pre><code>node exchange.mjs walls demo.arq input.json Ground
 node exchange.mjs source input.json review.arq</code></pre>
    <p>Open review.arq in Studio to inspect the two walls. No Archicad installation is needed for this example.</p>
+   <h2>Composite walls</h2>
+   <pre><code>node assemblies.mjs assemblies.arq plan.json Ground mapping.json</code></pre>
+   <p>Match mapping.json to your template. Review five walls and two composites in plan.json. The add-on asks separately before creating permanent attributes. Undo removes walls only. Doors and windows are excluded.</p>
    <h2>Windows pilot</h2>
    <p>Download the development artifact from a successful <a href="${repo}/actions/workflows/archicad.yml">Windows build</a>. Load the matching APX in Archicad 30 Demo and check the instance port.</p>
    <pre><code>node pilot.mjs 19723 connection.json</code></pre>

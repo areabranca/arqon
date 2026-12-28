@@ -1,6 +1,17 @@
 # Arqon for Archicad 30 · Windows x64
 
-Development source preview for 1.0.0-rc.18.24. The offline converter is usable with Node 22.12+ on its own. The APX requires a separate native build and desktop acceptance. The public source kit excludes the APX.
+Development source preview for 1.0.0-rc.18.25. The offline converter is usable with Node 22.12+ on its own. The APX requires a separate native build and desktop acceptance. The public source kit excludes the APX.
+
+## Native walls and assemblies
+
+Use a disposable copy. This one-way import creates new, solid walls directly in Archicad. It operates independently of IFC, Bridge v1 and the basic-wall MCP selection and height tools.
+
+1. Extract the kit. Edit mapping.json to match exact Building Material names in the active template. Names in the example are illustrative. Give each assembly a unique composite name and a one-based core layer number. A missing material stops the import unless you explicitly provide an existing template, for example `"Cork": {"name":"Arqon Cork","copyFrom":"Cork Board"}`. This copies native settings such as density, fill and priority, excluding identity and text metadata. Review their physical suitability. Arqon colours, rates and densities are not applied. An existing material is reused by name. A composite must match wall applicability, skin order, materials, thickness and core.
+2. Run `node assemblies.mjs assemblies.arq plan.json Ground mapping.json`. Inspect the JSON in millimetres. This example has five directed wall axes, two composites and four materials. The converter accepts one storey of straight assembled walls within the storey height, without mitres or wall forms. Other elements are excluded. If openings exist, conversion stops. Add `--defer-openings` only to deliberately omit all openings and list their hosts in deferredOpenings.
+3. In the matching Windows build, open a floor plan at 0 m with a 3 m storey height. Check the project and active storey manually. Choose **Arqon → Import composite walls from assembly plan**, select plan.json and choose a new JSON path for the GUID receipt. Review any permanent attribute additions. **Undo cannot remove new attributes. Cancellation or failure after setup can leave attributes behind.** No existing attributes are edited. Review the second prompt before creating walls. Repeating the import duplicates walls.
+4. Check the 250 mm exterior walls and 120 mm partition. The first skin should be to the right looking from each start to end. Inspect South and reversed North in section, verify Render 20, Cork 60, Block 150 (core), Finish 20 mm. Check junction cleanup, endpoints and centre lines. New composites use pen 1 and line type 1. Compare the receipt with the project GUIDs, edit one wall manually and recheck its GUID. Undo that edit and then the import. Confirm all five walls disappear and discard the obsolete receipt. Test cancellation, an incompatible existing composite and a locked layer separately.
+
+The receipt is an external record of creation, not a live synchronization link. It cannot detect later changes. A failed receipt write after successful creation leaves the GUIDs in the Archicad report. The synthetic 35-wall test covers conversion only. Record an independent desktop result before using project data.
 
 ## Windows pilot
 

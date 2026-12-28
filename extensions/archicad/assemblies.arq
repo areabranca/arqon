@@ -1,0 +1,23 @@
+// @arqon 1
+// Illustrative wall assemblies and rates. Coordinates are wall centre lines.
+building GardenOffice {
+  material Render { color "#EFE5D0" density 1700 kg/m3 price 120 EUR/m3 }
+  material Block { color "#BC8061" density 880 kg/m3 price 185 EUR/m3 }
+  material Cork { color "#CEAB7C" density 130 kg/m3 price 210 EUR/m3 }
+  material Finish { color "#F5F1E8" density 850 kg/m3 price 175 EUR/m3 }
+  assembly Envelope { layers { Render 20 mm Cork 60 mm Block 150 mm Finish 20 mm } }
+  assembly Partition { layers { Finish 15 mm Block 90 mm Finish 15 mm } }
+
+  floor Ground {
+    height 3 m construction explicit
+    slab 220 mm boundary [(-125 mm,-125 mm),(8125 mm,-125 mm),(8125 mm,5125 mm),(-125 mm,5125 mm)]
+
+
+    wall South { from (0 m,0 m) to (8 m,0 m) assembly Envelope }
+    wall East { from (8 m,0 m) to (8 m,5 m) assembly Envelope }
+    wall North { from (8 m,5 m) to (0 m,5 m) assembly Envelope }
+    wall West { from (0 m,5 m) to (0 m,0 m) assembly Envelope }
+    wall Divider { from (4 m,0 m) to (4 m,5 m) assembly Partition }
+
+  }
+}

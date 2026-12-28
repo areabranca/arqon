@@ -250,3 +250,5 @@ The [native pilot](https://github.com/areabranca/arqon/tree/main/extensions/arch
 ## Arqon Bridge revision review
 
 Get the [offline developer kit](https://arqon.areabranca.pt/#extensions/packages). With Node.js 22.12+ install the included tarball in a clean folder and run `npx --no-install arqon-bridge review base.json local.json incoming.json`. Inspect the JSON report and validate any proposed model before accepting it. Selections can omit unchanged objects. Supply explicit removed IDs for removals and shared identity maps when comparing different applications. The [Bridge guide](https://github.com/areabranca/arqon/tree/main/packages/bridge) explains units, supported transforms and coverage.
+
+Native composite walls use `node assemblies.mjs assemblies.arq plan.json Ground mapping.json` in the [Archicad kit](https://arqon.areabranca.pt/#extensions/archicad). Match native materials first. Attribute creation is permanent. Test wall Undo in a disposable copy.
