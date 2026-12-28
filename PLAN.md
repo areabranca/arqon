@@ -2,13 +2,17 @@
 
 The [roadmap](ROADMAP.md) covers the longer term. This plan tracks one working milestone and its successor. At each handoff, record what passed, move incomplete work forward explicitly and update both files.
 
+## v1.0.0-rc.18.31 · Desktop validation and Leg-Up export adapter
+
+The [RC.18.30 Windows workflow](https://github.com/areabranca/arqon/actions/runs/52382097037) passed. Repeat for this revision and follow the [three desktop observations](extensions/archicad/README.md#desktop-validation). Compare the example field mapping with a permitted export. Verify library portability, exact paths, visual geometry and retained attributes in a disposable copy. The mock cannot establish desktop acceptance.
+
+### Next · RC.18.32 Office pilot and import reconciliation
+
+Verify a real office mapping and repeat the trial. Compare imported axes and composite layers before expanding automated writes.
+
 ## v1.0.0-rc.18.30 · Leg-Up and Areabranca templates
 
 Run the [local project pilot](extensions/archicad/README.md#leg-up-and-areabranca-templates). Verify a private office seed, project path, library UIDs and surfaces on Windows. The simulator covers local exports and the first wall handoff. Test the previous opening workflow separately after importing.
-
-### Next · RC.18.31 Desktop validation and Leg-Up export adapter
-
-Compare against an authorized sample export. Check project paths on Windows, wrong-project rejection, template portability, attribute behaviour and Undo before enabling broader automation.
 
 ## v1.0.0-rc.18.29 · Bidirectional synchronization and MCP
 

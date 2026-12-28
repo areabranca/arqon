@@ -1,7 +1,7 @@
 import { createHash } from 'node:crypto'
 import { createReadStream } from 'node:fs'
 import { lstat, mkdir, readFile, realpath, writeFile, copyFile, constants } from 'node:fs/promises'
-import { join, resolve, extname } from 'node:path'
+import { join, resolve, extname, isAbsolute } from 'node:path'
 import { pathToFileURL } from 'node:url'
 import { isDeepStrictEqual } from 'node:util'
 import { createCompiler } from './runtime.js'
@@ -128,7 +128,7 @@ async function create(args, out, token) {
   await writeFile(join(out, 'binding.json'), JSON.stringify(job.binding, null, 2), { flag: 'wx' })
   return job.summary
 }
-export async function inspectProject(args, query) {
+export async function inspectProject(args, query, phase) {
   const job = await prepare(args)
   const out = args[5]
   if (!query) return job.summary
@@ -141,10 +141,16 @@ export async function inspectProject(args, query) {
       (await fingerprint(target)) === job.binding.seedSha256,
     'Workspace changed. Start again with a fresh copy.',
   )
+  const attributes = phase
+    ? [
+        ...job.walls.materials.map((x) => ({ kind: 'material', name: x.name })),
+        ...job.walls.assemblies.map((x) => ({ kind: 'composite', name: x.name })),
+      ]
+    : undefined
   const { addOnCommandResponse: r } = await query('API.ExecuteAddOnCommand', {
     addOnCommandId: { commandNamespace: 'Arqon', commandName: 'ProjectCheck' },
     addOnCommandParameters: {
-      requirements: JSON.stringify({ surfaces: job.surfaces, kinds: job.kinds }),
+      requirements: JSON.stringify({ surfaces: job.surfaces, kinds: job.kinds, attributes }),
     },
   })
   check(r?.snapshot, 'Check the saved local project, library defaults, surfaces and matching APX')
@@ -153,6 +159,7 @@ export async function inspectProject(args, query) {
     s.release === release &&
       s.archicad === 30 &&
       typeof s.path === 'string' &&
+      isAbsolute(s.path) &&
       resolve(await realpath(s.path)) === resolve(await realpath(target)),
     'Wrong project or add-on',
   )
@@ -160,7 +167,7 @@ export async function inspectProject(args, query) {
     s.floorIndex === job.p.floorIndex &&
       s.elevation === job.walls.elevation &&
       s.height === job.walls.height &&
-      s.wallCount === 0,
+      s.wallCount === (phase === 'imported' ? job.walls.walls.length : 0),
     'Wrong active storey or walls already present',
   )
   check(
@@ -168,6 +175,7 @@ export async function inspectProject(args, query) {
       job.kinds.every((k) => s.library?.[k]?.uid === job.p.library[k]),
     'Surface or library mismatch',
   )
+  if (phase) return { job, attributes, evidence: s.evidence }
   return { summary: { ...job.summary, readyForWallReview: true }, walls: job.walls }
 }
 export const projectTools = [

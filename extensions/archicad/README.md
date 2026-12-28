@@ -1,10 +1,22 @@
 # Arqon for Archicad 30 · Windows x64
 
-Development source preview for 1.0.0-rc.18.30. The offline converter is usable with Node 22.12+ on its own. The APX requires a separate native build and desktop acceptance. The public source kit excludes the APX.
+Development source preview for 1.0.0-rc.18.31. The offline converter is usable with Node 22.12+ on its own. The APX requires a separate native build and desktop acceptance. The public source kit excludes the APX.
 
 ## Leg-Up and Areabranca templates
 
 Run `node simulate-project.mjs .` inside the extracted kit with Node 22.12+. The simulator uses a temporary folder, synthetic bytes in place of a PLN and a loopback mock. It exercises two revisions, a 2.4 m window in r2, five walls, four deferred openings, project checks and both MCP tools. It cannot certify an APX or a real template.
+
+### Leg-Up export adapter
+
+Run the following command inside the kit. The example uses synthetic fields and lists r2 first. Row order never selects the revision.
+
+~~~powershell
+node legup.mjs legup-export.example.json DEMO legup-map.json normalized.json
+~~~
+
+Copy legup-map.json privately to adapt another authorized local JSON export. The project, latest and rows fields are dot-separated paths from the document root. The revision, source and optional checksum fields are relative to each row. Omit the checksum key only if the exporter supplies none. In that case the adapter computes a digest without verifying the original. Each source must be a complete standalone program. Paths never load linked files or execute code. Identifiers can be ASCII codes or nonnegative safe integers. Preserve leading zeros as strings.
+
+The adapter compiles every revision, checks configured checksums and rejects duplicates, missing latest, mismatched projects and existing output files. It retains only project and revision IDs, source and its digest. Both files are limited to 4 MiB and the input to 100 revisions. Keep the output private because comments in source may identify clients. The example map still needs comparison with a real export.
 
 ### Local input contract
 
@@ -14,14 +26,14 @@ Use legup-demo.json as an example of the **proposed local interchange format**. 
 
 1. On Windows in Archicad 30 choose New from your approved Areabranca .tpl. Set the active plan, linked libraries, single-leaf door and window defaults, surfaces and building materials. Save an empty local project without walls as Base.pln. Close it and keep this master read-only. Check external library paths remain valid in a copy. Do not rename a .tpl to .pln.
 2. On a disposable copy use **Arqon → Capture door and window defaults**. Copy door.uid and window.uid from the resulting JSON into the library fields in a private copy of areabranca.example.json named office.json. Set the template version, source floor, Archicad storey index, exact surface names and assembly mapping. Surface checks verify availability only. Check material appearance in Archicad. The example expects a 3 m storey at 0 m.
-3. Set seedSha256 to the approved digest from PowerShell `(Get-FileHash .\\Base.pln -Algorithm SHA256).Hash.ToLowerInvariant()`. Keep private profiles, seeds and client exports outside the repository and public site. Change profile version when the office standard changes.
+3. Set seedSha256 to the approved digest from PowerShell `(Get-FileHash .\Base.pln -Algorithm SHA256).Hash.ToLowerInvariant()`. Keep private profiles, seeds and client exports outside the repository and public site. Change profile version when the office standard changes.
 
 ### Run a disposable pilot
 
 In PowerShell from the kit, use separate private paths for actual customer files.
 
 ~~~powershell
-$job = @("legup-demo.json","DEMO","r2","office.json","Base.pln")
+$job = @("normalized.json","DEMO","r2","office.json","Base.pln")
 $review = node project.mjs preview @job | ConvertFrom-Json
 $review
 ~~~
@@ -46,6 +58,22 @@ node project.mjs walls @job Pilot 19723
 ~~~
 
 This repeats checks before writing a fresh Pilot/walls.json for **Arqon → Import composite walls from assembly plan**. Keep the active project unchanged and recheck the path manually before importing. The standard assembly plan is portable and cannot enforce the project binding after export. Attribute creation may persist after Undo. Keep the receipt and follow the hosted opening procedure with Pilot/source.arq and the same mapping. This handoff covers one floor of straight assembly walls. Openings are deferred and other geometry is excluded.
+
+### Desktop validation
+
+For this test stop after generating walls.json and before importing anything. Use a disposable saved local PLN with no existing walls, the same port and the matching APX. Do not save the project between observations. Close any earlier MCP process. If using the Windows pilot artifact, check its build manifest first with `node verify-apx.mjs Arqon.apx build.json`.
+
+1. Open a different copy and confirm that the first command below rejects it. Restore the correct copy and run the command again. Confirm the floor and template manually. Keep the reports in Pilot.
+2. Import Pilot/walls.json via **Arqon → Import composite walls from assembly plan** and choose Pilot/walls-created.json for the receipt. Before further edits run the second command. It compares all wall GUIDs with the receipt and verifies the mapped building materials and composites exist by name. Check geometry, layer order, materials and UI responsiveness visually.
+3. Use Archicad Undo once for the wall operation. Run the third command before making any more changes. Confirm that walls disappeared and review retained attributes. Do not use this test to remove attributes in a production file.
+
+~~~powershell
+node desktop.mjs before @job Pilot 19723
+node desktop.mjs imported @job Pilot 19723
+node desktop.mjs undone @job Pilot 19723
+~~~
+
+Each successful step creates a new desktop-PHASE.json, bound to the workspace, revision, port and host build. Use a fresh copy for a repeat. The present array follows materials then assemblies in walls.json. retainedAfterUndo counts new attribute names still present. Unrelated elements, material settings and the operator's actual Undo gesture cannot be inferred. The three observations are unsigned. They exclude raw paths, source, GUIDs and names, but include linkable hashes. Desktop acceptance remains pending until a reviewer checks the trial. A failed check after import does not roll back Archicad. Inspect the project before retrying.
 
 ## Bidirectional opening synchronization
 

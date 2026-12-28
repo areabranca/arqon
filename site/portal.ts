@@ -477,7 +477,7 @@ node exchange.mjs source input.json review.arq</code></pre>
    <p>Map two template surfaces and review 40 slats grouped into two editable objects. The Windows add-on installs the library part separately. Undo removes placements only. <a href="${repo}/tree/main/extensions/archicad#parametric-gdl-slat-screens">Test spacing and rotation →</a></p>
    <h2>Start from an office template</h2>
    <pre><code>node simulate-project.mjs .</code></pre>
-   <p>Try two local Leg-Up revisions without Archicad. For a live check, prepare an approved empty PLN from your Areabranca template. <a href="${repo}/tree/main/extensions/archicad#leg-up-and-areabranca-templates">Set up a disposable copy →</a></p>
+   <p>Map a local Leg-Up export and simulate two revisions. In Archicad, compare wall GUIDs and attributes before import, after import and after Undo. <a href="${repo}/tree/main/extensions/archicad#leg-up-and-areabranca-templates">Set up a disposable copy →</a></p>
    <h2>Review a door or window</h2>
    <pre><code>node sync.mjs 19723 openings.arq created.json</code></pre>
    <p>Select one imported opening. Compare the original receipt with the source and Archicad before exporting a proposal. <a href="${repo}/tree/main/extensions/archicad#bidirectional-opening-synchronization">Resolve conflicts and configure MCP →</a></p>

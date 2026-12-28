@@ -2,7 +2,7 @@
 
 Arqon aims to let architects, engineers and AI tools work on the same reviewable building description. The browser should show how a proposed change affects geometry, quantities and other disciplines before anyone accepts it.
 
-See the [implementation plan](PLAN.md) for the next tasks and checks. Versions after v1.0.0-rc.18.30 are proposals. Sequence depends on the evidence at each milestone.
+See the [implementation plan](PLAN.md) for the next tasks and checks. Versions after v1.0.0-rc.18.31 are proposals. Sequence depends on the evidence at each milestone.
 
 ## Implemented in the source tree
 
@@ -83,12 +83,13 @@ See the [implementation plan](PLAN.md) for the next tasks and checks. Versions a
 | 1.0.0-rc.18.28 | Parametric GDL screen, embedded library installer, surface mapping and GUID receipt. Windows build passed. Script and desktop validation pending |
 | 1.0.0-rc.18.29 | Bidirectional review of a selected door or window via MCP, conflict resolution, in-place proposal and verified checkpoint. Windows and desktop checks pending |
 | 1.0.0-rc.18.30 | Local Leg-Up revision, approved PLN copy and read-only Archicad project checks. Private template and Windows validation pending |
+| 1.0.0-rc.18.31 | Configurable local export adapter and three desktop observations for GUIDs and attribute presence. Real office trial pending |
 
 ## Proposed milestones
 
 | Version | Outcome                 | Demonstration required                                                                                                                                  |
 | ------- | ----------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| 1.0.0-rc.18.31 | Desktop validation and Leg-Up export adapter | Check a private seed, actual export and first native import |
+| 1.0.0-rc.18.32 | Office pilot and import reconciliation | Verify actual export, wall axes and composite layers |
 | Pre-stable | Independent pilot | Replay external projects, measure browser performance and compare survey, official constraints and professional findings |
 | 1.0     | Stable public contracts | Publish compatibility guarantees for syntax, IDs, IR and SDK. Run migration fixtures and reproduce a reviewed project from a clean checkout             |
 

@@ -1,0 +1,8 @@
+{
+  "project": "project.code",
+  "latest": "project.currentRevision",
+  "rows": "versions",
+  "revision": "id",
+  "source": "document.arq",
+  "checksum": "document.sha256"
+}

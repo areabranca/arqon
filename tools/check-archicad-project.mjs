@@ -4,7 +4,7 @@ import { execFile } from 'node:child_process'
 import { promisify } from 'node:util'
 import { join, resolve } from 'node:path'
 import { tmpdir } from 'node:os'
-import { createHash } from 'node:crypto'
+import { createHash, randomUUID } from 'node:crypto'
 import { createServer } from 'node:http'
 import { once } from 'node:events'
 const kit = resolve(process.argv[2] ?? 'dist/archicad')
@@ -32,6 +32,8 @@ const server = createServer(async (req, res) => {
   let body = ''
   for await (const c of req) body += c
   const request = JSON.parse(body)
+  if (request.command === 'API.GetProductInfo')
+    return res.end(JSON.stringify({ succeeded: true, result: { version: 30, buildNumber: 3000 } }))
   assert.equal(request.parameters.addOnCommandId.commandName, 'ProjectCheck')
   const requirements = JSON.parse(request.parameters.addOnCommandParameters.requirements)
   assert.deepEqual(requirements.kinds.sort(), ['door', 'window'])
@@ -63,6 +65,33 @@ try {
   save(input, { ...data, project: 'other' })
   await assert.rejects(cli('preview'), /Unexpected/)
   save(input, data)
+  const raw = path('raw.json'),
+    mapping = asset('legup-map.json'),
+    converted = path('converted.json')
+  const example = read(asset('legup-export.example.json'))
+  const run = promisify(execFile)
+  const convert = (map = mapping) =>
+    run(process.execPath, [asset('legup.mjs'), raw, 'DEMO', map, converted])
+  save(raw, { ...example, project: { ...example.project, code: 'WRONG' } })
+  await assert.rejects(convert(), /Wrong project/)
+  const bad = structuredClone(example)
+  bad.versions[0].document.arq += ' '
+  save(raw, bad)
+  await assert.rejects(convert(), /Checksum mismatch/)
+  bad.versions[0].document.arq = 'invalid'
+  bad.versions[0].document.sha256 = hash('invalid')
+  save(raw, bad)
+  await assert.rejects(convert(), /Compilation failed/)
+  save(raw, { ...example, versions: [...example.versions, example.versions[0]] })
+  await assert.rejects(convert(), /Duplicate/)
+  save(raw, { ...example, project: { ...example.project, currentRevision: 'r99' } })
+  await assert.rejects(convert(), /Missing latest/)
+  assert(!existsSync(converted))
+  save(raw, { ...example, privateNotes: 'exclude' })
+  await convert()
+  await assert.rejects(convert(), /EEXIST/)
+  assert.deepEqual(read(converted), { ...data, revisions: [...data.revisions].reverse() })
+  args[0] = converted
   await cli('create', out, preview.token)
   await assert.rejects(cli('create', out, preview.token), /EEXIST/)
   const target = join(out, preview.file)
@@ -137,6 +166,49 @@ try {
   await cli('walls', out, port)
   assert.equal(read(join(out, 'walls.json')).walls.length, 5)
   await assert.rejects(cli('walls', out, port), /EEXIST/)
+  const desktop = async (phase) =>
+    JSON.parse(
+      (await run(process.execPath, [asset('desktop.mjs'), phase, ...args, out, port])).stdout,
+    )
+  const receipt = read(join(out, 'walls.json'))
+  const count = receipt.materials.length + receipt.assemblies.length
+  const present = Array(count).fill(true)
+  state.evidence = { walls: [], present: [false, ...present.slice(1)] }
+  const before = await desktop('before')
+  assert.equal(before.wallCount, 0)
+  await assert.rejects(desktop('before'), /EEXIST/)
+  receipt.format = 'arqon.archicad.receipt.v1'
+  for (const w of receipt.walls) w.guid = randomUUID()
+  const receiptFile = join(out, 'walls-created.json')
+  save(receiptFile, receipt)
+  await assert.rejects(desktop('undone'), /ENOENT/)
+  state.wallCount = receipt.walls.length
+  const guids = receipt.walls.map((w) => w.guid).reverse()
+  state.evidence = { walls: [randomUUID(), ...guids.slice(1)], present }
+  await assert.rejects(desktop('imported'), /Native GUIDs/)
+  state.evidence.walls = guids
+  state.evidence.present = [false, ...present.slice(1)]
+  await assert.rejects(desktop('imported'), /Missing imported/)
+  state.evidence.present = present
+  const imported = await desktop('imported')
+  assert.equal(imported.newAttributes, 1)
+  await assert.rejects(desktop('undone'), /Wrong active/)
+  state.wallCount = 0
+  state.evidence.walls = []
+  const altered = structuredClone(receipt)
+  altered.walls[0].guid = randomUUID()
+  save(receiptFile, altered)
+  await assert.rejects(desktop('undone'), /Inconsistent/)
+  save(receiptFile, receipt)
+  const undone = await desktop('undone')
+  assert.equal(undone.retainedAfterUndo, 1)
+  assert.equal(undone.desktopAcceptance, 'pending')
+  for (const r of [before, imported, undone])
+    for (const value of [dir, ...guids, 'DEMO', 'Cortiça'])
+      assert(!JSON.stringify(r).includes(value))
+  console.log(
+    'Leg-Up adapter and desktop evidence passed with synthetic project and simulated Undo',
+  )
   writeFileSync(target, 'changed')
   await assert.rejects(cli('check', out, port), /Workspace changed/)
   assert.equal(readFileSync(seed, 'utf8'), bytes)

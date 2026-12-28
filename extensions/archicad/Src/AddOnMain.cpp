@@ -191,6 +191,24 @@ public:
                 require(!name.empty() && name.find('\0')==std::string::npos &&
                         lookup(attr,API_MaterialID,name),"Missing surface.");
             }
+            Json evidence=Json::object();
+            if(input.contains("attributes")) {
+                const auto& attrs=input.at("attributes");
+                require(attrs.is_array() && attrs.size()<=128 && walls.GetSize()<=4096,"Pilot limit exceeded.");
+                Json present=Json::array();
+                for(const auto& item:attrs) {
+                    const auto name=item.at("name").get<std::string>();
+                    const auto kind=item.at("kind").get<std::string>();
+                    require((kind=="material" || kind=="composite") && !name.empty() &&
+                            name.find('\0')==std::string::npos,"Invalid attribute.");
+                    API_Attribute attr{};
+                    present.push_back(lookup(attr,kind=="material"?API_BuildingMaterialID:API_CompWallID,name));
+                }
+                Json ids=Json::array();
+                for(const auto& wall:walls)
+                    ids.push_back(std::string(APIGuidToString(wall).ToCStr().Get()));
+                evidence={{"present",present},{"walls",ids}};
+            }
             Json library=Json::object();
             for(const auto& k:kinds) {
                 const auto kind=k.get<std::string>();
@@ -201,7 +219,7 @@ public:
             const Json result={{"release",ARQON_RELEASE},{"archicad",30},
                 {"path",std::string(info.projectPath->ToCStr(CC_UTF8).Get())},
                 {"floorIndex",floor},{"elevation",story.level},{"height",story.height},
-                {"wallCount",walls.GetSize()},{"library",library},{"surfaces",surfaces}};
+                {"evidence",evidence},{"wallCount",walls.GetSize()},{"library",library},{"surfaces",surfaces}};
             return GS::ObjectState("snapshot",GS::UniString(result.dump().c_str(),CC_UTF8));
         } catch(const std::exception&) {
             return GS::ObjectState("error",GS::UniString("Project check failed"));

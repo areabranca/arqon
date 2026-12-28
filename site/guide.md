@@ -278,3 +278,5 @@ For a selected door or window, run `node sync.mjs 19723 openings.arq created.jso
 ### Local Leg-Up project pilot
 
 Extract the Archicad source kit and run `node simulate-project.mjs .`. For an office trial, [configure a private template profile](https://github.com/areabranca/arqon/tree/main/extensions/archicad#leg-up-and-areabranca-templates). Only a local export is supported. Confirm the revision explicitly and use a disposable copy.
+
+Run `node legup.mjs legup-export.example.json DEMO legup-map.json normalized.json` in the kit to try the configurable field mapping. See the [desktop trial](https://github.com/areabranca/arqon/tree/main/extensions/archicad#desktop-validation) for three read-only checks around a manual import and Undo.

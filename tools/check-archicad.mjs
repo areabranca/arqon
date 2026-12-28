@@ -39,6 +39,10 @@ for (const [file, target] of [
   [ac + 'mcp.mjs'],
   ...[
     'project.mjs',
+    'desktop.mjs',
+    'legup.mjs',
+    'legup-map.json',
+    'legup-export.example.json',
     'legup-demo.json',
     'areabranca.example.json',
     'sync.mjs',
