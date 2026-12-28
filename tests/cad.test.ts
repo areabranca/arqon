@@ -186,3 +186,69 @@ test('four enclosing walls give clear internal dimensions, never span a partitio
   d.entities.pop()
   assert(!inferPlan(d).candidates.some((c) => c.kind === 'room'))
 })
+
+import { architecturalSheet, type SheetOptions } from '../sdk/drawings.js'
+function drawingModel(name = 'physical') {
+  const result = compile(readFileSync('examples/' + name + '.arq', 'utf8'))
+  assert(result.success)
+  return result.model
+}
+const sheetOptions: SheetOptions = {
+  floor: 'Ground',
+  paper: 'A3',
+  scale: 50,
+  view: 'plan',
+  cut: 1.2,
+}
+test('scaled sheet labels, escaped title and model-space DXF dimensions', () => {
+  const model = drawingModel()
+  const sheet = architecturalSheet(model, { ...sheetOptions, project: '<A&B>' })
+  assert.match(sheet.svg, /width="420mm" height="297mm"/)
+  assert.match(sheet.svg, /&lt;A&amp;B&gt;/)
+  assert.match(sheet.svg, />8250</)
+  assert.match(sheet.svg, />5250</)
+  assert.match(sheet.svg, /Office/)
+  const dxf = sheet.dxf()
+  assert.match(dxf, /\r\nTEXT\r\n/)
+  const original = importDXF(dxf)
+  assert(original.entities.some((e) => e.layer === 'A-DOOR'))
+  assert(original.entities.some((e) => e.layer === 'A-WINDOW'))
+  const walls = (scale: 50 | 100 | 200) =>
+    importDXF(architecturalSheet(model, { ...sheetOptions, scale }).dxf()).entities.filter(
+      (e) => e.layer === 'A-WALL',
+    )
+  assert.deepEqual(walls(50), walls(200))
+  const data = new TextDecoder().decode(sheet.pdf())
+  assert(data.startsWith('%PDF-1.4'))
+  assert.equal(data.indexOf('xref'), Number(data.split('startxref\n')[1]!.split('\n')[0]))
+  assert(
+    !architecturalSheet(model, { ...sheetOptions, cut: 2.6 })
+      .dxf()
+      .includes('A-WINDOW'),
+  )
+})
+test('section through entry retains head, elevations project only the facing opening in PDF paint order', () => {
+  const model = drawingModel()
+  const section = architecturalSheet(model, { ...sheetOptions, view: 'x', cut: 1.5 })
+  const walls = importDXF(section.dxf()).entities.filter((e) => e.layer === 'A-WALL')
+  assert(walls.some((e) => e.kind === 'LWPOLYLINE' && e.points[0]![1] === 2.2))
+  assert.match(section.svg, /\+0.000 m/)
+  assert.throws(() => architecturalSheet(model, { ...sheetOptions, view: 'y', cut: 800 }), /Empty/)
+  assert.throws(() => architecturalSheet(model, { ...sheetOptions, cut: -1 }), /outside/)
+  assert.throws(
+    () => architecturalSheet(model, { ...sheetOptions, paper: 'A4', portrait: true }),
+    /larger/,
+  )
+  for (const paper of ['A0', 'A1', 'A2', 'A3', 'A4'] as const) {
+    const s = architecturalSheet(model, { ...sheetOptions, scale: 200, paper, portrait: true })
+    assert(s.height > s.width)
+  }
+})
+test('profiled walls, hosted parts and roof generate sections and four projected views', () => {
+  const m = drawingModel('connections')
+  for (const view of ['x', 'y', 'north', 'south', 'east', 'west', 'plan'] as const) {
+    const sheet = architecturalSheet(m, { ...sheetOptions, view })
+    const edges = importDXF(sheet.dxf()).entities.filter((e) => e.layer === 'A-FORM')
+    assert(edges.length > 0 && edges.length < 1500)
+  }
+})

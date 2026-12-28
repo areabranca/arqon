@@ -2,13 +2,17 @@
 
 The [roadmap](ROADMAP.md) covers the longer term. This plan tracks one working milestone and its successor. At each handoff, record what passed, move incomplete work forward explicitly and update both files.
 
+## v1.0.0-rc.18.22 · Architectural drawings
+
+Review the [sheet checklist](docs/cad.md#architectural-drawings) using physical.arq and connections.arq. Check a printed control length at actual size, open DXF in ZWCAD 2024 Standard and compare against an independently measured project before production use.
+
+### Next · RC.18.23 Cross-application synchronization
+
+Track a shared baseline, identify edited, added and unobserved handles, and preview conflicts before accepting a new revision. Preserve independent edits. Keep native Archicad work after this CAD milestone.
+
 ## v1.0.0-rc.18.21 · Intelligent 2D-to-BIM conversion
 
 Test the [conversion fixture](examples/conversion.dxf) against the [review checklist](docs/cad.md#review-a-2d-plan). Keep the original DWG and project unchanged. Test real drawings separately for false positives, missed hosts and inferred room boundaries before expanding recognition. Windows validation remains open.
-
-### Next · RC.18.22 Architectural drawings
-
-Generate dimensioned plans, sections and elevations. Compare opening spans and level heights against the approved model at documented print scales.
 
 ## v1.0.0-rc.18.20 · ZWCAD MCP and live selection review
 

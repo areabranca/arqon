@@ -14,6 +14,7 @@ export interface Drawing {
   unit: Unit
   origin: XY
   entities: Entity[]
+  labels?: { at: XY; text: string; height: number; rotation: number }[]
   blocks?: { name: string; layer: string; at: XY }[]
   omitted: Record<string, number>
 }
@@ -247,6 +248,10 @@ export function exportDXF(d: Drawing, unit: Unit = d.unit): string {
     layers.set(key, layers.get(key) ?? e.layer)
     if (e.kind === 'LWPOLYLINE') vertices += e.points.length
   }
+  if (d.labels?.length) {
+    check(d.labels.length <= 5000, 'Too many labels')
+    layers.set('A-TEXT', 'A-TEXT')
+  }
   check(vertices <= 100000, 'Too many vertices')
   put(
     0,
@@ -418,6 +423,21 @@ export function exportDXF(d: Drawing, unit: Unit = d.unit): string {
       put(30, 0, 40, e.radius / scale)
       if (e.kind === 'ARC') put(100, 'AcDbArc', 50, angle(e.start), 51, angle(e.end))
     }
+  }
+  for (const label of d.labels ?? []) {
+    point(label.at)
+    check(
+      Number.isFinite(label.height) &&
+        label.height > 0 &&
+        Number.isFinite(label.rotation) &&
+        /^[^\x00-\x1f\x7f]{1,255}$/u.test(label.text),
+      'Invalid DXF label',
+    )
+    put(0, 'TEXT', 5, id(), 330, spaces[0]!.key, 100, 'AcDbEntity', 8, 'A-TEXT', 100, 'AcDbText')
+    coords(label.at, 10)
+    put(30, 0, 40, label.height / scale, 1, label.text, 50, label.rotation, 72, 1)
+    coords(label.at, 11)
+    put(31, 0, 100, 'AcDbText', 73, 2)
   }
   put(0, 'ENDSEC', 0, 'EOF', '')
   const text = out.join('\r\n')

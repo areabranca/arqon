@@ -201,3 +201,28 @@ The SDK exports `inferPlan(drawing)`, `planDefaults` and `planSource(drawing, ac
 - Closed rectangular footprints support English and Portuguese layer tokens such as WALL, PAREDE, SPACE, SALA, DOOR, PORTA, WINDOW and JANELA. Four complete centre lines can imply a clear rectangular room without a separate outline. Check for missing partitions.
 - An opening must match the full strip thickness inside one wall or connect alternating touching strips. Joined walls require their connecting openings. No empty gaps are bridged. A named planar single INSERT may classify a footprint at its insertion point. Block geometry is omitted, with no width inferred from names.
 - Check every unresolved group and omission. Rotated geometry, curves, arbitrary polygons, door arcs, assemblies and vertical details need manual modelling. Overlapping inputs and furniture can give false positives. Evaluate real plans against manually measured references before relying on quantities.
+
+## Architectural drawings
+
+Open the compiled project in Studio and choose **DXF → Drawings** (Portuguese **Peças desenhadas**). This command uses the model independently of the 3D camera or visible disciplines. Close an external DXF reference or open its converted draft first. Choose one view per file.
+
+- **Plan** uses a floor-local horizontal cut, initially 1.2 m. Confirm that hosted windows cross the chosen plane. Room names and net model areas remain visible as references. Dimension chains combine projected opening endpoints of regular axis-aligned walls. Narrow intervals below 9 mm on paper are omitted to reduce collisions.
+- **X / Y** use absolute project coordinates in metres and show the actual intersection through all storeys. X projects onto Y/Z, Y onto X/Z. Section through x = 1.5 m in physical.arq to find the entrance head at 2.2 m.
+- **Elevations** look from +Y (north), −Y (south), +X (east) or −X (west) in model axes. No geographic rotation. Heights above project zero are in metres. Complex forms use mesh crease visibility. Overlapping conventional walls use depth ordering. Verify diagonals, reveals, intersecting forms and hidden edges independently.
+- **PDF / SVG** include the frame, 1 m control bar and editable project, author, number and revision fields. Use Latin-1 text. Other characters become question marks. Use actual size without fit-to-page. Verify the bar measures 20, 10 or 5 mm at 1:50, 1:100 or 1:200. The physical.arq plan measures 8250 × 5250 mm including its slab. At 1:50 expect 165 × 105 mm.
+- **DXF** uses millimetres at 1:1 with editable polyline geometry and TEXT. Dimensions are graphic annotations. Sheet furniture, masks and fills stay in the print formats. Check overlapping projection lines and text styles in the target application. Arqon's geometry importer counts TEXT as omitted.
+
+From a checkout built with npm run build:ts, use the compiled model and the package subpath below.
+
+```ts
+import { architecturalSheet } from '@areabranca/arqon/drawings'
+const sheet = architecturalSheet(model, {
+  floor: 'Ground', view: 'plan', cut: 1.2, scale: 50, paper: 'A3',
+  author: 'Areabranca', number: 'AR-01', revision: '00'
+})
+const { svg, warnings } = sheet
+const pdfBytes = sheet.pdf()
+const dxfText = sheet.dxf()
+```
+
+These review drawings focus on rooms, walls, openings, slabs and forms. They exclude service networks, furniture, stairs and construction details. Automatic slabs are approximated from rooms. Confirm cuts, layout, label collisions, paper size, project north and scales before issuing drawings. Very complex views may exceed the geometry budget.

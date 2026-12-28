@@ -829,7 +829,7 @@ function Studio() {
         </div>
         <div className="spacer" />
         <Workspace layout={layout} change={change} actions={[
-          ...(!issue&&!previewing?[['CAD 2D · DXF',()=>setCad(true)] as [string,()=>void]]:[]),
+          ...(!issue&&!previewing?[['CAD 2D · DXF · Drawings',()=>setCad(true)] as [string,()=>void]]:[]),
           [t('Fit model','Enquadrar modelo'),()=>{setPane('View');host.current?.querySelector<HTMLButtonElement>('#fit')?.click()}],
           [t('Toggle floor plan / 3D','Alternar planta / 3D'),()=>{setPane('View');host.current?.querySelector<HTMLButtonElement>('#plan')?.click()}],
           [t('Source code','Código fonte'),()=>setPane('Code')],
@@ -853,7 +853,7 @@ function Studio() {
           <FolderOpen />
           {t('Open', 'Abrir')}<span> .arq / IFC</span>
         </button>
-        <button className="cad-open" title="CAD 2D · DXF" disabled={!!issue||previewing} onClick={()=>setCad(true)}>DXF</button>
+        <button className="cad-open" title="CAD 2D · DXF · Drawings" disabled={!!issue||previewing} onClick={()=>setCad(true)}>DXF</button>
         <button
           className="ifc-export"
           aria-label={t('Export IFC', 'Exportar IFC')}

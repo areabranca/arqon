@@ -1,6 +1,6 @@
 {
   "name": "@areabranca/arqon",
-  "version": "1.0.0-rc.18.21",
+  "version": "1.0.0-rc.18.22",
   "description": "AI-first language for architecture projects. Compile, query and review .arq buildings, and export IFC4.",
   "homepage": "https://arqon.areabranca.pt/",
   "bugs": "https://github.com/areabranca/arqon/issues",
@@ -31,6 +31,11 @@
       "types": "./dist/sdk/feira.d.ts",
       "import": "./dist/sdk/feira.js",
       "default": "./dist/sdk/feira.js"
+    },
+    "./drawings": {
+      "types": "./dist/sdk/drawings.d.ts",
+      "import": "./dist/sdk/drawings.js",
+      "default": "./dist/sdk/drawings.js"
     },
     "./cad": {
       "types": "./dist/sdk/cad.d.ts",

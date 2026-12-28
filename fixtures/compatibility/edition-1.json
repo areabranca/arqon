@@ -18,6 +18,11 @@
       "import": "./dist/sdk/feira.js",
       "default": "./dist/sdk/feira.js"
     },
+    "./drawings": {
+      "types": "./dist/sdk/drawings.d.ts",
+      "import": "./dist/sdk/drawings.js",
+      "default": "./dist/sdk/drawings.js"
+    },
     "./cad": {
       "types": "./dist/sdk/cad.d.ts",
       "import": "./dist/sdk/cad.js",
@@ -216,6 +221,9 @@
       "pdmLabels",
       "readPDM"
     ],
+    "./drawings": [
+      "architecturalSheet"
+    ],
     "./cad": [
       "exportDXF",
       "floorPlan",
@@ -358,7 +366,8 @@
     "dist/sdk/survey.d.ts": "631b3a0d1fb06347297022daa628b0d7c7fef966e3f77782e52692e69181f330",
     "dist/sdk/evidence.d.ts": "1d3ea790cb38675296b7eaae55ec897fe2863e40e6d7a8c4900ad24cf03ea495",
     "dist/sdk/field-review.d.ts": "e5421078faecdd3bd0ce77dd5b897b90de2806712bbae7cbfc18a75fe7056513",
-    "dist/sdk/cad.d.ts": "0c512f11ac645e85697e4bd2669d032e8fcf0b9822b8f3624c0f288f08a2826a",
+    "dist/sdk/drawings.d.ts": "141edeba2eaff20e1c2e23bccc5395e31eb84ea75ebd1dd2a36925df6a75d0ae",
+    "dist/sdk/cad.d.ts": "147dcb408cf1ca841b4b5788d32b591e6031d7d88673c059b8356ba7c0d50d6d",
     "dist/sdk/inference.d.ts": "83d6fe2a46c0a5446c71bc3e1cf0d114b6f67ef06af9b4caaf95bd97882040c3",
     "dist/sdk/envelope.d.ts": "63ed9d192dbfea6364085a194d29a92691f5fb6ea2f1fc79dfa5278409fb8c39",
     "dist/sdk/field.d.ts": "7da9007c5bce8cdf15cab6e826ce8f964e1c2972469e7524274a5989ac4a212f",
