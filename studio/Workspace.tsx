@@ -138,7 +138,7 @@ export function Workspace({
           {!items.length && <p>{t('No matching actions', 'Sem ações correspondentes')}</p>}
         </section>
         <footer>
-          Arqon Studio · {version}{' '}
+          Arqon Studio by Areabranca · {version}{' '}
           <a href="https://arqon.areabranca.pt/#docs" target="_blank" rel="noopener noreferrer">
             {t('Guide', 'Guia')}
           </a>

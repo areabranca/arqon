@@ -244,7 +244,7 @@ function route(): void {
   else if (!$('play').hidden)
     load(page === 'share' ? 'shared' : originals.has(id) ? id : current || 'courtyard')
   document.title =
-    'Arqon · ' +
+    'Arqon by Areabranca · ' +
     (i >= 0
       ? chapters[i].split('\n')[0].slice(2)
       : page === 'examples'

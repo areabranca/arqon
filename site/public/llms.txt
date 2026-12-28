@@ -1,4 +1,4 @@
-# Arqon
+# Arqon by Areabranca
 
 > Language for architecture projects, oriented toward AI, and a bridge between CAD and BIM tools. Named .arq source compiles to typed models for human review, coordination and IFC4 export. Edition 1. See https://github.com/areabranca/arqon/blob/main/docs/overview.md
 

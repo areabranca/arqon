@@ -1,4 +1,4 @@
-# Arqon Studio
+# Arqon Studio by Areabranca
 
 by [Areabranca](https://areabranca.pt)
 

@@ -1,11 +1,11 @@
-# Arqon
+# Arqon by Areabranca
 
 [Areabranca](https://areabranca.pt) · [Documentation](https://arqon.areabranca.pt/#docs) · [Playground](https://arqon.areabranca.pt/#play) · [Developer tools](https://github.com/areabranca/arqon/blob/main/docs/developers.md) · [Open Studio](https://arqon-studio.areabranca.pt/) · [SDK guide](https://github.com/areabranca/arqon/blob/main/docs/distribution.md) · [Node, Vite and React examples](https://github.com/areabranca/arqon/tree/main/integrations)
 
 [![CI](https://github.com/areabranca/arqon/actions/workflows/test.yml/badge.svg)](https://github.com/areabranca/arqon/actions/workflows/test.yml)
 [![npm rc](https://img.shields.io/npm/v/@areabranca/arqon/rc)](https://www.npmjs.com/package/@areabranca/arqon)
 
-Arqon is a language for architecture projects, oriented toward AI, and a bridge between the software a studio already uses. Today it is hard for an assistant to work across Archicad, Revit, SketchUp, ZWCAD and other BIM or CAD tools, and hard to carry a checked model from one of those tools to another. Arqon gives people and assistants one named `.arq` source, a compiler that checks it, and Studio for human review. After approval, snapshots go to the tools that document or visualise the building.
+Arqon by Areabranca is a language for architecture projects, oriented toward AI, and a bridge between the software a studio already uses. Today it is hard for an assistant to work across Archicad, Revit, SketchUp, ZWCAD and other BIM or CAD tools, and hard to carry a checked model from one of those tools to another. Arqon gives people and assistants one named `.arq` source, a compiler that checks it, and Studio for human review. After approval, snapshots go to the tools that document or visualise the building.
 
 Describe the building in a plain text `.arq` file. Compile it into a typed model, inspect rooms and quantities, review AI proposals and export IFC4. Architects can inspect the same source in plan and 3D in Studio.
 
