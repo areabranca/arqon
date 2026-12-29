@@ -1,6 +1,8 @@
 import { useState } from 'react'
 import { choices, facade, systems, swatches, type System } from '../sdk/facade'
 import type { Result } from '../sdk/model'
+import { physicalView } from '../web/physical-view'
+import { physical } from '../sdk/physical'
 import { t } from '../web/locale'
 
 export function FacadeStudy({
@@ -23,10 +25,49 @@ export function FacadeStudy({
     SteelStudZone: t('Steel stud zone', 'Zona de perfis de aço'),
     ServiceZone: t('Service cavity', 'Caixa técnica'),
     GypsumBoard: t('Plasterboard', 'Gesso cartonado'),
+    ReinforcedCore: t('Reinforced concrete', 'Betão armado'),
+    TimberStudZone: t('Timber frame', 'Estrutura de madeira'),
+    Sheathing: t('Sheathing', 'Placa de revestimento'),
+    CrossLaminated: 'CLT',
     CastCore: t('Concrete core', 'Núcleo de betão'),
   }
   const layers = systems[system]
   const total = layers.reduce((sum, [, mm]) => sum + mm, 0)
+  function compare() {
+    const panel = document.createElement('dialog')
+    try {
+      const models = Object.fromEntries(
+        choices.map((k) => {
+          const r = compile(facade(source, k))
+          if (!r.success) throw Error(r.diagnostics[0]?.message)
+          if (!physical(r.model).count)
+            throw Error(t('No supported walls', 'Sem paredes compatíveis'))
+          return [k, r.model]
+        }),
+      )
+      panel.style.cssText =
+        'padding:0;border:0;border-radius:12px;width:94vw;height:90vh;max-width:96vw;max-height:96vh'
+      const close = document.createElement('button')
+      close.textContent = t('Close comparison', 'Fechar comparação') + ' ×'
+      close.style.cssText =
+        'height:38px;width:100%;border:0;background:#173634;color:white;cursor:pointer'
+      close.onclick = () => panel.close()
+      const host = document.createElement('div')
+      host.style.height = 'calc(100% - 38px)'
+      panel.append(close, host)
+      document.body.append(panel)
+      panel.showModal()
+      const dispose = physicalView(host, models, system)
+      panel.onclose = () => {
+        dispose()
+        panel.remove()
+      }
+      setError('')
+    } catch (e) {
+      panel.remove()
+      setError(String(e))
+    }
+  }
   function download() {
     try {
       const next = facade(source, system)
@@ -59,7 +100,13 @@ export function FacadeStudy({
         >
           {choices.map((k) => (
             <option key={k} value={k}>
-              {k === 'masonry' ? t('Masonry', 'Alvenaria') : k.toUpperCase()}
+              {k === 'timber'
+                ? t('Timber frame', 'Madeira')
+                : k === 'concrete'
+                  ? t('Reinforced concrete', 'Betão armado')
+                  : k === 'masonry'
+                    ? t('Masonry', 'Alvenaria')
+                    : k.toUpperCase()}
             </option>
           ))}
         </select>
@@ -91,6 +138,9 @@ export function FacadeStudy({
           'Estudo conceptual. Substitui as composições «exterior» dos pisos numa cópia. Verifique encontros e vãos.',
         )}
       </small>
+      <button type="button" disabled={disabled} onClick={compare}>
+        {t('Compare in 3D', 'Comparar em 3D')}
+      </button>
       <button type="button" disabled={disabled} onClick={download}>
         {t('Download variant', 'Descarregar variante')} .arq
       </button>

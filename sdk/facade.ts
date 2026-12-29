@@ -21,6 +21,27 @@ export const systems = {
     ['FacadeEPS', 60],
     ['GypsumBoard', 15],
   ],
+  concrete: [
+    ['RenderCoat', 10],
+    ['FacadeEPS', 80],
+    ['ReinforcedCore', 200],
+    ['InteriorPlaster', 15],
+  ],
+  timber: [
+    ['RenderCoat', 10],
+    ['FacadeEPS', 60],
+    ['Sheathing', 15],
+    ['TimberStudZone', 145],
+    ['ServiceZone', 40],
+    ['GypsumBoard', 25],
+  ],
+  clt: [
+    ['RenderCoat', 10],
+    ['FacadeEPS', 100],
+    ['CrossLaminated', 120],
+    ['ServiceZone', 40],
+    ['GypsumBoard', 25],
+  ],
 } as const
 export const swatches = {
   RenderCoat: '#f7f1e7',
@@ -31,6 +52,10 @@ export const swatches = {
   SteelStudZone: '#8098aa',
   ServiceZone: '#dac298',
   GypsumBoard: '#f3eee1',
+  ReinforcedCore: '#ababab',
+  TimberStudZone: '#c48f55',
+  Sheathing: '#d5b081',
+  CrossLaminated: '#d0a56f',
   CastCore: '#93918d',
 }
 export type System = keyof typeof systems

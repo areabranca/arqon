@@ -1,3 +1,4 @@
+import type { physical } from './physical.js'
 import { crc32, deflateSync } from 'node:zlib'
 import { formMesh } from './forms.js'
 import { conventional } from './wall-mesh.js'
@@ -49,7 +50,13 @@ export function preview(model: Model, args: Record<string, unknown>) {
     image: raster(triangles, view === 'top'),
   }
 }
-export function sceneGeometry(model: Model, floor: unknown, roof: boolean, visual = false) {
+export function sceneGeometry(
+  model: Model,
+  floor: unknown,
+  roof: boolean,
+  visual = false,
+  assembly?: { phase: number; walls: ReturnType<typeof physical>['walls'] },
+) {
   const f = floor === undefined ? model.floors[0] : model.floors.find((x) => x.name === floor)
   if (!f) throw Error('Unknown floor')
   const palette = new Map(model.materials.map((m) => [m.id, parseInt(m.color.slice(1), 16)]))
@@ -131,7 +138,7 @@ export function sceneGeometry(model: Model, floor: unknown, roof: boolean, visua
           m.materialId ?? undefined,
         )
   }
-  if (visual)
+  if (visual && !assembly)
     for (const s of f.sills ?? []) {
       const wall = f.walls.find((w) => w.id === s.wall)
       if (!wall) continue
@@ -170,6 +177,33 @@ export function sceneGeometry(model: Model, floor: unknown, roof: boolean, visua
         r.finish ?? undefined,
       )
   for (const w of f.walls) {
+    const physicalWall = assembly?.walls.find((item) => item.floor === f.name && item.wall === w.id)
+    if (physicalWall && assembly) {
+      const theta = Math.atan2(w.to[1] - w.from[1], w.to[0] - w.from[0]),
+        c = Math.cos(theta),
+        s = Math.sin(theta)
+      for (const p of physicalWall.parts) {
+        if (p.phase > assembly.phase) continue
+        const gap =
+          p.kind.startsWith('Bloco') || p.kind.startsWith('Cofragem')
+            ? Math.min(4, p.width / 2, p.height / 2)
+            : 0
+        const offset = (p.y + p.depth / 2) / 1000 - w.thickness / 2
+        const ring = rect({
+          x: (p.x + gap / 2) / 1000,
+          y: offset * physicalWall.flip - p.depth / 2000,
+          width: (p.width - gap) / 1000,
+          depth: p.depth / 1000,
+        })
+        plate(
+          ring.map(([x, y]) => [w.from[0] + x * c - y * s, w.from[1] + x * s + y * c]),
+          (w.baseOffset ?? 0) + (p.z + gap / 2) / 1000,
+          (p.height - gap) / 1000,
+          parseInt(p.color.slice(1), 16),
+        )
+      }
+      continue
+    }
     const layers = model.assemblies.find((a) => a.id === w.assembly)?.layers
     const material = layers?.[0]?.material
     const side = w.sides.length === 1 ? w.sides[0]?.split('.').pop() : undefined
@@ -202,7 +236,7 @@ export function sceneGeometry(model: Model, floor: unknown, roof: boolean, visua
       )
     else add(formMesh(g), g.role === 'roof' ? 0x567976 : 0xf7f2e7)
   }
-  for (const s of f.slats ?? [])
+  for (const s of assembly ? [] : (f.slats ?? []))
     for (const { x, y, width: w, depth: d } of slatPieces(s))
       plate(
         [

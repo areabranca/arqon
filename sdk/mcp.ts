@@ -146,6 +146,12 @@ const tools = [
               target: { type: 'string' },
             }),
           },
+          constructionPhase: {
+            type: 'string',
+            enum: ['structure', 'closure', 'insulation', 'finish'],
+            description:
+              'Conceptual exterior wall layers for facade variants. Use roof false for inspection.',
+          },
           profile: { type: 'string', enum: ['standard', 'exterior', 'interior', 'presentation'] },
           temperature: { type: 'number', minimum: 2000, maximum: 10000 },
           assets: {
@@ -306,7 +312,7 @@ for await (const line of createInterface({ input: process.stdin, crlfDelay: Infi
       result: {
         protocolVersion: versions.mcp,
         capabilities: { tools: {} },
-        serverInfo: { name: 'arqon', version: '1.0.0-rc.18.39' },
+        serverInfo: { name: 'arqon', version: '1.0.0-rc.18.40' },
       },
     })
   else if (method === 'ping') send(id, { result: {} })

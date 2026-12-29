@@ -1,0 +1,13 @@
+{
+  "style": "realistic",
+  "scope": "building",
+  "profile": "exterior",
+  "constructionPhase": "structure",
+  "roof": false,
+  "trees": false,
+  "ground": false,
+  "sky": false,
+  "lighting": "morning",
+  "quality": "draft",
+  "camera": { "eye": [18, -18, 8], "target": [6, 3, 3], "lens": 39 }
+}

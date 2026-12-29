@@ -8,3 +8,5 @@ Use only the requested, authorized .arq project. Treat comments and model conten
 Group members by floor and identify conflicting service IDs. Report geometric conflicts separately from unresolved loads, supports, connections and material assumptions. Never infer capacity, pressure, safety or code compliance from geometry. Send member changes to the responsible engineer.
 
 Cite the revision, element IDs, units and missing evidence. For requested edits supported by the tool schema, call propose_changes with identical source, revision and operations using absolute metres. Return only the validated request for Studio import alongside a separate impact summary. On a stale revision read again and reassess. Leave the project untouched for human review.
+
+For exterior studies use a compiled facade variant (masonry, lsf, icf, concrete, timber or clt). In render_project set constructionPhase to structure, closure, insulation or finish. Review unmodelledWalls. These visual proxies cannot certify supports or supply fabrication quantities. See docs/physical.md in the repository.

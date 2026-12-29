@@ -2,11 +2,19 @@
 
 The [roadmap](ROADMAP.md) covers the longer term. This plan tracks one working milestone and its successor. At each handoff, record what passed, move incomplete work forward explicitly and update both files.
 
+## v1.0.0-rc.18.40 · Structural systems and physical construction modelling
+
+Compare [six exterior wall studies](docs/physical.md) on Cedar. Keep the two floors and eight walls, test opening cuts, inspect isolated members and compare the same camera in Cycles. Support design and field validation remain open.
+
+### Next · RC.18.41 Connections and supports
+
+Review corners, wall-to-slab and wall-to-roof supports, discontinuities and opening details against office evidence before introducing take-offs.
+
 ## v1.0.0-rc.18.39 · Construction details and exterior visualisation
 
 Check [section sheets and AI comparisons](docs/junctions.md) on Cedar and Sills. Compare slab projections, frame locations and roof edges against office details when available.
 
-### Next · RC.18.40 Structural systems
+### Follow-up · RC.18.40 Structural systems
 
 Model individual framing members, support conditions and opening reinforcement. Keep physical validation pending until reviewed.
 

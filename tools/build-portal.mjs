@@ -29,6 +29,15 @@ cpSync('site/dist', web, {
   recursive: true,
   filter: (path) => !['site/dist/offline', 'site/dist/Arqon-Playground.html'].includes(path),
 })
+run(process.execPath, 'tools/physical.mjs', 'examples/cedar.arq', web + '/structure.html')
+const renderPage = web + '/render.html'
+writeFileSync(
+  renderPage,
+  readFileSync(renderPage, 'utf8').replace(
+    '</nav>',
+    '<a href="structure.html">Wall systems · 3D</a></nav>',
+  ),
+)
 mkdirSync(downloads, { recursive: true })
 run(process.execPath, '--experimental-strip-types', 'tools/archicad-web.mjs', downloads)
 run(process.execPath, '--experimental-strip-types', 'tools/zwcad-web.mjs', downloads)

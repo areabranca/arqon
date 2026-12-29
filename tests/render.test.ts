@@ -311,7 +311,10 @@ for (const kind of choices)
     const next = model(text)
     assert.ok(text.endsWith('// exterior Base\n'))
     const dimensions = systems[kind].reduce((sum, [, mm]) => sum + mm, 0)
-    assert.equal(dimensions, { masonry: 305, lsf: 297, icf: 315 }[kind])
+    assert.equal(
+      dimensions,
+      { masonry: 305, lsf: 297, icf: 315, concrete: 305, timber: 295, clt: 295 }[kind],
+    )
     for (const [i, f] of next.floors.entries()) {
       assert.deepEqual(
         f.walls.map((w) => w.openings),
@@ -396,4 +399,47 @@ test('Detail book escapes labels and keeps non-opening walls', () => {
   m.building = '<bad>'
   assert.match(detailBook(m), /&lt;bad&gt;/)
   assert.match(detailBook(m), /Living.west/)
+})
+
+import { physical } from '../sdk/physical.js'
+test('Construction studies keep openings empty on both floors', () => {
+  const source = readFileSync('examples/cedar.arq', 'utf8')
+  assert.equal(physical(model(source)).count, 0)
+  for (const kind of choices) {
+    const text = facade(source, kind),
+      m = model(text),
+      p = physical(m)
+    assert.equal(p.walls.length, 8)
+    for (const item of p.walls) {
+      assert.equal(item.system, kind)
+      const wall = m.floors
+        .find((f) => f.name === item.floor)!
+        .walls.find((w) => w.id === item.wall)!
+      assert.ok(item.parts.some((q) => q.phase === 0))
+      for (const q of item.parts) {
+        assert.ok(
+          q.width > 0 &&
+            q.depth > 0 &&
+            q.height > 0 &&
+            q.y >= 0 &&
+            q.y + q.depth <= Math.round(1000 * wall.thickness) &&
+            q.z >= 0 &&
+            q.z + q.height <= Math.round(1000 * wall.height),
+        )
+        for (const o of wall.openings)
+          assert.ok(
+            q.x + q.width <= Math.round(o.offset * 1000) ||
+              q.x >= Math.round((o.offset + o.width) * 1000) ||
+              q.z + q.height <= Math.round(o.sill * 1000) ||
+              q.z >= Math.round((o.sill + o.height) * 1000),
+            kind + ' ' + item.id + ' ' + q.kind,
+          )
+      }
+    }
+    const hash = (constructionPhase: string) =>
+      sceneJob(m, text, { scope: 'building', constructionPhase }).geometryHash
+    assert.notEqual(hash('structure'), hash('finish'))
+    assert.equal(hash('finish'), sceneJob(m, text, { scope: 'building' }).geometryHash)
+    assert.throws(() => hash('unknown'))
+  }
 })

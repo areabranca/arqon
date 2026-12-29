@@ -1,3 +1,4 @@
+import { physical } from './physical.js'
 import { renderFrame } from './junctions.js'
 import { execFile } from 'node:child_process'
 import { promisify } from 'node:util'
@@ -164,6 +165,7 @@ export function sceneJob(
     camera,
     roof = true,
     profile = 'standard',
+    constructionPhase,
     assets: input = [],
     temperature = 6500,
     trees = style === 'realistic' && profile !== 'interior',
@@ -194,6 +196,7 @@ export function sceneJob(
           'assets',
           'temperature',
           'profile',
+          'constructionPhase',
           'floor',
           'view',
           'camera',
@@ -348,11 +351,18 @@ export function sceneJob(
         bounds[i + 3] = Math.max(bounds[i + 3]!, v[i]!)
       }
   }
+  const stage = ['structure', 'closure', 'insulation', 'finish'].indexOf(String(constructionPhase))
+  if (constructionPhase !== undefined && (typeof constructionPhase !== 'string' || stage < 0))
+    throw Error('Unknown construction phase')
+  const assembly = stage >= 0 && stage < 3 ? { ...physical(model), phase: stage } : undefined
+  if (assembly && !assembly.walls.some((w) => levels.some((f) => f.name === w.floor)))
+    throw Error('Generate a facade variant before requesting structure')
   for (const level of levels) {
-    const { triangles, f, ids } = sceneGeometry(model, level.name, roof, true)
+    const { triangles, f, ids } = sceneGeometry(model, level.name, roof, true, assembly)
     dz = scope === 'building' ? f.elevation : 0
     const before = count
     for (const w of f.walls) {
+      if (assembly?.walls.some((item) => item.floor === f.name && item.wall === w.id)) continue
       const angle = Math.atan2(w.to[1] - w.from[1], w.to[0] - w.from[0]),
         cos = Math.cos(angle),
         sin = Math.sin(angle)
@@ -448,6 +458,7 @@ export function sceneJob(
     )
   return {
     style,
+    ...(stage >= 0 ? { constructionPhase, unmodelledWalls: assembly?.skipped ?? [] } : {}),
     view: camera ? 'custom' : view,
     roof,
     scope,
