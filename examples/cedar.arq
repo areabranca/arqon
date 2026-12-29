@@ -1,0 +1,51 @@
+// @arqon 1
+// Exterior material study. Two separate open plans, no internal circulation design.
+// @camera Garden {"eye":[13,-20,1.65],"target":[6,2,2.65],"lens":36}
+// @camera Terrace {"eye":[-4,-10,1.55],"target":[5,1.5,2.7],"lens":31}
+building Cedar {
+  material Limestone { color "#ded5c4" texture stone }
+  material Oak { color "#b67949" texture wood }
+  material Lime { color "#faf6ed" }
+  material Concrete { color "#b9b4ac" texture stone }
+  assembly Base { layers { Limestone 260 mm } }
+  assembly Shell { layers { Lime 240 mm } }
+  floor Ground {
+    height 3 m slab 180 mm exterior Base
+    room Living { at (0 m,0 m) size (12 m,7 m) finish Limestone }
+    wall GardenWall { side Living south }
+    wall EndWall { side Living east }
+    wall Rear { side Living north }
+    door Entry { host GardenWall offset 1.15 m width 1.4 m height 2.8 m }
+    window LightA { host GardenWall offset 4.1 m width 2.4 m height 2.76 m sill 40 mm }
+    window LightB { host GardenWall offset 6.6 m width 2.4 m height 2.76 m sill 40 mm }
+    window LightC { host GardenWall offset 9.1 m width 2.4 m height 2.76 m sill 40 mm }
+    window Side { host EndWall offset 550 mm width 4 m height 2.76 m sill 40 mm }
+    window View { host Rear offset 2 m width 8 m height 2.7 m sill 100 mm }
+    deck TerraceDeck { at (-1 m,-2 m) size (14 m,1.85 m) height 55 mm elevation 0 m }
+    deck Step0 { at (0.85 m,-2.82 m) size (2 m,750 mm) height 45 mm elevation 0 m }
+    deck Step1 { at (0.85 m,-3.64 m) size (2 m,750 mm) height 45 mm elevation 0 m }
+    deck Step2 { at (0.85 m,-4.46 m) size (2 m,750 mm) height 45 mm elevation 0 m }
+    deck Step3 { at (0.85 m,-5.28 m) size (2 m,750 mm) height 45 mm elevation 0 m }
+    deck Step4 { at (0.85 m,-6.10 m) size (2 m,750 mm) height 45 mm elevation 0 m }
+    deck Step5 { at (0.85 m,-6.92 m) size (2 m,750 mm) height 45 mm elevation 0 m }
+    deck Step6 { at (0.85 m,-7.74 m) size (2 m,750 mm) height 45 mm elevation 0 m }
+    deck Step7 { at (0.85 m,-8.56 m) size (2 m,750 mm) height 45 mm elevation 0 m }
+    deck Step8 { at (0.85 m,-9.38 m) size (2 m,750 mm) height 45 mm elevation 0 m }
+    deck Step9 { at (0.85 m,-10.20 m) size (2 m,750 mm) height 45 mm elevation 0 m }
+    slats EntryScreen { at (2.65 m,-240 mm) size (1.305 m,95 mm) along x slat 45 mm gap 45 mm height 3 m material Oak }
+  }
+  floor Upper {
+    above Ground height 2.85 m slab 280 mm exterior Shell
+    room Studio { at (-1 m,-1 m) size (14 m,8 m) finish Concrete }
+    wall Front { side Studio south }
+    wall East { side Studio east }
+    wall Back { side Studio north }
+    window Ribbon { host Front offset 1 m width 5 m height 2.42 m sill 180 mm }
+    window Wing { host Front offset 8 m width 2.45 m height 2.42 m sill 180 mm }
+    window WingB { host Front offset 10.55 m width 2.45 m height 2.42 m sill 180 mm }
+    window EastLight { host East offset 1 m width 3 m height 2.42 m sill 180 mm }
+    window Sky { host Back offset 2 m width 9 m height 2 m sill 600 mm }
+    slats Brise { at (0 m,-1.25 m) size (6.945 m,120 mm) along x slat 55 mm gap 75 mm height 2.85 m material Oak }
+    roof flat thickness 250 mm
+  }
+}

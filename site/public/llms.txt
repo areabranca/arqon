@@ -46,4 +46,4 @@ Local Leg-Up project export, approved PLN seed and read-only project checks: htt
 
 Local Leg-Up JSON adapter and desktop observations for wall imports and Undo: https://github.com/areabranca/arqon/tree/main/extensions/archicad#desktop-validation
 
-[Configure render_project](https://arqon.areabranca.pt/render.html) for technical, realistic, clay and depth frames. Use one explicit camera for comparisons.
+[Configure render_project](https://arqon.areabranca.pt/render.html) for technical, realistic, clay and depth frames. For Cycles use scope building with world XYZ, material overrides by ID and resolution preview, 1080p or 4k. Lock camera and resolution for comparisons.

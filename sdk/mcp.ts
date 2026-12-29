@@ -66,7 +66,7 @@ const tools = [
   {
     name: 'render_project',
     description:
-      'Return a 1024 x 768 PNG of one compiled floor, first by default. Technical axon/top by default. Blender 4.3 styles realistic, clay and depth support cardinal views, exterior, named @camera, or explicit eye and target in local metres. Choose either view or camera.',
+      'Return a PNG of the first floor by default. For Cycles use scope building for all elevations, world XYZ and optional material overrides by ID. Technical axon/top by default. Blender 4.3 styles realistic, clay and depth support cardinal views, exterior, named @camera, or explicit eye and target in local metres. Choose either view or camera.',
     inputSchema: inline(
       object(
         {
@@ -90,6 +90,41 @@ const tools = [
           sky: { type: 'boolean' },
           sunlight: { type: 'boolean' },
           lighting: { type: 'string', enum: ['morning', 'afternoon', 'study'] },
+          scope: { type: 'string', enum: ['floor', 'building'] },
+          resolution: { type: 'string', enum: ['preview', '1080p', '4k'] },
+          materials: {
+            type: 'object',
+            additionalProperties: object(
+              {
+                color: { type: 'string', pattern: '^#[0-9A-Fa-f]{6}$' },
+                texture: {
+                  type: 'string',
+                  enum: ['plain', 'plaster', 'concrete', 'metal', 'wood', 'stone', 'tile'],
+                },
+                roughness: { type: 'number', minimum: 0, maximum: 1 },
+                metalness: { type: 'number', minimum: 0, maximum: 1 },
+                scale: { type: 'number', minimum: 0.05, maximum: 20 },
+              },
+              [],
+            ),
+          },
+          treePositions: {
+            type: 'array',
+            maxItems: 12,
+            description: 'X, Y, tree size in metres',
+            items: { type: 'array', minItems: 3, maxItems: 3, items: { type: 'number' } },
+          },
+          groundLevel: { type: 'number', minimum: -1000000, maximum: 1000000 },
+          exposure: { type: 'number', minimum: -6, maximum: 6 },
+          lights: {
+            type: 'array',
+            maxItems: 32,
+            items: object({
+              at: { type: 'array', minItems: 3, maxItems: 3, items: { type: 'number' } },
+              watts: { type: 'number', minimum: 1, maximum: 5000 },
+              color: { type: 'string', pattern: '^#[0-9A-Fa-f]{6}$' },
+            }),
+          },
           quality: { type: 'string', enum: ['draft', 'final'] },
           roof: { type: 'boolean' },
         },
@@ -120,12 +155,15 @@ async function call(name: string, args: ChangeRequest) {
     return {
       image,
       metadata: {
-        ...frame,
-        revision: await revision(source),
         width: 1024,
         height: 768,
-        scope:
-          'Single floor. Blender includes hosted form fills. Conventional openings are cuts. Context is illustrative. No services or furnishings.',
+        scope: 'floor',
+        ...frame,
+        revision: await revision(source),
+        coverage:
+          frame.style === 'technical'
+            ? 'One floor with opening cuts.'
+            : 'Simplified closed conventional fills, hosted form fills and structural solids. First assembly finish on conventional walls. No MEP, furniture or terrain survey. Landscape is illustrative.',
       },
     }
   }
@@ -224,7 +262,7 @@ for await (const line of createInterface({ input: process.stdin, crlfDelay: Infi
       result: {
         protocolVersion: versions.mcp,
         capabilities: { tools: {} },
-        serverInfo: { name: 'arqon', version: '1.0.0-rc.18.33' },
+        serverInfo: { name: 'arqon', version: '1.0.0-rc.18.34' },
       },
     })
   else if (method === 'ping') send(id, { result: {} })

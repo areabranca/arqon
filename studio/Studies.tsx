@@ -137,6 +137,88 @@ export function Studies({
       {ruler}
       {notice && <small role="status">{notice}</small>}
       <section>
+        <strong>{t('Rendering · Cycles', 'Renderização · Cycles')}</strong>
+        <small>
+          {t(
+            'Export settings for Codex or the local Blender renderer.',
+            'Exporte as opções para o Codex ou para renderizar localmente com o Blender.',
+          )}
+        </small>
+        <form
+          key={source}
+          onSubmit={(event) => {
+            event.preventDefault()
+            const { level, ...settings } = Object.fromEntries(new FormData(event.currentTarget))
+            const job = level ? { ...settings, floor: level } : { ...settings, scope: 'building' }
+            const link = document.createElement('a')
+            link.href = URL.createObjectURL(
+              new Blob([JSON.stringify(job, null, 2)], { type: 'application/json' }),
+            )
+            link.download = 'settings.json'
+            link.click()
+            setTimeout(() => URL.revokeObjectURL(link.href), 1000)
+          }}
+        >
+          <label className="study-title">
+            {t('Level', 'Piso')}
+            <select name="level">
+              <option value="">{t('Whole building', 'Edifício completo')}</option>
+              {model.floors.map((f) => (
+                <option key={f.name}>{f.name}</option>
+              ))}
+            </select>
+          </label>
+          <label className="study-title">
+            {t('Camera', 'Câmara')}
+            <select name="view">
+              {[
+                ...new Set([
+                  ...Array.from(
+                    source.matchAll(/^[ \t]*\/\/[ \t]*@camera[ \t]+([A-Za-z][\w-]{0,47})[ \t]+/gm),
+                    (m) => m[1]!,
+                  ),
+                  'exterior',
+                  'axon',
+                  'top',
+                  'north',
+                  'south',
+                  'east',
+                  'west',
+                ]),
+              ].map((v) => (
+                <option key={v}>{v}</option>
+              ))}
+            </select>
+          </label>
+          <label className="study-title">
+            {t('Style', 'Estilo')}
+            <select name="style">
+              <option value="realistic">{t('Realistic', 'Realista')}</option>
+              <option value="clay">{t('Clay', 'Argila')}</option>
+              <option value="depth">{t('Depth', 'Profundidade')}</option>
+            </select>
+          </label>
+          <label className="study-title">
+            {t('Resolution', 'Resolução')}
+            <select name="resolution">
+              <option value="preview">1024 × 768</option>
+              <option>1080p</option>
+              <option value="4k">4K</option>
+            </select>
+          </label>
+          <label className="study-title">
+            {t('Quality', 'Qualidade')}
+            <select name="quality">
+              <option value="draft">{t('Draft', 'Rascunho')}</option>
+              <option value="final">Final</option>
+            </select>
+          </label>
+          <button type="submit" disabled={disabled}>
+            {t('Download settings', 'Descarregar opções')}
+          </button>
+        </form>
+      </section>
+      <section>
         <div className="study-title">
           <strong>{t('3D dimensions', 'Medidas 3D')}</strong>
           <select

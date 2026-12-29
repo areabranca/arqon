@@ -137,3 +137,57 @@ test('named cameras, solar study and strict options', () => {
   assert.ok(sceneJob(m, study, { lighting: 'study' }).sun[2]! > 0)
   assert.throws(() => sceneJob(m, study.replace('780', '0'), { lighting: 'study' }))
 })
+test('building coordinates include basement, upper roof and flights once', () => {
+  const s = readFileSync('examples/materials.arq', 'utf8'),
+    m = model(s)
+  const j = sceneJob(m, s, { scope: 'building' })
+  assert.deepEqual(
+    j.storeys.map((f) => f.offset),
+    [-3.05, 0, 3.05],
+  )
+  assert.equal(j.bounds[2], -3.3)
+  assert.equal(j.bounds[5], 6.05)
+  const each = m.floors.map((f) => sceneJob(m, s, { floor: f.name }))
+  assert.equal(
+    j.triangles,
+    each.reduce((n, f) => n + f.triangles, 0),
+  )
+  assert.ok(each.every((f) => f.storeys[0]!.offset === 0))
+  assert.ok(j.groups.some((g) => g.texture === 'glass'))
+  assert.ok(
+    j.groups.some(
+      (g) =>
+        g.color === 0xb67c53 &&
+        g.faces.length === 12 * m.floors.reduce((n, f) => n + (f.stair?.steps ?? 0), 0),
+    ),
+  )
+})
+test('material and lighting settings preserve geometry, identify finishes and reject unsafe values', () => {
+  const s = readFileSync('examples/cedar.arq', 'utf8'),
+    m = model(s),
+    args = JSON.parse(readFileSync('examples/views/garden.json', 'utf8'))
+  const j = sceneJob(m, s, args)
+  const raw = sceneJob(m, s, {
+    scope: 'building',
+    style: 'depth',
+    resolution: '4k',
+    view: 'Garden',
+  })
+  assert.deepEqual([j.width, j.height, raw.width, raw.height], [1920, 1080, 3840, 2160])
+  assert.deepEqual(j.camera, raw.camera)
+  assert.equal(j.geometryHash, raw.geometryHash)
+  assert.equal(j.finishes.find((g) => g.id === 'Oak')?.rough, 0.4)
+  assert.equal(raw.finishes.find((g) => g.id === 'Lime')?.texture, 'plaster')
+  assert.notEqual(j.geometryHash, sceneJob(m, s, { scope: 'building', roof: false }).geometryHash)
+  for (const options of [
+    { floor: 'Upper', scope: 'building' },
+    { materials: { Unknown: {} } },
+    { materials: { Oak: { scale: 0 } } },
+    { materials: { Oak: { url: 'x' } } },
+    { exposure: 8 },
+    { lights: [{ at: [1, 2], color: '#FFFFFF', watts: 20 }] },
+    { resolution: '8k' },
+    { treePositions: [[1, 2, -1]] },
+  ])
+    assert.throws(() => sceneJob(m, s, options))
+})

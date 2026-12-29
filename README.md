@@ -11,6 +11,8 @@ Describe the building in a plain text `.arq` file. Compile it into a typed model
 
 Read [what Arqon is for](https://github.com/areabranca/arqon/blob/main/docs/overview.md) for the main problem, why the language is oriented toward AI, the secondary problems and the features that serve them.
 
+Render a [two-storey example](https://github.com/areabranca/arqon/blob/main/docs/codex.md#whole-buildings-and-finishes) with local Blender Cycles. Choose cameras in Studio under Studies.
+
 ## Extensions and downloads
 
 | Application | Availability | Get started |
@@ -96,7 +98,7 @@ It also connects to design tools. IFC4 carries the approved model to Archicad, S
 Once both packages are public, install the matching pair. The viewer consumes a compiled model from Vite or your server.
 
 ```sh
-npm install --save-exact @areabranca/arqon@1.0.0-rc.18.33 @areabranca/arqon-viewer@1.0.0-rc.18.33
+npm install --save-exact @areabranca/arqon@1.0.0-rc.18.34 @areabranca/arqon-viewer@1.0.0-rc.18.34
 ```
 
 ## An AI-oriented language
@@ -306,7 +308,7 @@ Install Node 22.12+ and run `npm run setup`. The checked-in WASM binary supports
 - `npm test` builds TypeScript and runs the regression suite.
 - `npm start` serves the classic playground.
 - `npm run standalone` writes `Arqon.html`.
-- `npm pack` builds the package. Then run `node dist/tools/check-package.js areabranca-arqon-1.0.0-rc.18.33.tgz`.
+- `npm pack` builds the package. Then run `node dist/tools/check-package.js areabranca-arqon-1.0.0-rc.18.34.tgz`.
 
 For public model changes, edit `src/model.rs`, run `npm run generate`, and commit the generated contracts with the rebuilt WASM. Rust changes need Rust 1.85.0 and the `wasm32-unknown-unknown` target.
 

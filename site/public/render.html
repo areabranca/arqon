@@ -114,7 +114,7 @@
       opacity: 0;
     }
     #stage {
-      aspect-ratio: 4/3;
+      aspect-ratio: 16/9;
       position: relative;
       overflow: hidden;
       border-radius: 13px;
@@ -216,8 +216,8 @@
         ><label class="pick">Load B<input id="fb" type="file" accept="image/png" /></label>
       </div>
       <p id="status">
-        Connections.arq · fixed 42 mm camera. Settings configure the next render. The comparison
-        above uses saved images.
+        Cedar.arq · two floors · fixed 36 mm camera. Settings configure the next render. The
+        comparison above uses saved images.
       </p>
     </section>
     <form id="settings">
@@ -229,6 +229,35 @@
         <option value="depth">Depth map · Cycles</option>
         <option value="technical">Technical · built in</option>
       </select>
+      <div id="cycles">
+        <label for="scope">Extent</label
+        ><select id="scope">
+          <option value="building">Whole building · world XYZ</option>
+          <option value="floor">Single floor · local XYZ</option>
+        </select>
+        <label for="resolution">Resolution</label
+        ><select id="resolution">
+          <option value="preview">Preview · 1024 × 768</option>
+          <option selected value="1080p">Full HD · 1920 × 1080</option>
+          <option value="4k">4K · 3840 × 2160</option>
+        </select>
+        <details id="finish">
+          <summary>Material override</summary>
+          <label for="material">Declared material ID</label
+          ><input id="material" placeholder="e.g. Oak" /> <label for="texture">Surface</label
+          ><select id="texture">
+            <option>wood</option>
+            <option>plaster</option>
+            <option>tile</option>
+            <option>stone</option>
+            <option>concrete</option>
+            <option>metal</option>
+            <option>plain</option>
+          </select>
+          <label for="rough">Roughness</label
+          ><input id="rough" type="number" step=".01" min="0" max="1" value=".45" />
+        </details>
+      </div>
       <label for="floor">Floor</label><input id="floor" placeholder="First floor in file" />
       <label for="view">View</label
       ><select id="view">
@@ -244,10 +273,10 @@
       </select>
       <div id="custom">
         <label for="eye">Eye · X, Y, Z in metres</label
-        ><input id="eye" value="11, -13, 1.7" /><label for="target"
+        ><input id="eye" value="13, -20, 1.65" /><label for="target"
           >Target · X, Y, Z in metres</label
-        ><input id="target" value="4, 2, 2.1" /><label for="lens">Lens · mm</label
-        ><input type="number" id="lens" min="12" max="150" value="42" />
+        ><input id="target" value="6, 2, 2.65" /><label for="lens">Lens · mm</label
+        ><input type="number" id="lens" min="12" max="150" value="36" />
       </div>
       <div id="named" hidden>
         <label for="name">Camera name</label><input id="name" value="Garden" />
@@ -293,14 +322,17 @@
       el('f' + id).onchange = (e) => {
         const file = e.target.files[0]
         if (!file) return
-        if (file.type !== 'image/png' || file.size > 16000000) {
-          el('status').textContent = 'Use a PNG under 16 MB.'
+        if (file.type !== 'image/png' || file.size > 32000000) {
+          el('status').textContent = 'Use a PNG under 32 MB.'
           return
         }
         const url = URL.createObjectURL(file),
           img = new Image()
         img.onload = () => {
-          el(id).src = url
+          const current = el(id)
+          if (current.src.startsWith('blob:')) URL.revokeObjectURL(current.src)
+          current.src = url
+          el('stage').style.aspectRatio = img.naturalWidth + '/' + img.naturalHeight
           el('l' + id).textContent = id.toUpperCase() + ' · ' + file.name
           el('status').textContent =
             'Check that both revisions use the same camera, floor and resolution.'
@@ -323,7 +355,19 @@
       }
       const view = val('view'),
         o = { style, roof: el('roof').checked }
-      if (val('floor')) o.floor = val('floor')
+      el('cycles').hidden = tech
+      const whole = !tech && val('scope') === 'building'
+      el('floor').disabled = whole
+      el('finish').hidden = style !== 'realistic'
+      if (!tech) o.resolution = val('resolution')
+      if (whole) o.scope = 'building'
+      else if (val('floor')) o.floor = val('floor')
+      if (style === 'realistic' && val('material').trim()) {
+        if (!val('rough') || !el('rough').checkValidity()) throw Error('Use roughness from 0 to 1.')
+        o.materials = {
+          [val('material').trim()]: { texture: val('texture'), roughness: +val('rough') },
+        }
+      }
       el('custom').hidden = view !== 'custom'
       el('named').hidden = view !== 'named'
       el('lightingBox').hidden = simple

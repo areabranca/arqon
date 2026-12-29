@@ -1,0 +1,31 @@
+{
+  "style": "realistic",
+  "scope": "building",
+  "view": "Garden",
+  "quality": "final",
+  "resolution": "1080p",
+  "treePositions": [
+    [-5, -3, 10],
+    [17, 2, 9],
+    [-6, 7, 8],
+    [4, 12, 10],
+    [13, 13, 9],
+    [0, 11, 7],
+    [20, -6, 9],
+    [17, -9, 10],
+    [2, -13, 9]
+  ],
+  "groundLevel": -0.045,
+  "exposure": 0.18,
+  "materials": {
+    "Lime": { "texture": "plaster" },
+    "Concrete": { "texture": "concrete" },
+    "Limestone": { "texture": "stone", "scale": 0.65 },
+    "Oak": { "roughness": 0.4 }
+  },
+  "lights": [
+    { "at": [6, 2, 2.85], "watts": 110, "color": "#ffbd82" },
+    { "at": [10, 2, 2.85], "watts": 110, "color": "#ffbd82" },
+    { "at": [9, 1, 5.9], "watts": 140, "color": "#ffbd82" }
+  ]
+}

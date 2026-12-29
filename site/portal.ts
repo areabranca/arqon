@@ -369,7 +369,7 @@ export function portal(tab: string = '') {
       `
     <div class="detail"><div><small>Experimental · Codex CLI · Node.js 22.12+</small>
     <h1>Arqon for Codex</h1>
-    <p><a href="./render.html">Configure a render and compare views →</a> Choose a camera, style and lighting for the local renderer.</p>
+    <p><a href="./render.html">Configure a render and compare views →</a> Choose floors, camera, resolution, style and lighting for the local renderer.</p>
     <p>Render single-file PNG previews, analyse multiple .arq files and compare alternatives using eight MCP tools. Nine workflows cover architecture, engineering coordination, interiors, Portuguese planning, quantities and BIM exchange.</p>
     <div class="get" id="codexKit">Checking availability…</div>
     </div><div><h2>Install the local marketplace</h2>

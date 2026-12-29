@@ -26,7 +26,7 @@ With the RC.18.6 core installed, run `npx arqon-format house.arq` for standard o
 
 ## VS Code
 
-Install arqon.vsix from the developer tools artifact using **Extensions → Install from VSIX**. Open a complete .arq model. Try Ctrl+Space, Format Document and the Problems panel. Diagnostic lines come from the bundled compiler. The extension does not follow imports. Check the assembled project in Studio. Extension version 1.0.2130 tracks RC.18.29.
+Install arqon.vsix from the developer tools artifact using **Extensions → Install from VSIX**. Open a complete .arq model. Try Ctrl+Space, Format Document and the Problems panel. Diagnostic lines come from the bundled compiler. The extension does not follow imports. Check the assembled project in Studio. Extension version 1.0.2140 tracks RC.18.29.
 
 ## Share a model
 

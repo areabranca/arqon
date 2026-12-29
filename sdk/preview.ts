@@ -49,7 +49,7 @@ export function preview(model: Model, args: Record<string, unknown>) {
     image: raster(triangles, view === 'top'),
   }
 }
-export function sceneGeometry(model: Model, floor: unknown, roof: boolean) {
+export function sceneGeometry(model: Model, floor: unknown, roof: boolean, visual = false) {
   const f = floor === undefined ? model.floors[0] : model.floors.find((x) => x.name === floor)
   if (!f) throw Error('Unknown floor')
   const palette = new Map(model.materials.map((m) => [m.id, parseInt(m.color.slice(1), 16)]))
@@ -87,6 +87,50 @@ export function sceneGeometry(model: Model, floor: unknown, roof: boolean) {
       id,
     )
   }
+  function rect({
+    x,
+    y,
+    width: w,
+    depth: d,
+  }: {
+    x: number
+    y: number
+    width: number
+    depth: number
+  }): Ring {
+    return [
+      [x, y],
+      [x + w, y],
+      [x + w, y + d],
+      [x, y + d],
+    ]
+  }
+  if (visual) {
+    if (roof && f.roofThickness) {
+      const cover = f.envelope ?? f.construction?.boundary
+      for (const boundary of cover
+        ? [cover]
+        : f.rooms.filter((r) => r.kind === 'room').map((r) => r.boundary))
+        plate(boundary, f.height, f.roofThickness, 0xccc6bc)
+    }
+    const stair = model.floors[model.floors.indexOf(f) + 1]?.stair
+    if (stair) {
+      const depth = stair.depth / stair.steps,
+        h = stair.rise / stair.steps
+      for (let i = 0; i < stair.steps; i++)
+        plate(rect({ ...stair, y: stair.y + i * depth, depth }), i * h, h, 0xb67c53)
+    }
+    for (const m of f.members ?? [])
+      if (['beam', 'column', 'deck'].includes(m.kind))
+        plate(
+          rect(m),
+          m.elevation,
+          m.height,
+          palette.get(m.materialId ?? '') ?? 0xcac5be,
+          [],
+          m.materialId ?? undefined,
+        )
+  }
   const plates = slabs(f)
   for (const p of plates)
     plate(p.geometry.boundary, -p.thickness, p.thickness, 0xe6ddce, p.geometry.voids)
@@ -97,7 +141,7 @@ export function sceneGeometry(model: Model, floor: unknown, roof: boolean) {
         -Math.max(0.01, f.slab),
         Math.max(0.01, f.slab),
         palette.get(r.finish ?? '') ?? 0xe2d4bd,
-        [],
+        visual && f.stair?.room === r.name ? [rect(f.stair)] : [],
         r.finish ?? undefined,
       )
   for (const w of f.walls) {

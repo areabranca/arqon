@@ -2,11 +2,19 @@
 
 The [roadmap](ROADMAP.md) covers the longer term. This plan tracks one working milestone and its successor. At each handoff, record what passed, move incomplete work forward explicitly and update both files.
 
+## v1.0.0-rc.18.34 · Multi-storey rendering and material intelligence
+
+Replay the [Cedar garden recipe](docs/codex.md#whole-buildings-and-finishes) and compare clay, colour and depth at one camera. Check the basement, two flights and flat roof in materials.arq. Keep the independent office trial pending.
+
+### Next · RC.18.35 Interior realism
+
+Evaluate measured finishes, furniture placement and lighting against an authorized reference photograph and fixed camera. Track modelling omissions separately from shading errors.
+
 ## v1.0.0-rc.18.33 · Rendering and visual review
 
 Run the [camera examples](docs/codex.md#render-a-single-arq-file) with Blender 4.3. Check one interior, an exterior, the same façade in clay and a depth pass. Compare the geometry hash for the same selected floor. Test the portal settings and local split view. Keep the office trial pending.
 
-### Next · RC.18.34 Multi-storey rendering
+### RC.18.34 handoff
 
 Check levels, stairs, conventional fills and automatic geometry coverage before attempting presentation of complete buildings.
 

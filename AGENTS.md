@@ -20,7 +20,7 @@ Point MCP at one complete compilable `.arq` file. For team analysis pass the exp
 
 - Generate a complete draft `.arq` or a revision-bound proposal
 - Read rooms, openings, members, clashes and declared licensing findings
-- Use render_project for an axonometric or overhead PNG of one compiled floor. Verify its revision against read_project and describe omissions.
+- Use render_project for a technical PNG or a Blender Cycles render of one floor or the whole building (scope building). Verify its revision against read_project and describe omissions.
 - Ask the compiler and review tools to validate a candidate
 - Explain the before and after totals returned by `propose_changes`. `read_project` returns walls, slabs, materials, elevations and a rendering brief. It returns no takeoff
 - Prepare licensing findings from declared evidence

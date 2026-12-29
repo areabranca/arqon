@@ -1,3 +1,4 @@
+import cedar from '../examples/cedar.arq?raw'
 import parametric from '../examples/parametric.arq?raw'
 import {Authoring} from './Authoring'
 import {Connections} from './Connections'
@@ -126,6 +127,7 @@ const examples: Record<string, string> = {
   'Advanced.arq':advanced,
   'Detailing.arq': detailing,
   'Connections.arq': connections,
+  'Cedar.arq': cedar,
   'Parametric.arq':parametric,
   'Roofs.arq':roofs,
   'Team.arq': assembleProject(team).source,

@@ -2,7 +2,7 @@
 
 ## Render a single .arq file
 
-Ask Codex to call `render_project` with the complete authorized source and your options. In fixed-file mode omit source. A successful response contains revision metadata and a 1024 × 768 MCP image. Each request covers one floor (default first) of a standalone file up to 256 KiB. No model file is modified.
+Ask Codex to call `render_project` with the complete authorized source and your options. In fixed-file mode omit source. A successful response contains revision metadata and a PNG. The default covers the first floor of a standalone file up to 256 KiB. No model file is modified.
 
 | Style | Views and use |
 | --- | --- |
@@ -11,9 +11,9 @@ Ask Codex to call `render_project` with the complete authorized source and your 
 | clay | Blender Cycles with a neutral surface for checking volumes. |
 | depth | Relative camera Z image for visual guidance. Near is light, far is dark, black is background. Use the returned far distance. No terrain or lighting controls. |
 
-Install Blender 4.3 with Cycles for the last three modes. Put blender on PATH or set ARQON_BLENDER in the server environment to the executable, e.g. /Applications/Blender.app/Contents/MacOS/Blender. Restart the MCP server after changing the environment. The local adapter passes numeric geometry and settings to a bundled script with factory settings and auto-execution disabled. The renderer uses temporary files, a four-minute timeout and a 40,000-triangle project limit. Render time depends on hardware. Try draft first.
+Install Blender 4.3 with Cycles for the last three modes. Put blender on PATH or set ARQON_BLENDER in the server environment to the executable, e.g. /Applications/Blender.app/Contents/MacOS/Blender. Restart the MCP server after changing the environment. The local adapter passes numeric geometry and settings to a bundled script with factory settings and auto-execution disabled. The renderer uses temporary files, a four-minute preview timeout (20 minutes for HD and UHD) and a 40,000-triangle project limit. Render time depends on hardware. Try draft first.
 
-Blender presets include exterior, south, north, east, west, axon and top. Cardinal names identify the camera side in model coordinates. For a fixed perspective use camera instead of view. Eye and target are local XYZ metres above the chosen floor, with Z up. Lens is 12–150 mm. Optional ortho gives orthographic width in metres. To reuse an exact view, add a single-line camera comment and ask for view Garden.
+Blender presets include exterior, south, north, east, west, axon and top. Cardinal names identify the camera side in model coordinates. For a fixed perspective use camera instead of view. Eye and target use XYZ metres relative to the chosen floor or global coordinates in building mode, with Z up. Lens is 12–150 mm. Optional ortho gives orthographic width in metres. To reuse an exact view, add a single-line camera comment and ask for view Garden.
 
 ~~~text
 // @camera Garden {"eye":[11,-13,1.7],"target":[4,2,2.1],"lens":42}
@@ -27,7 +27,25 @@ For example, use the following options alongside the source of examples/connecti
 
 Choose morning or afternoon for illustrative light, or study for the daylight sun direction of a declared @study. No solar compliance assessment is performed. Quality draft uses 8 samples and final uses 64. Depth uses 2. Blender includes authored roof forms unless roof is false. Context is procedural, separate from the model and unrelated to the actual site. Default cameras fit the current bounds. Use the same explicit camera, floor, roof setting and lighting for revision comparisons. Disable trees and ground to isolate the building.
 
-For realistic views inside the model bounds the renderer raises exposure. Direct sunlight through hosted glass is approximated. The renderer uses compiled slabs, conventional wall solids, forms and slats. Automatic floors use room footprints. Conventional openings are empty cuts. Blender also includes frames, panels and lintels from detailed form openings. Colours and textures are approximations. Stairs, services, furnishings, adjacent storeys and real site surveys are outside this preview. The geometryHash covers submitted triangle coordinates before scene dressing. Matching hashes do not establish completeness or certify dimensions.
+### Whole buildings and finishes
+
+Use `scope: "building"` with Cycles to apply each compiled elevation once, including negative levels. Omit floor. For an isolated floor specify its name with no scope. Technical mode remains single-floor. In Studio open Cedar.arq, then Studies → Rendering to download settings. For the full lighting and landscape recipe use the repository example.
+
+~~~sh
+node tools/render.mjs examples/cedar.arq garden.png --options examples/views/garden.json
+~~~
+
+Try this with the same source through render_project.
+
+~~~json
+{"style":"realistic","scope":"building","view":"Garden","resolution":"1080p","materials":{"Oak":{"texture":"wood","color":"#916440","roughness":0.42,"scale":0.8}}}
+~~~
+
+- Choose preview (1024 × 768), 1080p (1920 × 1080) or 4k (3840 × 2160). Wide frames crop a fixed perspective vertically. Use the CLI for large images if your MCP client limits time or response size.
+- Materials are keyed by exact declared ID. A render override takes precedence over the compiled appearance. For plain textures the renderer recognizes common names such as Oak and Lime. Explicitly override with plain to suppress inference. Finishes include wood, stone, tile, plaster, concrete, metal and plain. Use roughness and metalness from 0 to 1, hex colour and scale from 0.05 to 20. These procedural approximations leave the source and bill unchanged. Inspect the returned finishes.
+- Realistic mode accepts up to 32 downward disk lights with at (XYZ), watts (1–5000) and color (#RRGGBB). Override automatic exposure with −6 to 6 stops. With trees enabled, treePositions replaces the default layout with up to 12 [x, y, size] triples in metres (size 1–20). Ground defaults just below the lowest solid. Set groundLevel to the site elevation to conceal basements. All landscape is illustrative.
+- The model includes slabs, forms, slats, simplified beams, columns, decks, stair treads from the level below, roof forms and flat roofs over the envelope or room footprints. Conventional walls use their first assembly layer. Conventional openings use closed panels with nominal 50 mm frames when unspecified, thin reflective glass and simplified doors. Hosted form fills follow their details. No MEP, furniture, hardware, complete finish build-ups or terrain survey. Explicit slab openings depend on declared voids.
+- Inspect storeys and compare geometryHash across passes with identical scope and roof. The hash covers triangle coordinates before scene dressing. Matching hashes do not establish completeness or certify dimensions. Use a fixed camera and resolution to compare revisions.
 
 [Visual review](https://arqon.areabranca.pt/render.html) compares saved PNGs locally and exports settings.json. Use the settings as tool arguments or run the following command from a built checkout.
 
