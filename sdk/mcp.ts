@@ -146,7 +146,7 @@ const tools = [
               target: { type: 'string' },
             }),
           },
-          profile: { type: 'string', enum: ['standard', 'interior', 'presentation'] },
+          profile: { type: 'string', enum: ['standard', 'exterior', 'interior', 'presentation'] },
           temperature: { type: 'number', minimum: 2000, maximum: 10000 },
           assets: {
             type: 'array',
@@ -306,7 +306,7 @@ for await (const line of createInterface({ input: process.stdin, crlfDelay: Infi
       result: {
         protocolVersion: versions.mcp,
         capabilities: { tools: {} },
-        serverInfo: { name: 'arqon', version: '1.0.0-rc.18.37' },
+        serverInfo: { name: 'arqon', version: '1.0.0-rc.18.38' },
       },
     })
   else if (method === 'ping') send(id, { result: {} })

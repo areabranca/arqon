@@ -114,7 +114,7 @@ function infer(id: string) {
         ? 'metal'
         : /tile|azulejo/i.test(id)
           ? 'tile'
-          : /lime|plaster|reboco/i.test(id)
+          : /lime|plaster|rendercoat|reboco/i.test(id)
             ? 'plaster'
             : 'plain'
 }
@@ -212,7 +212,10 @@ export function sceneJob(
           'exposure',
         ].includes(k),
     ) ||
-    (profile !== 'standard' && profile !== 'interior' && profile !== 'presentation') ||
+    (profile !== 'exterior' &&
+      profile !== 'standard' &&
+      profile !== 'interior' &&
+      profile !== 'presentation') ||
     !range(temperature, 10000, 2000) ||
     typeof enhance !== 'boolean' ||
     (enhance && style !== 'realistic') ||

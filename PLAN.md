@@ -2,11 +2,19 @@
 
 The [roadmap](ROADMAP.md) covers the longer term. This plan tracks one working milestone and its successor. At each handoff, record what passed, move incomplete work forward explicitly and update both files.
 
+## v1.0.0-rc.18.38 · Architectural exteriors and construction systems
+
+Compare [three facade variants](docs/facades.md) of Cedar with the same camera. Check storeys, openings, outside and inside materials, near-grade vegetation and fixed verticals.
+
+### Next · RC.18.39 Envelope details
+
+Develop actual junctions around sills, jambs, slab edges and corners. Compare against a supplied office detail before assuming a buildable solution.
+
 ## v1.0.0-rc.18.37 · Generative rendering and office pilot
 
 Run the [guided comparison and printable estimate](docs/generative.md). Replay Lounge with the demo catalogue. Verify protected pixels, drift warnings and rejection of stale source or prices.
 
-### Next · RC.18.38 Office field validation
+### Deferred · Office field validation
 
 Compare a permitted Leg-Up export with supplier dimensions, swatches and photographs. Ask an independent reviewer to record false positives and missed changes. Real client data and professional approval remain pending.
 

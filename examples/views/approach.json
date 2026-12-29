@@ -1,0 +1,62 @@
+{
+  "style": "realistic",
+  "scope": "building",
+  "quality": "final",
+  "resolution": "1080p",
+  "treePositions": [
+    [-5, -2, 9],
+    [18, 6, 9],
+    [-6, 7, 8],
+    [4, 12, 10],
+    [13, 13, 9],
+    [0, 11, 7],
+    [20, -2, 9],
+    [-4, -13, 9],
+    [22, -14, 8]
+  ],
+  "groundLevel": -0.045,
+  "exposure": -0.33,
+  "materials": {
+    "Lime": {
+      "texture": "plaster"
+    },
+    "Concrete": {
+      "texture": "concrete"
+    },
+    "Limestone": {
+      "texture": "stone",
+      "scale": 0.65
+    },
+    "Oak": {
+      "roughness": 0.4
+    },
+    "ArqRenderCoat": {
+      "texture": "plaster"
+    }
+  },
+  "lights": [
+    {
+      "at": [6, 2, 2.85],
+      "watts": 110,
+      "color": "#ffbd82"
+    },
+    {
+      "at": [10, 2, 2.85],
+      "watts": 110,
+      "color": "#ffbd82"
+    },
+    {
+      "at": [9, 1, 5.9],
+      "watts": 140,
+      "color": "#ffbd82"
+    }
+  ],
+  "profile": "exterior",
+  "enhance": true,
+  "camera": {
+    "eye": [20, -16, 1.65],
+    "target": [6, 2, 2.95],
+    "lens": 38
+  },
+  "lighting": "morning"
+}

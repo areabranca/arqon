@@ -10,6 +10,8 @@ Arqon by Areabranca is a language for architecture projects, oriented toward AI,
 Describe the building in a plain text `.arq` file. Compile it into a typed model, inspect rooms and quantities, review AI proposals and export IFC4. Architects can inspect the same source in plan and 3D in Studio.
 
 Read [what Arqon is for](https://github.com/areabranca/arqon/blob/main/docs/overview.md) for the main problem, why the language is oriented toward AI, the secondary problems and the features that serve them.
+[Exterior architecture](https://github.com/areabranca/arqon/blob/main/docs/facades.md) · Render the whole building in Cycles. Compare masonry, LSF and ICF assemblies in Studio under Studies → Exterior walls.
+
 
 [Generative rendering and office pilot](https://github.com/areabranca/arqon/blob/main/docs/generative.md) · Compare a guided variant with the original Cycles frame and print a catalogue estimate from a matching source revision.
 
@@ -102,7 +104,7 @@ It also connects to design tools. IFC4 carries the approved model to Archicad, S
 Once both packages are public, install the matching pair. The viewer consumes a compiled model from Vite or your server.
 
 ```sh
-npm install --save-exact @areabranca/arqon@1.0.0-rc.18.37 @areabranca/arqon-viewer@1.0.0-rc.18.37
+npm install --save-exact @areabranca/arqon@1.0.0-rc.18.38 @areabranca/arqon-viewer@1.0.0-rc.18.38
 ```
 
 ## An AI-oriented language
@@ -312,7 +314,7 @@ Install Node 22.12+ and run `npm run setup`. The checked-in WASM binary supports
 - `npm test` builds TypeScript and runs the regression suite.
 - `npm start` serves the classic playground.
 - `npm run standalone` writes `Arqon.html`.
-- `npm pack` builds the package. Then run `node dist/tools/check-package.js areabranca-arqon-1.0.0-rc.18.37.tgz`.
+- `npm pack` builds the package. Then run `node dist/tools/check-package.js areabranca-arqon-1.0.0-rc.18.38.tgz`.
 
 For public model changes, edit `src/model.rs`, run `npm run generate`, and commit the generated contracts with the rebuilt WASM. Rust changes need Rust 1.85.0 and the `wasm32-unknown-unknown` target.
 

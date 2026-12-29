@@ -13,6 +13,11 @@ import _cycles
 sc.cycles.use_denoising=bool(getattr(_cycles,'with_openimagedenoise',False))
 sc.cycles.max_bounces=6
 library=job.get('library',{})
+if job['profile']=='exterior':
+    sc.cycles.use_adaptive_sampling=True
+    sc.cycles.adaptive_threshold=.045
+    sc.cycles.sample_clamp_indirect=3
+    sc.cycles.blur_glossy=.8
 if job['profile']=='interior':
     sc.cycles.sample_clamp_indirect=2
     sc.cycles.blur_glossy=1
@@ -161,6 +166,12 @@ cam=job['camera']
 camera.location=cam['eye']
 camera.rotation_euler=(Vector(cam['target'])-camera.location).to_track_quat('-Z','Y').to_euler()
 camera.data.lens=cam['lens']
+# Two-point architectural perspective, with a shifted sensor to preserve aim.
+delta=Vector(cam['target'])-camera.location
+run=math.hypot(delta.x,delta.y)
+if job['profile']=='exterior' and not cam.get('ortho') and run>0 and abs(delta.z)<run*.6:
+    camera.rotation_euler=Vector((delta.x,delta.y,0)).to_track_quat('-Z','Y').to_euler()
+    camera.data.shift_y=delta.z*cam['lens']/(run*camera.data.sensor_width)
 camera.data.clip_start=.025
 camera.data.clip_end=5000
 if cam.get('ortho'):
@@ -295,11 +306,32 @@ if job['ground'] and not clay:
                 vs.append((cx+cos(angle)*radius,cy+sin(angle)*radius,ground+z))
             if j:fs.append((2*j-2,2*j-1,2*j+1,2*j))
         mesh('Distant landscape',vs,fs,mat('Hills',color))
+    # A path or isolated step can extend the overall bounds far beyond the house.
+    # Rasterise near-grade projections into a sparse grid for grass exclusion.
+    apron=set()
+    budget=300000
+    cell=.20
+    if job['profile']=='exterior':
+        for group in job['groups']:
+            for face in group['faces']:
+                pts=[group['vertices'][i] for i in face]
+                if min(p[2] for p in pts)>ground+.14 or max(p[2] for p in pts)<ground-.02:continue
+                xs,ys,_=zip(*pts)
+                xlo,xhi=math.floor(min(xs)/cell),math.floor(max(xs)/cell)
+                ylo,yhi=math.floor(min(ys)/cell),math.floor(max(ys)/cell)
+                budget-=(xhi-xlo+1)*(yhi-ylo+1)
+                if budget<0 or len(apron)>75000:
+                    apron=None
+                    break
+                apron.update((u,v) for u in range(xlo,xhi+1) for v in range(ylo,yhi+1))
+            if apron is None:break
     for color in [(.14,.20,.035),(.34,.32,.085),(.058,.105,.021)]:
         vs,fs=batch()
         for i in range(32000):
             x,y=rand(x0-10,x1+10),rand(y0-10,y1+10)
-            if x0<=x<=x1 and y0<=y<=y1:continue
+            if job['profile']=='exterior' and apron is not None:
+                if (math.floor(x/cell),math.floor(y/cell)) in apron:continue
+            elif x0<=x<=x1 and y0<=y<=y1:continue
             k=len(vs)
             vs.extend([(x,y,ground),(x+.012,y+.009,ground),(x+rand(-.04,.04),y+.025,ground+rand(.025,.12))])
             fs.append((k,k+1,k+2))

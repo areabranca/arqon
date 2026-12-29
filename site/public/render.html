@@ -200,13 +200,13 @@
     <section>
       <h1>Compare two views</h1>
       <p>
-        Drag the slider to compare the same camera before and after furnishing. Load your own PNGs
+        Drag the slider to compare the same camera in clay and daylight. Load your own PNGs
         to review revisions locally.
       </p>
       <label for="comparison">Review sample</label
       ><select id="comparison">
         <option value="inside">Lounge · interior</option>
-        <option value="outside">Cedar · garden</option>
+        <option value="outside" selected>Cedar · garden</option>
       </select>
       <div hidden>
         <img id="ina" src="empty.webp" alt="" /><img id="inb" src="lounge.webp" alt="" /><img
@@ -256,13 +256,14 @@
         <label for="profile">Profile</label
         ><select id="profile">
           <option value="interior">Interior</option>
+          <option value="exterior" selected>Architectural exterior · vertical correction</option>
           <option value="standard">Standard</option>
           <option value="presentation">Presentation · 128 final samples</option>
         </select>
         <label for="layout">Furniture</label
         ><select id="layout">
           <option value="sample">Lounge.arq · 10 placements</option>
-          <option value="empty">Empty</option>
+          <option value="empty" selected>Empty</option>
         </select>
         <small
           >Choose Empty for other models. The Lounge layout includes lighting at fixed
@@ -358,7 +359,8 @@
       el('lb').textContent = inside ? 'B · Furnished' : 'B · Daylight'
       el('status').textContent =
         (inside ? 'Lounge.arq · 21 mm' : 'Cedar.arq · 36 mm') +
-        ' · Example images only. Render settings are unchanged.'
+        ' · Example images. Camera, profile and furniture preset loaded.'
+      setupView(inside)
     }
     el('slider').oninput = split
     split()
@@ -517,6 +519,16 @@
         el('hint').textContent = err.message
       }
     }
-    update()
+    function setupView(inside) {
+      el('profile').value = inside ? 'interior' : 'exterior'
+      el('layout').value = inside ? 'sample' : 'empty'
+      el('eye').value = inside ? '4.45, 0.2, 1.32' : '13, -20, 1.65'
+      el('target').value = inside ? '3.46, 4.5, 1.18' : '6, 2, 2.65'
+      el('lens').value = inside ? 21 : 36
+      el('name').value = inside ? 'Salon' : 'Garden'
+      el('view').value = val('style') === 'technical' ? 'axon' : 'custom'
+      update()
+    }
+    el('comparison').onchange()
   </script>
 </html>

@@ -300,3 +300,59 @@ test('Swatch calibration works in linear light and reports clipping', () => {
   assert.equal(calibrate('#ffffff', '#555555', '#dddddd').clipped, true)
   assert.throws(() => calibrate('#123456', '#000000', '#abcdef'))
 })
+
+import { facade, choices, systems } from '../sdk/facade.js'
+import { sceneGeometry } from '../sdk/preview.js'
+for (const kind of choices)
+  test('Exterior variant ' + kind + ' keeps both storeys, openings and camera', () => {
+    const source = readFileSync('examples/cedar.arq', 'utf8') + '\n// exterior Base\n'
+    const before = model(source)
+    const text = facade(source, kind)
+    const next = model(text)
+    assert.ok(text.endsWith('// exterior Base\n'))
+    const dimensions = systems[kind].reduce((sum, [, mm]) => sum + mm, 0)
+    assert.equal(dimensions, { masonry: 305, lsf: 297, icf: 315 }[kind])
+    for (const [i, f] of next.floors.entries()) {
+      assert.deepEqual(
+        f.walls.map((w) => w.openings),
+        before.floors[i]!.walls.map((w) => w.openings),
+      )
+      assert.ok(f.walls.every((w) => Math.abs(w.thickness * 1000 - dimensions) < 1e-6))
+    }
+    const opts = JSON.parse(readFileSync('examples/views/facade.json', 'utf8'))
+    const job = sceneJob(next, text, opts)
+    assert.equal(job.profile, 'exterior')
+    assert.equal(job.storeys.length, 2)
+    assert.deepEqual(job.camera.eye, [13, -20, 1.65])
+    assert.ok(job.finishes.some((g) => g.id === 'ArqRenderCoat'))
+    const { ids, triangles } = sceneGeometry(next, 'Ground', true, true)
+    for (const [axis, coordinate, sign] of [
+      [0, 0, -1],
+      [0, 12, 1],
+      [1, 0, -1],
+      [1, 7, 1],
+    ] as const) {
+      for (const outside of [true, false]) {
+        const plane = coordinate + (sign * (outside ? 1 : -1) * dimensions) / 2000
+        const id = outside ? 'ArqRenderCoat' : 'Arq' + systems[kind].at(-1)![0]
+        assert.ok(
+          triangles.some(
+            ([a, b, c], i) =>
+              ids[i] === id && [a, b, c].every((p) => Math.abs(p[axis] - plane) < 1e-6),
+          ),
+        )
+      }
+    }
+  })
+test('Facade defaults support rooms, skip explicit geometry and avoid identifier collisions', () => {
+  const s = readFileSync('examples/cedar.arq', 'utf8')
+  const implicit = model(facade(readFileSync('examples/courtyard.arq', 'utf8'), 'lsf'))
+  assert.ok(implicit.floors[0]!.walls.some((w) => w.assembly === 'ArqEnvelope'))
+  assert.ok(implicit.floors[0]!.walls.some((w) => w.assembly !== 'ArqEnvelope'))
+  assert.throws(
+    () => facade(readFileSync('examples/connections.arq', 'utf8'), 'lsf'),
+    /explicit walls/,
+  )
+  const v = facade(facade(s, 'icf'), 'lsf')
+  assert.equal(model(v).floors[0]!.walls[0]!.assembly, 'ArqXEnvelope')
+})

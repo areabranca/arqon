@@ -1,3 +1,5 @@
+import { FacadeStudy } from './FacadeStudy'
+import type { Result } from '../sdk/model'
 import loungeSource from '../examples/lounge.arq?raw'
 import lounge from '../examples/views/lounge.json'
 import { RenderAssets } from './RenderAssets'
@@ -19,6 +21,7 @@ import { t } from '../web/locale'
 const clock = (n: number | null) =>
   n === null ? '—' : [Math.floor(n / 60), n % 60].map((v) => String(v).padStart(2, '0')).join(':')
 export function Studies({
+  compile,
   viewer,
   model,
   source,
@@ -27,6 +30,7 @@ export function Studies({
   visible,
   disabled,
 }: {
+  compile: (source: string) => Result
   viewer: RefObject<ViewerHandle | null>
   model: Model
   source: string
@@ -150,6 +154,7 @@ export function Studies({
             'Exporte as opções para o Codex ou para renderizar localmente com o Blender.',
           )}
         </small>
+        <FacadeStudy source={source} compile={compile} disabled={disabled} />
         <form
           key={String(sample)}
           onSubmit={(event) => {
@@ -246,7 +251,8 @@ export function Studies({
           </label>
           <label className="study-title">
             {t('Profile', 'Perfil')}
-            <select name="profile" defaultValue={sample ? 'interior' : 'standard'}>
+            <select name="profile" defaultValue={sample ? 'interior' : 'exterior'}>
+              <option value="exterior">{t('Architectural exterior', 'Exterior arquitetónico')}</option>
               <option value="standard">{t('Standard', 'Normal')}</option>
               <option value="interior">Interior</option>
               <option value="presentation">{t('Presentation', 'Apresentação')}</option>

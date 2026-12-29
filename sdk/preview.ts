@@ -145,8 +145,29 @@ export function sceneGeometry(model: Model, floor: unknown, roof: boolean, visua
         r.finish ?? undefined,
       )
   for (const w of f.walls) {
-    const material = model.assemblies.find((a) => a.id === w.assembly)?.layers[0]?.material
-    for (const mesh of conventional(w)) add(mesh, palette.get(material ?? '') ?? 0xfffcf3, material)
+    const layers = model.assemblies.find((a) => a.id === w.assembly)?.layers
+    const material = layers?.[0]?.material
+    const side = w.sides.length === 1 ? w.sides[0]?.split('.').pop() : undefined
+    for (const mesh of conventional(w)) {
+      if (
+        visual &&
+        layers &&
+        layers.length > 1 &&
+        side &&
+        ['north', 'south', 'east', 'west'].includes(side)
+      ) {
+        // The conventional prism runs east or north. Reverse its inner finish for north/west.
+        const inner = layers[layers.length - 1]!.material
+        const negativeOutside = side === 'south' || side === 'east'
+        const first = negativeOutside ? 8 : 4
+        const start = triangles.length
+        add(mesh, palette.get(material!)!, material)
+        for (const i of [start + first, start + first + 1]) {
+          ids[i] = inner
+          triangles[i]![3] = palette.get(inner)!
+        }
+      } else add(mesh, palette.get(material ?? '') ?? 0xfffcf3, material)
+    }
   }
   for (const g of f.forms ?? []) {
     if (g.role === 'roof' && !roof) continue

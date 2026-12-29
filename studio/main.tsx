@@ -1024,7 +1024,7 @@ function Studio() {
             ))}
           </div>
           <div className="panel" inert={!!issue}>
-            <Studies key={docName} source={source} model={activeModel} selected={key} visible={tab==='Studies'} disabled={previewing||!!issue} viewer={viewer}
+            <Studies compile={compile} key={docName} source={source} model={activeModel} selected={key} visible={tab==='Studies'} disabled={previewing||!!issue} viewer={viewer}
               save={next=>{if(next!==source)commit(source,[{start:0,end:source.length,text:next}])}}/>
             {tab==='Studies'?null:tab === 'Site' ? (
               issue || previewing ? (

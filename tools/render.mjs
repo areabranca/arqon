@@ -33,7 +33,12 @@ for (const [i, png] of passes.entries()) {
   const name = ['depth', 'mask', 'editable', 'enhanced'][i]
   writeFileSync(stem + '.' + name + '.png', png, { flag: 'wx' })
 }
-if (metadata.enhance || metadata.proposal || metadata.calibrated?.length)
+if (
+  metadata.profile === 'exterior' ||
+  metadata.enhance ||
+  metadata.proposal ||
+  metadata.calibrated?.length
+)
   writeFileSync(stem + '.review.json', JSON.stringify(report, null, 2), { flag: 'wx' })
 console.log(JSON.stringify(report))
 if (metadata.enhancement?.error) {
