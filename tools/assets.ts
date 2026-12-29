@@ -32,3 +32,4 @@ writeFileSync(
 copyFileSync('node_modules/ajv/LICENSE', 'dist/sdk/AJV-LICENSE')
 copyFileSync('sdk/cycles.py', 'dist/sdk/cycles.py')
 copyFileSync('sdk/interiors.py', 'dist/sdk/interiors.py')
+copyFileSync('sdk/enhance.py', 'dist/sdk/enhance.py')

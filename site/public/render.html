@@ -270,7 +270,8 @@
         >
         <label for="temperature">White balance · K</label
         ><input id="temperature" type="number" min="2000" max="10000" value="5900" required />
-        <details id="finish">
+        <label id="aiRow"><input type="checkbox" id="enhance"> Local AI denoising · separate copy</label><small>Keep the original Cycles PNG as the reference. Compare the enhanced copy and masks locally.</small>
+<details id="finish">
           <summary>Material override</summary>
           <label for="material">Declared material ID</label
           ><input id="material" placeholder="e.g. Oak" /> <label for="texture">Surface</label
@@ -431,6 +432,8 @@
       el('cycles').hidden = tech
       const whole = !tech && val('scope') === 'building'
       el('floor').disabled = whole
+      el('aiRow').hidden=style!=='realistic'
+      if(style==='realistic' && el('enhance').checked)o.enhance=true
       el('finish').hidden = style !== 'realistic'
       if (!tech) o.resolution = val('resolution')
       if (whole) o.scope = 'building'

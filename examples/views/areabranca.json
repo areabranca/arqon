@@ -1,0 +1,79 @@
+{
+  "format": "legup.catalogue/1",
+  "currency": "EUR",
+  "demo": true,
+  "products": [
+    {
+      "sku": "DEMO-001",
+      "asset": "sofa",
+      "name": "Sofá Linho",
+      "supplier": "Fornecedor de teste",
+      "color": "#d6c6b3",
+      "unitCents": 189000
+    },
+    {
+      "sku": "DEMO-002",
+      "asset": "chair",
+      "name": "Poltrona Terra",
+      "supplier": "Fornecedor de teste",
+      "color": "#944732",
+      "unitCents": 69500
+    },
+    {
+      "sku": "DEMO-003",
+      "asset": "curtain",
+      "name": "Cortina Marfim",
+      "supplier": "Fornecedor de teste",
+      "color": "#faf6ee",
+      "unitCents": 18500
+    },
+    {
+      "sku": "DEMO-004",
+      "asset": "plant",
+      "name": "Oliveira decorativa",
+      "supplier": "Fornecedor de teste",
+      "color": "#b09a7a",
+      "unitCents": 11500
+    },
+    {
+      "sku": "DEMO-005",
+      "asset": "lamp",
+      "name": "Candeeiro de pé",
+      "supplier": "Fornecedor de teste",
+      "color": "#ecdabe",
+      "unitCents": 25500
+    },
+    {
+      "sku": "DEMO-006",
+      "asset": "pendant",
+      "name": "Suspensão Sal",
+      "supplier": "Fornecedor de teste",
+      "color": "#f0e2c6",
+      "unitCents": 34500
+    },
+    {
+      "sku": "DEMO-007",
+      "asset": "art",
+      "name": "Composição abstrata",
+      "supplier": "Fornecedor de teste",
+      "color": "#a35032",
+      "unitCents": 19000
+    },
+    {
+      "sku": "DEMO-008",
+      "asset": "table",
+      "name": "Mesa Travertino",
+      "supplier": "Fornecedor de teste",
+      "color": "#d7c6a9",
+      "unitCents": 57500
+    },
+    {
+      "sku": "DEMO-009",
+      "asset": "rug",
+      "name": "Tapete Areia",
+      "supplier": "Fornecedor de teste",
+      "color": "#b2a08c",
+      "unitCents": 44000
+    }
+  ]
+}

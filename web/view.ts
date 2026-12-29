@@ -1,3 +1,4 @@
+import {furnitureLayer,type Placement} from './furniture.js'
 import {formMesh,hostedParts,roofDrainage} from '../sdk/forms.js'
 import type {Form} from '../sdk/model.js'
 import {sectionSVG, planSection} from './section.js'
@@ -206,6 +207,7 @@ export interface Snapshot {
   eye:number[];direction:number[];up:number[];height:number;png:string
 }
 export interface ViewerHandle {
+  furniture?(items:Placement[],level:string):void
   sectionDrawing():string
   focusIssue(keys:string[],guids:string[]):Snapshot|null
   annotate(layer:AnnotationLayer|null):void
@@ -263,6 +265,18 @@ export function mount(
   }
   function updateVisual(){
     visual?.configure(viewStudy,meshes,o=>keyOf(owners.get(o)),selected)
+  }
+  const furniture=furnitureLayer(scene)
+  let staging:{items:Placement[];level:string}={items:[],level:''}
+  function refreshFurniture(){
+    if(!model)return
+    const target=staging.level
+    const index=model.floors.findIndex(f=>f.name===target)
+    const shown=$('#level').value
+    const active=layers.architecture&&!plan&&!layers.section&& !$('#ceiling').checked && (!target||index>=0&&(shown==='*'||shown===target))
+    const dz=target?(model.floors[index]?.elevation??0):0
+    const exploded=shown==='*'&&$('#explode').ariaPressed==='true'
+    furniture.update(active&&!exploded?staging.items:[],dz)
   }
   const group = new T.Group()
   let layers: Layers = { architecture: true, structure: true, services: true }
@@ -1731,6 +1745,7 @@ export function mount(
     plates.clear()
     clearSections()
     group.clear()
+    refreshFurniture()
     meshes.length = 0
     labels.replaceChildren()
     $('footer').replaceChildren()
@@ -2255,6 +2270,7 @@ export function mount(
       refreshAnnotations()
       annotations?.frame()
     },
+    furniture(items,level){staging={items,level};refreshFurniture();render()},
     study(data){viewStudy=data;updateVisual();render()},
     reference(groups) {
       const review=groups.find(g=>g.kind==='ReviewWall')
@@ -2358,6 +2374,7 @@ export function mount(
       controls.removeEventListener('change', render)
       controls.dispose()
       annotations?.dispose()
+      furniture.dispose()
       visual?.dispose()
       renderer.dispose()
       labels.remove()

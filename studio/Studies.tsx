@@ -36,6 +36,8 @@ export function Studies({
   disabled: boolean
 }) {
   const sample = source === loungeSource
+  const [renderLevel, setRenderLevel] = useState('')
+  const [style, setStyle] = useState('realistic')
   const initial = useMemo(() => {
     try {
       return readStudy(source)
@@ -152,12 +154,25 @@ export function Studies({
           key={String(sample)}
           onSubmit={(event) => {
             event.preventDefault()
-            const { level, assets, temperature, ...form } = Object.fromEntries(
-              new FormData(event.currentTarget),
-            )
+            const {
+              level,
+              assets,
+              catalogue,
+              enhance,
+              swatch,
+              observed,
+              target,
+              temperature,
+              ...form
+            } = Object.fromEntries(new FormData(event.currentTarget))
             const settings = {
               ...(sample && form.style === 'realistic' ? lounge : {}),
               ...form,
+              ...(form.style === 'realistic' && enhance ? { enhance: true } : {}),
+              ...(form.style === 'realistic' && swatch
+                ? { calibration: { [String(swatch)]: { observed, target } } }
+                : {}),
+              catalogue: JSON.parse(String(catalogue)),
               temperature: Number(temperature),
               assets: JSON.parse(String(assets)),
             }
@@ -173,7 +188,11 @@ export function Studies({
         >
           <label className="study-title">
             {t('Level', 'Piso')}
-            <select name="level">
+            <select
+              name="level"
+              value={renderLevel}
+              onChange={(e) => setRenderLevel(e.target.value)}
+            >
               <option value="">{t('Whole building', 'Edifício completo')}</option>
               {model.floors.map((f) => (
                 <option key={f.name}>{f.name}</option>
@@ -204,7 +223,7 @@ export function Studies({
           </label>
           <label className="study-title">
             {t('Style', 'Estilo')}
-            <select name="style">
+            <select name="style" value={style} onChange={(e) => setStyle(e.target.value)}>
               <option value="realistic">{t('Realistic', 'Realista')}</option>
               <option value="clay">{t('Clay', 'Argila')}</option>
               <option value="depth">{t('Depth', 'Profundidade')}</option>
@@ -244,7 +263,38 @@ export function Studies({
               defaultValue={sample ? lounge.temperature : 6500}
             />
           </label>
-          <RenderAssets sample={sample} />
+          {style === 'realistic' && (
+            <>
+              <details>
+                <summary>{t('Material calibration', 'Calibração de materiais')}</summary>
+                <small>
+                  {t(
+                    'Match a rendered swatch to a reference under the same light.',
+                    'Compare uma amostra renderizada com a referência sob a mesma luz.',
+                  )}
+                </small>
+                <select name="swatch" aria-label={t('Material', 'Material')}>
+                  <option value="">{t('Off', 'Desligado')}</option>
+                  {model.materials.map((m) => (
+                    <option key={m.id}>{m.id}</option>
+                  ))}
+                </select>
+                <label className="study-title">
+                  {t('Observed', 'Observada')}
+                  <input type="color" name="observed" defaultValue="#bf9062" />
+                </label>
+                <label className="study-title">
+                  {t('Reference', 'Referência')}
+                  <input type="color" name="target" defaultValue="#b28861" />
+                </label>
+              </details>
+              <label>
+                <input type="checkbox" name="enhance" />
+                {t('Local AI · separate copy with masks', 'IA local · cópia separada com máscaras')}
+              </label>
+            </>
+          )}
+          <RenderAssets sample={sample} viewer={viewer} level={renderLevel} />
           <button type="submit" disabled={disabled}>
             {t('Download settings', 'Descarregar opções')}
           </button>

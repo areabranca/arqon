@@ -130,6 +130,22 @@ const tools = [
               ['at', 'watts', 'color'],
             ),
           },
+          enhance: {
+            type: 'boolean',
+            description:
+              'Return Cycles first, then depth, class mask, editable mask and local AI derivative. Realistic only.',
+          },
+          catalogue: {
+            type: 'object',
+            description: 'Leg-Up local legup.catalogue/1 EUR product snapshot',
+          },
+          calibration: {
+            type: 'object',
+            additionalProperties: object({
+              observed: { type: 'string' },
+              target: { type: 'string' },
+            }),
+          },
           profile: { type: 'string', enum: ['standard', 'interior', 'presentation'] },
           temperature: { type: 'number', minimum: 2000, maximum: 10000 },
           assets: {
@@ -137,6 +153,7 @@ const tools = [
             maxItems: 48,
             items: object(
               {
+                sku: { type: 'string' },
                 id: { type: 'string', enum: assetIds },
                 at: { type: 'array', minItems: 3, maxItems: 3, items: { type: 'number' } },
                 rotation: { type: 'number', minimum: -360, maximum: 360 },
@@ -177,9 +194,10 @@ async function call(name: string, args: ChangeRequest) {
     if (Buffer.byteLength(source) > versions.maxBytes) throw Error('Source too large')
     const result = compile(source)
     if (!result.success) return result
-    const { image, ...frame } = await render(result.model, source, { ...args })
+    const { image, passes, ...frame } = await render(result.model, source, { ...args })
     return {
       image,
+      passes,
       metadata: {
         width: 1024,
         height: 768,
@@ -288,7 +306,7 @@ for await (const line of createInterface({ input: process.stdin, crlfDelay: Infi
       result: {
         protocolVersion: versions.mcp,
         capabilities: { tools: {} },
-        serverInfo: { name: 'arqon', version: '1.0.0-rc.18.35' },
+        serverInfo: { name: 'arqon', version: '1.0.0-rc.18.36' },
       },
     })
   else if (method === 'ping') send(id, { result: {} })
@@ -304,6 +322,11 @@ for await (const line of createInterface({ input: process.stdin, crlfDelay: Infi
               ? [
                   { type: 'text', text: JSON.stringify(data.metadata) },
                   { type: 'image', mimeType: 'image/png', data: data.image.toString('base64') },
+                  ...(data.passes ?? []).map((b) => ({
+                    type: 'image',
+                    mimeType: 'image/png',
+                    data: b.toString('base64'),
+                  })),
                 ]
               : [{ type: 'text', text: JSON.stringify(data) }],
         },

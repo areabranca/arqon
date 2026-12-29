@@ -250,3 +250,53 @@ test('asset IDs, placement limits and explicit lighting controls are checked bef
     1,
   )
 })
+
+import { readCatalogue, schedule, calibrate } from '../sdk/catalogue.js'
+const settings36 = JSON.parse(readFileSync('examples/views/calibrated.json', 'utf8'))
+test('Local catalogue binds product colours and integer prices without changing the model', () => {
+  const s = readFileSync('examples/lounge.arq', 'utf8'),
+    m = model(s),
+    original = JSON.stringify(m)
+  const j = sceneJob(m, s, settings36),
+    plain = sceneJob(m, s, { view: 'Salon', resolution: '1080p' })
+  assert.equal(j.proposal?.subtotalCents, 487500)
+  assert.equal(j.proposal?.lines.length, 9)
+  assert.equal(j.proposal?.lines.find((p) => p.asset === 'curtain')?.quantity, 2)
+  assert.equal(j.assets[0]?.color, '#b2a08c')
+  assert.equal(j.geometryHash, plain.geometryHash)
+  assert.deepEqual(j.camera, plain.camera)
+  assert.equal(j.enhance, true)
+  assert.equal(plain.enhance, false)
+  assert.equal(JSON.stringify(m), original)
+  assert.throws(() => sceneJob(m, s, { style: 'depth', enhance: true }))
+  assert.throws(() => sceneJob(m, s, { enhance: 1 }))
+  assert.throws(() => sceneJob(m, s, { assets: settings36.assets }))
+  assert.throws(() => sceneJob(m, s, { calibration: { Other: {} } }))
+})
+test('Import rejects duplicate references, incompatible placements and invalid prices', () => {
+  const c = readCatalogue(settings36.catalogue),
+    p = c.products[0]!
+  for (const list of [
+    [p, p],
+    [{ ...p, unitCents: -1 }],
+    [{ ...p, unitCents: 0.1 }],
+    [{ ...p, color: 'not-hex' }],
+  ])
+    assert.throws(() => readCatalogue({ ...c, products: list }))
+  assert.throws(() => schedule(c, [{ id: 'plant', sku: p.sku }]))
+  assert.throws(() => schedule(c, [{ id: p.asset, sku: 'unknown' }]))
+  assert.throws(() => schedule(c, [{ id: p.asset, sku: p.sku, color: '#123456' }]))
+  const q = schedule({ ...c, products: [{ ...p, unitCents: null }] }, [
+    { id: p.asset, sku: p.sku },
+    { id: 'table' },
+  ])
+  assert.equal(q.unmatched, 1)
+  assert.deepEqual(q.missing, [p.sku])
+  assert.equal(q.complete, false)
+})
+test('Swatch calibration works in linear light and reports clipping', () => {
+  assert.equal(calibrate('#a36237', '#616262', '#616262').color, '#a36237')
+  assert.equal(calibrate('#888888', '#888888', '#998877').color, '#998877')
+  assert.equal(calibrate('#ffffff', '#555555', '#dddddd').clipped, true)
+  assert.throws(() => calibrate('#123456', '#000000', '#abcdef'))
+})

@@ -2,11 +2,19 @@
 
 The [roadmap](ROADMAP.md) covers the longer term. This plan tracks one working milestone and its successor. At each handoff, record what passed, move incomplete work forward explicitly and update both files.
 
+## v1.0.0-rc.18.36 · Material calibration and Areabranca catalogue
+
+Check the [calibrated review](docs/codex.md#calibrated-review-and-local-catalogue) using fictional catalogue prices. Compare masked output and verify the untouched Cycles reference. Check Studio placement, missing prices and duplicate identifiers.
+
+### Next · RC.18.37 Office pilot
+
+Map an authorized Leg-Up export, compare supplier dimensions and real swatches, and obtain an independent assessment of image quality. Keep enhanced images separate from approved references.
+
 ## v1.0.0-rc.18.35 · Photorealistic interiors and asset library
 
 Render Lounge twice with the same Salon camera, furnished and empty. Check the architectural hash, separate placement hash, portable glTF round trip and Studio settings. Use the [library instructions](docs/codex.md#interior-rendering-and-asset-library). Photographic calibration and live supplier data remain open.
 
-### Next · RC.18.36 Office material calibration
+### RC.18.36 handoff
 
 Collect an authorized photo, measured finishes, supplier IDs and a Leg-Up sample. Compare colour, scale, camera pose and shadows before making client-facing claims.
 

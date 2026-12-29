@@ -18,7 +18,7 @@ if (Buffer.byteLength(source) > versions.maxBytes) throw Error('Source too large
 const result = compile(source)
 if (!result.success) throw Error(JSON.stringify(result.diagnostics))
 const library = flag === '--library' ? readLibrary(extra[0], result.model) : undefined
-const { image, ...metadata } = await render(
+const { image, passes, ...metadata } = await render(
   result.model,
   source,
   view === '--options'
@@ -27,6 +27,16 @@ const { image, ...metadata } = await render(
   library,
 )
 writeFileSync(out, image, { flag: 'wx' })
-console.log(
-  JSON.stringify({ ...metadata, libraryHash: library?.digest, revision: await revision(source) }),
-)
+const report = { ...metadata, libraryHash: library?.digest, revision: await revision(source) }
+const stem = out.slice(0, -4)
+for (const [i, png] of passes.entries()) {
+  const name = ['depth', 'mask', 'editable', 'enhanced'][i]
+  writeFileSync(stem + '.' + name + '.png', png, { flag: 'wx' })
+}
+if (metadata.enhance || metadata.proposal || metadata.calibrated?.length)
+  writeFileSync(stem + '.review.json', JSON.stringify(report, null, 2), { flag: 'wx' })
+console.log(JSON.stringify(report))
+if (metadata.enhancement?.error) {
+  console.error(metadata.enhancement.error)
+  process.exitCode = 1
+}

@@ -118,17 +118,8 @@ function infer(id: string) {
             ? 'plaster'
             : 'plain'
 }
-export const assetIds = [
-  'sofa',
-  'chair',
-  'rug',
-  'table',
-  'lamp',
-  'pendant',
-  'art',
-  'curtain',
-  'plant',
-] as const
+import { ids as assetIds, calibrate, readCatalogue, schedule } from './catalogue.js'
+export { assetIds }
 export type Library = {
   models: string[]
   maps: Record<string, Record<string, string>>
@@ -146,10 +137,17 @@ function placements(input: unknown, library?: Library) {
       (a.size !== undefined &&
         (!point(a.size) || !a.size.every((x: number) => range(x, 30, 0.005)))) ||
       (a.color !== undefined && (custom || !hex(a.color))) ||
-      Object.keys(a).some((k) => !['id', 'at', 'rotation', 'size', 'color'].includes(k))
+      Object.keys(a).some((k) => !['id', 'at', 'rotation', 'size', 'color', 'sku'].includes(k))
     )
       throw Error('Invalid asset placement')
-    return { id: a.id, at: a.at, rotation: a.rotation ?? 0, size: a.size, color: a.color }
+    return {
+      id: a.id,
+      sku: a.sku,
+      at: a.at,
+      rotation: a.rotation ?? 0,
+      size: a.size,
+      color: a.color,
+    }
   })
 }
 export function sceneJob(
@@ -175,6 +173,9 @@ export function sceneJob(
     quality = 'draft',
     scope = 'floor',
     resolution = 'preview',
+    enhance = false,
+    calibration = {},
+    catalogue,
     materials: overrides = {},
     lights = [],
     treePositions,
@@ -185,6 +186,9 @@ export function sceneJob(
     Object.keys(args).some(
       (k) =>
         ![
+          'enhance',
+          'calibration',
+          'catalogue',
           'style',
           'assets',
           'temperature',
@@ -210,6 +214,8 @@ export function sceneJob(
     ) ||
     (profile !== 'standard' && profile !== 'interior' && profile !== 'presentation') ||
     !range(temperature, 10000, 2000) ||
+    typeof enhance !== 'boolean' ||
+    (enhance && style !== 'realistic') ||
     (scope !== 'building' && scope !== 'floor') ||
     (scope === 'building' && floor !== undefined) ||
     (resolution !== 'preview' && resolution !== '1080p' && resolution !== '4k') ||
@@ -248,12 +254,34 @@ export function sceneJob(
   )
     throw Error('Invalid visual options. Choose one view or camera.')
   const assets = placements(input, library)
+  const snapshot = catalogue === undefined ? undefined : readCatalogue(catalogue)
+  if (!snapshot && assets.some((a) => a.sku !== undefined))
+    throw Error('Product requires catalogue')
+  const proposal = snapshot ? schedule(snapshot, assets) : undefined
+  for (const a of assets)
+    if (a.sku !== undefined) a.color = snapshot!.products.find((p) => p.sku === a.sku)!.color
   const levels =
     scope === 'building'
       ? model.floors
       : model.floors.filter((f, i) => (floor === undefined ? i === 0 : f.name === floor))
   if (!levels.length) throw Error('Unknown floor')
   const custom = finishes(overrides, model)
+  if (!calibration || typeof calibration !== 'object' || Array.isArray(calibration))
+    throw Error('Use material calibration by ID')
+  const calibrated = Object.entries(calibration).map(([id, pair]) => {
+    const m = model.materials.find((m) => m.id === id)
+    if (
+      !m ||
+      !pair ||
+      Object.keys(pair).some((k) => !['observed', 'target'].includes(k)) ||
+      library?.maps[id]?.color
+    )
+      throw Error('Unknown material or conflicting colour map')
+    const finish = custom.get(id)
+    const result = calibrate(finish?.color ?? m.color, pair.observed, pair.target)
+    custom.set(id, { ...finish, color: result.color })
+    return { id, ...result }
+  })
   const [width, height] =
     resolution === 'preview' ? [1024, 768] : resolution === '1080p' ? [1920, 1080] : [3840, 2160]
   let dz = 0
@@ -420,6 +448,9 @@ export function sceneJob(
     view: camera ? 'custom' : view,
     roof,
     scope,
+    enhance,
+    proposal,
+    calibrated,
     storeys,
     profile,
     temperature,
@@ -457,7 +488,7 @@ export async function render(
   library?: Library,
 ) {
   const { style = 'technical', ...legacy } = args
-  if (style === 'technical') return { ...preview(model, legacy), style }
+  if (style === 'technical') return { ...preview(model, legacy), style, passes: [] as Buffer[] }
   const job = sceneJob(model, source, args, library)
   const dir = await mkdtemp(join(tmpdir(), 'arqon-render-'))
   try {
@@ -484,7 +515,26 @@ export async function render(
     )
     const image = await readFile(out)
     const { groups, ...metadata } = job
-    return { image, ...metadata }
+    const passes: Buffer[] = []
+    const sha = (b: Buffer) => createHash('sha256').update(b).digest('hex')
+    const referenceHash = sha(image)
+    let enhancement
+    if (job.enhance) {
+      try {
+        const names = ['depth', 'mask', 'editable', 'enhanced']
+        const stats = JSON.parse(await readFile(join(dir, 'enhancement.json'), 'utf8'))
+        const files = await Promise.all(names.map((n) => readFile(join(dir, n + '.png'))))
+        passes.push(...files)
+        enhancement = {
+          ...stats,
+          referenceHash,
+          passes: names.map((name, i) => ({ name, sha256: sha(files[i]!) })),
+        }
+      } catch {
+        enhancement = { error: 'Enhancement failed. Original Cycles frame retained.' }
+      }
+    }
+    return { image, passes, referenceHash, enhancement, ...metadata }
   } catch (e) {
     if ((e as NodeJS.ErrnoException).code === 'ENOENT')
       throw Error(

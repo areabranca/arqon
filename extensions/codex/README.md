@@ -27,9 +27,30 @@ For example, use the following options alongside the source of examples/connecti
 
 Choose morning or afternoon for illustrative light, or study for the daylight sun direction of a declared @study. No solar compliance assessment is performed. Quality draft uses 8 samples and final normally uses 64. Depth uses 2. Blender includes authored roof forms unless roof is false. Context is procedural, separate from the model and unrelated to the actual site. Default cameras fit the current bounds. Use the same explicit camera, floor, roof setting and lighting for revision comparisons. Disable trees and ground to isolate the building.
 
+### Calibrated review and local catalogue
+
+Run the following command after build:ts with Blender 4.3 on PATH. Use a fresh output name.
+
+~~~sh
+node tools/render.mjs examples/lounge.arq salon.png --options examples/views/calibrated.json
+~~~
+
+The Cycles PNG is the authoritative image. Preserve it together with the review JSON. Verify referenceHash against the PNG bytes before comparing alternatives. The example uses a synthetic calibration and fictional prices.
+
+- Set enhance to true only for realistic renders. The default is off. A second opaque pass in the same scene records normalized camera depth (near white) and classes (red architecture, green assets, black context). The editable mask excludes background, silhouettes, sharp RGB changes and depth breaks. Glass is treated as opaque for guides. Thin features and reflections can still be ambiguous.
+- A local single-hidden-layer network fits a linear output to random nonlinear features of neighbouring pixels, class and depth. It learns from up to 40,000 eligible pixels of the reference. The output is a conservative denoising proposal, with changes capped at eight 8-bit values per channel. When fewer than 256 pixels qualify it copies the original. It cannot verify materials or reconstruct unseen geometry. No remote inference or downloaded weights.
+- The CLI writes .depth.png, .mask.png, .editable.png and .enhanced.png beside the original. Compare hashes and pixel counts in .review.json. If the optional pass fails and the renderer can return the original, the CLI retains the reference and reports the error. MCP returns metadata, the original, then the four PNGs in that order. Use the CLI for large responses.
+- Under Studies in Studio, choose a declared material, a rendered sRGB swatch and a corresponding reference under matched light. The renderer multiplies the base colour by target/observed in linear RGB. It reports gains and clipping and rejects near-black samples and simultaneous external colour maps. Iterate with fixed exposure and camera. This estimates diffuse colour only. Neither an uncalibrated photo nor the demo swatches establish a physical match.
+
+#### Furniture and estimates
+
+Under Studies → Furniture, load a local JSON snapshot matching examples/views/areabranca.json. This proposed Leg-Up exchange format has no live API dependency. In legup.catalogue/1 specify EUR, the demo flag and up to 500 unique products with sku, supplier, name, built-in asset ID, hex color and unitCents (integer or null for unknown). Import clears previous product links. Select the matching product for each piece. Only the linked products travel with exported settings. Keep confidential supplier data local.
+
+The 3D preview uses simplified volumes, only while Studies is open. It does not update BIM quantities. Export the settings and furniture estimate before leaving Studies. Quantities count placements by SKU, including repeated curtains. Missing prices and unmatched items are separate from the subtotal. Prices assume the listed size and do not infer VAT, discounts, delivery or installation. Check supplier dimensions and approve the estimate manually. A complete demo remains fictional.
+
 ### Interior rendering and asset library
 
-Open Lounge.arq in Studio → Studies → Rendering. The furniture panel adds, moves, rotates and removes pieces in render settings. Editing these settings does not change the live 3D viewport or the .arq. Save settings before switching projects. The sample uses a 21 mm Salon view and a second Reading camera.
+Open Lounge.arq in Studio → Studies → Rendering. The furniture panel adds, moves, rotates and removes pieces in render settings. The optional 3D preview leaves the .arq unchanged. Save settings before switching projects. The sample uses a 21 mm Salon view and a second Reading camera.
 
 Use the bundled lounge.arq and lounge.json with render_project, or from the repository after build:ts run
 

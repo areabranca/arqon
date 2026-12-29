@@ -154,7 +154,7 @@ for group in job['groups']:
     surface=mat('Clay',(.76,.73,.68)) if clay else mat('Project',rgb,group['rough'],group['metal'],group['texture'],group['scale'])
     if job['style']=='realistic' and group.get('id') in library.get('maps',{}):
         apply_maps(surface,library['maps'][group['id']],group['scale'])
-    mesh('Arqon',group['vertices'],group['faces'],surface)
+    mesh('Arqon',group['vertices'],group['faces'],surface)['arqon_role']='architecture'
 camera=item('Camera',bpy.data.cameras.new('View'))
 sc.camera=camera
 cam=job['camera']
@@ -305,8 +305,11 @@ if job['ground'] and not clay:
             fs.append((k,k+1,k+2))
         mesh('Grass',vs,fs,mat('Grass',color))
 if job.get('assets'):
+    existing=set(sc.objects)
     import runpy, os
     runpy.run_path(os.path.join(os.path.dirname(__file__),'interiors.py'))['interiors'](job,item,mat,mesh)
+    for obj in set(sc.objects)-existing:
+        obj['arqon_role']='asset'
 # Opaque clay closes glazed openings. Light an enclosed view from the camera.
 if clay and (job['profile']=='interior' or all(job['bounds'][i]<x<job['bounds'][i+3] for i,x in enumerate(cam['eye']))):
     fill=item('Clay studio',bpy.data.lights.new('Softbox','AREA'))
@@ -360,3 +363,10 @@ if not sc.cycles.use_denoising and job['style']!='depth':
     rgba[:,:,:3]=rgb**2
     image.pixels.foreach_set(pixels)
     image.save()
+
+if job.get('enhance'):
+    import runpy, os, traceback
+    try:
+        runpy.run_path(os.path.join(os.path.dirname(__file__),'enhance.py'))['enhance'](sc,job,dest)
+    except Exception:
+        traceback.print_exc()
