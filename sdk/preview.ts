@@ -131,6 +131,31 @@ export function sceneGeometry(model: Model, floor: unknown, roof: boolean, visua
           m.materialId ?? undefined,
         )
   }
+  if (visual)
+    for (const s of f.sills ?? []) {
+      const wall = f.walls.find((w) => w.id === s.wall)
+      if (!wall) continue
+      const a = Math.atan2(wall.to[1] - wall.from[1], wall.to[0] - wall.from[0]),
+        c = Math.cos(a),
+        sn = Math.sin(a)
+      const ring = rect({
+        x: s.offset,
+        y: s.across - s.depth / 2,
+        width: s.width,
+        depth: s.depth,
+      }).map(([x, y]): [number, number] => [
+        wall.from[0] + x * c - y * sn,
+        wall.from[1] + x * sn + y * c,
+      ])
+      plate(
+        ring,
+        (wall.baseOffset ?? 0) + s.top - s.thickness,
+        s.thickness,
+        palette.get(s.materialId ?? '') ?? 0xc9c4b8,
+        [],
+        s.materialId ?? undefined,
+      )
+    }
   const plates = slabs(f)
   for (const p of plates)
     plate(p.geometry.boundary, -p.thickness, p.thickness, 0xe6ddce, p.geometry.voids)

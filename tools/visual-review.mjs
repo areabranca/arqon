@@ -43,7 +43,7 @@ writeFileSync(
 </style>
 <header><strong>Arqon <b> / Revisão visual</b></strong><span>${safe(r.view)} · ${r.width} × ${r.height}</span></header>
 <h1>Referência e variantes</h1>
-<section><b>Esquerda · Cycles original</b><label>Direita <select><option>IA local · redução de ruído</option><option>Profundidade</option><option>Máscara geométrica</option><option>Zona editável</option>${v ? '<option selected>IA · composição guiada</option><option>IA · resultado bruto</option><option>Desvios do resultado bruto</option>' : ''}</select></label></section>
+<section><b>Esquerda · Cycles original</b><label>Direita <select><option>IA local · redução de ruído</option><option>Profundidade</option><option>Máscara geométrica</option><option>Zona editável</option>${v ? '<option selected>IA · composição guiada</option><option>IA · apresentação integral</option><option>Desvios do resultado bruto</option>' : ''}</select></label></section>
 ${v ? `<p><b>${v.flagged ? 'Desvios assinalados' : 'Revisão pendente'} · validar antes de utilizar</b><br>Contornos sem correspondência próxima no resultado bruto · ${v.edges ? ((100 * v.missing) / v.edges).toFixed(1) + '%' : 'sem dados'}. Composição guiada · intensidade ${Math.round(v.strength * 100)}% · ${Number(v.locked)} píxeis protegidos.</p>` : ''}
 <p id="info"></p><main><img id="b" alt="Variante"><img id="a" alt="Original Cycles"><i></i></main>
 <input type="range" aria-label="Divisão entre imagens" value="50">
@@ -53,7 +53,8 @@ ${q ? `<h2>Estimativa de mobiliário ${q.demo ? '· Preços fictícios' : ''}</h
 const frames=${JSON.stringify(sources)},get=s=>document.querySelector(s),range=get('input'),choice=get('select')
 get('#a').src=frames[0]
 range.oninput=()=>{get('#a').style.clipPath='inset(0 '+(100-range.value)+'% 0 0)';get('i').style.left=range.value+'%'}
-choice.onchange=()=>{get('#b').src=frames[choice.selectedIndex+1];get('#info').textContent=['Ajuste limitado a ${Number(e.maxChannelDelta)} níveis RGB por canal. A imagem original mantém-se como referência.','Mais claro significa mais próximo.','Vermelho · arquitetura. Verde · mobiliário. Preto · contexto.','Branco · zona autorizada para o filtro. Preto · píxeis preservados.','A mistura conserva as zonas protegidas. Verifique a textura e as formas interiores.','Resultado generativo sem proteção. Verifique janelas, luzes e mobiliário.','Vermelho · contorno sem correspondência. Laranja · variação de cor em zona protegida.'][choice.selectedIndex]}
+choice.onchange=()=>{get('#b').src=frames[choice.selectedIndex+1];get('#info').textContent=['Ajuste limitado a ${Number(e.maxChannelDelta)} níveis RGB por canal. A imagem original mantém-se como referência.','Mais claro significa mais próximo.','Vermelho · arquitetura. Verde · mobiliário. Preto · contexto.','Branco · zona autorizada para o filtro. Preto · píxeis preservados.','A mistura conserva as zonas protegidas. Verifique a textura e as formas interiores.','Imagem gerada por IA. Arraste para comparar com o Cycles. Confirme vãos, contornos e materiais antes de apresentar.','Vermelho · contorno sem correspondência. Laranja · variação de cor em zona protegida.'][choice.selectedIndex]}
+if(${Boolean(v && r.profile === 'exterior')}){choice.selectedIndex=5;range.value='0'}
 range.oninput();choice.onchange()
 </script></html>`,
   { flag: 'wx' },

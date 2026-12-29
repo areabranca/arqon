@@ -23,7 +23,9 @@ const { r, frames: f, reportHash } = review(path)
 const promptPath = mode === 'prepare' ? input : promptFile
 const prompt = promptPath
   ? readFileSync(promptPath, 'utf8')
-  : 'Enhance architectural material texture only. Keep the camera, silhouettes, colours and every object fixed. White editable pixels only. Use depth and segmentation for guidance. Return one matching opaque RGB PNG.'
+  : r.profile === 'exterior'
+    ? 'Produce one photorealistic architectural photograph. Register to the original camera and crop. Keep roof, slab edges, exact opening count, frame divisions, timber battens and doors fixed. Treat depth and segmentation as alignment guides. Use the editable mask for facade materials. Refine stucco grain, reflections and natural shadows. Replace synthetic surroundings with realistic vegetation, grass and atmospheric sky. Preserve paths. No new structures, people, vehicles or graphics. Return a matching opaque RGB PNG.'
+    : 'Enhance architectural material texture only. Keep the camera, silhouettes, colours and every object fixed. White editable pixels only. Use depth and segmentation for guidance. Return one matching opaque RGB PNG.'
 if (!prompt.trim() || prompt.length > 8000) throw Error('Invalid prompt')
 const { width: w, height: h } = r,
   n = w * h

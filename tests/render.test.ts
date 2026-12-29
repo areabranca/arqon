@@ -356,3 +356,44 @@ test('Facade defaults support rooms, skip explicit geometry and avoid identifier
   const v = facade(facade(s, 'icf'), 'lsf')
   assert.equal(model(v).floors[0]!.walls[0]!.assembly, 'ArqXEnvelope')
 })
+
+import { junction, detailBook, diagrams } from '../sdk/junctions.js'
+test('Section through a Cedar opening measures the cantilever, jamb and flat roof', () => {
+  const m = model(facade(readFileSync('examples/cedar.arq', 'utf8'), 'icf'))
+  const f = m.floors[0]!,
+    g = m.floors[1]!
+  const d = junction(m, f, f.walls.find((w) => w.id === 'GardenWall')!, 'LightA')
+  assert.equal(d.joints.filter((j) => j.kind === 'L').length, 2)
+  assert.equal(d.foot[0]!.overlap, 0.1575)
+  assert.equal(d.head[0]!.overlap, 0.315)
+  assert.equal(d.head[0]!.thickness, 0.28)
+  assert.equal(d.opening!.frameSection.depth, 0.085)
+  assert.equal(Math.round(d.opening!.frameSection.reveal * 1000), 115)
+  assert.equal(diagrams(d).length, 7)
+  assert.ok(diagrams(d).every((x) => !x.svg.includes('NaN')))
+  const roof = junction(m, g, g.walls.find((w) => w.id === 'Front')!, 'Ribbon')
+  assert.equal(roof.head[0]!.id, '@roof')
+  assert.equal(roof.head[0]!.thickness, 0.25)
+  assert.ok(Math.abs(roof.head[0]!.bottom - roof.top) < 1e-6)
+})
+test('Declared sills use the same material and dimensions in section and render', () => {
+  const m = model(readFileSync('examples/sills.arq', 'utf8')),
+    f = m.floors[0]!
+  const host = f.walls.find((w) => w.id === 'LivingSouth')!
+  const d = junction(m, f, host, 'Garden')
+  assert.equal(d.opening!.sillPiece?.depth, 0.32)
+  assert.match(detailBook(m), /GardenSill/)
+  const original = sceneGeometry(m, f.name, true, true)
+  f.sills = []
+  assert.equal(
+    sceneGeometry(m, f.name, true, true).triangles.length + 60,
+    original.triangles.length,
+  )
+  assert.throws(() => junction(m, f, host, 'wrong'))
+})
+test('Detail book escapes labels and keeps non-opening walls', () => {
+  const m = model(readFileSync('examples/cedar.arq', 'utf8'))
+  m.building = '<bad>'
+  assert.match(detailBook(m), /&lt;bad&gt;/)
+  assert.match(detailBook(m), /Living.west/)
+})

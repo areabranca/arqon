@@ -1,3 +1,4 @@
+import { renderFrame } from './junctions.js'
 import { execFile } from 'node:child_process'
 import { promisify } from 'node:util'
 import { mkdtemp, readFile, rm, writeFile } from 'node:fs/promises'
@@ -359,8 +360,7 @@ export function sceneJob(
         const glass = o.kind === 'window',
           W = o.width,
           H = o.height,
-          D = Math.min(0.085, w.thickness),
-          r = Math.min(o.frame ?? 0.05, W / 5, H / 4),
+          { depth: D, width: r } = renderFrame(w, o),
           b = glass ? r : 0
         function block(x: number, y: number, u: number, v: number, depth: number, panel = false) {
           if (u <= x || v <= y) return

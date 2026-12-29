@@ -2,13 +2,18 @@
 
 The [roadmap](ROADMAP.md) covers the longer term. This plan tracks one working milestone and its successor. At each handoff, record what passed, move incomplete work forward explicitly and update both files.
 
+## v1.0.0-rc.18.39 · Construction details and exterior visualisation
+
+Check [section sheets and AI comparisons](docs/junctions.md) on Cedar and Sills. Compare slab projections, frame locations and roof edges against office details when available.
+
+### Next · RC.18.40 Structural systems
+
+Model individual framing members, support conditions and opening reinforcement. Keep physical validation pending until reviewed.
+
 ## v1.0.0-rc.18.38 · Architectural exteriors and construction systems
 
 Compare [three facade variants](docs/facades.md) of Cedar with the same camera. Check storeys, openings, outside and inside materials, near-grade vegetation and fixed verticals.
 
-### Next · RC.18.39 Envelope details
-
-Develop actual junctions around sills, jambs, slab edges and corners. Compare against a supplied office detail before assuming a buildable solution.
 
 ## v1.0.0-rc.18.37 · Generative rendering and office pilot
 

@@ -592,3 +592,5 @@ node tools/render.mjs examples/connections.arq overhead.png top Ground
 See [guided comparison and estimate](generative.md). Use a new directory per run. Keep the Cycles frame, inspect flagged regions and ask before sharing any client imagery.
 
 For architectural exteriors use render_project with style realistic, scope building, profile exterior, roof enabled and a fixed camera. Keep the same view to compare wall systems. In a source checkout, use `node tools/facade.mjs examples/cedar.arq lsf option.arq` for a separate conceptual variant. Choices are masonry, lsf and icf. Verify openings, wall thickness and junctions. See https://github.com/areabranca/arqon/blob/main/docs/facades.md
+
+Use `node tools/junctions.mjs input.arq details.html` in the built source checkout to inspect wall joints, sections and visual frame dimensions. For photorealistic exteriors request profile exterior and enhance true, then prepare the original, depth and segmentation for approved image editing. Use the complete AI candidate for presentation only. Check roof lines, openings and cladding against Cycles. See https://github.com/areabranca/arqon/blob/main/docs/junctions.md

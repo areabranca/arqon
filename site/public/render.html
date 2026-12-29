@@ -200,15 +200,17 @@
     <section>
       <h1>Compare two views</h1>
       <p>
-        Drag the slider to compare the same camera in clay and daylight. Load your own PNGs
+        Drag the slider to compare the same camera using the Cycles reference and an AI presentation. Load your own PNGs
         to review revisions locally.
       </p>
       <label for="comparison">Review sample</label
       ><select id="comparison">
         <option value="inside">Lounge · interior</option>
-        <option value="outside" selected>Cedar · garden</option>
+        <option value="presentation" selected>Cedar · Cycles and AI</option>
+        <option value="outside">Cedar · garden</option>
       </select>
       <div hidden>
+        <img id="aia" src="approach.webp" alt=""><img id="aib" src="approach-ai.webp" alt="">
         <img id="ina" src="empty.webp" alt="" /><img id="inb" src="lounge.webp" alt="" /><img
           id="outa"
           src="clay.webp"
@@ -350,9 +352,10 @@
     }
     el('comparison').onchange = () => {
       const inside = val('comparison') === 'inside'
+      const ai = val('comparison') === 'presentation'
       for (const id of ['a', 'b']) {
         if (el(id).src.startsWith('blob:')) URL.revokeObjectURL(el(id).src)
-        el(id).src = el((inside ? 'in' : 'out') + id).src
+        el(id).src = el((ai ? 'ai' : inside ? 'in' : 'out') + id).src
       }
       el('stage').style.aspectRatio = '16/9'
       el('la').textContent = inside ? 'A · Empty' : 'A · Clay'
@@ -360,7 +363,14 @@
       el('status').textContent =
         (inside ? 'Lounge.arq · 21 mm' : 'Cedar.arq · 36 mm') +
         ' · Example images. Camera, profile and furniture preset loaded.'
-      setupView(inside)
+      el('slider').value = ai ? 15 : 45
+      split()
+      if (ai) {
+        el('la').textContent = 'A · Cycles'
+        el('lb').textContent = 'B · AI'
+        el('status').textContent = 'Cedar · ICF · 38 mm. AI changes landscape, reflections and details. Check dimensions against the model. Use tools/generative.mjs for the optional AI step.'
+      }
+      setupView(inside,ai)
     }
     el('slider').oninput = split
     split()
@@ -519,12 +529,14 @@
         el('hint').textContent = err.message
       }
     }
-    function setupView(inside) {
+    function setupView(inside,ai) {
       el('profile').value = inside ? 'interior' : 'exterior'
       el('layout').value = inside ? 'sample' : 'empty'
-      el('eye').value = inside ? '4.45, 0.2, 1.32' : '13, -20, 1.65'
-      el('target').value = inside ? '3.46, 4.5, 1.18' : '6, 2, 2.65'
-      el('lens').value = inside ? 21 : 36
+      el('eye').value = inside ? '4.45, 0.2, 1.32' : ai ? '20, -16, 1.65' : '13, -20, 1.65'
+      el('target').value = inside ? '3.46, 4.5, 1.18' : ai ? '6, 2, 2.95' : '6, 2, 2.65'
+      el('lens').value = inside ? 21 : ai ? 38 : 36
+      el('enhance').checked = ai
+      el('lighting').value = ai ? 'morning' : 'afternoon'
       el('name').value = inside ? 'Salon' : 'Garden'
       el('view').value = val('style') === 'technical' ? 'axon' : 'custom'
       update()

@@ -1,3 +1,4 @@
+import { JunctionStudy } from './JunctionStudy'
 import { FacadeStudy } from './FacadeStudy'
 import type { Result } from '../sdk/model'
 import loungeSource from '../examples/lounge.arq?raw'
@@ -155,6 +156,7 @@ export function Studies({
           )}
         </small>
         <FacadeStudy source={source} compile={compile} disabled={disabled} />
+        <JunctionStudy model={model} disabled={disabled} />
         <form
           key={String(sample)}
           onSubmit={(event) => {
