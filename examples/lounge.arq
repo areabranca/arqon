@@ -1,0 +1,19 @@
+// @arqon 1
+// @camera Salon {"eye":[4.45,0.2,1.32],"target":[3.46,4.5,1.18],"lens":21}
+// @camera Reading {"eye":[1.05,1,1.22],"target":[4.5,4.7,1.18],"lens":32}
+building Lounge {
+  material Oak { color "#c59969" texture wood roughness 0.51 }
+  material Lime { color "#f5efe5" }
+  assembly Shell { layers { Lime 200 mm } }
+  floor Ground {
+    height 3.2 m slab 180 mm exterior Shell
+    room Salon { at (0 m,0 m) size (7 m,5.6 m) finish Oak }
+    wall Garden { side Salon west }
+    wall Entry { side Salon south }
+    window LightA { host Garden offset 350 mm width 2.3 m height 2.94 m sill 30 mm }
+    window LightB { host Garden offset 2.75 m width 2.35 m height 2.94 m sill 30 mm }
+    door Access { host Entry offset 5.5 m width 1 m height 2.4 m }
+    slats Screen { at (5.2 m,5.4 m) size (1.66 m,85 mm) along x slat 60 mm gap 40 mm height 3.2 m material Oak }
+    roof flat thickness 200 mm
+  }
+}

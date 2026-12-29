@@ -191,3 +191,62 @@ test('material and lighting settings preserve geometry, identify finishes and re
   ])
     assert.throws(() => sceneJob(m, s, options))
 })
+
+test('Lounge preserves BIM geometry and camera across empty, furnished and clay views', () => {
+  const s = readFileSync('examples/lounge.arq', 'utf8')
+  const m = model(s),
+    before = JSON.stringify(m)
+  const settings = JSON.parse(readFileSync('examples/views/lounge.json', 'utf8'))
+  const job = sceneJob(m, s, settings),
+    bare = sceneJob(m, s, { ...settings, assets: [] })
+  const clay = sceneJob(m, s, {
+    profile: 'interior',
+    view: 'Salon',
+    resolution: '1080p',
+    style: 'clay',
+    assets: settings.assets,
+  })
+  assert.equal(job.assets.length, 10)
+  assert.equal(job.assetHash, clay.assetHash)
+  assert.notEqual(job.assetHash, bare.assetHash)
+  assert.deepEqual(job.camera, bare.camera)
+  assert.deepEqual(job.camera, clay.camera)
+  assert.equal(clay.geometryHash, job.geometryHash)
+  assert.equal(bare.geometryHash, job.geometryHash)
+  assert.deepEqual(bare.groups, job.groups)
+  assert.equal(JSON.stringify(m), before)
+  assert.equal(sceneJob(m, s, { profile: 'interior' }).ground, false)
+  assert.equal(sceneJob(m, s, { quality: 'final', profile: 'presentation' }).samples, 128)
+})
+
+test('asset IDs, placement limits and explicit lighting controls are checked before Blender starts', () => {
+  const m = model(source),
+    base = { id: 'chair', at: [1, 2, 0] }
+  for (const bad of [
+    { id: '../file.glb' },
+    { path: 'a' },
+    { at: [1, 1] },
+    { rotation: 361 },
+    { size: [0, 1, 1] },
+    { color: 'red' },
+  ])
+    assert.throws(() => sceneJob(m, source, { assets: [{ ...base, ...bad }] }))
+  for (const bad of [
+    { assets: Array(49).fill(base) },
+    { library: 'catalog.json' },
+    { temperature: 0 },
+    { profile: 'x' },
+    { lights: [{ at: [1, 2, 3], target: [1, 2, 3], color: '#dddddd', watts: 20 }] },
+  ])
+    assert.throws(() => sceneJob(m, source, bad))
+  assert.throws(() => sceneJob(m, source, { assets: [{ ...base, id: 'AB_stool' }] }))
+  assert.equal(
+    sceneJob(
+      m,
+      source,
+      { assets: [{ ...base, id: 'AB_stool' }] },
+      { models: ['AB_stool'], maps: {} },
+    ).assets.length,
+    1,
+  )
+})

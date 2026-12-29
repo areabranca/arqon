@@ -12,6 +12,17 @@ sc.cycles.samples=job['samples']
 import _cycles
 sc.cycles.use_denoising=bool(getattr(_cycles,'with_openimagedenoise',False))
 sc.cycles.max_bounces=6
+library=job.get('library',{})
+if job['profile']=='interior':
+    sc.cycles.sample_clamp_indirect=2
+    sc.cycles.blur_glossy=1
+    sc.cycles.diffuse_bounces=3
+    sc.cycles.use_light_tree=True
+    sc.cycles.use_adaptive_sampling=True
+    sc.cycles.adaptive_threshold=.055
+if job['temperature']!=6500 and job['style']=='realistic':
+    sc.view_settings.use_white_balance=True
+    sc.view_settings.white_balance_temperature=job['temperature']
 sc.render.resolution_x=job['width']
 sc.render.resolution_y=job['height']
 sc.render.resolution_percentage=100
@@ -52,11 +63,11 @@ def mat(name,color,rough=.75,metal=0,texture='plain',scale=1):
         link(mix.outputs[0],nodes.get('Material Output').inputs[0])
     elif texture not in ('plain','metal'):
         noise=nodes.new('ShaderNodeTexNoise')
-        noise.inputs['Scale'].default_value={'grass':.65,'stone':3,'wood':3,'tile':6,'plaster':105,'concrete':2}.get(texture,35)/scale
+        noise.inputs['Scale'].default_value={'grass':.65,'stone':3,'fabric':290,'wood':3,'tile':6,'plaster':105,'concrete':2}.get(texture,35)/scale
         noise.inputs['Detail'].default_value=5
         uv=nodes.new('ShaderNodeTexCoord')
         mapping=nodes.new('ShaderNodeMapping')
-        if texture=='wood':mapping.inputs['Scale'].default_value=(15,15,1)
+        if texture=='wood':mapping.inputs['Scale'].default_value=(15,3,1)
         link(uv.outputs['Object'],mapping.inputs[0])
         link(mapping.outputs[0],noise.inputs[0])
         ramp=nodes.new('ShaderNodeValToRGB')
@@ -80,8 +91,11 @@ def mat(name,color,rough=.75,metal=0,texture='plain',scale=1):
             base=tile.outputs[0]
         link(base,shader.inputs['Base Color'])
         bump=nodes.new('ShaderNodeBump')
-        bump.inputs['Distance'].default_value=.07 if texture=='grass' else .002
+        bump.inputs['Distance'].default_value=.07 if texture=='grass' else .00025 if texture=='fabric' else .002
         link(noise.outputs[0],bump.inputs['Height'])
+        if texture=='fabric':
+            link(bump.outputs[0],shader.inputs['Normal'])
+            return m
         micro=nodes.new('ShaderNodeTexNoise')
         micro.inputs['Scale'].default_value=235/scale
         link(mapping.outputs[0],micro.inputs[0])
@@ -98,11 +112,48 @@ def mesh(name,verts,faces,material):
     data.materials.append(material)
     return item(name,data)
 
+def apply_maps(m,maps,scale):
+    nodes,link=m.node_tree.nodes,m.node_tree.links.new
+    shader=nodes.get('Principled BSDF')
+    coords=nodes.new('ShaderNodeTexCoord')
+    mapping=nodes.new('ShaderNodeMapping')
+    mapping.inputs['Scale'].default_value=(1/scale,)*3
+    link(coords.outputs['Object'],mapping.inputs[0])
+    def sample(key):
+        tex=nodes.new('ShaderNodeTexImage')
+        tex.image=bpy.data.images.load(maps[key])
+        tex.projection='BOX'
+        tex.projection_blend=.12
+        if key!='color':
+            tex.image.colorspace_settings.name='Non-Color'
+        link(mapping.outputs[0],tex.inputs[0])
+        return tex.outputs[0]
+    for key,socket in [('color','Base Color'),('roughness','Roughness')]:
+        if key in maps:
+            link(sample(key),shader.inputs[socket])
+    normal=None
+    if 'normal' in maps:
+        node=nodes.new('ShaderNodeNormalMap')
+        node.space='OBJECT'
+        link(sample('normal'),node.inputs['Color'])
+        normal=node.outputs[0]
+    if 'height' in maps:
+        bump=nodes.new('ShaderNodeBump')
+        bump.inputs['Distance'].default_value=.004
+        link(sample('height'),bump.inputs['Height'])
+        if normal is not None:
+            link(normal,bump.inputs['Normal'])
+        normal=bump.outputs[0]
+    if normal is not None:
+        link(normal,shader.inputs['Normal'])
+
 # Context is always separate from compiled geometry.
 for group in job['groups']:
     n=group['color']
     rgb=[((n>>s&255)/255)**2.2 for s in (16,8,0)]
     surface=mat('Clay',(.76,.73,.68)) if clay else mat('Project',rgb,group['rough'],group['metal'],group['texture'],group['scale'])
+    if job['style']=='realistic' and group.get('id') in library.get('maps',{}):
+        apply_maps(surface,library['maps'][group['id']],group['scale'])
     mesh('Arqon',group['vertices'],group['faces'],surface)
 camera=item('Camera',bpy.data.cameras.new('View'))
 sc.camera=camera
@@ -120,7 +171,11 @@ world.use_nodes=True
 sc.world=world
 bg=world.node_tree.nodes.get('Background')
 direction=Vector(job['sun']).normalized()
-if job['sky']:
+if library.get('environment') and job['style']=='realistic':
+    env=world.node_tree.nodes.new('ShaderNodeTexEnvironment')
+    env.image=bpy.data.images.load(library['environment'])
+    world.node_tree.links.new(env.outputs[0],bg.inputs[0])
+elif job['sky']:
     sky=world.node_tree.nodes.new('ShaderNodeTexSky')
     sky.sky_type='NISHITA'
     sky.sun_disc=False
@@ -152,7 +207,9 @@ for light in job['lights']:
     lamp.location=light['at']
     lamp.data.energy=light['watts']
     lamp.data.shape='DISK'
-    lamp.data.size=.8
+    lamp.data.size=light.get('size',.8)
+    if 'target' in light:
+        lamp.rotation_euler=(Vector(light['target'])-lamp.location).to_track_quat('-Z','Y').to_euler()
     lamp.data.color=tuple((int(light['color'][i:i+2],16)/255)**2.2 for i in [1,3,5])
 if job['ground']:
     m=mat('Ground',(.64,.62,.56)) if clay else mat('Meadow',(.19,.235,.075),texture='grass')
@@ -247,6 +304,19 @@ if job['ground'] and not clay:
             vs.extend([(x,y,ground),(x+.012,y+.009,ground),(x+rand(-.04,.04),y+.025,ground+rand(.025,.12))])
             fs.append((k,k+1,k+2))
         mesh('Grass',vs,fs,mat('Grass',color))
+if job.get('assets'):
+    import runpy, os
+    runpy.run_path(os.path.join(os.path.dirname(__file__),'interiors.py'))['interiors'](job,item,mat,mesh)
+# Opaque clay closes glazed openings. Light an enclosed view from the camera.
+if clay and (job['profile']=='interior' or all(job['bounds'][i]<x<job['bounds'][i+3] for i,x in enumerate(cam['eye']))):
+    fill=item('Clay studio',bpy.data.lights.new('Softbox','AREA'))
+    fill.location=camera.location
+    fill.rotation_euler=camera.rotation_euler
+    fill.data.shape='DISK'
+    fill.data.size=2
+    fill.data.energy=310
+if clay and job['assets']:
+    sc.view_layers[0].material_override=mat('Clay',(.76,.73,.68))
 if job['style']=='depth':
     sc.cycles.use_denoising=False
     sc.view_settings.view_transform='Raw'
@@ -276,14 +346,14 @@ if not sc.cycles.use_denoising and job['style']!='depth':
     image.pixels.foreach_get(pixels)
     rgba=pixels.reshape(h,w,4)
     rgb=np.sqrt(rgba[:,:,:3])
-    for step in [1,2]:
+    for step in ([1,2,3] if job['profile']=='interior' and job['samples']<16 else [1,2]):
         avg=np.zeros_like(rgb)
         total=np.zeros((h,w,1),dtype=np.float32)
         padded=np.pad(rgb,((step,step),(step,step),(0,0)),mode='edge')
         for y in range(3):
             for x in range(3):
                 other=padded[y*step:y*step+h,x*step:x*step+w]
-                weight=np.exp(-np.sum((other-rgb)**2,axis=2,keepdims=True)*42)
+                weight=np.exp(-np.sum((other-rgb)**2,axis=2,keepdims=True)*(27 if job['profile']=='interior' else 42))
                 avg+=weight*other
                 total+=weight
         rgb=avg/total

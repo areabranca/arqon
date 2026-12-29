@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-import { render } from './visual.js'
+import { render, assetIds } from './visual.js'
 import { analysisTools, analyze } from './mcp-analysis.js'
 import { interiorSchedule } from './interior.js'
 import { billOfQuantities } from './bill.js'
@@ -119,11 +119,37 @@ const tools = [
           lights: {
             type: 'array',
             maxItems: 32,
-            items: object({
-              at: { type: 'array', minItems: 3, maxItems: 3, items: { type: 'number' } },
-              watts: { type: 'number', minimum: 1, maximum: 5000 },
-              color: { type: 'string', pattern: '^#[0-9A-Fa-f]{6}$' },
-            }),
+            items: object(
+              {
+                target: { type: 'array', minItems: 3, maxItems: 3, items: { type: 'number' } },
+                size: { type: 'number', minimum: 0.05, maximum: 10 },
+                at: { type: 'array', minItems: 3, maxItems: 3, items: { type: 'number' } },
+                watts: { type: 'number', minimum: 1, maximum: 5000 },
+                color: { type: 'string', pattern: '^#[0-9A-Fa-f]{6}$' },
+              },
+              ['at', 'watts', 'color'],
+            ),
+          },
+          profile: { type: 'string', enum: ['standard', 'interior', 'presentation'] },
+          temperature: { type: 'number', minimum: 2000, maximum: 10000 },
+          assets: {
+            type: 'array',
+            maxItems: 48,
+            items: object(
+              {
+                id: { type: 'string', enum: assetIds },
+                at: { type: 'array', minItems: 3, maxItems: 3, items: { type: 'number' } },
+                rotation: { type: 'number', minimum: -360, maximum: 360 },
+                size: {
+                  type: 'array',
+                  minItems: 3,
+                  maxItems: 3,
+                  items: { type: 'number', minimum: 0.005, maximum: 30 },
+                },
+                color: { type: 'string', pattern: '^#[0-9A-Fa-f]{6}$' },
+              },
+              ['id', 'at'],
+            ),
           },
           quality: { type: 'string', enum: ['draft', 'final'] },
           roof: { type: 'boolean' },
@@ -163,7 +189,7 @@ async function call(name: string, args: ChangeRequest) {
         coverage:
           frame.style === 'technical'
             ? 'One floor with opening cuts.'
-            : 'Simplified closed conventional fills, hosted form fills and structural solids. First assembly finish on conventional walls. No MEP, furniture or terrain survey. Landscape is illustrative.',
+            : 'Simplified closed conventional fills, hosted form fills and structural solids. First assembly finish on conventional walls. Furniture is optional render context. No MEP or surveyed terrain. Landscape is illustrative.',
       },
     }
   }
@@ -262,7 +288,7 @@ for await (const line of createInterface({ input: process.stdin, crlfDelay: Infi
       result: {
         protocolVersion: versions.mcp,
         capabilities: { tools: {} },
-        serverInfo: { name: 'arqon', version: '1.0.0-rc.18.34' },
+        serverInfo: { name: 'arqon', version: '1.0.0-rc.18.35' },
       },
     })
   else if (method === 'ping') send(id, { result: {} })

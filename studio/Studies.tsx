@@ -1,3 +1,6 @@
+import loungeSource from '../examples/lounge.arq?raw'
+import lounge from '../examples/views/lounge.json'
+import { RenderAssets } from './RenderAssets'
 import { Measurements } from './Measurements'
 import { useEffect, useMemo, useState, type RefObject } from 'react'
 import {
@@ -32,6 +35,7 @@ export function Studies({
   visible: boolean
   disabled: boolean
 }) {
+  const sample = source === loungeSource
   const initial = useMemo(() => {
     try {
       return readStudy(source)
@@ -145,10 +149,18 @@ export function Studies({
           )}
         </small>
         <form
-          key={source}
+          key={String(sample)}
           onSubmit={(event) => {
             event.preventDefault()
-            const { level, ...settings } = Object.fromEntries(new FormData(event.currentTarget))
+            const { level, assets, temperature, ...form } = Object.fromEntries(
+              new FormData(event.currentTarget),
+            )
+            const settings = {
+              ...(sample && form.style === 'realistic' ? lounge : {}),
+              ...form,
+              temperature: Number(temperature),
+              assets: JSON.parse(String(assets)),
+            }
             const job = level ? { ...settings, floor: level } : { ...settings, scope: 'building' }
             const link = document.createElement('a')
             link.href = URL.createObjectURL(
@@ -213,6 +225,26 @@ export function Studies({
               <option value="final">Final</option>
             </select>
           </label>
+          <label className="study-title">
+            {t('Profile', 'Perfil')}
+            <select name="profile" defaultValue={sample ? 'interior' : 'standard'}>
+              <option value="standard">{t('Standard', 'Normal')}</option>
+              <option value="interior">Interior</option>
+              <option value="presentation">{t('Presentation', 'Apresentação')}</option>
+            </select>
+          </label>
+          <label className="study-title">
+            {t('White balance · K', 'Balanço de brancos · K')}
+            <input
+              name="temperature"
+              type="number"
+              min="2000"
+              max="10000"
+              required
+              defaultValue={sample ? lounge.temperature : 6500}
+            />
+          </label>
+          <RenderAssets sample={sample} />
           <button type="submit" disabled={disabled}>
             {t('Download settings', 'Descarregar opções')}
           </button>

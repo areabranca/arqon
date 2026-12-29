@@ -118,15 +118,57 @@ function infer(id: string) {
             ? 'plaster'
             : 'plain'
 }
-export function sceneJob(model: Model, source: string, args: Record<string, unknown>) {
+export const assetIds = [
+  'sofa',
+  'chair',
+  'rug',
+  'table',
+  'lamp',
+  'pendant',
+  'art',
+  'curtain',
+  'plant',
+] as const
+export type Library = {
+  models: string[]
+  maps: Record<string, Record<string, string>>
+  environment?: string
+}
+function placements(input: unknown, library?: Library) {
+  if (!Array.isArray(input) || input.length > 48) throw Error('Use up to 48 asset placements')
+  return input.map((a) => {
+    const custom = library?.models.includes(a?.id)
+    if (
+      !a ||
+      !point(a.at) ||
+      (!custom && !assetIds.includes(a.id)) ||
+      (a.rotation !== undefined && !range(a.rotation, 360, -360)) ||
+      (a.size !== undefined &&
+        (!point(a.size) || !a.size.every((x: number) => range(x, 30, 0.005)))) ||
+      (a.color !== undefined && (custom || !hex(a.color))) ||
+      Object.keys(a).some((k) => !['id', 'at', 'rotation', 'size', 'color'].includes(k))
+    )
+      throw Error('Invalid asset placement')
+    return { id: a.id, at: a.at, rotation: a.rotation ?? 0, size: a.size, color: a.color }
+  })
+}
+export function sceneJob(
+  model: Model,
+  source: string,
+  args: Record<string, unknown>,
+  library?: Library,
+) {
   const {
     style = 'realistic',
     floor,
     view = 'exterior',
     camera,
     roof = true,
-    trees = style === 'realistic',
-    ground = style !== 'depth',
+    profile = 'standard',
+    assets: input = [],
+    temperature = 6500,
+    trees = style === 'realistic' && profile !== 'interior',
+    ground = style !== 'depth' && profile !== 'interior',
     sky = style === 'realistic',
     sunlight = style !== 'depth',
     lighting = 'afternoon',
@@ -144,6 +186,9 @@ export function sceneJob(model: Model, source: string, args: Record<string, unkn
       (k) =>
         ![
           'style',
+          'assets',
+          'temperature',
+          'profile',
           'floor',
           'view',
           'camera',
@@ -163,6 +208,8 @@ export function sceneJob(model: Model, source: string, args: Record<string, unkn
           'exposure',
         ].includes(k),
     ) ||
+    (profile !== 'standard' && profile !== 'interior' && profile !== 'presentation') ||
+    !range(temperature, 10000, 2000) ||
     (scope !== 'building' && scope !== 'floor') ||
     (scope === 'building' && floor !== undefined) ||
     (resolution !== 'preview' && resolution !== '1080p' && resolution !== '4k') ||
@@ -182,7 +229,10 @@ export function sceneJob(model: Model, source: string, args: Record<string, unkn
         !point(l.at) ||
         !range(l.watts, 5000, 1) ||
         !hex(l.color) ||
-        Object.keys(l).some((k) => !['at', 'watts', 'color'].includes(k)),
+        (l.size !== undefined && !range(l.size, 10, 0.05)) ||
+        (l.target !== undefined &&
+          (!point(l.target) || JSON.stringify(l.target) === JSON.stringify(l.at))) ||
+        Object.keys(l).some((k) => !['at', 'watts', 'color', 'target', 'size'].includes(k)),
     ) ||
     typeof style !== 'string' ||
     !['realistic', 'clay', 'depth'].includes(style) ||
@@ -197,6 +247,7 @@ export function sceneJob(model: Model, source: string, args: Record<string, unkn
     (quality !== 'draft' && quality !== 'final')
   )
     throw Error('Invalid visual options. Choose one view or camera.')
+  const assets = placements(input, library)
   const levels =
     scope === 'building'
       ? model.floors
@@ -370,6 +421,10 @@ export function sceneJob(model: Model, source: string, args: Record<string, unkn
     roof,
     scope,
     storeys,
+    profile,
+    temperature,
+    assets,
+    assetHash: createHash('sha256').update(JSON.stringify(assets)).digest('hex'),
     width,
     height,
     resolution,
@@ -389,20 +444,26 @@ export function sceneJob(model: Model, source: string, args: Record<string, unkn
     far,
     bounds,
     triangles: count,
-    samples: style === 'depth' ? 2 : quality === 'final' ? 64 : 8,
+    samples:
+      style === 'depth' ? 2 : quality === 'final' ? (profile === 'presentation' ? 128 : 64) : 8,
     geometryHash: hash.digest('hex'),
     groups: [...groups.values()],
   }
 }
-export async function render(model: Model, source: string, args: Record<string, unknown>) {
+export async function render(
+  model: Model,
+  source: string,
+  args: Record<string, unknown>,
+  library?: Library,
+) {
   const { style = 'technical', ...legacy } = args
   if (style === 'technical') return { ...preview(model, legacy), style }
-  const job = sceneJob(model, source, args)
+  const job = sceneJob(model, source, args, library)
   const dir = await mkdtemp(join(tmpdir(), 'arqon-render-'))
   try {
     const input = join(dir, 'scene.json'),
       out = join(dir, 'frame.png')
-    await writeFile(input, JSON.stringify(job))
+    await writeFile(input, JSON.stringify({ ...job, library }))
     await promisify(execFile)(
       process.env.ARQON_BLENDER || 'blender',
       [

@@ -15,6 +15,9 @@ for (const path of [
   'THIRD-PARTY-NOTICES.txt',
   'dist/sdk/arqon.wasm',
   'dist/sdk/cycles.py',
+  'dist/sdk/interiors.py',
+  'examples/lounge.arq',
+  'examples/views/lounge.json',
   'examples/components.arq',
   'examples/coordination.arq',
 ])

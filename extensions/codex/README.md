@@ -25,7 +25,46 @@ For example, use the following options alongside the source of examples/connecti
 {"style":"realistic","floor":"Ground","view":"exterior","quality":"final","sky":true,"trees":true,"ground":true,"sunlight":true,"lighting":"afternoon","roof":true}
 ~~~
 
-Choose morning or afternoon for illustrative light, or study for the daylight sun direction of a declared @study. No solar compliance assessment is performed. Quality draft uses 8 samples and final uses 64. Depth uses 2. Blender includes authored roof forms unless roof is false. Context is procedural, separate from the model and unrelated to the actual site. Default cameras fit the current bounds. Use the same explicit camera, floor, roof setting and lighting for revision comparisons. Disable trees and ground to isolate the building.
+Choose morning or afternoon for illustrative light, or study for the daylight sun direction of a declared @study. No solar compliance assessment is performed. Quality draft uses 8 samples and final normally uses 64. Depth uses 2. Blender includes authored roof forms unless roof is false. Context is procedural, separate from the model and unrelated to the actual site. Default cameras fit the current bounds. Use the same explicit camera, floor, roof setting and lighting for revision comparisons. Disable trees and ground to isolate the building.
+
+### Interior rendering and asset library
+
+Open Lounge.arq in Studio → Studies → Rendering. The furniture panel adds, moves, rotates and removes pieces in render settings. Editing these settings does not change the live 3D viewport or the .arq. Save settings before switching projects. The sample uses a 21 mm Salon view and a second Reading camera.
+
+Use the bundled lounge.arq and lounge.json with render_project, or from the repository after build:ts run
+
+~~~sh
+node tools/render.mjs examples/lounge.arq salon.png --options examples/views/lounge.json
+~~~
+
+For a project-specific request, supply the complete source and adapt these options to its coordinates.
+
+~~~json
+{"style":"realistic","profile":"interior","view":"Salon","temperature":5900,"assets":[{"id":"sofa","at":[3.4,4.72,0],"rotation":0,"color":"#b8856a"},{"id":"rug","at":[3.5,3.38,0],"size":[4,3,0.02]}]}
+~~~
+
+- Up to 48 pieces. Built-in IDs are sofa, chair, table, rug, curtain, art, pendant, plant and lamp. The table includes styling objects. Lamps contribute light in realistic mode. Use the base centre in metres, rotation about +Z in degrees and optional local XYZ size in metres. The front faces −Y at zero degrees. Colour affects the main finish. Place art at its lower edge and pendants at their lowest point. Check collisions and clearances manually.
+- The interior profile defaults to no ground or trees and reduces indirect light noise. Standard and interior final quality target 64 samples. Presentation raises the final limit to 128. Use temperature for camera white balance (2000–10000 K). Area lights support optional target XYZ and size (disk diameter in metres). Oversized images may exceed client time limits.
+- Compare a furnished frame with assets set to [] using the same camera. geometryHash covers the architectural triangles. assetHash covers placement settings. Compare libraryHash too for external content. These hashes do not measure photographic fidelity. Furniture stays outside the bill, IFC and building dimensions. Depth and clay retain placed assets. Depth uses the building range and can clip distant props.
+
+#### Local libraries
+
+Only the repository CLI accepts a trusted local manifest. Use Blender 4.3 with its glTF importer enabled. Keep models, maps and panoramas inside the manifest directory. Use self-contained static GLB 2.0 files with embedded buffers, no external URIs, animations, rigs, lights or cameras. Prepare models in metres with the desired origin. Use a single root mesh when overriding size. Keep total referenced files below 256 MiB.
+
+~~~json
+{"models":{"AB_Chair":"chair.glb"},"maps":{"Oak":{"color":"oak.jpg","normal":"object-normal.png","roughness":"rough.png","height":"height.png"}},"environment":"studio.hdr"}
+~~~
+
+Use asset ID AB_Chair in settings. Maps target a declared material ID. Colour uses sRGB. Other channels use data values. Projection is box mapped, normal maps use object space and height produces bump shading only. Use HDR or EXR for the environment. Disable sunlight when the panorama already includes a strong sun. Use only assets you have rights to use.
+
+Generate the optional portable catalogue in a new directory and replay the same layout.
+
+~~~sh
+blender -b --factory-startup --python-exit-code 1 -P tools/export-furniture.py -- furniture
+node tools/render.mjs examples/lounge.arq portable.png --options furniture/layout.json --library furniture/library.json
+~~~
+
+Portable meshes retain basic materials. Procedural textures, render-only lights and per-instance tinting are specific to the built-in version. This is a local Areabranca example catalogue. It has no live Leg-Up access or verified supplier specifications.
 
 ### Whole buildings and finishes
 
@@ -43,8 +82,8 @@ Try this with the same source through render_project.
 
 - Choose preview (1024 × 768), 1080p (1920 × 1080) or 4k (3840 × 2160). Wide frames crop a fixed perspective vertically. Use the CLI for large images if your MCP client limits time or response size.
 - Materials are keyed by exact declared ID. A render override takes precedence over the compiled appearance. For plain textures the renderer recognizes common names such as Oak and Lime. Explicitly override with plain to suppress inference. Finishes include wood, stone, tile, plaster, concrete, metal and plain. Use roughness and metalness from 0 to 1, hex colour and scale from 0.05 to 20. These procedural approximations leave the source and bill unchanged. Inspect the returned finishes.
-- Realistic mode accepts up to 32 downward disk lights with at (XYZ), watts (1–5000) and color (#RRGGBB). Override automatic exposure with −6 to 6 stops. With trees enabled, treePositions replaces the default layout with up to 12 [x, y, size] triples in metres (size 1–20). Ground defaults just below the lowest solid. Set groundLevel to the site elevation to conceal basements. All landscape is illustrative.
-- The model includes slabs, forms, slats, simplified beams, columns, decks, stair treads from the level below, roof forms and flat roofs over the envelope or room footprints. Conventional walls use their first assembly layer. Conventional openings use closed panels with nominal 50 mm frames when unspecified, thin reflective glass and simplified doors. Hosted form fills follow their details. No MEP, furniture, hardware, complete finish build-ups or terrain survey. Explicit slab openings depend on declared voids.
+- Realistic mode accepts up to 32 aimable disk lights with at (XYZ), watts (1–5000) and color (#RRGGBB). Override automatic exposure with −6 to 6 stops. With trees enabled, treePositions replaces the default layout with up to 12 [x, y, size] triples in metres (size 1–20). Ground defaults just below the lowest solid. Set groundLevel to the site elevation to conceal basements. All landscape is illustrative.
+- The model includes slabs, forms, slats, simplified beams, columns, decks, stair treads from the level below, roof forms and flat roofs over the envelope or room footprints. Conventional walls use their first assembly layer. Conventional openings use closed panels with nominal 50 mm frames when unspecified, thin reflective glass and simplified doors. Hosted form fills follow their details. Optional render-only furniture. No MEP, hardware, complete finish build-ups or terrain survey. Explicit slab openings depend on declared voids.
 - Inspect storeys and compare geometryHash across passes with identical scope and roof. The hash covers triangle coordinates before scene dressing. Matching hashes do not establish completeness or certify dimensions. Use a fixed camera and resolution to compare revisions.
 
 [Visual review](https://arqon.areabranca.pt/render.html) compares saved PNGs locally and exports settings.json. Use the settings as tool arguments or run the following command from a built checkout.

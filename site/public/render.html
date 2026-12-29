@@ -200,14 +200,26 @@
     <section>
       <h1>Compare two views</h1>
       <p>
-        Drag the slider to compare the same camera in clay and daylight. Load your own PNGs to
-        review revisions locally.
+        Drag the slider to compare the same camera before and after furnishing. Load your own PNGs
+        to review revisions locally.
       </p>
+      <label for="comparison">Review sample</label
+      ><select id="comparison">
+        <option value="inside">Lounge · interior</option>
+        <option value="outside">Cedar · garden</option>
+      </select>
+      <div hidden>
+        <img id="ina" src="empty.webp" alt="" /><img id="inb" src="lounge.webp" alt="" /><img
+          id="outa"
+          src="clay.webp"
+          alt=""
+        /><img id="outb" src="realistic.webp" alt="" />
+      </div>
       <div id="stage">
-        <img id="b" src="realistic.webp" alt="View B" /><img id="a" src="clay.webp" alt="View A" />
+        <img id="b" src="lounge.webp" alt="View B" /><img id="a" src="empty.webp" alt="View A" />
         <div id="bar"></div>
-        <span id="la" style="left: 14px">A · Clay</span
-        ><span id="lb" style="right: 14px">B · Daylight</span>
+        <span id="la" style="left: 14px">A · Empty</span
+        ><span id="lb" style="right: 14px">B · Furnished</span>
       </div>
       <input type="range" min="0" max="100" value="45" id="slider" aria-label="Comparison split" />
       <div class="line">
@@ -216,8 +228,8 @@
         ><label class="pick">Load B<input id="fb" type="file" accept="image/png" /></label>
       </div>
       <p id="status">
-        Cedar.arq · two floors · fixed 36 mm camera. Settings configure the next render. The
-        comparison above uses saved images.
+        Lounge.arq · Salon · fixed 21 mm camera. Settings configure the next render. The comparison
+        above uses saved images.
       </p>
     </section>
     <form id="settings">
@@ -241,6 +253,23 @@
           <option selected value="1080p">Full HD · 1920 × 1080</option>
           <option value="4k">4K · 3840 × 2160</option>
         </select>
+        <label for="profile">Profile</label
+        ><select id="profile">
+          <option value="interior">Interior</option>
+          <option value="standard">Standard</option>
+          <option value="presentation">Presentation · 128 final samples</option>
+        </select>
+        <label for="layout">Furniture</label
+        ><select id="layout">
+          <option value="sample">Lounge.arq · 10 placements</option>
+          <option value="empty">Empty</option>
+        </select>
+        <small
+          >Choose Empty for other models. The Lounge layout includes lighting at fixed
+          coordinates.</small
+        >
+        <label for="temperature">White balance · K</label
+        ><input id="temperature" type="number" min="2000" max="10000" value="5900" required />
         <details id="finish">
           <summary>Material override</summary>
           <label for="material">Declared material ID</label
@@ -273,13 +302,13 @@
       </select>
       <div id="custom">
         <label for="eye">Eye · X, Y, Z in metres</label
-        ><input id="eye" value="13, -20, 1.65" /><label for="target"
+        ><input id="eye" value="4.45, 0.2, 1.32" /><label for="target"
           >Target · X, Y, Z in metres</label
-        ><input id="target" value="6, 2, 2.65" /><label for="lens">Lens · mm</label
-        ><input type="number" id="lens" min="12" max="150" value="36" />
+        ><input id="target" value="3.46, 4.5, 1.18" /><label for="lens">Lens · mm</label
+        ><input type="number" id="lens" min="12" max="150" value="21" />
       </div>
       <div id="named" hidden>
-        <label for="name">Camera name</label><input id="name" value="Garden" />
+        <label for="name">Camera name</label><input id="name" value="Salon" />
       </div>
       <div id="toggles">
         <label><input type="checkbox" id="roof" checked /> Roof forms</label
@@ -316,6 +345,19 @@
       el('bar').style.left = val('slider') + '%'
       el('a').style.clipPath = 'inset(0 ' + (100 - val('slider')) + '% 0 0)'
     }
+    el('comparison').onchange = () => {
+      const inside = val('comparison') === 'inside'
+      for (const id of ['a', 'b']) {
+        if (el(id).src.startsWith('blob:')) URL.revokeObjectURL(el(id).src)
+        el(id).src = el((inside ? 'in' : 'out') + id).src
+      }
+      el('stage').style.aspectRatio = '16/9'
+      el('la').textContent = inside ? 'A · Empty' : 'A · Clay'
+      el('lb').textContent = inside ? 'B · Furnished' : 'B · Daylight'
+      el('status').textContent =
+        (inside ? 'Lounge.arq · 21 mm' : 'Cedar.arq · 36 mm') +
+        ' · Example images only. Render settings are unchanged.'
+    }
     el('slider').oninput = split
     split()
     for (const id of ['a', 'b'])
@@ -343,6 +385,37 @@
         }
         img.src = url
       }
+    const lounge = {
+      style: 'realistic',
+      view: 'Salon',
+      profile: 'interior',
+      quality: 'final',
+      resolution: '1080p',
+      trees: true,
+      treePositions: [
+        [-4, 7, 6],
+        [-5, 4, 5],
+      ],
+      ground: true,
+      exposure: 0.1,
+      temperature: 5900,
+      lights: [
+        { at: [0.45, 2.7, 1.85], target: [4.2, 4.8, 1], watts: 175, color: '#f2f7ff', size: 2.6 },
+        { at: [3.4, 3.8, 3.04], watts: 48, color: '#ffe9d5' },
+      ],
+      assets: [
+        { id: 'rug', at: [3.5, 3.38, 0], size: [4.25, 3.55, 0.025] },
+        { id: 'sofa', at: [3.4, 4.72, 0.025] },
+        { id: 'table', at: [3.37, 3.16, 0.025], rotation: -8 },
+        { id: 'chair', at: [5.34, 3.18, 0.025], rotation: -114, color: '#9d573c' },
+        { id: 'curtain', at: [0.31, 4.94, 0], rotation: 90, size: [1.05, 0.19, 3.16] },
+        { id: 'curtain', at: [0.31, 1.05, 0], rotation: 90, size: [1.65, 0.19, 3.16] },
+        { id: 'plant', at: [1.09, 4.56, 0] },
+        { id: 'art', at: [3.33, 5.455, 1.28] },
+        { id: 'pendant', at: [3.36, 3.53, 2.14] },
+        { id: 'lamp', at: [5.45, 4.59, 0.025] },
+      ],
+    }
     function update(reset = false) {
       const style = val('style'),
         tech = style === 'technical',
@@ -380,6 +453,19 @@
       if (!simple) {
         o.lighting = val('lighting')
         o.quality = val('quality')
+      }
+      el('temperature').disabled = style !== 'realistic'
+      if (!tech) {
+        o.profile = val('profile')
+        if (style === 'realistic') o.temperature = +val('temperature')
+        if (val('layout') === 'sample') {
+          o.assets = lounge.assets
+          if (style === 'realistic') {
+            o.lights = lounge.lights
+            o.exposure = lounge.exposure
+            if (o.trees) o.treePositions = lounge.treePositions
+          }
+        }
       }
       if (view === 'custom') {
         const xyz = (id) =>
