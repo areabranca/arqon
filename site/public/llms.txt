@@ -51,3 +51,8 @@ Local Leg-Up JSON adapter and desktop observations for wall imports and Undo: ht
 For interior review use profile interior, optional asset placements and a fixed camera. The repository CLI can load a local GLB, PBR and HDRI catalogue with --library. MCP accepts built-in asset IDs only.
 
 Optional enhance true returns a separate local denoising proposal with depth and geometry masks. Cycles is authoritative. Use legup.catalogue/1 local snapshots for furniture estimates.
+
+Generative review in the Arqon source checkout
+https://github.com/areabranca/arqon/blob/main/docs/generative.md
+
+After a masked Cycles render, use `node tools/generative.mjs prepare salon.png guides`. Obtain permission before sending client images to a provider. Import a PNG with `node tools/generative.mjs apply salon.png variant candidate.png 0.5` and compare with `node tools/visual-review.mjs salon.png review.html variant`. Inspect the raw frame and drift map. Keep Cycles authoritative. Use `node tools/office-pilot.mjs salon.png source.arq catalogue.json estimate.html` for the source-checked draft. Never treat demo prices as supplier quotes.

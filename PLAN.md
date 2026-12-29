@@ -2,13 +2,18 @@
 
 The [roadmap](ROADMAP.md) covers the longer term. This plan tracks one working milestone and its successor. At each handoff, record what passed, move incomplete work forward explicitly and update both files.
 
+## v1.0.0-rc.18.37 · Generative rendering and office pilot
+
+Run the [guided comparison and printable estimate](docs/generative.md). Replay Lounge with the demo catalogue. Verify protected pixels, drift warnings and rejection of stale source or prices.
+
+### Next · RC.18.38 Office field validation
+
+Compare a permitted Leg-Up export with supplier dimensions, swatches and photographs. Ask an independent reviewer to record false positives and missed changes. Real client data and professional approval remain pending.
+
 ## v1.0.0-rc.18.36 · Material calibration and Areabranca catalogue
 
 Check the [calibrated review](docs/codex.md#calibrated-review-and-local-catalogue) using fictional catalogue prices. Compare masked output and verify the untouched Cycles reference. Check Studio placement, missing prices and duplicate identifiers.
 
-### Next · RC.18.37 Office pilot
-
-Map an authorized Leg-Up export, compare supplier dimensions and real swatches, and obtain an independent assessment of image quality. Keep enhanced images separate from approved references.
 
 ## v1.0.0-rc.18.35 · Photorealistic interiors and asset library
 

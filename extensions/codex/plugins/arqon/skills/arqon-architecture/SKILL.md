@@ -14,3 +14,8 @@ Use render_project with a complete standalone source. Technical supports top and
 For interiors start with the interior profile. Use the bundled lounge.arq and lounge.json as examples. Place only requested assets, in metres relative to the selected level or world XYZ for building scope. Keep an empty pass for comparison. Report geometryHash separately from assetHash. Never pass local paths through MCP. The local CLI handles explicitly supplied catalogues.
 
 When explicitly requested use enhance true with realistic mode. Return original Cycles first and label the derivative separately. Check referenceHash and report errors. Keep fictional catalogue totals distinct from approved prices. Use calibrated.json and areabranca.json for demo data only.
+
+Generative review in the Arqon source checkout
+https://github.com/areabranca/arqon/blob/main/docs/generative.md
+
+After a masked Cycles render, use `node tools/generative.mjs prepare salon.png guides`. Obtain permission before sending client images to a provider. Import a PNG with `node tools/generative.mjs apply salon.png variant candidate.png 0.5` and compare with `node tools/visual-review.mjs salon.png review.html variant`. Inspect the raw frame and drift map. Keep Cycles authoritative. Use `node tools/office-pilot.mjs salon.png source.arq catalogue.json estimate.html` for the source-checked draft. Never treat demo prices as supplier quotes.

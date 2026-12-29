@@ -1,6 +1,6 @@
 {
   "addOnName": "Arqon",
-  "version": "1.0.2160",
+  "version": "1.0.2170",
   "copyright": {
     "name": "Areabranca",
     "year": "2026"
@@ -10,5 +10,5 @@
   "languages": [
     "INT"
   ],
-  "arqonVersion": "1.0.0-rc.18.36"
+  "arqonVersion": "1.0.0-rc.18.37"
 }

@@ -292,6 +292,7 @@ export function Studies({
                 <input type="checkbox" name="enhance" />
                 {t('Local AI · separate copy with masks', 'IA local · cópia separada com máscaras')}
               </label>
+              <small>{t("After rendering, prepare a generative review in the CLI. No automatic upload.", "Após renderizar, prepare a revisão generativa na linha de comandos. Sem envio automático.")}</small>
             </>
           )}
           <RenderAssets sample={sample} viewer={viewer} level={renderLevel} />

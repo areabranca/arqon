@@ -586,3 +586,7 @@ node tools/render.mjs examples/connections.arq atelier.png axon Ground
 node tools/render.mjs examples/connections.arq roof.png axon Ground --roof
 node tools/render.mjs examples/connections.arq overhead.png top Ground
 ~~~
+
+## Generative rendering and office pilot
+
+See [guided comparison and estimate](generative.md). Use a new directory per run. Keep the Cycles frame, inspect flagged regions and ask before sharing any client imagery.

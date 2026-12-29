@@ -143,3 +143,8 @@ Copy plugins/arqon/team to your workspace. Ask Codex to inspect Main.arq with it
 ## Building from the repository
 
 This directory contains templates. From the repository root run `npm run setup` then `npm run build:codex`. Install from dist/codex-marketplace or use the ZIP in dist/codex. The source template needs the generated server and compiler.
+
+Generative review in the Arqon source checkout
+https://github.com/areabranca/arqon/blob/main/docs/generative.md
+
+After a masked Cycles render, use `node tools/generative.mjs prepare salon.png guides`. Obtain permission before sending client images to a provider. Import a PNG with `node tools/generative.mjs apply salon.png variant candidate.png 0.5` and compare with `node tools/visual-review.mjs salon.png review.html variant`. Inspect the raw frame and drift map. Keep Cycles authoritative. Use `node tools/office-pilot.mjs salon.png source.arq catalogue.json estimate.html` for the source-checked draft. Never treat demo prices as supplier quotes.
