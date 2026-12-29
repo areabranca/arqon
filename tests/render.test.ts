@@ -93,3 +93,47 @@ test('MCP renders a deterministic floor PNG with roof and view options, rejectin
   for (const r of result.slice(2, 4)) assert.notEqual(r.content[1].data, result[0].content[1].data)
   for (const r of result.slice(4)) assert.equal(r.isError, true)
 })
+
+import { sceneJob } from '../sdk/visual.js'
+test('visual styles and scene context preserve the same compiled geometry', () => {
+  const text = readFileSync('examples/connections.arq', 'utf8')
+  const m = model(text)
+  const a = sceneJob(m, text, { style: 'realistic' })
+  const b = sceneJob(m, text, { style: 'clay', view: 'south', ground: false })
+  const c = sceneJob(m, text, { style: 'depth', camera: a.camera })
+  assert.deepEqual(a.groups, b.groups)
+  assert.equal(a.geometryHash, c.geometryHash)
+  assert.deepEqual(a.camera, c.camera)
+  assert.equal(c.trees, false)
+  assert.ok(a.groups.some((g) => g.texture === 'glass'))
+  assert.notEqual(a.geometryHash, sceneJob(m, text, { roof: false }).geometryHash)
+  assert.equal(
+    new Set(
+      ['south', 'east', 'west', 'north', 'top', 'axon'].map((view) =>
+        JSON.stringify(sceneJob(m, text, { view }).camera.eye),
+      ),
+    ).size,
+    6,
+  )
+})
+test('named cameras, solar study and strict options', () => {
+  const cam = { eye: [3, -8, 2], target: [2, 2, 1], lens: 42 }
+  const text = source + '\n// @camera Garden ' + JSON.stringify(cam) + '\n'
+  const m = model(text)
+  assert.deepEqual(sceneJob(m, text, { view: 'Garden' }).camera, cam)
+  for (const args of [
+    { view: 'Missing' },
+    { camera: { ...cam, lens: -2 } },
+    { camera: cam, view: 'top' },
+    { trees: 'true' },
+    { lighting: 'study' },
+    { output: 'a.png' },
+    { style: 'depth', sky: true },
+  ])
+    assert.throws(() => sceneJob(m, text, args))
+  const study =
+    text +
+    '// @study {"latitude":41,"longitude":-8,"north":0,"zone":"Europe/Lisbon","date":"2026-06-21","minute":780}\n'
+  assert.ok(sceneJob(m, study, { lighting: 'study' }).sun[2]! > 0)
+  assert.throws(() => sceneJob(m, study.replace('780', '0'), { lighting: 'study' }))
+})

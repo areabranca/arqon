@@ -40,16 +40,36 @@ export function preview(model: Model, args: Record<string, unknown>) {
     (floor !== undefined && typeof floor !== 'string')
   )
     throw Error('Use view axon or top, an optional floor name and a boolean roof.')
+  const { triangles, f } = sceneGeometry(model, floor, roof)
+  return {
+    floor: f.name,
+    view,
+    roof,
+    triangles: triangles.length,
+    image: raster(triangles, view === 'top'),
+  }
+}
+export function sceneGeometry(model: Model, floor: unknown, roof: boolean) {
   const f = floor === undefined ? model.floors[0] : model.floors.find((x) => x.name === floor)
   if (!f) throw Error('Unknown floor')
   const palette = new Map(model.materials.map((m) => [m.id, parseInt(m.color.slice(1), 16)]))
   const triangles: Triangle[] = []
-  function add(mesh: ReturnType<typeof formMesh>, color: number) {
+  const ids: (string | undefined)[] = []
+  function add(mesh: ReturnType<typeof formMesh>, color: number, id?: string) {
     if (mesh.faces.length + triangles.length > 40000) throw Error('Preview exceeds 40000 triangles')
-    for (const [a, b, c] of mesh.faces)
+    for (const [a, b, c] of mesh.faces) {
+      ids.push(id)
       triangles.push([mesh.vertices[a]!, mesh.vertices[b]!, mesh.vertices[c]!, color])
+    }
   }
-  function plate(boundary: Ring, at: number, depth: number, color: number, holes: Ring[] = []) {
+  function plate(
+    boundary: Ring,
+    at: number,
+    depth: number,
+    color: number,
+    holes: Ring[] = [],
+    id?: string,
+  ) {
     if (boundary.length < 3 || depth <= 0) return
     add(
       formMesh({
@@ -64,6 +84,7 @@ export function preview(model: Model, args: Record<string, unknown>) {
         cuts: holes.map((boundary) => ({ boundary, depth })),
       }),
       color,
+      id,
     )
   }
   const plates = slabs(f)
@@ -76,16 +97,18 @@ export function preview(model: Model, args: Record<string, unknown>) {
         -Math.max(0.01, f.slab),
         Math.max(0.01, f.slab),
         palette.get(r.finish ?? '') ?? 0xe2d4bd,
+        [],
+        r.finish ?? undefined,
       )
   for (const w of f.walls) {
     const material = model.assemblies.find((a) => a.id === w.assembly)?.layers[0]?.material
-    for (const mesh of conventional(w)) add(mesh, palette.get(material ?? '') ?? 0xfffcf3)
+    for (const mesh of conventional(w)) add(mesh, palette.get(material ?? '') ?? 0xfffcf3, material)
   }
   for (const g of f.forms ?? []) {
     if (g.role === 'roof' && !roof) continue
     if (g.detailing)
       g.detailing.layers.forEach((band, i) =>
-        add(formMesh(g, i), palette.get(band.material) ?? 0xfff8ea),
+        add(formMesh(g, i), palette.get(band.material) ?? 0xfff8ea, band.material),
       )
     else add(formMesh(g), g.role === 'roof' ? 0x567976 : 0xf7f2e7)
   }
@@ -101,15 +124,11 @@ export function preview(model: Model, args: Record<string, unknown>) {
         s.base,
         s.height,
         palette.get(s.materialId ?? '') ?? 0xb68654,
+        [],
+        s.materialId ?? undefined,
       )
   if (!triangles.length) throw Error('No supported geometry on this floor')
-  return {
-    floor: f.name,
-    view,
-    roof,
-    triangles: triangles.length,
-    image: raster(triangles, view === 'top'),
-  }
+  return { triangles, f, ids }
 }
 // Orthographic projection, depth-tested triangles and a directional shadow map.
 function raster(scene: Triangle[], top: boolean) {

@@ -2,13 +2,17 @@
 
 The [roadmap](ROADMAP.md) covers the longer term. This plan tracks one working milestone and its successor. At each handoff, record what passed, move incomplete work forward explicitly and update both files.
 
+## v1.0.0-rc.18.33 · Rendering and visual review
+
+Run the [camera examples](docs/codex.md#render-a-single-arq-file) with Blender 4.3. Check one interior, an exterior, the same façade in clay and a depth pass. Compare the geometry hash for the same selected floor. Test the portal settings and local split view. Keep the office trial pending.
+
+### Next · RC.18.34 Multi-storey rendering
+
+Check levels, stairs, conventional fills and automatic geometry coverage before attempting presentation of complete buildings.
+
 ## v1.0.0-rc.18.32 · Office pilot and import reconciliation
 
 Repeat the [RC.18.31 Windows build](https://github.com/areabranca/arqon/actions/runs/52383085710) on this revision. Follow the [office checklist](extensions/archicad/README.md#office-reconciliation) and check an authorized Leg-Up export and private PLN. The synthetic fixture exercises five walls and nineteen layer instances. Review the [Codex PNG preview](docs/codex.md#render-a-single-arq-file) against Connections in Studio.
-
-### Next · RC.18.33 Rendering and visual review
-
-Investigate named cameras, paired revision views and explicit geometry coverage. Keep the desktop trial open until checked with a real project.
 
 ## v1.0.0-rc.18.31 · Desktop validation and Leg-Up export adapter
 

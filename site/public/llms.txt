@@ -45,3 +45,5 @@ Selected door and window synchronization via read-only MCP tools, manual review 
 Local Leg-Up project export, approved PLN seed and read-only project checks: https://github.com/areabranca/arqon/tree/main/extensions/archicad#leg-up-and-areabranca-templates
 
 Local Leg-Up JSON adapter and desktop observations for wall imports and Undo: https://github.com/areabranca/arqon/tree/main/extensions/archicad#desktop-validation
+
+[Configure render_project](https://arqon.areabranca.pt/render.html) for technical, realistic, clay and depth frames. Use one explicit camera for comparisons.

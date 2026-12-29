@@ -10,13 +10,39 @@ Studio itself makes no AI network calls. Codex may send project text, comments a
 
 ## Render a single .arq file
 
-Ask Codex to use `render_project` to show the Ground floor of Connections in axonometric view without its roof. Then request a second frame with the roof on. Check the revision returned with each PNG. For a separate architectural visualization, pair the image with the same revision's `read_project` rendering brief. Review any generated image against the model before presenting it.
+Ask Codex to call `render_project` with the complete authorized source and your options. In fixed-file mode omit source. A successful response contains revision metadata and a 1024 × 768 MCP image. Each request covers one floor (default first) of a standalone file up to 256 KiB. No model file is modified.
 
-The plugin accepts the complete single-file source (up to 256 KiB). A fixed-file MCP server reads the configured file instead. Options are `view` (axon or top), `floor` (exact name, default first floor) and `roof` (boolean, default false). A successful response contains JSON metadata followed by an MCP image block with a 1024 × 768 PNG. The tool writes no files.
+| Style | Views and use |
+| --- | --- |
+| technical (default) | Local Node preview with axon or top projection. Roof forms off by default. |
+| realistic | Blender Cycles, procedural materials, glass for hosted form windows, grass, trees, sky and sun. |
+| clay | Blender Cycles with a neutral surface for checking volumes. |
+| depth | Relative camera Z image for visual guidance. Near is light, far is dark, black is background. Use the returned far distance. No terrain or lighting controls. |
 
-The renderer uses compiled wall solids, opening cuts, slabs, forms and slats. Top is an overhead projection, not a cut plan. Only explicit roof forms are toggled. Conventional walls use the first assembly colour. Automatic floors use room footprints. Lighting and shadows are illustrative. No textures, glazing, leaves, furniture, stairs, services, site context or solar study are rendered. Complexity limits include 40,000 triangles and a raster workload cap. Use Studio for detailed review.
+Install Blender 4.3 with Cycles for the last three modes. Put blender on PATH or set ARQON_BLENDER in the server environment to the executable, e.g. /Applications/Blender.app/Contents/MacOS/Blender. Restart the MCP server after changing the environment. The local adapter passes numeric geometry and settings to a bundled script with factory settings and auto-execution disabled. The renderer uses temporary files, a four-minute timeout and a 40,000-triangle project limit. Render time depends on hardware. Try draft first.
 
-Read the [studio specification](studio.md) for roles. This guide is the working contract for assistants.
+Blender presets include exterior, south, north, east, west, axon and top. Cardinal names identify the camera side in model coordinates. For a fixed perspective use camera instead of view. Eye and target are local XYZ metres above the chosen floor, with Z up. Lens is 12–150 mm. Optional ortho gives orthographic width in metres. To reuse an exact view, add a single-line camera comment and ask for view Garden.
+
+~~~text
+// @camera Garden {"eye":[11,-13,1.7],"target":[4,2,2.1],"lens":42}
+~~~
+
+For example, use the following options alongside the source of examples/connections.arq.
+
+~~~json
+{"style":"realistic","floor":"Ground","view":"exterior","quality":"final","sky":true,"trees":true,"ground":true,"sunlight":true,"lighting":"afternoon","roof":true}
+~~~
+
+Choose morning or afternoon for illustrative light, or study for the daylight sun direction of a declared @study. No solar compliance assessment is performed. Quality draft uses 8 samples and final uses 64. Depth uses 2. Blender includes authored roof forms unless roof is false. Context is procedural, separate from the model and unrelated to the actual site. Default cameras fit the current bounds. Use the same explicit camera, floor, roof setting and lighting for revision comparisons. Disable trees and ground to isolate the building.
+
+For realistic views inside the model bounds the renderer raises exposure. Direct sunlight through hosted glass is approximated. The renderer uses compiled slabs, conventional wall solids, forms and slats. Automatic floors use room footprints. Conventional openings are empty cuts. Blender also includes frames, panels and lintels from detailed form openings. Colours and textures are approximations. Stairs, services, furnishings, adjacent storeys and real site surveys are outside this preview. The geometryHash covers submitted triangle coordinates before scene dressing. Matching hashes do not establish completeness or certify dimensions.
+
+[Visual review](https://arqon.areabranca.pt/render.html) compares saved PNGs locally and exports settings.json. Use the settings as tool arguments or run the following command from a built checkout.
+
+~~~sh
+node tools/render.mjs examples/connections.arq facade.png --options examples/views/exterior.json
+node tools/render.mjs examples/connections.arq room.png --options examples/views/interior.json
+~~~
 
 ## Why a language oriented toward AI
 

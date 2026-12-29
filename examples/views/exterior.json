@@ -1,0 +1,12 @@
+{
+  "style": "realistic",
+  "floor": "Ground",
+  "camera": { "eye": [11, -13, 1.7], "target": [4, 2, 2.1], "lens": 42 },
+  "roof": true,
+  "trees": true,
+  "sky": true,
+  "ground": true,
+  "sunlight": true,
+  "lighting": "afternoon",
+  "quality": "final"
+}

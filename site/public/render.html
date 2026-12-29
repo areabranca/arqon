@@ -1,0 +1,388 @@
+<!doctype html>
+<html lang="en">
+  <meta charset="utf-8" /><meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Visual review · Arqon</title>
+  <style>
+    * {
+      box-sizing: border-box;
+    }
+    body {
+      margin: 0;
+      background: #f4f6f3;
+      color: #193436;
+      font: 15px/1.45 system-ui;
+    }
+    header {
+      background: white;
+      border-bottom: 1px solid #d5dfda;
+    }
+    nav,
+    main {
+      max-width: 1340px;
+      margin: auto;
+      padding: 20px 4vw;
+    }
+    nav,
+    .line {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+    a {
+      color: #006d59;
+      text-decoration: none;
+      font-weight: 650;
+    }
+    nav b {
+      font-size: 21px;
+      letter-spacing: -0.7px;
+    }
+    main {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) 336px;
+      gap: 3vw;
+      padding-top: 34px;
+    }
+    h1 {
+      font-size: clamp(28px, 3vw, 42px);
+      letter-spacing: -1.6px;
+      margin: 0;
+    }
+    h2 {
+      font-size: 21px;
+      margin: 0 0 17px;
+    }
+    p {
+      color: #51696a;
+      margin: 6px 0 18px;
+      font-size: 14px;
+    }
+    form {
+      background: white;
+      padding: 23px;
+      border: 1px solid #d4dfd9;
+      border-radius: 16px;
+      align-self: start;
+    }
+    label {
+      display: block;
+      font-weight: 600;
+      font-size: 13px;
+      margin: 12px 0 5px;
+    }
+    input,
+    select,
+    button {
+      font: inherit;
+      accent-color: #00755f;
+    }
+    select,
+    input:not([type='checkbox'], [type='range'], [type='file']),
+    button {
+      border: 1px solid #c5d3cf;
+      background: white;
+      padding: 9px;
+      border-radius: 7px;
+      min-width: 0;
+      width: 100%;
+      color: inherit;
+    }
+    button,
+    .pick {
+      cursor: pointer;
+    }
+    button {
+      background: #00755f;
+      color: white;
+      font-weight: 600;
+      margin-top: 12px;
+    }
+    .pick {
+      margin: 0;
+      background: #e2eee9;
+      padding: 9px 14px;
+      border-radius: 7px;
+      color: #006550;
+    }
+    .pick:focus-within {
+      outline: 2px solid teal;
+    }
+    .pick input {
+      position: absolute;
+      width: 1px;
+      opacity: 0;
+    }
+    #stage {
+      aspect-ratio: 4/3;
+      position: relative;
+      overflow: hidden;
+      border-radius: 13px;
+      background: #d9e3dd;
+    }
+    img {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      object-fit: contain;
+    }
+    #bar {
+      position: absolute;
+      top: 0;
+      height: 100%;
+      width: 2px;
+      background: white;
+      left: 45%;
+    }
+    #stage span {
+      position: absolute;
+      top: 15px;
+      background: #183331cc;
+      color: white;
+      padding: 5px 10px;
+      border-radius: 6px;
+      font-size: 12px;
+      max-width: 40%;
+      overflow: hidden;
+      white-space: nowrap;
+    }
+    #slider {
+      width: 100%;
+      margin: 16px 0;
+    }
+    pre {
+      white-space: pre-wrap;
+      overflow-wrap: anywhere;
+      font-size: 12px;
+      background: #f1f5f3;
+      padding: 10px;
+      border-radius: 6px;
+    }
+    details {
+      margin-top: 14px;
+      font-size: 13px;
+    }
+    summary {
+      cursor: pointer;
+    }
+    #toggles {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+    }
+    #toggles label {
+      margin: 6px 0;
+    }
+    small {
+      color: #526a6b;
+    }
+    [hidden] {
+      display: none !important;
+    }
+    @media (max-width: 850px) {
+      main {
+        grid-template-columns: 100%;
+        gap: 24px;
+        padding-top: 18px;
+      }
+      form {
+        padding: 18px;
+      }
+    }
+  </style>
+  <header>
+    <nav>
+      <b>Arqon <span style="font-weight: 400">/ Visual review</span></b
+      ><a href="https://arqon.areabranca.pt/#extensions/codex">Codex kit ↗</a>
+    </nav>
+  </header>
+  <main>
+    <section>
+      <h1>Compare two views</h1>
+      <p>
+        Drag the slider to compare the same camera in clay and daylight. Load your own PNGs to
+        review revisions locally.
+      </p>
+      <div id="stage">
+        <img id="b" src="realistic.webp" alt="View B" /><img id="a" src="clay.webp" alt="View A" />
+        <div id="bar"></div>
+        <span id="la" style="left: 14px">A · Clay</span
+        ><span id="lb" style="right: 14px">B · Daylight</span>
+      </div>
+      <input type="range" min="0" max="100" value="45" id="slider" aria-label="Comparison split" />
+      <div class="line">
+        <label class="pick">Load A<input id="fa" type="file" accept="image/png" /></label
+        ><small>Local files only</small
+        ><label class="pick">Load B<input id="fb" type="file" accept="image/png" /></label>
+      </div>
+      <p id="status">
+        Connections.arq · fixed 42 mm camera. Settings configure the next render. The comparison
+        above uses saved images.
+      </p>
+    </section>
+    <form id="settings">
+      <h2>Configure a render</h2>
+      <label for="style">Style</label
+      ><select id="style">
+        <option value="realistic">Architectural · Cycles</option>
+        <option value="clay">Clay model · Cycles</option>
+        <option value="depth">Depth map · Cycles</option>
+        <option value="technical">Technical · built in</option>
+      </select>
+      <label for="floor">Floor</label><input id="floor" placeholder="First floor in file" />
+      <label for="view">View</label
+      ><select id="view">
+        <option value="custom">Custom perspective</option>
+        <option>exterior</option>
+        <option>south</option>
+        <option>north</option>
+        <option>east</option>
+        <option>west</option>
+        <option>axon</option>
+        <option>top</option>
+        <option value="named">Named camera</option>
+      </select>
+      <div id="custom">
+        <label for="eye">Eye · X, Y, Z in metres</label
+        ><input id="eye" value="11, -13, 1.7" /><label for="target"
+          >Target · X, Y, Z in metres</label
+        ><input id="target" value="4, 2, 2.1" /><label for="lens">Lens · mm</label
+        ><input type="number" id="lens" min="12" max="150" value="42" />
+      </div>
+      <div id="named" hidden>
+        <label for="name">Camera name</label><input id="name" value="Garden" />
+      </div>
+      <div id="toggles">
+        <label><input type="checkbox" id="roof" checked /> Roof forms</label
+        ><label><input type="checkbox" id="trees" checked /> Trees</label
+        ><label><input type="checkbox" id="ground" checked /> Ground</label
+        ><label><input type="checkbox" id="sky" checked /> Sky</label
+        ><label><input type="checkbox" id="sunlight" checked /> Sun</label>
+      </div>
+      <div id="lightingBox">
+        <label for="lighting">Light</label
+        ><select id="lighting">
+          <option value="afternoon">Afternoon</option>
+          <option value="morning">Morning</option>
+          <option value="study">Project @study</option>
+        </select>
+        <label for="quality">Quality</label
+        ><select id="quality">
+          <option value="draft">Draft · 8 samples</option>
+          <option value="final">Final · 64 samples</option>
+        </select>
+      </div>
+      <button>Save settings.json</button
+      ><small id="hint">Use with the local renderer. Cycles requires Blender 4.3.</small>
+      <details>
+        <summary>Options for render_project</summary>
+        <pre id="code"></pre>
+      </details>
+    </form>
+  </main>
+  <script>
+    const el = (id) => document.getElementById(id),
+      val = (id) => el(id).value
+    function split() {
+      el('bar').style.left = val('slider') + '%'
+      el('a').style.clipPath = 'inset(0 ' + (100 - val('slider')) + '% 0 0)'
+    }
+    el('slider').oninput = split
+    split()
+    for (const id of ['a', 'b'])
+      el('f' + id).onchange = (e) => {
+        const file = e.target.files[0]
+        if (!file) return
+        if (file.type !== 'image/png' || file.size > 16000000) {
+          el('status').textContent = 'Use a PNG under 16 MB.'
+          return
+        }
+        const url = URL.createObjectURL(file),
+          img = new Image()
+        img.onload = () => {
+          el(id).src = url
+          el('l' + id).textContent = id.toUpperCase() + ' · ' + file.name
+          el('status').textContent =
+            'Check that both revisions use the same camera, floor and resolution.'
+        }
+        img.onerror = () => {
+          URL.revokeObjectURL(url)
+          el('status').textContent = 'Cannot read PNG.'
+        }
+        img.src = url
+      }
+    function update(reset = false) {
+      const style = val('style'),
+        tech = style === 'technical',
+        simple = tech || style === 'depth'
+      for (const opt of el('view').options)
+        opt.disabled = tech && !['axon', 'top'].includes(opt.value)
+      if (reset) {
+        el('view').value = tech ? 'axon' : 'custom'
+        el('roof').checked = !tech
+      }
+      const view = val('view'),
+        o = { style, roof: el('roof').checked }
+      if (val('floor')) o.floor = val('floor')
+      el('custom').hidden = view !== 'custom'
+      el('named').hidden = view !== 'named'
+      el('lightingBox').hidden = simple
+      el('lens').disabled = view !== 'custom'
+      for (const key of ['trees', 'ground', 'sky', 'sunlight']) {
+        el(key).parentNode.hidden = simple
+        if (reset) el(key).checked = style === 'realistic' || key === 'ground' || key === 'sunlight'
+        if (!simple) o[key] = el(key).checked
+      }
+      if (!simple) {
+        o.lighting = val('lighting')
+        o.quality = val('quality')
+      }
+      if (view === 'custom') {
+        const xyz = (id) =>
+          val(id)
+            .split(',')
+            .map((s) => (s.trim() ? Number(s) : NaN))
+        const eye = xyz('eye'),
+          target = xyz('target'),
+          lens = +val('lens')
+        if (
+          ![eye, target].every(
+            (p) => p.length === 3 && p.every((n) => Number.isFinite(n) && Math.abs(n) <= 1e6),
+          ) ||
+          Math.hypot(...eye.map((v, i) => v - target[i])) < 0.1 ||
+          lens < 12 ||
+          lens > 150
+        )
+          throw Error('Check coordinates and lens.')
+        o.camera = { eye, target, lens }
+      } else {
+        o.view = view === 'named' ? val('name') : view
+        if (!/^[A-Za-z][\w-]{0,47}$/.test(o.view)) throw Error('Check camera name.')
+      }
+      el('code').textContent = JSON.stringify(o, null, 2)
+      return o
+    }
+    el('settings').oninput = (e) => {
+      try {
+        update(e.target.id === 'style')
+      } catch (err) {
+        el('code').textContent = err.message
+      }
+    }
+    el('settings').onsubmit = (e) => {
+      e.preventDefault()
+      try {
+        const blob = new Blob([JSON.stringify(update(), null, 2)], { type: 'application/json' }),
+          a = document.createElement('a')
+        a.href = URL.createObjectURL(blob)
+        a.download = 'settings.json'
+        a.click()
+        setTimeout(() => URL.revokeObjectURL(a.href), 3000)
+        el('hint').textContent = 'Pass settings.json to tools/render.mjs with --options.'
+      } catch (err) {
+        el('hint').textContent = err.message
+      }
+    }
+    update()
+  </script>
+</html>

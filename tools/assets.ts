@@ -30,3 +30,4 @@ writeFileSync(
     .join(''),
 )
 copyFileSync('node_modules/ajv/LICENSE', 'dist/sdk/AJV-LICENSE')
+copyFileSync('sdk/cycles.py', 'dist/sdk/cycles.py')

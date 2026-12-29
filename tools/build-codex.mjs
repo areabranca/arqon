@@ -14,6 +14,7 @@ for (const path of [
   'LICENSE',
   'THIRD-PARTY-NOTICES.txt',
   'dist/sdk/arqon.wasm',
+  'dist/sdk/cycles.py',
   'examples/components.arq',
   'examples/coordination.arq',
 ])

@@ -2,7 +2,7 @@
 
 Arqon aims to let architects, engineers and AI tools work on the same reviewable building description. The browser should show how a proposed change affects geometry, quantities and other disciplines before anyone accepts it.
 
-See the [implementation plan](PLAN.md) for the next tasks and checks. Versions after v1.0.0-rc.18.32 are proposals. Sequence depends on the evidence at each milestone.
+See the [implementation plan](PLAN.md) for the next tasks and checks. Versions after v1.0.0-rc.18.33 are proposals. Sequence depends on the evidence at each milestone.
 
 ## Implemented in the source tree
 
@@ -85,12 +85,13 @@ See the [implementation plan](PLAN.md) for the next tasks and checks. Versions a
 | 1.0.0-rc.18.30 | Local Leg-Up revision, approved PLN copy and read-only Archicad project checks. Private template and Windows validation pending |
 | 1.0.0-rc.18.31 | Configurable local export adapter and three desktop observations for GUIDs and attribute presence. Real office trial pending |
 | 1.0.0-rc.18.32 | Directed wall and composite checks, Codex PNG previews. Private office and desktop trials pending |
+| 1.0.0-rc.18.33 | Single-floor Cycles rendering, named cameras, depth, context and local PNG comparison |
 
 ## Proposed milestones
 
 | Version | Outcome                 | Demonstration required                                                                                                                                  |
 | ------- | ----------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| 1.0.0-rc.18.33 | Rendering and visual review | Compare revisions with the same camera and report omissions |
+| 1.0.0-rc.18.34 | Multi-storey rendering | Compare stacked floors, stairs and coverage |
 | Pre-stable | Independent pilot | Replay external projects, measure browser performance and compare survey, official constraints and professional findings |
 | 1.0     | Stable public contracts | Publish compatibility guarantees for syntax, IDs, IR and SDK. Run migration fixtures and reproduce a reviewed project from a clean checkout             |
 

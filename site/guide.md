@@ -282,3 +282,5 @@ Extract the Archicad source kit and run `node simulate-project.mjs .`. For an of
 Run `node legup.mjs legup-export.example.json DEMO legup-map.json normalized.json` in the kit to try the configurable field mapping. See the [desktop trial](https://github.com/areabranca/arqon/tree/main/extensions/archicad#desktop-validation) for three read-only checks around a manual import and Undo.
 
 Use render_project for 1024 × 768 axonometric or overhead PNG previews. See [supported geometry and limits](https://github.com/areabranca/arqon/blob/main/docs/codex.md#render-a-single-arq-file).
+
+[Visual review](https://arqon.areabranca.pt/render.html) exports camera and lighting settings and compares local images. Use Blender 4.3 for realistic, clay and depth rendering. Technical previews require only Node.

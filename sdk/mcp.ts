@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-import { preview } from './preview.js'
+import { render } from './visual.js'
 import { analysisTools, analyze } from './mcp-analysis.js'
 import { interiorSchedule } from './interior.js'
 import { billOfQuantities } from './bill.js'
@@ -66,12 +66,31 @@ const tools = [
   {
     name: 'render_project',
     description:
-      'Return a 1024 x 768 PNG of one compiled floor, first by default. Axonometric or overhead, fixed lighting. Roof forms hidden by default. Use read_project for the rendering brief.',
+      'Return a 1024 x 768 PNG of one compiled floor, first by default. Technical axon/top by default. Blender 4.3 styles realistic, clay and depth support cardinal views, exterior, named @camera, or explicit eye and target in local metres. Choose either view or camera.',
     inputSchema: inline(
       object(
         {
           floor: { type: 'string' },
-          view: { type: 'string', enum: ['axon', 'top'] },
+          view: {
+            type: 'string',
+            description: 'axon, top, exterior, north, south, east, west or named camera',
+          },
+          style: { type: 'string', enum: ['technical', 'realistic', 'clay', 'depth'] },
+          camera: object(
+            {
+              eye: { type: 'array', items: { type: 'number' }, minItems: 3, maxItems: 3 },
+              target: { type: 'array', items: { type: 'number' }, minItems: 3, maxItems: 3 },
+              lens: { type: 'number', minimum: 12, maximum: 150 },
+              ortho: { type: 'number', exclusiveMinimum: 0 },
+            },
+            ['eye', 'target', 'lens'],
+          ),
+          trees: { type: 'boolean' },
+          ground: { type: 'boolean' },
+          sky: { type: 'boolean' },
+          sunlight: { type: 'boolean' },
+          lighting: { type: 'string', enum: ['morning', 'afternoon', 'study'] },
+          quality: { type: 'string', enum: ['draft', 'final'] },
           roof: { type: 'boolean' },
         },
         [],
@@ -97,7 +116,7 @@ async function call(name: string, args: ChangeRequest) {
     if (Buffer.byteLength(source) > versions.maxBytes) throw Error('Source too large')
     const result = compile(source)
     if (!result.success) return result
-    const { image, ...frame } = preview(result.model, { ...args })
+    const { image, ...frame } = await render(result.model, source, { ...args })
     return {
       image,
       metadata: {
@@ -106,7 +125,7 @@ async function call(name: string, args: ChangeRequest) {
         width: 1024,
         height: 768,
         scope:
-          'Walls, slabs, forms and slats. Openings shown as cuts. Illustrative colours and fixed shadows. No services, furnishings or solar analysis.',
+          'Single floor. Blender includes hosted form fills. Conventional openings are cuts. Context is illustrative. No services or furnishings.',
       },
     }
   }
@@ -205,7 +224,7 @@ for await (const line of createInterface({ input: process.stdin, crlfDelay: Infi
       result: {
         protocolVersion: versions.mcp,
         capabilities: { tools: {} },
-        serverInfo: { name: 'arqon', version: '1.0.0-rc.18.32' },
+        serverInfo: { name: 'arqon', version: '1.0.0-rc.18.33' },
       },
     })
   else if (method === 'ping') send(id, { result: {} })
