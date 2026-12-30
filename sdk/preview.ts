@@ -55,7 +55,11 @@ export function sceneGeometry(
   floor: unknown,
   roof: boolean,
   visual = false,
-  assembly?: { phase: number; walls: ReturnType<typeof physical>['walls'] },
+  assembly?: {
+    pads: ReturnType<typeof import('./supports.js').footings>
+    phase: number
+    walls: ReturnType<typeof physical>['walls']
+  },
 ) {
   const f = floor === undefined ? model.floors[0] : model.floors.find((x) => x.name === floor)
   if (!f) throw Error('Unknown floor')
@@ -113,6 +117,12 @@ export function sceneGeometry(
     ]
   }
   if (visual) {
+    if (
+      assembly &&
+      f === model.floors.reduce((lowest, v) => (v.elevation < lowest.elevation ? v : lowest))
+    )
+      for (const pad of assembly.pads)
+        plate(rect(pad), pad.z - f.elevation, pad.height, 0x93968e, [], pad.id)
     if (roof && f.roofThickness) {
       const cover = f.envelope ?? f.construction?.boundary
       for (const boundary of cover

@@ -1,3 +1,4 @@
+import { connections, footings } from '../sdk/supports.js'
 import * as T from 'three'
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js'
 import { names, phases, physical, type Part } from '../sdk/physical.js'
@@ -7,18 +8,25 @@ import type { Model } from '../sdk/model.js'
 
 export function physicalView(
   host: HTMLElement,
-  models: Partial<Record<System, Model>>,
+  models: Partial<Record<System | 'original', Model>>,
   initial: System,
+  pads = footings(''),
 ) {
   const root = host.shadowRoot ?? host.attachShadow({ mode: 'open' })
   root.innerHTML = `<style>
  *{box-sizing:border-box}main{height:100%;display:flex;flex-direction:column;background:#eef0ec;color:#193e37;font:14px/1.45 system-ui;text-align:left}
  header,nav,footer{display:flex;align-items:center;gap:12px;flex-wrap:wrap;padding:14px 22px;background:#fff}header{justify-content:space-between;border-bottom:1px solid #dfe4df}b{font-size:18px}button,select{background:white;color:inherit;border:1px solid #ced6d2;font:inherit;border-radius:6px;padding:8px;cursor:pointer;max-width:100%}button[aria-pressed=true],#save{background:#116954;color:white;border-color:#116954}nav{gap:6px}label{display:flex;align-items:center;gap:6px}input{accent-color:#116954;max-width:120px}section{flex:1;position:relative;min-height:290px;overflow:hidden}canvas{display:block;width:100%;height:100%}aside,output{position:absolute;background:#fffef9eb;padding:10px 15px;pointer-events:none;border-radius:6px;max-width:95%}aside{top:14px;left:18px}output{bottom:14px;left:18px}footer{justify-content:space-between;font-size:12px}#legend{display:flex;gap:12px;flex-wrap:wrap}i{display:inline-block;width:10px;height:10px;border:1px solid #0002;margin-right:5px}small{color:#47615c} @media(max-width:720px){header,nav,footer{padding:8px;gap:4px}main{font-size:12px}button,select{padding:6px}main{height:auto;min-height:100%}section{min-height:50vh}}
  </style><main><header><b>Arqon · Sistemas construtivos</b><div><select aria-label="Sistema" id="system"></select> <select aria-label="Parede" id="wall"></select> <button id="fit">Enquadrar</button> <button id="save">Exportar JSON</button></div></header>
- <nav><span>Mostrar até</span><div id="steps"></div><label>Separar camadas<input type="range" min="0" max="100" value="0"></label><label><input id="plates" type="checkbox" checked>Lajes</label></nav>
+ <nav><span>Mostrar até</span><div id="steps"></div><label>Separar camadas<input type="range" min="0" max="100" value="0"></label><label><input id="plates" type="checkbox" checked>Lajes</label><select aria-label="Ligações" id="mode"><option value="off">Modelo físico</option><option value="base">Apoios na base</option><option value="top">Lajes e coberturas no topo</option><option value="joints">Encontros de paredes</option></select></nav>
  <section><aside></aside><output>Arraste para rodar · Roda para ampliar · Clique numa peça para a medir</output></section>
  <footer><div id="legend"></div><small>Geometria conceptual · Sem dimensionamento estrutural · Fragmentos gráficos, sem valor de medição comercial</small></footer></main>`
   const get = <E extends HTMLElement = HTMLElement>(s: string) => root.querySelector<E>(s)!
+  const mode = get<HTMLSelectElement>('#mode')
+  if (pads.length) mode.value = 'base'
+  const ink = new T.MeshBasicMaterial()
+  let highlights: T.InstancedMesh | undefined,
+    descriptions: string[] = [],
+    report: ReturnType<typeof connections>
   const system = get<HTMLSelectElement>('#system'),
     wall = get<HTMLSelectElement>('#wall'),
     explode = get<HTMLInputElement>('input'),
@@ -26,7 +34,8 @@ export function physicalView(
     area = get('section'),
     out = get('output')
   for (const k of choices) if (models[k]) system.add(new Option(names[k], k))
-  system.value = initial
+  if (models.original) system.add(new Option('Projeto original', 'original'))
+  system.value = models.original ? 'original' : initial
   const renderer = new T.WebGLRenderer({
     antialias: true,
     alpha: true,
@@ -89,6 +98,7 @@ export function physicalView(
   }
   function rebuild(reset = false) {
     clear()
+    explode.disabled = mode.value !== 'off'
     const selected = study.walls.filter((w) => !wall.value || w.id === wall.value)
     visible = selected.flatMap((w) => w.parts.filter((p) => p.phase <= phase))
     mesh = new T.InstancedMesh(cube, material, visible.length)
@@ -154,6 +164,132 @@ export function physicalView(
           group.add(plate)
         }
       }
+    const labels = {
+      aligned: 'Contacto',
+      gap: 'Sem contacto',
+      transfer: 'Só laje',
+      unknown: 'Fundação por confirmar',
+    }
+    const colors = { aligned: '#07876c', gap: '#db304f', transfer: '#ed8611', unknown: '#758898' }
+    const active = mode.value !== 'off'
+    const marks: {
+      x: number
+      y: number
+      z: number
+      w: number
+      d: number
+      h: number
+      color: string
+      text: string
+    }[] = []
+    function mark(
+      x: number,
+      y: number,
+      z: number,
+      w: number,
+      d: number,
+      h: number,
+      color: string,
+      text: string,
+    ) {
+      marks.push({ x, y, z, w, d, h, color, text })
+    }
+    const relevant = (id: string) => !wall.value || wall.value === id
+    const face = mode.value === 'top' ? 'top' : 'base'
+    let review = 0
+    if (active) {
+      legend.clear()
+      if (mode.value === 'joints') {
+        for (const j of report.joints) {
+          if (!relevant(j.id) && !relevant(j.other)) continue
+          const mixed = j.systems[0] !== j.systems[1]
+          const color = j.height === 0 ? colors.gap : mixed ? '#8655bf' : '#097e83'
+          legend.set(
+            j.height === 0 ? 'Sem altura comum' : mixed ? 'Composições diferentes' : 'Encontro',
+            color,
+          )
+          if (j.height === 0) review++
+          mark(
+            j.x,
+            j.y,
+            j.z + j.height / 2,
+            0.22,
+            0.22,
+            Math.max(j.height, 0.16),
+            color,
+            j.id + ' × ' + j.other + ' · ' + j.height + ' m · ' + j.systems.join(' / '),
+          )
+        }
+      } else {
+        for (const s of report.spans) {
+          if (!relevant(s.id) || s.face !== face) continue
+          legend.set(labels[s.state], colors[s.state])
+          if (s.state === 'gap' || s.state === 'transfer') review += s.dx + s.dy
+          mark(
+            s.x + s.dx / 2,
+            s.y + s.dy / 2,
+            s.z,
+            s.dx || 0.16,
+            s.dy || 0.16,
+            0.13,
+            colors[s.state],
+            [
+              s.id,
+              labels[s.state],
+              s.dx + s.dy + ' m',
+              ...s.slabs,
+              ...s.below,
+              ...(s.above ?? []),
+            ].join(' · '),
+          )
+        }
+        if (!wall.value && face === 'base')
+          for (const s of report.points) {
+            legend.set(labels[s.state], colors[s.state])
+            mark(
+              s.x,
+              s.y,
+              s.z,
+              0.32,
+              0.32,
+              0.18,
+              colors[s.state],
+              [s.id, labels[s.state], ...s.slabs, ...s.below].join(' · '),
+            )
+          }
+      }
+    }
+    if (!wall.value)
+      for (const b of report.members) {
+        const label = { column: 'Pilar', beam: 'Viga', footing: 'Sapata', wall: 'Parede' }[b.kind]
+        const tint = b.kind === 'footing' ? '#77777a' : '#41678b'
+        legend.set(label, tint)
+        mark(
+          b.x + b.width / 2,
+          b.y + b.depth / 2,
+          b.z + b.height / 2,
+          b.width,
+          b.depth,
+          b.height,
+          tint,
+          label + ' · ' + b.id + ' · ' + [b.width, b.depth, b.height].join(' × ') + ' m',
+        )
+      }
+    highlights = new T.InstancedMesh(cube, ink, marks.length)
+    descriptions = marks.map((b) => b.text)
+    marks.forEach((b, index) => {
+      tmp.rotation.set(0, 0, 0)
+      tmp.position.set(b.x, b.y, b.z)
+      tmp.scale.set(b.w, b.d, b.h)
+      tmp.updateMatrix()
+      highlights!.setMatrixAt(index, tmp.matrix)
+      highlights!.setColorAt(index, color.set(b.color))
+    })
+    material.transparent = slabMat.transparent = active
+    material.opacity = active ? 0.13 : 1
+    slabMat.opacity = active ? 0.09 : 1
+    material.depthWrite = slabMat.depthWrite = !active
+    group.add(highlights)
     get('#legend').replaceChildren()
     for (const [label, paint] of legend) {
       const l = document.createElement('span'),
@@ -170,7 +306,23 @@ export function physicalView(
       visible.length +
       ' fragmentos' +
       (study.skipped.length ? ' · omitidas ' + study.skipped.length : '')
-    out.textContent = 'Arraste para rodar · Clique numa peça para a medir'
+    if (active) {
+      const gaps = report.points.filter((p) => p.state === 'gap').length
+      get('aside').textContent =
+        model.building +
+        ' · ' +
+        (mode.value === 'joints'
+          ? marks.length -
+            report.members.length * Number(!wall.value) +
+            ' encontros · ' +
+            review +
+            ' sem altura comum'
+          : review.toFixed(2) +
+            ' m a rever' +
+            (!wall.value && face === 'base' ? ' · ' + gaps + ' pontos sem contacto' : '')) +
+        (report.skipped.length ? ' · omitidos ' + report.skipped.length : '')
+      out.textContent = 'Clique nas cores para identificar os contactos · Análise geométrica'
+    } else out.textContent = 'Arraste para rodar · Clique numa peça para a medir'
     for (const [i, b] of Array.from(get('#steps').children).entries())
       b.setAttribute('aria-pressed', String(i === phase))
     if (reset) fit()
@@ -180,6 +332,8 @@ export function physicalView(
     const target = wall.value
     model = models[system.value as System]!
     study = physical(model)
+    report = connections(model, pads)
+    if (system.value === 'original' && mode.value === 'off') mode.value = 'joints'
     wall.replaceChildren(new Option('Edifício completo', ''))
     for (const w of study.walls) wall.add(new Option(w.id, w.id))
     if (study.walls.some((w) => w.id === target)) wall.value = target
@@ -196,12 +350,18 @@ export function physicalView(
   })
   system.onchange = () => update()
   wall.onchange = () => rebuild(true)
+  mode.onchange = () => {
+    explode.value = '0'
+    rebuild(true)
+  }
   plates.onchange = () => rebuild()
   explode.oninput = () => rebuild()
   get('#fit').onclick = fit
   get('#save').onclick = () => {
     const link = document.createElement('a')
-    link.href = URL.createObjectURL(new Blob([JSON.stringify(study)], { type: 'application/json' }))
+    link.href = URL.createObjectURL(
+      new Blob([JSON.stringify({ ...study, connections: report })], { type: 'application/json' }),
+    )
     link.download = system.value + '-physical.json'
     link.click()
     setTimeout(() => URL.revokeObjectURL(link.href), 1500)
@@ -221,6 +381,11 @@ export function physicalView(
       ),
       camera,
     )
+    const hit = highlights && ray.intersectObject(highlights)[0]?.instanceId
+    if (hit !== undefined) {
+      out.textContent = descriptions[hit]!
+      return
+    }
     const index = ray.intersectObject(mesh)[0]?.instanceId
     const p = index === undefined ? undefined : visible[index]
     if (p) out.textContent = p.kind + ' · ' + [p.width, p.depth, p.height].join(' × ') + ' mm'
@@ -232,6 +397,7 @@ export function physicalView(
     controls.dispose()
     renderer.dispose()
     cube.dispose()
+    ink.dispose()
     material.dispose()
     slabMat.dispose()
     root.replaceChildren()

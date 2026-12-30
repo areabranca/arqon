@@ -30,12 +30,13 @@ cpSync('site/dist', web, {
   filter: (path) => !['site/dist/offline', 'site/dist/Arqon-Playground.html'].includes(path),
 })
 run(process.execPath, 'tools/physical.mjs', 'examples/cedar.arq', web + '/structure.html')
+run(process.execPath, 'tools/physical.mjs', 'examples/portico.arq', web + '/supports.html')
 const renderPage = web + '/render.html'
 writeFileSync(
   renderPage,
   readFileSync(renderPage, 'utf8').replace(
     '</nav>',
-    '<a href="structure.html">Wall systems · 3D</a></nav>',
+    '<a href="structure.html">Wall systems · 3D</a><a href="supports.html">Supports · 3D</a></nav>',
   ),
 )
 mkdirSync(downloads, { recursive: true })

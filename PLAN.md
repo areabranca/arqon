@@ -2,11 +2,19 @@
 
 The [roadmap](ROADMAP.md) covers the longer term. This plan tracks one working milestone and its successor. At each handoff, record what passed, move incomplete work forward explicitly and update both files.
 
+## v1.0.0-rc.18.41 · Structural connections and supports
+
+Review the [Portico study](docs/supports.md) on all six systems. Test the missing east post, shifted footing, mixed junction and slab void. Keep support capacity and buildable joint details open.
+
+### Next · RC.18.42 Bearing areas and details
+
+Measure overlapping faces and eccentric seats. Compare individual junction sections against supplied office details before considering quantities or connection specifications.
+
 ## v1.0.0-rc.18.40 · Structural systems and physical construction modelling
 
 Compare [six exterior wall studies](docs/physical.md) on Cedar. Keep the two floors and eight walls, test opening cuts, inspect isolated members and compare the same camera in Cycles. Support design and field validation remain open.
 
-### Next · RC.18.41 Connections and supports
+### Follow-up · RC.18.41 Connections and supports
 
 Review corners, wall-to-slab and wall-to-roof supports, discontinuities and opening details against office evidence before introducing take-offs.
 

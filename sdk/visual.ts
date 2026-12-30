@@ -1,3 +1,4 @@
+import { footings } from './supports.js'
 import { physical } from './physical.js'
 import { renderFrame } from './junctions.js'
 import { execFile } from 'node:child_process'
@@ -354,7 +355,10 @@ export function sceneJob(
   const stage = ['structure', 'closure', 'insulation', 'finish'].indexOf(String(constructionPhase))
   if (constructionPhase !== undefined && (typeof constructionPhase !== 'string' || stage < 0))
     throw Error('Unknown construction phase')
-  const assembly = stage >= 0 && stage < 3 ? { ...physical(model), phase: stage } : undefined
+  const assembly =
+    stage >= 0 && stage < 3
+      ? { ...physical(model), pads: footings(source), phase: stage }
+      : undefined
   if (assembly && !assembly.walls.some((w) => levels.some((f) => f.name === w.floor)))
     throw Error('Generate a facade variant before requesting structure')
   for (const level of levels) {
@@ -458,7 +462,13 @@ export function sceneJob(
     )
   return {
     style,
-    ...(stage >= 0 ? { constructionPhase, unmodelledWalls: assembly?.skipped ?? [] } : {}),
+    ...(stage >= 0
+      ? {
+          constructionPhase,
+          footingCount: assembly?.pads.length ?? 0,
+          unmodelledWalls: assembly?.skipped ?? [],
+        }
+      : {}),
     view: camera ? 'custom' : view,
     roof,
     scope,

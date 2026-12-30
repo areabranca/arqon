@@ -1,6 +1,6 @@
 {
   "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
   "name": "arqon",
-  "version": "1.0.0-rc.18.40",
+  "version": "1.0.0-rc.18.41",
   "description": "Inspect Arqon BIM projects and propose revision-bound changes for Studio."
 }

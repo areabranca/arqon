@@ -10,3 +10,5 @@ Group members by floor and identify conflicting service IDs. Report geometric co
 Cite the revision, element IDs, units and missing evidence. For requested edits supported by the tool schema, call propose_changes with identical source, revision and operations using absolute metres. Return only the validated request for Studio import alongside a separate impact summary. On a stale revision read again and reassess. Leave the project untouched for human review.
 
 For exterior studies use a compiled facade variant (masonry, lsf, icf, concrete, timber or clt). In render_project set constructionPhase to structure, closure, insulation or finish. Review unmodelledWalls. These visual proxies cannot certify supports or supply fabrication quantities. See docs/physical.md in the repository.
+
+For structural contacts use read_project with supports set to true. Include source in plugin mode. Review skipped items, beam seats, column bases, wall spans and joints. Distinguish slab-only contact from gaps. Never infer bearing capacity or safety. See docs/supports.md and examples/portico.arq.

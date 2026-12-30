@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { choices, facade, systems, swatches, type System } from '../sdk/facade'
 import type { Result } from '../sdk/model'
+import { footings } from '../sdk/supports'
 import { physicalView } from '../web/physical-view'
 import { physical } from '../sdk/physical'
 import { t } from '../web/locale'
@@ -45,6 +46,8 @@ export function FacadeStudy({
           return [k, r.model]
         }),
       )
+      const original = compile(source)
+      if (original.success && physical(original.model).count) models.original = original.model
       panel.style.cssText =
         'padding:0;border:0;border-radius:12px;width:94vw;height:90vh;max-width:96vw;max-height:96vh'
       const close = document.createElement('button')
@@ -57,7 +60,7 @@ export function FacadeStudy({
       panel.append(close, host)
       document.body.append(panel)
       panel.showModal()
-      const dispose = physicalView(host, models, system)
+      const dispose = physicalView(host, models, system, footings(source))
       panel.onclose = () => {
         dispose()
         panel.remove()

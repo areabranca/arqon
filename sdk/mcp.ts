@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+import { connections, footings } from './supports.js'
 import { render, assetIds } from './visual.js'
 import { analysisTools, analyze } from './mcp-analysis.js'
 import { interiorSchedule } from './interior.js'
@@ -54,7 +55,18 @@ const tools = [
     name: 'read_project',
     description:
       'Read the current revision, rooms, walls, slabs, materials, floor elevations, structure, services, typed service lengths, electrical, plumbing, data, alarm, solar and heating points with circuits, commands and missing connections, suspended ceilings, underfloor heating, tube and cable quantities, a bill of quantities, a Portuguese screen of electrical circuits, clashes, planning, survey reconciliation, municipal PDM and PT findings when declared, hosted openings, a declared @study, and a rendering brief. Distances are in metres except PT fields ending in Mm, which use millimetres.',
-    inputSchema: inline(object({})),
+    inputSchema: inline(
+      object(
+        {
+          supports: {
+            type: 'boolean',
+            description:
+              'Use true to return only geometric wall, roof, slab, beam, column and footing contacts. No design verification.',
+          },
+        },
+        [],
+      ),
+    ),
   },
   {
     name: 'propose_changes',
@@ -218,10 +230,17 @@ async function call(name: string, args: ChangeRequest) {
     }
   }
   if (name === 'read_project') {
-    if (Object.keys(args).length) throw Error('No arguments expected.')
+    const options = args as { supports?: unknown }
+    if (
+      Object.keys(args).some((k) => k !== 'supports') ||
+      ('supports' in options && typeof options.supports !== 'boolean')
+    )
+      throw Error('Expected optional supports boolean.')
     const r = compile(source)
     if (!r.success) return r
     const { model } = r
+    if (options.supports)
+      return { revision: await revision(source), connections: connections(model, footings(source)) }
     function ptScreen() {
       try {
         return screenPortugal(source, model)
@@ -312,7 +331,7 @@ for await (const line of createInterface({ input: process.stdin, crlfDelay: Infi
       result: {
         protocolVersion: versions.mcp,
         capabilities: { tools: {} },
-        serverInfo: { name: 'arqon', version: '1.0.0-rc.18.40' },
+        serverInfo: { name: 'arqon', version: '1.0.0-rc.18.41' },
       },
     })
   else if (method === 'ping') send(id, { result: {} })

@@ -1,5 +1,6 @@
 import { readFileSync, writeFileSync } from 'node:fs'
 import { compile, revision } from '../dist/sdk/index.js'
+import { connections, footings } from '../dist/sdk/supports.js'
 import { physical } from '../dist/sdk/physical.js'
 import { choices, facade } from '../dist/sdk/facade.js'
 import { build } from 'vite'
@@ -12,11 +13,26 @@ function checked(text) {
   if (!r.success) throw Error(JSON.stringify(r.diagnostics))
   return r.model
 }
-const base = checked(source)
-if (out.endsWith('.json')) {
+const base = checked(source),
+  pads = footings(source)
+if (out.endsWith('.supports.json')) {
+  writeFileSync(
+    out,
+    JSON.stringify({ revision: await revision(source), connections: connections(base, pads) }),
+    { flag: 'wx' },
+  )
+} else if (out.endsWith('.json')) {
   const data = physical(base)
   if (!data.count) throw Error('Use tools/facade.mjs to generate a supported variant first')
-  writeFileSync(out, JSON.stringify({ ...data, revision: await revision(source) }), { flag: 'wx' })
+  writeFileSync(
+    out,
+    JSON.stringify({
+      ...data,
+      connections: connections(base, pads),
+      revision: await revision(source),
+    }),
+    { flag: 'wx' },
+  )
 } else {
   const models = Object.fromEntries(
     choices.map((k) => {
@@ -25,6 +41,7 @@ if (out.endsWith('.json')) {
       return [k, m]
     }),
   )
+  if (physical(base).count) models.original = base
   const result = await build({
     configFile: false,
     publicDir: false,
@@ -38,7 +55,7 @@ if (out.endsWith('.json')) {
   const license = readFileSync('node_modules/three/LICENSE', 'utf8').replaceAll('--', '—')
   writeFileSync(
     out,
-    `<!doctype html><html lang="pt-PT"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Arqon · Sistemas construtivos</title><body style="margin:0"><div id="viewer" style="height:100dvh"></div><script>${js}\nViewer.physicalView(document.getElementById('viewer'),${data},'lsf')</script><!--${license}--></html>`,
+    `<!doctype html><html lang="pt-PT"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Arqon · Sistemas construtivos</title><body style="margin:0"><div id="viewer" style="height:100dvh"></div><script>${js}\nViewer.physicalView(document.getElementById('viewer'),${data},'lsf',${JSON.stringify(pads)})</script><!--${license}--></html>`,
     { flag: 'wx' },
   )
 }

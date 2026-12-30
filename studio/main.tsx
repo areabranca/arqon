@@ -1,4 +1,5 @@
 import lounge from '../examples/lounge.arq?raw'
+import portico from '../examples/portico.arq?raw'
 import cedar from '../examples/cedar.arq?raw'
 import parametric from '../examples/parametric.arq?raw'
 import {Authoring} from './Authoring'
@@ -129,6 +130,7 @@ const examples: Record<string, string> = {
   'Detailing.arq': detailing,
   'Connections.arq': connections,
   'Cedar.arq': cedar,
+  'Portico.arq': portico,
   'Lounge.arq': lounge,
   'Parametric.arq':parametric,
   'Roofs.arq':roofs,

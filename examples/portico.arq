@@ -1,0 +1,43 @@
+// @arqon 1
+// Study of the front projection. Conceptual geometry in metres.
+// @footing WestPad [-0.5,-1.5,-0.4,1,1,0.4]
+// @footing EastPad [11.5,-1.5,-0.4,1,1,0.4]
+// @camera Garden {"eye":[13,-20,1.65],"target":[6,2,2.65],"lens":36}
+// @camera Terrace {"eye":[-4,-10,1.55],"target":[5,1.5,2.7],"lens":31}
+building Portico {
+  material Limestone { color "#ded5c4" texture stone }
+  material Oak { color "#b67949" texture wood }
+  material Lime { color "#faf6ed" }
+  material Concrete { color "#b9b4ac" texture stone }
+  assembly Base { layers { Limestone 260 mm } }
+  assembly Shell { layers { Lime 240 mm } }
+  floor Ground {
+    height 3 m slab 180 mm exterior Base
+    room Living { at (0 m,0 m) size (12 m,7 m) finish Limestone }
+    wall GardenWall { side Living south }
+    wall EndWall { side Living east }
+    wall Rear { side Living north }
+    door Entry { host GardenWall offset 1.15 m width 1.4 m height 2.8 m }
+    window LightA { host GardenWall offset 4.1 m width 2.4 m height 2.76 m sill 40 mm }
+    window LightB { host GardenWall offset 6.6 m width 2.4 m height 2.76 m sill 40 mm }
+    window LightC { host GardenWall offset 9.1 m width 2.4 m height 2.76 m sill 40 mm }
+    window Side { host EndWall offset 550 mm width 4 m height 2.76 m sill 40 mm }
+    window View { host Rear offset 2 m width 8 m height 2.7 m sill 100 mm }
+    column WestPost { at (-150 mm,-1.15 m) size (300 mm,300 mm) height 2.6 m elevation 0 m }
+    column EastPost { at (11.85 m,-1.15 m) size (300 mm,300 mm) height 2.6 m elevation 0 m }
+    beam Transfer { at (-150 mm,-1.15 m) size (12.3 m,300 mm) height 400 mm elevation 2.6 m }
+  }
+  floor Upper {
+    above Ground height 2.85 m slab 280 mm exterior Shell
+    room Studio { at (-1 m,-1 m) size (14 m,8 m) finish Concrete }
+    wall Front { side Studio south }
+    wall East { side Studio east }
+    wall Back { side Studio north }
+    window Ribbon { host Front offset 1 m width 5 m height 2.42 m sill 180 mm }
+    window Wing { host Front offset 8 m width 2.45 m height 2.42 m sill 180 mm }
+    window WingB { host Front offset 10.55 m width 2.45 m height 2.42 m sill 180 mm }
+    window EastLight { host East offset 1 m width 3 m height 2.42 m sill 180 mm }
+    window Sky { host Back offset 2 m width 9 m height 2 m sill 600 mm }
+    roof flat thickness 250 mm
+  }
+}

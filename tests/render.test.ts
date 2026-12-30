@@ -443,3 +443,120 @@ test('Construction studies keep openings empty on both floors', () => {
     assert.throws(() => hash('unknown'))
   }
 })
+
+import { connections, footings } from '../sdk/supports.js'
+const portico = readFileSync('examples/portico.arq', 'utf8')
+test('Portico traces both columns, beam seats, front projection and roof', () => {
+  for (const k of choices) {
+    const text = facade(portico, k),
+      m = model(text)
+    const report = connections(m, footings(text))
+    assert.equal(report.joints.length, 8)
+    assert.deepEqual(
+      report.points.map((q) => q.below),
+      [['WestPad'], ['EastPad'], ['Ground/WestPost'], ['Ground/EastPost']],
+    )
+    const front = report.spans.filter((q) => q.id === 'Upper/Front')
+    assert.deepEqual(
+      front.filter((q) => q.state === 'transfer').map((q) => q.dx),
+      [0.85, 0.85],
+    )
+    assert.ok(front.some((q) => q.below.includes('Ground/Transfer')))
+    assert.ok(front.some((q) => q.above?.includes('Upper/@roof')))
+    assert.ok(report.spans.some((q) => q.above?.includes('Upper/@slab/Studio')))
+    assert.ok(
+      !report.spans.some(
+        (q) => q.id === 'Ground/GardenWall' && q.face === 'base' && q.x < 2.55 && q.x + q.dx > 1.15,
+      ),
+    )
+  }
+})
+test('Missing east post breaks one beam seat and moving pad breaks column contact', () => {
+  const text = portico.replace(/ *column EastPost.*\n/, '')
+  const p = connections(model(text), footings(text))
+  assert.deepEqual(
+    p.points.filter((q) => q.state === 'gap').map((q) => [q.id, q.end]),
+    [['Ground/Transfer', 1]],
+  )
+  const moved = connections(model(portico), footings(portico.replace('11.5,-1.5', '13.5,-1.5')))
+  assert.deepEqual(
+    moved.points.filter((q) => q.state === 'gap').map((q) => q.id),
+    ['Ground/EastPost'],
+  )
+  assert.equal(connections(model(portico)).points.filter((q) => q.state === 'gap').length, 2)
+})
+test('Wall contacts split at slab voids and distinguish unknown foundations', () => {
+  const m = model(portico)
+  const f = m.floors[0]!
+  f.construction = {
+    boundary: [
+      [-1, -1],
+      [13, -1],
+      [13, 8],
+      [-1, 8],
+    ],
+    voids: [
+      [
+        [3, -0.25],
+        [4, -0.25],
+        [4, 0.25],
+        [3, 0.25],
+      ],
+    ],
+    netArea: 125.5,
+  }
+  const p = connections(m)
+  assert.ok(
+    p.spans.some(
+      (s) =>
+        s.id === 'Ground/GardenWall' &&
+        s.face === 'base' &&
+        s.state === 'gap' &&
+        s.x === 3 &&
+        s.dx === 1,
+    ),
+  )
+  assert.ok(p.spans.some((s) => s.state === 'unknown'))
+})
+test('Footing annotations validate and only affect construction views', () => {
+  for (const s of [
+    '// @footing A [0,0,0,0,1,1]',
+    '// @footing A [1]',
+    '// @footing WestPad [0,0,0,1,1,1]',
+    '// @footing nope',
+  ])
+    assert.throws(() => footings(portico + '\n' + s))
+  const t = facade(portico, 'lsf'),
+    m = model(t)
+  const hash = (source: string, constructionPhase: string) =>
+    sceneJob(m, source, { scope: 'building', constructionPhase }).geometryHash
+  assert.notEqual(hash(t, 'structure'), hash('', 'structure'))
+  assert.equal(hash(t, 'finish'), hash('', 'finish'))
+})
+
+test('CLI and plugin report original support geometry, including mixed wall joints', () => {
+  const text = portico.replace(
+    'wall Rear { side Living north }',
+    'wall Rear { side Living north assembly Shell }',
+  )
+  const r = compile(text)
+  assert.ok(r.success, JSON.stringify(r.diagnostics))
+  const call = {
+    jsonrpc: '2.0',
+    id: 1,
+    method: 'tools/call',
+    params: { name: 'read_project', arguments: { supports: true, source: text } },
+  }
+  const reply = JSON.parse(
+    execFileSync(process.execPath, ['dist/sdk/mcp.js', '--plugin'], {
+      input: JSON.stringify(call) + '\n',
+      encoding: 'utf8',
+    }),
+  )
+  assert.equal(reply.result.isError, false)
+  const result = JSON.parse(reply.result.content[0].text)
+  assert.deepEqual(result.connections, connections(r.model, footings(text)))
+  assert.ok(
+    result.connections.joints.some((q: { systems: string[] }) => q.systems[0] !== q.systems[1]),
+  )
+})
