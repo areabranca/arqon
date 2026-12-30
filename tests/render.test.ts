@@ -939,3 +939,125 @@ test('invalid drainage declarations fail at source', () => {
     assert.equal(result.diagnostics[0]?.code, 'D049')
   }
 })
+
+import { catchments } from '../sdk/catchments.js'
+const twins = readFileSync('examples/catchments.arq', 'utf8')
+function roofStudy(points: number[][], faces: number[][], outlets: number[] = []) {
+  return (
+    twins.split('// @catchment')[0] +
+    '// @catchment ' +
+    JSON.stringify({ id: 'Test', floor: 'Ground', mm: 100, points, faces, outlets }) +
+    '\n'
+  )
+}
+test('two hoppers conserve plan and developed area and expose a lost outlet', () => {
+  const m = model(twins)
+  const c = catchments(m)[0]!
+  assert.deepEqual(
+    c.basins.map((b) => [b.target, b.planM2]),
+    [
+      ['outlet/6', 18],
+      ['outlet/7', 30],
+    ],
+  )
+  assert.equal(c.planM2, 48)
+  assert.ok(Math.abs(c.basins.reduce((s, b) => s + b.surfaceM2, 0) - c.surfaceM2) < 1e-8)
+  assert.equal(c.edges.filter((e) => e.kind === 'ridge').length, 1)
+  assert.equal(c.edges.filter((e) => e.kind === 'valley').length, 8)
+  assert.equal(c.issues.length, 0)
+  const open = twins.replace('[6,7]', '[7]')
+  const broken = thermal(model(open)).catchments[0]!
+  assert.equal(broken.unassignedM2, 18)
+  assert.equal(broken.issues[0]?.target, 'pond/6')
+  assert.equal(broken.basins[0]?.planM2, 30)
+  assert.ok(billOfQuantities(m).some((r) => r.item === 'roof' && r.quantity === 4.8))
+  assert.notEqual(
+    sceneJob(m, twins, { scope: 'building', roof: true }).geometryHash,
+    sceneJob(model(open), open, { scope: 'building', roof: true }).geometryHash,
+  )
+})
+test('clip one face into two free discharge edges', () => {
+  const s = roofStudy(
+    [
+      [0, 0, 3200],
+      [4000, 0, 3600],
+      [0, 4000, 3600],
+    ],
+    [[0, 1, 2]],
+  )
+  const c = catchments(model(s))[0]!
+  assert.deepEqual(
+    c.basins.map((b) => b.planM2),
+    [4, 4],
+  )
+  assert.equal(c.unassignedM2, 8)
+})
+test('route across a triangulation seam and report plateaus and unused drains', () => {
+  const p = [
+      [0, 0, 3600],
+      [6000, 0, 3600],
+      [6000, 4000, 3200],
+      [0, 4000, 3200],
+    ],
+    f = [
+      [0, 1, 2],
+      [0, 2, 3],
+    ]
+  const c = catchments(model(roofStudy(p, f)))[0]!
+  assert.deepEqual(
+    c.basins.map((b) => [b.target, b.planM2]),
+    [['edge/2/3', 24]],
+  )
+  const flat = catchments(
+    model(
+      roofStudy(
+        p.map((a) => [a[0]!, a[1]!, 3500]),
+        f,
+        [0],
+      ),
+    ),
+  )[0]!
+  assert.equal(flat.unassignedM2, 24)
+  assert.equal(flat.issues.length, 3)
+})
+test('sloping convex creases are hips and level concave creases remain unresolved', () => {
+  const p = [
+      [0, 0, 3600],
+      [4000, 0, 3200],
+      [4000, 4000, 3500],
+      [0, 4000, 3200],
+    ],
+    f = [
+      [0, 1, 2],
+      [0, 2, 3],
+    ]
+  assert.ok(catchments(model(roofStudy(p, f)))[0]!.edges.some((e) => e.kind === 'hip'))
+  const valley = catchments(
+    model(
+      roofStudy(
+        p,
+        f.map((_, i) => (i ? [1, 2, 3] : [0, 1, 3])),
+      ),
+    ),
+  )[0]!
+  assert.equal(valley.issues[0]!.target, 'level/1/3')
+})
+test('reject duplicate faces, invalid outlets, T junctions, reversed and disconnected faces', () => {
+  const p = [
+      [0, 0, 3200],
+      [4000, 0, 3200],
+      [0, 4000, 3200],
+    ],
+    f = [[0, 1, 2]]
+  for (const s of [
+    roofStudy(p, [...f, ...f]),
+    roofStudy(p, f, [5]),
+    roofStudy(p, [[0, 2, 1]]),
+    roofStudy([...p, [2000, 2000, 3200], [4000, 4000, 3200]], [...f, [1, 4, 3]]),
+    roofStudy([...p, ...p.map(([x, y, z]) => [x! + 6000, y!, z!])], [...f, [3, 4, 5]]),
+  ]) {
+    const r = compile(s)
+    assert.equal(r.success, false)
+    assert.equal(r.diagnostics[0]?.code, 'C050')
+  }
+})

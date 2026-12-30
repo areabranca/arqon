@@ -1,3 +1,4 @@
+import {catchments} from './catchments.js'
 import {drainage} from './drainage.js'
 import { membraneReport } from './membranes.js'
 import { returnSchedule } from './return-data.js'
@@ -275,6 +276,7 @@ export function thermal(m: Model, ids: string[] = [], geometry = connections(m))
   return {
     returns,
     membranes: membraneReport(m),
+    catchments:catchments(m),
     drainage: drainage(m),
     building: m.building,
     scope: 'Geometric screening only. No heat-flow calculation.',

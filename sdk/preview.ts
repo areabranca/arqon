@@ -1,3 +1,4 @@
+import {catchments} from './catchments.js'
 import {drainage} from './drainage.js'
 import {runs} from './membranes.js'
 import {authored} from './return-data.js'
@@ -122,6 +123,10 @@ export function sceneGeometry(
   if(!assembly||assembly.phase>=2)for(const r of runs(model))if(r.floor===f.name)for(const p of r.pieces)
     if(p.mesh)add(p.mesh,palette.get(r.material)??0x2155aa,r.material)
     else plate(rect(p),p.z-f.elevation,p.height,palette.get(r.material)??0x2155aa,[],r.material)
+  if(roof&&(!assembly||assembly.phase>=2))for(const c of catchments(model))if(c.spec.floor===f.name){
+    for(const p of c.planes)add(p.mesh,0x68828a)
+    for(const p of c.terminals)add(p.mesh,0x233d48)
+  }
   if(!assembly||assembly.phase>=2)for(const d of drainage(model))if(d.floor===f.name)for(const p of d.parts)add(p.mesh,0x40525c)
   if(!assembly||assembly.phase>=2)for(const p of authored.get(model)??[]){
     if(p.floor===f.name)plate(rect(p),p.z-f.elevation,p.height,palette.get(p.material)??0x219e85,[],p.material)

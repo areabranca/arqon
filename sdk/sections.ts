@@ -283,6 +283,11 @@ export function sectionBuilder(m: Model, report: Report) {
         })
       }
     }
+    for (const c of report.catchments)
+      if (c.spec.floor === floor.name) {
+        for (const p of c.planes) sliced(p.mesh, 'ROOF', c.spec.id + ' · ' + p.face)
+        for (const p of c.terminals) sliced(p.mesh, 'DRAIN', c.spec.id + ' · ' + p.n)
+      }
     for (const d of report.drainage)
       if (d.floor === floor.name)
         for (const p of d.parts) sliced(p.mesh, 'DRAIN', d.roof + ' · ' + p.kind)

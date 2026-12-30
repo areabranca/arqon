@@ -62,7 +62,7 @@ const tools = [
           thermal: {
             type: 'boolean',
             description:
-              'Screen architectural junctions, insulation, membrane seams and roof drainage paths. Return review proposals only. No heat-flow calculation.',
+              'Screen architectural junctions, insulation, membrane seams roof drainage paths and multi-plane catchments. Return review proposals only. No heat-flow calculation.',
           },
           supports: {
             type: 'boolean',
@@ -341,7 +341,7 @@ for await (const line of createInterface({ input: process.stdin, crlfDelay: Infi
       result: {
         protocolVersion: versions.mcp,
         capabilities: { tools: {} },
-        serverInfo: { name: 'arqon', version: '1.0.0-rc.18.49' },
+        serverInfo: { name: 'arqon', version: '1.0.0-rc.18.50' },
       },
     })
   else if (method === 'ping') send(id, { result: {} })

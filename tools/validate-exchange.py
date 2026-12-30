@@ -94,7 +94,7 @@ def validate(folder, office):
     parts = [p for d in manifest['details'] for p in d['parts']]
     sections = manifest.get('sections', [])
     runs = manifest.get('membranes', {}).get('runs', [])
-    check(parts or runs or sections, 'empty exchange')
+    check(parts or runs or manifest.get('catchments') or sections, 'empty exchange')
     check(len(solids) == len(parts) == len(set(p['guid'] for p in parts)), 'IFC count')
     for i, d in enumerate(sections, 1):
         stem = f'S{i:03}'
@@ -157,6 +157,56 @@ def validate(folder, office):
             check(len(vertices) == len(expected) and
                   all(min(dist(v,q) for q in vertices) < 1e-7 for v in expected), tag + ' geometry')
     check(not drains, 'unexpected drainage elements')
+    expected = [p for p in model.by_type('IfcElement') if (p.Tag or '').startswith('Catchment/')]
+    components = {p.Tag:p for p in expected}
+    check(len(expected) == len(components), 'duplicate catchment tags')
+    for idx, c in enumerate(manifest.get('catchments', []), 1):
+        prefix = 'Catchment/' + c['spec']['id']
+        for kind, entries in [('plane',c['planes']), ('outlet',c['terminals'])]:
+            for part in entries:
+                n = part['face'] if kind == 'plane' else part['n']
+                tag = f'{prefix}/{kind}/{n}'
+                item = components.pop(tag, None)
+                check(item and item.is_a('IfcRoof' if kind=='plane' else 'IfcWasteTerminal'), tag)
+                storey = element.get_container(item)
+                check(storey.Name == c['spec']['floor'], tag + ' floor')
+                props = element.get_psets(item)['Arqon_Identity']
+                mesh = geom.create_shape(settings,item)
+                vertices = shape.get_vertices(mesh.geometry)
+                coords = [(x,y,z+storey.Elevation) for x,y,z in part['mesh']['vertices']]
+                check(len(vertices)==len(coords) and all(min(dist(v,q) for q in vertices)<1e-7
+                      for v in coords), tag + ' mesh')
+                if kind == 'plane':
+                    volume = shape.get_volume(mesh.geometry)
+                    check(equal(volume,part['planM2']*c['spec']['mm']/1000),tag + ' volume')
+                    check(equal(props['SurfaceArea'],part['surfaceM2']),tag + ' surface')
+                else:
+                    basin = next(b for b in c['basins'] if b['target']==f'outlet/{n}')
+                    check(equal(props['ContributingArea'],basin['planM2']),tag + ' area')
+        def check_basins(path):
+            drawing = ezdxf.readfile(path)
+            check(drawing.units==4 and not drawing.audit().errors, f'{path}: mm')
+            areas = {}
+            for e in drawing.modelspace():
+                if not e.dxf.layer.startswith('BASIN_'):
+                    continue
+                check(e.dxftype()=='LWPOLYLINE' and e.closed and not e.has_arc and not e.has_width, str(path))
+                pts = list(e.get_points('xy'))
+                x0,y0 = pts[0]
+                value = abs(sum((x-x0)*(v-y0)-(y-y0)*(u-x0)
+                            for (x,y),(u,v) in zip(pts,pts[1:]+pts[:1])))/2e6
+                areas[e.dxf.layer] = areas.get(e.dxf.layer,0)+value
+            check(equal(sum(areas.values()),c['planM2']), f'{path}: catchment area')
+            for basin in c['basins']:
+                layer = 'BASIN_'+basin['target'].replace('/','_').upper()
+                check(equal(areas.pop(layer,0),basin['planM2']), f'{path}: {layer}')
+            check(not areas,f'{path}: extra layers')
+        filename = f'C{idx:03}.dxf'
+        check_basins(folder/filename)
+        if office:
+            check(not (office/filename).samefile(folder/filename),'Supply separate office files')
+            check_basins(office/filename)
+    check(not components,'extra catchment elements')
     volume = 0
     for p in parts:
         name = p['id']
@@ -184,7 +234,7 @@ def validate(folder, office):
             check(not (office/filename).samefile(folder/filename), 'Supply separate office files')
             compare_cad(office/filename, d['parts'])
     return dict(revision=manifest['revision'], pieces=len(parts), volumeM3=round(volume,9),
-                drainageParts=count, membraneSolids=len(membranes), membraneAreaM2=round(total,9),
+                catchmentElements=len(expected), drainageParts=count, membraneSolids=len(membranes), membraneAreaM2=round(total,9),
                 drawings=len(manifest['details']), sections=len(sections), officeComparison=bool(office))
 
 

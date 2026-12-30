@@ -2,13 +2,17 @@
 
 The [roadmap](ROADMAP.md) covers the longer term. This plan tracks one working milestone and its successor. At each handoff, record what passed, move incomplete work forward explicitly and update both files.
 
+## v1.0.0-rc.18.50 · Multi-plane roofs and catchments
+
+Replay the [two-basin example](docs/catchments.md). Removing outlet 6 isolates 18 m². The IFC and DXF file checks passed for both variants. An independent office plan comparison is pending.
+
+### Next · RC.18.51 Stormwater networks and overflows
+
+Connect catchment outlets to pipes, identify disconnected routes, and trace emergency discharge paths.
+
 ## v1.0.0-rc.18.49 · Roof slopes and drainage
 
 Replay the [terrace study](docs/drainage.md) in Studio and MCP. Both IFC exports and 12 vertical and plan sheets per case passed independent file checks. Office CAD import remains pending.
-
-### Next · RC.18.50 Multi-plane roofs and catchments
-
-Resolve shared valleys, trace contributing areas to multiple outlets and flag closed depressions. Compare against an independently drawn roof plan.
 
 ## v1.0.0-rc.18.48 · Building envelope and waterproofing
 

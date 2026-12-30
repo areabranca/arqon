@@ -1,3 +1,4 @@
+import {catchments} from './catchments.js'
 import {drainage} from './drainage.js'
 import {runs} from './membranes.js'
 import { globalId } from './ifc-id.js'
@@ -368,6 +369,19 @@ export async function exportIFC(model: Model, options: IfcOptions = {}): Promise
         const rep=add('SHAPEREPRESENTATION',body+",'Body','Tessellation',"+list(items))
         return add('PRODUCTDEFINITIONSHAPE','$,$,('+rep+')')
       }
+    for(const c of catchments(model))if(c.spec.floor===f){
+      const id='Catchment/'+c.spec.id
+      for(const p of c.planes){
+        const key=id+'/plane/'+p.face
+        const part=product('ROOF',key,place(base),bodyMesh(p.mesh),'.FREEFORM.')
+        properties(key,part,{Host:c.spec.id,PlanArea:p.planM2,SurfaceArea:p.surfaceM2,SlopePercent:p.slope})
+      }
+      for(const p of c.terminals){
+        const key=id+'/outlet/'+p.n
+        const part=product('WASTETERMINAL',key,place(base),bodyMesh(p.mesh),'.ROOFDRAIN.')
+        properties(key,part,{Host:c.spec.id,ContributingArea:c.basins.find(b=>b.target==='outlet/'+p.n)!.planM2})
+      }
+    }
     for(const d of drainage(model))if(d.floor===f)for(const [i,p] of d.parts.entries()){
       const key='Drainage/'+d.roof+'/'+i
       const part=product(p.kind==='outlet'?'WASTETERMINAL':'PIPESEGMENT',key,place(base),bodyMesh(p.mesh),p.kind==='outlet'?'.ROOFDRAIN.':p.kind==='gutter'?'.GUTTER.':'.RIGIDSEGMENT.')

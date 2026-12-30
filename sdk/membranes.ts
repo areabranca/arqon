@@ -1,3 +1,4 @@
+import { attachCatchments } from './catchments.js'
 import { attachDrainage } from './drainage.js'
 import type { Model } from './model.js'
 
@@ -278,6 +279,7 @@ export function attachMembranes(m: Model, source: string) {
       const distance = Math.hypot(x - a, y - b)
       if (distance) r.joints.push({ kind: 'termination', at: r.range![0], mm: round(distance) })
     }
+  attachCatchments(m, source)
   attachDrainage(m, source, items)
   store.set(m, items)
 }

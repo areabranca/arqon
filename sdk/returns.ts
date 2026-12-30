@@ -209,7 +209,7 @@ export function resolveReturns(m: Model, source: string) {
 export function withReturns(raw: (s: string) => Result) {
   return (s: string): Result => {
     const r = raw(s)
-    if (!r.success || !/^\s*\/\/\s*@(?:return|membrane|drainage)\b/m.test(s)) return r
+    if (!r.success || !/^\s*\/\/\s*@(?:return|membrane|drainage|catchment)\b/m.test(s)) return r
     try {
       attachMembranes(r.model, s)
       authored.set(r.model, resolveReturns(r.model, s))
@@ -221,11 +221,13 @@ export function withReturns(raw: (s: string) => Result) {
         diagnostics: [
           {
             line: Number(message.match(/at line (\d+)/)?.[1] ?? 1),
-            code: message.includes('@drainage')
-              ? 'D049'
-              : message.includes('@membrane')
-                ? 'M048'
-                : 'R044',
+            code: message.includes('@catchment')
+              ? 'C050'
+              : message.includes('@drainage')
+                ? 'D049'
+                : message.includes('@membrane')
+                  ? 'M048'
+                  : 'R044',
             message,
           },
         ],

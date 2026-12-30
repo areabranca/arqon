@@ -1,3 +1,4 @@
+import { Catchments } from './Catchments'
 import { Drainage } from './Drainage'
 import { Membranes } from './Membranes'
 import { useEffect, useState, type RefObject } from 'react'
@@ -13,6 +14,7 @@ export const modes: Record<BuildMode, string> = {
   structure: t('Structure', 'Estrutura'),
   physical: t('Physical construction', 'Construção física'),
   insulation: t('Insulation', 'Isolamento'),
+  catchments: t('Catchments', 'Bacias pluviais'),
   drainage: t('Roof drainage', 'Drenagem pluvial'),
   waterproofing: t('Waterproofing', 'Impermeabilização'),
   services: t('Services', 'Instalações'),
@@ -237,6 +239,15 @@ export function ConstructionPanel({
           </>
         )}
       </section>
+      {view.mode === 'catchments' && (
+        <Catchments
+          model={model}
+          source={source}
+          compile={compile}
+          save={save}
+          disabled={disabled}
+        />
+      )}
       {view.mode === 'drainage' && (
         <Drainage model={model} source={source} compile={compile} save={save} disabled={disabled} />
       )}
