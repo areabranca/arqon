@@ -1,8 +1,9 @@
+import { bearings } from './bearing.js'
 import type { Model, Wall } from './model.js'
 import { slabs } from './details.js'
 
 type Point = [number, number]
-type Box = {
+export type Box = {
   id: string
   kind: 'column' | 'beam' | 'footing' | 'wall'
   x: number
@@ -12,7 +13,7 @@ type Box = {
   depth: number
   height: number
 }
-type Surface = { id: string; z: number; top: number; ring: Point[]; holes: Point[][] }
+export type Surface = { id: string; z: number; top: number; ring: Point[]; holes: Point[][] }
 type State = 'aligned' | 'transfer' | 'gap' | 'unknown'
 const eps = 1e-6
 const near = (x: number, y: number) => Math.abs(x - y) < eps
@@ -280,5 +281,14 @@ export function connections(m: Model, pads = footings('')) {
       }
     }
   }
-  return { units: 'm', scope: 'geometric contacts only', members, points, spans, joints, skipped }
+  return {
+    units: 'm',
+    scope: 'geometric contacts only',
+    members,
+    points,
+    spans,
+    joints,
+    skipped,
+    bearings: bearings(m, axes, boxes, plates, roofs),
+  }
 }

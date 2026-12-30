@@ -34,6 +34,7 @@ if (out.endsWith('.supports.json')) {
     { flag: 'wx' },
   )
 } else {
+  const areas = out.endsWith('.bearings.html')
   const models = Object.fromEntries(
     choices.map((k) => {
       const m = checked(facade(source, k))
@@ -41,13 +42,17 @@ if (out.endsWith('.supports.json')) {
       return [k, m]
     }),
   )
-  if (physical(base).count) models.original = base
+  if (areas || physical(base).count) models.original = base
   const result = await build({
     configFile: false,
     publicDir: false,
     build: {
       write: false,
-      lib: { entry: 'web/physical-view.ts', name: 'Viewer', formats: ['iife'] },
+      lib: {
+        entry: areas ? 'web/bearing-view.ts' : 'web/physical-view.ts',
+        name: 'Viewer',
+        formats: ['iife'],
+      },
     },
   })
   const js = [result].flat()[0].output[0].code.replace(/<\/script/gi, '<\\/script')
@@ -55,7 +60,7 @@ if (out.endsWith('.supports.json')) {
   const license = readFileSync('node_modules/three/LICENSE', 'utf8').replaceAll('--', '—')
   writeFileSync(
     out,
-    `<!doctype html><html lang="pt-PT"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Arqon · Sistemas construtivos</title><body style="margin:0"><div id="viewer" style="height:100dvh"></div><script>${js}\nViewer.physicalView(document.getElementById('viewer'),${data},'lsf',${JSON.stringify(pads)})</script><!--${license}--></html>`,
+    `<!doctype html><html lang="pt-PT"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Arqon · ${areas ? 'Áreas de apoio' : 'Sistemas construtivos'}</title><body style="margin:0"><div id="viewer" style="height:100dvh"></div><script>${js}\nViewer.${areas ? 'bearingView' : 'physicalView'}(document.getElementById('viewer'),${data},'lsf',${JSON.stringify(pads)})</script><!--${license}--></html>`,
     { flag: 'wx' },
   )
 }

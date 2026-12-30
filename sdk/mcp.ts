@@ -61,7 +61,7 @@ const tools = [
           supports: {
             type: 'boolean',
             description:
-              'Use true to return only geometric wall, roof, slab, beam, column and footing contacts. No design verification.',
+              'Use true to return only geometric wall, roof, slab, beam, column and footing contacts, bearing areas and centroid offsets. No design verification.',
           },
         },
         [],
@@ -331,7 +331,7 @@ for await (const line of createInterface({ input: process.stdin, crlfDelay: Infi
       result: {
         protocolVersion: versions.mcp,
         capabilities: { tools: {} },
-        serverInfo: { name: 'arqon', version: '1.0.0-rc.18.41' },
+        serverInfo: { name: 'arqon', version: '1.0.0-rc.18.42' },
       },
     })
   else if (method === 'ping') send(id, { result: {} })

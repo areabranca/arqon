@@ -12,3 +12,5 @@ Cite the revision, element IDs, units and missing evidence. For requested edits 
 For exterior studies use a compiled facade variant (masonry, lsf, icf, concrete, timber or clt). In render_project set constructionPhase to structure, closure, insulation or finish. Review unmodelledWalls. These visual proxies cannot certify supports or supply fabrication quantities. See docs/physical.md in the repository.
 
 For structural contacts use read_project with supports set to true. Include source in plugin mode. Review skipped items, beam seats, column bases, wall spans and joints. Distinguish slab-only contact from gaps. Never infer bearing capacity or safety. See docs/supports.md and examples/portico.arq.
+
+Use connections.bearings from read_project with supports set to true to review direct and projected area in m² and signed centroid offsets in mm. Distinguish an empty area from a centred contact. Check actual slab boundaries and material zones. See docs/bearings.md for limitations.

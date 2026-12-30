@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { choices, facade, systems, swatches, type System } from '../sdk/facade'
 import type { Result } from '../sdk/model'
 import { footings } from '../sdk/supports'
+import { bearingView } from '../web/bearing-view'
 import { physicalView } from '../web/physical-view'
 import { physical } from '../sdk/physical'
 import { t } from '../web/locale'
@@ -34,7 +35,7 @@ export function FacadeStudy({
   }
   const layers = systems[system]
   const total = layers.reduce((sum, [, mm]) => sum + mm, 0)
-  function compare() {
+  function compare(areas = false) {
     const panel = document.createElement('dialog')
     try {
       const models = Object.fromEntries(
@@ -47,7 +48,8 @@ export function FacadeStudy({
         }),
       )
       const original = compile(source)
-      if (original.success && physical(original.model).count) models.original = original.model
+      if (original.success && (areas || physical(original.model).count))
+        models.original = original.model
       panel.style.cssText =
         'padding:0;border:0;border-radius:12px;width:94vw;height:90vh;max-width:96vw;max-height:96vh'
       const close = document.createElement('button')
@@ -60,7 +62,9 @@ export function FacadeStudy({
       panel.append(close, host)
       document.body.append(panel)
       panel.showModal()
-      const dispose = physicalView(host, models, system, footings(source))
+      const dispose = areas
+        ? bearingView(host, models, system, footings(source))
+        : physicalView(host, models, system, footings(source))
       panel.onclose = () => {
         dispose()
         panel.remove()
@@ -141,7 +145,10 @@ export function FacadeStudy({
           'Estudo conceptual. Substitui as composições «exterior» dos pisos numa cópia. Verifique encontros e vãos.',
         )}
       </small>
-      <button type="button" disabled={disabled} onClick={compare}>
+      <button type="button" disabled={disabled} onClick={() => compare(true)}>
+        {t('Bearing areas', 'Áreas de apoio')}
+      </button>
+      <button type="button" disabled={disabled} onClick={() => compare()}>
         {t('Compare in 3D', 'Comparar em 3D')}
       </button>
       <button type="button" disabled={disabled} onClick={download}>

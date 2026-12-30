@@ -31,12 +31,13 @@ cpSync('site/dist', web, {
 })
 run(process.execPath, 'tools/physical.mjs', 'examples/cedar.arq', web + '/structure.html')
 run(process.execPath, 'tools/physical.mjs', 'examples/portico.arq', web + '/supports.html')
+run(process.execPath, 'tools/physical.mjs', 'examples/portico.arq', web + '/portico.bearings.html')
 const renderPage = web + '/render.html'
 writeFileSync(
   renderPage,
   readFileSync(renderPage, 'utf8').replace(
     '</nav>',
-    '<a href="structure.html">Wall systems · 3D</a><a href="supports.html">Supports · 3D</a></nav>',
+    '<a href="structure.html">Wall systems · 3D</a><a href="supports.html">Supports · 3D</a><a href="portico.bearings.html">Bearing areas</a></nav>',
   ),
 )
 mkdirSync(downloads, { recursive: true })

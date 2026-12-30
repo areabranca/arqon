@@ -560,3 +560,100 @@ test('CLI and plugin report original support geometry, including mixed wall join
     result.connections.joints.some((q: { systems: string[] }) => q.systems[0] !== q.systems[1]),
   )
 })
+
+import { moments } from '../sdk/bearing.js'
+import { intervals, section } from '../web/bearing-section.js'
+
+test('Offset footings expose partial contact even when centre probe misses', () => {
+  const pads = footings(portico)
+  pads[0]!.x = 0.05
+  const r = connections(model(portico), pads)
+  const p = r.bearings.find((v) => v.id === 'Ground/WestPost')!
+  assert.equal(r.points[0]?.state, 'gap')
+  assert.equal(p.nominal.area, 0.09)
+  assert.equal(p.direct.area, 0.03)
+  assert.equal(p.direct.status, 'partial-contact')
+  assert.deepEqual(p.direct.offsetMm, [100, 0])
+  pads.push({ ...pads[0]!, id: 'OverlappingPad' })
+  assert.equal(connections(model(portico), pads).bearings[0]!.direct.area, 0.03)
+  for (const pad of pads) pad.x = 0.15
+  const miss = connections(model(portico), pads).bearings[0]!
+  assert.equal(miss.direct.status, 'none')
+  assert.equal(miss.direct.offsetMm, null)
+})
+
+test('Six systems reconcile layers, direct slab and aligned beam footprints', () => {
+  for (const k of choices) {
+    const m = model(facade(portico, k))
+    const r = connections(m, footings(portico))
+    const front = r.bearings.find((v) => v.id === 'Upper/Front' && v.face === 'base')!
+    assert.equal(front.system, k)
+    assert.equal(front.direct.coverage, 0.5)
+    assert.ok(
+      Math.abs(front.layers.reduce((n, l) => n + l.contactArea, 0) - front.direct.area) < 1e-8,
+    )
+    assert.equal(front.layers.length, systems[k].length)
+    const rear = r.bearings.find((v) => v.id === 'Upper/Back' && v.face === 'base')!
+    assert.ok(rear.layers.some((l) => l.sameMaterialArea > 0))
+    assert.ok(front.layers.every((l) => l.sameMaterialArea === 0))
+    assert.equal(
+      r.bearings.filter((v) => v.kind === 'beam' && v.direct.status === 'full').length,
+      2,
+    )
+    if (k === 'lsf') {
+      assert.equal(front.nominal.area, 4.158)
+      assert.equal(front.direct.area, 2.079)
+      assert.equal(front.projected.area, 1.82655)
+      assert.deepEqual(front.direct.offsetMm, [0, 74.25])
+      assert.match(section(front, 0.5, 5), /1:5 · A–A/)
+      assert.match(section(front, 0.5, 10), /1:10 · A–A/)
+      assert.match(section(front, 0.5, 5), /148.5 mm/)
+    }
+  }
+})
+test('Signed moments and scanlines subtract holes even with identical winding', () => {
+  const p: Parameters<typeof moments>[0] = [
+    [
+      [
+        [0, 0],
+        [4, 0],
+        [4, 3],
+        [0, 3],
+      ],
+      [
+        [0.5, 1],
+        [1.5, 1],
+        [1.5, 2],
+        [0.5, 2],
+      ],
+    ],
+  ]
+  assert.deepEqual(moments(p), { area: 11, centroid: [2.090909091, 1.5] })
+  assert.deepEqual(intervals(p, true, 1), [
+    [0, 1],
+    [2, 3],
+  ])
+})
+test('A slab void clips projected contacts too', () => {
+  const m = model(facade(portico, 'lsf'))
+  m.floors[1]!.construction = {
+    netArea: 111.9,
+    boundary: [
+      [-1, -1],
+      [13, -1],
+      [13, 7],
+      [-1, 7],
+    ],
+    voids: [
+      [
+        [1, -0.98],
+        [2, -0.98],
+        [2, -0.88],
+        [1, -0.88],
+      ],
+    ],
+  }
+  const b = connections(m).bearings.find((v) => v.id === 'Upper/Front' && v.face === 'base')!
+  assert.equal(b.direct.area, 1.979)
+  assert.equal(b.projected.area, 1.72655)
+})
