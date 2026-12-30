@@ -67,6 +67,13 @@ export function detailSheet(parts: Row[], scale: 5 | 10) {
  <path stroke="#105846" stroke-width="1" d="M${W - 40} ${H - 10}h${100 / scale}"/><text x="${W - 40}" y="${H - 14}">100 mm</text></svg>`
 }
 export function detailDXF(parts: Part[]) {
+  return rectangleDXF(parts.map((p) => ({ ...sectionOf(p), layer: p.layer })))
+}
+export function rectangleDXF(
+  parts: { x: number; y: number; w: number; h: number; layer: string }[],
+) {
+  const layers = [...new Set(parts.map((p) => p.layer))]
+
   const lines: (string | number)[] = []
   const put = (...v: (string | number)[]) => lines.push(...v)
   put(
@@ -99,10 +106,10 @@ export function detailDXF(parts: Part[]) {
     100,
     'AcDbSymbolTable',
     70,
-    parts.length + 1,
+    layers.length + 1,
   )
   let handle = 17
-  for (const name of ['0', ...parts.map((p) => p.layer)])
+  for (const name of ['0', ...layers])
     put(
       0,
       'LAYER',
@@ -125,7 +132,7 @@ export function detailDXF(parts: Part[]) {
     )
   put(0, 'ENDTAB', 0, 'ENDSEC', 0, 'SECTION', 2, 'ENTITIES')
   for (const p of parts) {
-    const { x, y, w, h } = sectionOf(p)
+    const { x, y, w, h } = p
     put(
       0,
       'LWPOLYLINE',

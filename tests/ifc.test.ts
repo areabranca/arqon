@@ -124,3 +124,55 @@ test('paired corner uses world mm coordinates and two print scales', async () =>
   for (const scale of [5, 10] as const)
     assert.ok(detailSheet(rows, scale).includes('width="' + 135 / scale + '"'))
 })
+
+import { assemblySheet, sectionBuilder, sectionDXF } from '../sdk/sections.js'
+import { insulation, thermal } from '../sdk/thermal.js'
+import { facade } from '../sdk/facade.js'
+function drawing(text: string, target: string) {
+  const m = model(text),
+    report = thermal(m, insulation(text))
+  return sectionBuilder(m, report)(report.findings.find((q) => q.id === target)!)!
+}
+test('assembly cuts use the host axes and resolve opening, sill and threshold geometry', () => {
+  const jamb = drawing(returnsSource, 'Ground/Front/Garden/jamb-start')
+  assert.equal(jamb.axis, 'XY')
+  assert.deepEqual(jamb.origin, [2500, 0, 1550])
+  assert.deepEqual(
+    jamb.bands.map((b) => b.mm),
+    [15, 80, 190, 15],
+  )
+  assert.deepEqual(jamb.frame, [50, 85])
+  assert.equal(jamb.profiles.find((p) => p.role === 'RETURN')?.w, 20)
+  assert.equal(drawing(returnsSource, 'Ground/Front/Garden/sill').trim, 30)
+  assert.equal(drawing(returnsSource, 'Ground/Front/Entry/threshold').overlaps[0]?.h, 15)
+  const east = drawing(returnsSource, 'Ground/Side/East/sill')
+  assert.equal(east.axis, 'XZ')
+  assert.equal(east.profiles.find((p) => p.role === 'RETURN')?.h, 20)
+  assert.equal(sectionDXF(east).match(/LWPOLYLINE/g)?.length, east.profiles.length)
+  for (const scale of [5, 10] as const)
+    assert.ok(assemblySheet(jamb, scale).includes('width="' + 450 / scale + '"'))
+})
+test('plate scan includes adjacent storeys, returns and roof thickness', () => {
+  const floor = drawing(returnsSource, 'Upper/Studio.south:1/base/slab')
+  assert.equal(floor.profiles.find((p) => p.role === 'SLAB')?.h, 250)
+  assert.equal(floor.profiles.find((p) => p.role === 'RETURN')?.h, 250)
+  assert.ok(floor.profiles.some((p) => p.role === 'INS' && p.y === -475))
+  const roof = drawing(returnsSource, 'Upper/Studio.south:1/top/roof')
+  assert.equal(roof.profiles.find((p) => p.role === 'ROOF')?.h, 220)
+  assert.equal(roof.waterproofing.length, 0)
+})
+test('catalogue systems cut actual study components and named membranes retain thickness', () => {
+  for (const [kind, label] of [
+    ['lsf', 'Perfil C'],
+    ['icf', 'Núcleo ICF'],
+    ['masonry', 'Bloco cerâmico'],
+  ] as const) {
+    const d = drawing(facade(returnsSource, kind), 'Ground/Front/Garden/jamb-start')
+    assert.ok(d.labels.includes(label))
+  }
+  const s = returnsSource
+    .replace('material Lime', 'material EPDM { color "#112233" }\n material Lime')
+    .replace('Lime 15 mm Cork', 'Lime 13 mm EPDM 2 mm Cork')
+  const d = drawing(s, 'Ground/Front/Garden/head')
+  assert.equal(d.profiles.find((p) => p.role === 'MEMBRANE')?.w, 2)
+})

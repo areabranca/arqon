@@ -1,5 +1,7 @@
 # Construction detail exchange
 
+See [assembly sections](sections.md) for S drawings. The isolated profiles below use D numbers.
+
 Open Returns.arq in Studio. In Studies → Exterior walls → Thermal continuity, select a modelled return and choose SVG 1:5, SVG 1:10 or DXF. Use the normal IFC command for the whole building. Compile from source so the authored geometry is available.
 
 ## Reproduce the sample

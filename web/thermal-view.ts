@@ -1,3 +1,4 @@
+import { sectionBuilder, assemblySheet, sectionDXF } from '../sdk/sections.js'
 import { exchangeRows, detailSheet, detailDXF, returnRows } from '../sdk/exchange.js'
 import { authored } from '../sdk/return-data.js'
 import { resolveReturns, toggleReturn } from '../sdk/returns.js'
@@ -93,6 +94,7 @@ export function thermalView(
   if (source && !authored.has(m)) authored.set(m, resolveReturns(m, source))
   const geometry = connections(m),
     report = thermal(m, ids, geometry)
+  const cut = sectionBuilder(m, report)
   const root = host.shadowRoot ?? host.attachShadow({ mode: 'open' })
   root.innerHTML = `<style>
  *{box-sizing:border-box}main{background:#f2f4f1;height:100%;overflow:auto;color:#173b35;font:14px/1.45 system-ui;text-align:left}
@@ -177,6 +179,34 @@ export function thermalView(
       a.overlapM2 === undefined ? '' : 'Mesmo material em projeção ' + fmt(a.overlapM2) + ' m²',
     ].filter(Boolean)
     info.innerHTML = `<h3>${kinds[a.kind]} · <span style="color:${ink[a.status]}">${labels[a.status]}</span></h3>${svg}<p>${esc(a.walls.join(' · '))}</p><small>${esc(facts.join(' / '))}</small><div>${esc(a.proposal)}</div>${a.candidate && a.status !== 'authored' ? '<button id="preview" aria-pressed="false">Simular retorno</button> ' : ''}<button id="detail">SVG</button> <label><input id="include" type="checkbox"> Incluir proposta na revisão</label>`
+    try {
+      const drawing = cut(a)
+      if (drawing?.profiles.length) {
+        const name = a.id.replace(/[^\w-]/g, '-') + '-section'
+        info.insertAdjacentHTML(
+          'beforeend',
+          '<div><b>Conjunto construtivo · A3</b><p><button id="show-section">Ver corte</button> <button id="sec5">1:5</button> <button id="sec10">1:10</button> <button id="sec-dxf">DXF</button></p><small>SVG cotado · DXF em mm</small></div>',
+        )
+        el('#show-section').onclick = () => {
+          const panel = document.createElement('dialog')
+          panel.style.cssText = 'width:94vw;border:0;padding:12px;border-radius:10px'
+          panel.innerHTML = '<button>Fechar ×</button>' + assemblySheet(drawing, 5)
+          panel.querySelector('svg')!.style.maxHeight = '80vh'
+          panel.querySelector('button')!.onclick = () => panel.close()
+          panel.onclose = () => panel.remove()
+          root.append(panel)
+          panel.showModal()
+        }
+        for (const scale of [5, 10] as const)
+          el('#sec' + scale).onclick = () =>
+            save(name + '-1-' + scale + '.svg', assemblySheet(drawing, scale), 'image/svg+xml')
+        el('#sec-dxf').onclick = () => save(name + '.dxf', sectionDXF(drawing), 'application/dxf')
+      }
+    } catch (error) {
+      const note = document.createElement('p')
+      note.textContent = String(error)
+      info.append(note)
+    }
     const existing = a.status === 'authored'
     if (source && (existing || a.candidate || a.opening || a.id.endsWith('/base/slab'))) {
       const current = report.returns.pieces.filter((p) => p.target === a.id)

@@ -1,5 +1,6 @@
 """Reconcile Arqon insulation solids and section profiles against a trusted manifest."""
 import json
+import xml.etree.ElementTree as ET
 import sys
 from pathlib import Path
 from math import isclose, dist
@@ -42,12 +43,57 @@ def compare_cad(path, parts):
                   for k in range(4) for s in (-1, 1)), name + " profile outside 0.01 mm")
 
 
+def compare_section(path, profiles):
+    drawing = ezdxf.readfile(path)
+    check(drawing.units == 4 and not drawing.audit().errors, f"{path}: invalid or not mm")
+    items = [e for e in drawing.modelspace() if e.dxf.layer.upper().startswith("SEC_")]
+    check(len(items) == len(profiles), f"{path}: SEC_ count")
+    for p in profiles:
+        x, y, w, h = (p[k] for k in ('x', 'y', 'w', 'h'))
+        corners = [(x,y,0), (x+w,y,0), (x+w,y+h,0), (x,y+h,0)]
+        for idx, e in enumerate(items):
+            if e.dxf.layer.upper() != p['layer']:
+                continue
+            check(e.dxftype() == 'LWPOLYLINE' and e.closed and len(e) == 4 and
+                  not e.has_arc and not e.has_width, f"{path}: invalid profile")
+            actual = list(e.vertices_in_wcs())
+            if any(all(dist(actual[i], corners[(k+i*s) % 4]) <= 0.01 for i in range(4))
+                   for k in range(4) for s in (-1, 1)):
+                items.pop(idx)
+                break
+        else:
+            raise ValueError(f"{path}: mismatch {p['layer']} at {x},{y}")
+
+
+def check_sheet(path, profiles, scale):
+    root = ET.parse(path).getroot()
+    check(root.get('width') == '420mm' and root.get('height') == '297mm'
+          and root.get('viewBox') == '0 0 420 297', f"{path}: A3")
+    boxes = [r for r in root.findall('{*}rect') if r.find('{*}title') is not None]
+    check(len(boxes) == len(profiles), f"{path}: profile count")
+    for r, p in zip(boxes, profiles):
+        expected = [140+p['x']/scale, 144-(p['y']+p['h'])/scale, p['w']/scale, p['h']/scale]
+        check(all(equal(float(r.get(k)), v) for k,v in zip(('x','y','width','height'), expected)),
+              f"{path}: incorrect placement or scale")
+
+
 def validate(folder, office):
     manifest = json.loads((folder/'manifest.json').read_text())
     model = ifc.open(str(folder/'model.ifc'))
     solids = [p for p in model.by_type('IfcCovering') if p.PredefinedType == 'INSULATION']
     parts = [p for d in manifest['details'] for p in d['parts']]
-    check(len(solids) == len(parts) == len(set(p['guid'] for p in parts)) > 0, 'IFC count')
+    sections = manifest.get('sections', [])
+    check(parts or sections, 'empty exchange')
+    check(len(solids) == len(parts) == len(set(p['guid'] for p in parts)), 'IFC count')
+    for i, d in enumerate(sections, 1):
+        stem = f'S{i:03}'
+        filename = stem+'.dxf'
+        compare_section(folder/filename, d['profiles'])
+        for scale in (5,10):
+            check_sheet(folder/f'{stem}-1-{scale}.svg', d['profiles'], scale)
+        if office:
+            check(not (office/filename).samefile(folder/filename), 'Supply separate office files')
+            compare_section(office/filename, d['profiles'])
     settings = geom.settings()
     settings.set(settings.USE_WORLD_COORDS, True)
     volume = 0
@@ -77,7 +123,7 @@ def validate(folder, office):
             check(not (office/filename).samefile(folder/filename), 'Supply separate office files')
             compare_cad(office/filename, d['parts'])
     return dict(revision=manifest['revision'], pieces=len(parts), volumeM3=round(volume,9),
-                drawings=len(manifest['details']), officeComparison=bool(office))
+                drawings=len(manifest['details']), sections=len(sections), officeComparison=bool(office))
 
 
 if __name__ == '__main__':

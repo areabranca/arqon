@@ -2,13 +2,18 @@
 
 The [roadmap](ROADMAP.md) covers the longer term. This plan tracks one working milestone and its successor. At each handoff, record what passed, move incomplete work forward explicitly and update both files.
 
+## v1.0.0-rc.18.46 · Architectural assembly sections
+
+Reproduce [44 sheets and four studies](docs/sections.md). Compare the threshold overlap and check a shifted section in CAD. Independent desktop review is pending.
+
+### Next · RC.18.47 Envelope detailing
+
+Author membrane paths and terminations. Compare a real office detail with the ZWCAD export.
+
 ## v1.0.0-rc.18.45 · Construction detail exchange and validation
 
 Reproduce the [IFC and DXF checks](docs/detail-exchange.md), including a shifted profile. Keep external office validation pending.
 
-### Next · RC.18.46 Assembly sections
-
-Show adjacent layers, frames and slab edges and review an office drawing in ZWCAD 2024 Standard.
 
 ## v1.0.0-rc.18.44 · Authored construction details and insulation returns
 
