@@ -1061,3 +1061,84 @@ test('reject duplicate faces, invalid outlets, T junctions, reversed and disconn
     assert.equal(r.diagnostics[0]?.code, 'C050')
   }
 })
+
+import { stormwater } from '../sdk/stormwater.js'
+const rainSource = readFileSync('examples/stormwater.arq', 'utf8')
+function rainStudy(...ids: string[]) {
+  return rainSource.replace('"blocked":[]', '"blocked":' + JSON.stringify(ids))
+}
+const network = (src: string) => stormwater(model(src))[0]!
+test('primary collectors merge once, scenario rainfall follows active paths', () => {
+  const n = network(rainSource)
+  assert.deepEqual(n.issues, [])
+  assert.equal(n.pipes.find((p) => p.from === 'J')!.areaM2, 48)
+  assert.equal(n.outfalls[0]?.rainLitresPerSecond, 0.8)
+  assert.equal(n.pipes[0]?.lengthM, 3.5)
+  assert.equal(n.pipes[0]?.slopePercent, null)
+  assert.equal(network(rainSource.replace('"rain":60,', '')).outfalls[0]?.rainLitresPerSecond, null)
+  const m = model(rainStudy('R6'))
+  const d = thermal(m).stormwater[0]!
+  assert.deepEqual(
+    d.outfalls.map((q) => q.rainLitresPerSecond),
+    [0.5, 0.3],
+  )
+  assert.deepEqual(
+    d.routes.map((r) => r.via),
+    ['overflow', 'primary'],
+  )
+  assert.equal(d.pipes[0]?.areaM2, 0)
+  assert.equal(d.pipes.find((p) => p.from === 'J')?.areaM2, 30)
+  for (const item of ['collector', 'downpipe', 'chamber', 'overflow', 'outfall'])
+    assert.ok(billOfQuantities(m).some((r) => r.item === item))
+})
+test('unserved area when both branches fail, including shared path and closed outfall', () => {
+  for (const [ids, totals] of [
+    [['J'], [0, 18, 30]],
+    [
+      ['R6', 'Spill'],
+      [30, 0, 18],
+    ],
+    [
+      ['Main', 'Safe'],
+      [0, 0, 48],
+    ],
+  ] as const) {
+    const n = network(rainStudy(...ids))
+    assert.deepEqual([n.primaryM2, n.overflowM2, n.unservedM2], totals)
+  }
+  const shared = network(rainStudy('R6').replace('"Foot","Safe"', '"Foot","J"'))
+  assert.equal(shared.unservedM2, 18)
+  assert.ok(shared.issues.some((q) => q.code === 'sharedRoute'))
+})
+test('backfalls, cycles, dead ends, orphan links and crest checks remain visible', () => {
+  for (const [a, b, code] of [
+    ['-480', '-250', 'backfall'],
+    ['-480', '-320', 'level'],
+    ['"J","Main"', '"J","West"', 'cycle'],
+    ['["J","Main",160],', '', 'disconnected'],
+    ['["J","Main",160],', '', 'orphan'],
+    ['3470', '3300', 'lowCrest'],
+    ['1100,3000', '5500,3000', 'outsideBasin'],
+  ] as const) {
+    const n = network(rainSource.replace(a, b))
+    assert.ok(
+      n.issues.some((q) => q.code === code),
+      code,
+    )
+    assert.equal(n.primaryM2 + n.overflowM2 + n.unservedM2, 48)
+  }
+})
+test('network rejects unknown endpoints, duplicate branches and invalid references', () => {
+  for (const [a, b] of [
+    ['"roof":"Twin"', '"roof":"Unknown"'],
+    ['"West",110', '"Missing",110'],
+    ['"R7","East"', '"R6","East"'],
+    ['160]', '0]'],
+    ['"blocked":[]', '"blocked":["X"]'],
+    ['3470,6', '3470,2'],
+  ] as const) {
+    const r = compile(rainSource.replace(a, b))
+    assert.equal(r.success, false, a)
+    assert.equal(r.diagnostics[0]?.code, 'S051')
+  }
+})

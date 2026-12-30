@@ -47,6 +47,7 @@ export function itemLabel(item: BillItem) {
     ceiling_finish: t('Ceiling finish', 'Acabamento de teto'),
     wall_layer: t('Layer', 'Camada'),
     profile_wall: t('Profile wall','Parede de perfil'),
+    collector:t('Collector','Coletor pluvial'),chamber:t('Inspection chamber','Caixa de visita'),overflow:t('Overflow','Descarregador'),outfall:t('Outfall','Descarga'),
     gutter:t('Gutter','Caleira'),downpipe:t('Downpipe','Tubo de queda'),
     lintel: t('Lintel','Verga'),
     window_sill: t('Window sill', 'Soleira de janela'),

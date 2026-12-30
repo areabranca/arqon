@@ -347,7 +347,7 @@
     "dist/sdk/interior.d.ts": "a5a7817e3358064a14b360363a548b58e06792c75437784a39f1fda802aadb87",
     "dist/sdk/installation.d.ts": "ce0223b55adc8e183581f4960e3895831a9f59d204480cbeb0212d8d64aea061",
     "dist/sdk/surfaces.d.ts": "853151aaf95ed40428fc18115d98ef56d5845e1a3dc87e7d751c9959ffbc7657",
-    "dist/sdk/bill.d.ts": "df031b629f1afe48fc2fb4e6062b9317d02e96d7c096c8e8052286a1e9eb6052",
+    "dist/sdk/bill.d.ts": "b13f2f65f65744fd23d9c623c9fee96e4c156591c66fe2bb46d87a7397c8e0f4",
     "dist/sdk/slats.d.ts": "62eba573e1b33101102419bc9060c8209adee5129169a016e0e48c3c6a0c18a8",
     "dist/sdk/circuits.d.ts": "fae373a5778a9c75b6af78b64dbb7a01eabe946e13ebf2d9eecdcffba664b908",
     "dist/sdk/ifc.d.ts": "533b2f424dc5d2ac2cf57c553c76dfe917756daf049a1087f069b491f92643d3",

@@ -1,3 +1,5 @@
+import {stormwater} from '../sdk/stormwater.js'
+import {stormMeshes} from './storm-view.js'
 import {catchments} from '../sdk/catchments.js'
 import {roofMeshes} from './catchment-view.js'
 import {drainage} from '../sdk/drainage.js'
@@ -1045,7 +1047,7 @@ export function mount(
     return obj
   }
   function drawWall(w: Wall, floor: Floor) {
-    if(construction.mode==='catchments')return
+    if(construction.mode==='stormwater'||construction.mode==='catchments')return
     const limit =
       (plan
         ? Math.min(1.2, floor.height * 0.7)
@@ -1786,7 +1788,7 @@ export function mount(
     remaining=3000
     fallback=0
     const mode=construction.mode
-    const isolated=mode==='catchments'||mode==='drainage'||mode==='insulation'||mode==='waterproofing'
+    const isolated=mode==='stormwater'||mode==='catchments'||mode==='drainage'||mode==='insulation'||mode==='waterproofing'
     const bare=isolated||mode==='structure'||(mode==='sequence'&&construction.phase<3)
     layers=mode==='architecture'?requested:{...requested,architecture:mode!=='services',structure:!isolated&&mode!=='services',services:mode==='services'}
     canvas.dataset.construction=mode
@@ -1837,6 +1839,15 @@ export function mount(
       if (!covered) planes.set(floor.name, base)
       const hidden = new Set(layers.hiddenKeys ?? [])
       const listed = slabs(floor)
+        if(mode==='stormwater'||mode==='services'||(mode==='architecture'&&requested.services&&!plan&&!$('#cut').checked))
+          for(const n of stormwater(model))if(n.floor===floor.name){
+            const c=catchments(model).find(c=>c.spec.id===n.spec.roof)!
+            const owner:Roof={kind:'roof',area:c.surfaceM2,thickness:c.spec.mm/1000}
+            for(const mesh of stormMeshes(n,c,mode==='stormwater')){
+              mesh.userData.buildWall=true
+              register(mesh,owner)
+            }
+          }
       if (layers.architecture) {
         if(mode==='catchments'||(mode==='architecture'&&$('#roof').checked&&!plan&&!$('#cut').checked))
           for(const c of catchments(model))if(c.spec.floor===floor.name){
@@ -1846,7 +1857,7 @@ export function mount(
               register(mesh,owner)
             }
           }
-        if(mode!=='catchments'&&(mode==='drainage'||(!plan&&!$('#cut').checked))&&mode!=='structure'&&mode!=='insulation'&&(mode!=='sequence'||construction.phase>=2))
+        if(mode!=='stormwater'&&mode!=='catchments'&&(mode==='drainage'||(!plan&&!$('#cut').checked))&&mode!=='structure'&&mode!=='insulation'&&(mode!=='sequence'||construction.phase>=2))
         for(const d of drainage(model))if(d.floor===floor.name){
           const wall=floor.walls.find(w=>w.id===d.wall)!
           function show(mesh:Mesh){

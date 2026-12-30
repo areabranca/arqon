@@ -1,3 +1,4 @@
+import {stormwater} from './stormwater.js'
 import {catchments} from './catchments.js'
 import {drainage} from './drainage.js'
 import {runs} from './membranes.js'
@@ -369,6 +370,20 @@ export async function exportIFC(model: Model, options: IfcOptions = {}): Promise
         const rep=add('SHAPEREPRESENTATION',body+",'Body','Tessellation',"+list(items))
         return add('PRODUCTDEFINITIONSHAPE','$,$,('+rep+')')
       }
+    for(const n of stormwater(model))if(n.floor===f){
+      const prefix='Stormwater/'+n.spec.roof+'/'
+      for(const p of n.pipes){
+        const id=prefix+p.from+'/'+p.to
+        const part=product('PIPESEGMENT',id,place(base),bodyMesh(p.mesh),'.RIGIDSEGMENT.')
+        properties(id,part,{Host:n.spec.roof,From:p.from,To:p.to,Length:p.lengthM,Diameter:p.mm/1000,ContributingArea:p.areaM2,Role:p.kind})
+      }
+      for(const q of n.components){
+        const id=prefix+q.id
+        const [type,tag]=q.kind==='chamber'?['DISTRIBUTIONCHAMBERELEMENT','.INSPECTIONCHAMBER.']:q.kind==='overflow'?['WASTETERMINAL','.ROOFDRAIN.']:['BUILDINGELEMENTPROXY','.NOTDEFINED.']
+        const part=product(type!,id,place(base),bodyMesh(q.mesh),tag!)
+        properties(id,part,{Host:n.spec.roof,Role:q.kind})
+      }
+    }
     for(const c of catchments(model))if(c.spec.floor===f){
       const id='Catchment/'+c.spec.id
       for(const p of c.planes){

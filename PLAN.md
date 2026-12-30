@@ -2,13 +2,17 @@
 
 The [roadmap](ROADMAP.md) covers the longer term. This plan tracks one working milestone and its successor. At each handoff, record what passed, move incomplete work forward explicitly and update both files.
 
+## v1.0.0-rc.18.51 · Stormwater networks and overflows
+
+Replay the [three scenarios](docs/stormwater.md) in Studio and MCP. Independent IFC and DXF file checks passed. The example uses synthetic rainfall. Office CAD and hydraulic review are pending.
+
+### Next · RC.18.52 Rainfall scenarios and hydraulic screening
+
+Record rainfall source, location, duration and return period. Separate illustrative inputs from verified data. Compare a worked office example with an independent calculation.
+
 ## v1.0.0-rc.18.50 · Multi-plane roofs and catchments
 
 Replay the [two-basin example](docs/catchments.md). Removing outlet 6 isolates 18 m². The IFC and DXF file checks passed for both variants. An independent office plan comparison is pending.
-
-### Next · RC.18.51 Stormwater networks and overflows
-
-Connect catchment outlets to pipes, identify disconnected routes, and trace emergency discharge paths.
 
 ## v1.0.0-rc.18.49 · Roof slopes and drainage
 

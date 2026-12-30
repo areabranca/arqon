@@ -1,3 +1,4 @@
+import {stormwater} from './stormwater.js'
 import {catchments} from './catchments.js'
 import {drainage} from './drainage.js'
 import {runs} from './membranes.js'
@@ -58,7 +59,7 @@ export type BillItem =
   | 'wall_layer'
   | 'profile_wall'
   | `shutter_${ShutterType}`
-  | 'gutter' | 'downpipe'
+  | 'gutter' | 'downpipe' | 'collector' | 'chamber' | 'overflow' | 'outfall'
   | 'lintel'
   | 'window_sill'
   | 'door_sill'
@@ -370,6 +371,11 @@ export function billOfQuantities(model: Model): BillRow[] {
   for (const [name, c] of circuits)
     if (circuitSystem(members.get(c.panel), c.points) === 'electric')
       add('electrical', 'circuit_breaker', c.floor, 'un', 1, name, { inferred: true })
+  for(const n of stormwater(model)){
+    const id='Stormwater/'+n.spec.roof+'/'
+    for(const p of n.pipes)add('tubes',p.kind==='downpipe'?'downpipe':'collector',n.floor,'m',p.lengthM,id+p.from+'/'+p.to,{detail:'Ø '+p.mm+' mm'})
+    for(const q of n.components)if(q.kind!=='bend')add('sanitary',q.kind,n.floor,'un',1,id+q.id)
+  }
   for(const {spec,planM2} of catchments(model)){
     const id='Catchment/'+spec.id
     add('structure','roof',spec.floor,'m3',planM2*spec.mm/1000,id,{detail:spec.id+' · '+spec.mm+' mm'})

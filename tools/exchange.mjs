@@ -32,6 +32,65 @@ const ifc = await exportIFC(m)
 mkdirSync(out)
 const save = (name, data) => writeFileSync(join(out, name), data, { flag: 'wx' })
 save('model.ifc', ifc)
+for (const [i, n] of report.stormwater.entries()) {
+  const name = 'W' + String(i + 1).padStart(3, '0')
+  const points = new Map(n.nodes.map((node) => [node.id, node.point]))
+  const dxf = [
+    0,
+    'SECTION',
+    2,
+    'HEADER',
+    9,
+    '$ACADVER',
+    1,
+    'AC1015',
+    9,
+    '$INSUNITS',
+    70,
+    4,
+    0,
+    'ENDSEC',
+    0,
+    'SECTION',
+    2,
+    'ENTITIES',
+  ]
+  const rows = ['from,to,kind,diameter_mm,length_m,drop_mm,slope_percent,area_m2,branch']
+  for (const [j, p] of n.pipes.entries()) {
+    const [a, b, z] = points.get(p.from),
+      [x, y, h] = points.get(p.to)
+    const branch = p.emergency ? 'overflow' : 'primary'
+    dxf.push(
+      0,
+      'LINE',
+      5,
+      (256 + j).toString(16),
+      100,
+      'AcDbEntity',
+      8,
+      'SW_' + branch.toUpperCase() + '_' + j,
+      100,
+      'AcDbLine',
+      10,
+      a,
+      20,
+      b,
+      30,
+      z,
+      11,
+      x,
+      21,
+      y,
+      31,
+      h,
+    )
+    rows.push(
+      [p.from, p.to, p.kind, p.mm, p.lengthM, p.dropMm, p.slopePercent, p.areaM2, branch].join(','),
+    )
+  }
+  save(name + '.dxf', [...dxf, 0, 'ENDSEC', 0, 'EOF', ''].join('\r\n'))
+  save(name + '.csv', [...rows, ''].join('\r\n'))
+}
 for (const [i, c] of report.catchments.entries()) {
   const name = 'C' + String(i + 1).padStart(3, '0')
   const parts = c.regions.map((r) => {
@@ -71,6 +130,7 @@ save(
       sectionUnits: 'mm',
       membranes: report.membranes,
       drainage: report.drainage,
+      stormwater: report.stormwater,
       catchments: report.catchments,
       sections,
       details,
@@ -86,6 +146,11 @@ save(
     .map((c, i) => {
       const stem = 'C' + String(i + 1).padStart(3, '0')
       return `<article><b>${escape(c.spec.id)}</b> · ${c.planM2} m² · Sem ralo ${c.unassignedM2} m² · <a href="${stem}.dxf">Bacias DXF</a> · <a href="${stem}.csv">Áreas CSV</a></article>`
+    })
+    .join('')}${report.stormwater
+    .map((n, i) => {
+      const stem = 'W' + String(i + 1).padStart(3, '0')
+      return `<article><b>${escape(n.spec.roof)}</b> · Principal ${n.primaryM2} m² · Emergência ${n.overflowM2} m² · Sem saída ${n.unservedM2} m² · <a href="${stem}.dxf">Rede 3D DXF</a> · <a href="${stem}.csv">Tubos CSV</a></article>`
     })
     .join(
       '',

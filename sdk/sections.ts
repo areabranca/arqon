@@ -283,6 +283,10 @@ export function sectionBuilder(m: Model, report: Report) {
         })
       }
     }
+    for (const n of report.stormwater)
+      if (n.floor === floor.name)
+        for (const p of [...n.pipes, ...n.components])
+          sliced(p.mesh, 'STORM', n.spec.roof + ' · ' + ('from' in p ? p.from + '-' + p.to : p.id))
     for (const c of report.catchments)
       if (c.spec.floor === floor.name) {
         for (const p of c.planes) sliced(p.mesh, 'ROOF', c.spec.id + ' · ' + p.face)

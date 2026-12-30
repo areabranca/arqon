@@ -207,6 +207,46 @@ def validate(folder, office):
             check(not (office/filename).samefile(folder/filename),'Supply separate office files')
             check_basins(office/filename)
     check(not components,'extra catchment elements')
+    water = [p for p in model.by_type('IfcElement') if (p.Tag or '').startswith('Stormwater/')]
+    pieces = {p.Tag:p for p in water}
+    check(len(water)==len(pieces), 'duplicate stormwater ID')
+    for idx, network in enumerate(manifest.get('stormwater', []),1):
+        prefix = 'Stormwater/'+network['spec']['roof']+'/'
+        points = {p['id']:p['point'] for p in network['nodes']}
+        for p in network['pipes']+network['components']:
+            tag = prefix + (p['from']+'/'+p['to'] if 'from' in p else p['id'])
+            item = pieces.pop(tag, None)
+            check(item is not None,tag)
+            storey = element.get_container(item)
+            check(storey.Name==network['floor'],tag+' storey')
+            mesh = geom.create_shape(settings,item)
+            vertices = shape.get_vertices(mesh.geometry)
+            coords = [(x,y,z+storey.Elevation) for x,y,z in p['mesh']['vertices']]
+            check(len(vertices)==len(coords) and all(min(dist(v,q) for q in vertices)<1e-7
+                      for v in coords), tag + ' vertices')
+            props = element.get_psets(item)['Arqon_Identity']
+            check(props['Role']==p['kind'],tag+' role')
+            if 'from' in p:
+                check(item.is_a('IfcPipeSegment') and equal(props['Length'],p['lengthM']) and
+                      equal(props['Diameter'],p['mm']/1000) and equal(props['ContributingArea'],p['areaM2']), tag+' pipe')
+        def check_network(path):
+            drawing = ezdxf.readfile(path)
+            check(drawing.units==4 and not drawing.audit().errors,f'{path}: mm')
+            lines = [e for e in drawing.modelspace() if e.dxf.layer.startswith('SW_')]
+            check(len(lines)==len(network['pipes']),f'{path}: line count')
+            for j,p in enumerate(network['pipes']):
+                layer = 'SW_'+('OVERFLOW' if p['emergency'] else 'PRIMARY')+'_'+str(j)
+                hits = [e for e in lines if e.dxf.layer==layer]
+                check(len(hits)==1 and hits[0].dxftype()=='LINE',layer)
+                e = hits[0].dxf
+                check(dist(e.start,points[p['from']])<0.01 and dist(e.end,points[p['to']])<0.01
+                      and equal(dist(e.start,e.end)/1000,p['lengthM']),layer+' route')
+        filename = f'W{idx:03}.dxf'
+        check_network(folder/filename)
+        if office:
+            check(not (office/filename).samefile(folder/filename),'Supply separate office files')
+            check_network(office/filename)
+    check(not pieces,'unexpected stormwater elements')
     volume = 0
     for p in parts:
         name = p['id']
@@ -234,7 +274,7 @@ def validate(folder, office):
             check(not (office/filename).samefile(folder/filename), 'Supply separate office files')
             compare_cad(office/filename, d['parts'])
     return dict(revision=manifest['revision'], pieces=len(parts), volumeM3=round(volume,9),
-                catchmentElements=len(expected), drainageParts=count, membraneSolids=len(membranes), membraneAreaM2=round(total,9),
+                stormwaterElements=len(water), catchmentElements=len(expected), drainageParts=count, membraneSolids=len(membranes), membraneAreaM2=round(total,9),
                 drawings=len(manifest['details']), sections=len(sections), officeComparison=bool(office))
 
 

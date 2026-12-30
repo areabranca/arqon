@@ -2,7 +2,7 @@
 
 Arqon aims to let architects, engineers and AI tools work on the same reviewable building description. The browser should show how a proposed change affects geometry, quantities and other disciplines before anyone accepts it.
 
-See the [implementation plan](PLAN.md) for the next tasks and checks. Versions after v1.0.0-rc.18.50 are proposals. Sequence depends on the evidence at each milestone.
+See the [implementation plan](PLAN.md) for the next tasks and checks. Versions after v1.0.0-rc.18.51 are proposals. Sequence depends on the evidence at each milestone.
 
 ## Implemented in the source tree
 
@@ -103,12 +103,13 @@ See the [implementation plan](PLAN.md) for the next tasks and checks. Versions a
 | 1.0.0-rc.18.48 | [Building envelope and waterproofing](docs/waterproofing.md), authored strips, developed quantities, Studio and IFC checks |
 | 1.0.0-rc.18.49 | [Roof slopes and drainage](docs/drainage.md), graded membranes, gutter low points, outlets and section cuts |
 | 1.0.0-rc.18.50 | [Multi-plane roofs and catchments](docs/catchments.md), outlet areas, local sinks, Studio maps and exchange |
+| 1.0.0-rc.18.51 | [Stormwater networks and overflows](docs/stormwater.md), discharge routes, blockages and geometric checks |
 
 ## Proposed milestones
 
 | Version | Outcome                 | Demonstration required                                                                                                                                  |
 | ------- | ----------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| 1.0.0-rc.18.51 | Stormwater networks and overflows | Connect outlets to pipes and trace emergency discharge paths |
+| 1.0.0-rc.18.52 | Rainfall scenarios and hydraulic screening | Verify input sources and compare a worked drainage example |
 | Later | Office field validation | Compare furniture, calibrated finishes and lighting with office reference views |
 | Pre-stable | Independent pilot | Replay external projects, measure browser performance and compare survey, official constraints and professional findings |
 | 1.0     | Stable public contracts | Publish compatibility guarantees for syntax, IDs, IR and SDK. Run migration fixtures and reproduce a reviewed project from a clean checkout             |

@@ -1,3 +1,4 @@
+import {stormwater} from './stormwater.js'
 import {catchments} from './catchments.js'
 import {drainage} from './drainage.js'
 import { membraneReport } from './membranes.js'
@@ -276,6 +277,7 @@ export function thermal(m: Model, ids: string[] = [], geometry = connections(m))
   return {
     returns,
     membranes: membraneReport(m),
+    stormwater:stormwater(m),
     catchments:catchments(m),
     drainage: drainage(m),
     building: m.building,
