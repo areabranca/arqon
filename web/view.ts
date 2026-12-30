@@ -23,6 +23,8 @@ import {
 import { systemLabel } from './labels.js'
 import { tiledSurfaces } from '../sdk/surfaces.js'
 import { CURTAIN, curtainOffset, slabs, detailSchedule, openingDetail } from '../sdk/details.js'
+import {authored} from '../sdk/return-data.js'
+import {renderFrame} from '../sdk/junctions.js'
 import { slatPieces } from '../sdk/slats.js'
 import { applyLocale, localizeReport, t } from './locale.js'
 import * as T from 'three'
@@ -1088,11 +1090,13 @@ export function mount(
       if (mesh) mesh.rotation.y = angle
       return mesh
     }
+    const additions=(authored.get(model)??[]).filter(p=>p.floor===floor.name&&p.wall===w.id)
     const layers = assemblies.get(w.assembly ?? '')?.layers
     // Round end caps close arbitrary-angle joins without projecting square corners.
     if (!floor.construction && (!plan || w.height >= limit)) {
       const high = Math.min(limit, w.height)
       for (const [a, b] of [w.from, w.to]) {
+        if((authored.get(model)??[]).some(p=>p.floor===floor.name&&p.target===floor.name+'/L/'+Number(a.toFixed(6))+','+Number(b.toFixed(6))))continue
         const cap = new T.Mesh(
           new T.CylinderGeometry(w.thickness / 2, w.thickness / 2, high, 24),
           new T.MeshStandardMaterial({ color: ink }),
@@ -1121,11 +1125,19 @@ export function mount(
           offset + layer.thickness / 2,
         )
         if (mesh) {
-          mesh.translateZ((floor.construction ? -1 : 1) * (offset + layer.thickness / 2))
+          const side=w.sides[0]?.split('.').pop()
+          const sign=w.sides.length===1&&side&&['north','south','east','west'].includes(side)?(side==='north'||side==='west'?1:-1):(floor.construction?-1:1)
+          mesh.translateZ(sign * (offset + layer.thickness / 2))
           paint(mesh, layer.material)
         }
         offset += layer.thickness
       }
+    }
+    for(const p of additions){
+      const base=p.z-floor.elevation-(w.baseOffset??0),top=Math.min(base+p.height,limit)
+      if(top<=base||(plan&&top<limit))continue
+      const mesh=box(p.width,top-base,p.depth,p.x+p.width/2,(base+top)/2,-p.y-p.depth/2,0x219e85,w)
+      if(mesh)paint(mesh,p.material)
     }
     for (const o of w.openings) {
       const a = w.start + o.offset,
@@ -1133,7 +1145,7 @@ export function mount(
         lo = o.sill,
         hi = lo + o.height
       const { frame: f, clearWidth, clearHeight } = openingDetail(o)
-      const depth = w.thickness * 0.85
+      const depth = additions.some(p=>p.target.startsWith(floor.name+'/'+w.id+'/'+o.id+'/'))?renderFrame(w,o).depth:w.thickness * 0.85
       part(a, a + f, lo, hi, frame, o, depth)
       part(b - f, b, lo, hi, frame, o, depth)
       part(a + f, b - f, hi - f, hi, frame, o, depth)

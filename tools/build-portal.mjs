@@ -38,12 +38,13 @@ run(
   'examples/junctions.arq',
   web + '/junctions.thermal.html',
 )
+run(process.execPath, 'tools/physical.mjs', 'examples/returns.arq', web + '/returns.thermal.html')
 const renderPage = web + '/render.html'
 writeFileSync(
   renderPage,
   readFileSync(renderPage, 'utf8').replace(
     '</nav>',
-    '<a href="structure.html">Wall systems · 3D</a><a href="supports.html">Supports · 3D</a><a href="portico.bearings.html">Bearing areas</a><a href="junctions.thermal.html">Thermal continuity</a></nav>',
+    '<a href="structure.html">Wall systems · 3D</a><a href="supports.html">Supports · 3D</a><a href="portico.bearings.html">Bearing areas</a><a href="junctions.thermal.html">Thermal continuity</a><a href="returns.thermal.html">Insulation returns</a></nav>',
   ),
 )
 mkdirSync(downloads, { recursive: true })

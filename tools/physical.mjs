@@ -77,7 +77,7 @@ if (out.endsWith('.thermal.json')) {
   const license = readFileSync('node_modules/three/LICENSE', 'utf8').replaceAll('--', '—')
   writeFileSync(
     out,
-    `<!doctype html><html lang="pt-PT"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Arqon · ${heat ? 'Continuidade térmica' : areas ? 'Áreas de apoio' : 'Sistemas construtivos'}</title><body style="margin:0"><div id="viewer" style="height:100dvh"></div><script>${js}\nViewer.${heat ? 'thermalView' : areas ? 'bearingView' : 'physicalView'}(document.getElementById('viewer'),${data},'${heat ? 'original' : 'lsf'}',${JSON.stringify(heat ? insulation(source) : pads).replaceAll('<', '\\u003c')}${heat ? ',async()=>"' + (await revision(source)) + '"' : ''})</script><!--${license}--></html>`,
+    `<!doctype html><html lang="pt-PT"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Arqon · ${heat ? 'Continuidade térmica' : areas ? 'Áreas de apoio' : 'Sistemas construtivos'}</title><body style="margin:0"><div id="viewer" style="height:100dvh"></div><script>${js}\nViewer.${heat ? 'thermalView' : areas ? 'bearingView' : 'physicalView'}(document.getElementById('viewer'),${data},'${heat ? 'original' : 'lsf'}',${JSON.stringify(heat ? insulation(source) : pads).replaceAll('<', '\\u003c')}${heat ? ',async()=>"' + (await revision(source)) + '",' + JSON.stringify(source).replaceAll('<', '\\u003c') : ''})</script><!--${license}--></html>`,
     { flag: 'wx' },
   )
 }

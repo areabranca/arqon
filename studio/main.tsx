@@ -1,4 +1,6 @@
 import lounge from '../examples/lounge.arq?raw'
+import {withReturns} from '../sdk/returns'
+import returnsExample from '../examples/returns.arq?raw'
 import junctions from '../examples/junctions.arq?raw'
 import portico from '../examples/portico.arq?raw'
 import cedar from '../examples/cedar.arq?raw'
@@ -124,7 +126,7 @@ import './cad.css'
 
 applyLocale()
 
-const compile = await createCompiler(new Uint8Array(await (await fetch(wasm)).arrayBuffer()))
+const compile = withReturns(await createCompiler(new Uint8Array(await (await fetch(wasm)).arrayBuffer())))
 const examples: Record<string, string> = {
   'Studios.arq': studios,
   'Advanced.arq':advanced,
@@ -132,6 +134,7 @@ const examples: Record<string, string> = {
   'Connections.arq': connections,
   'Cedar.arq': cedar,
   'Portico.arq': portico,
+  'Returns.arq': returnsExample,
   'Junctions.arq': junctions,
   'Lounge.arq': lounge,
   'Parametric.arq':parametric,

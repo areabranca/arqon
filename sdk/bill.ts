@@ -1,3 +1,4 @@
+import {authored} from './return-data.js'
 import {roofDrainage} from './forms.js'
 import type {
   BoxType,
@@ -366,6 +367,11 @@ export function billOfQuantities(model: Model): BillRow[] {
   for (const [name, c] of circuits)
     if (circuitSystem(members.get(c.panel), c.points) === 'electric')
       add('electrical', 'circuit_breaker', c.floor, 'un', 1, name, { inferred: true })
+  for(const p of authored.get(model)??[]){
+    const byVolume=materials.get(p.material)?.unit==='m3'
+    const volume=p.width*p.depth*p.height
+    add('walls','wall_layer',p.floor,byVolume?'m3':'m2',byVolume?volume:volume/p.thickness,p.target,{material:p.material,detail:'Return · '+Number((p.thickness*1000).toFixed(3))+' mm'})
+  }
   for (const q of model.quantities)
     if (q.kind === 'wall') {
       const thickness = q.volume === null || !q.area ? null : Math.round((q.volume / q.area) * 1000)
@@ -407,7 +413,7 @@ export function billOfQuantities(model: Model): BillRow[] {
       const tile = row.unit === 'm2' ? material?.tileSize : null
       // Layers priced by volume keep the price from the compiled takeoff.
       const layers =
-        row.item === 'wall_layer' && material?.unit === 'm3'
+        row.item === 'wall_layer' && row.unit==='m2' && material?.unit === 'm3'
           ? model.quantities.filter(
               (q) =>
                 q.kind === 'wall' &&

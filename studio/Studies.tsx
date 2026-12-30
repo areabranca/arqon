@@ -155,7 +155,7 @@ export function Studies({
             'Exporte as opções para o Codex ou para renderizar localmente com o Blender.',
           )}
         </small>
-        <FacadeStudy source={source} compile={compile} disabled={disabled} />
+        <FacadeStudy save={save} source={source} compile={compile} disabled={disabled} />
         <JunctionStudy model={model} disabled={disabled} />
         <form
           key={String(sample)}

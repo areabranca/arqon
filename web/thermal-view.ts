@@ -1,3 +1,5 @@
+import { authored } from '../sdk/return-data.js'
+import { resolveReturns, toggleReturn } from '../sdk/returns.js'
 import { thermal } from '../sdk/thermal.js'
 import { connections } from '../sdk/supports.js'
 import type { Model } from '../sdk/model.js'
@@ -6,6 +8,7 @@ type Report = ReturnType<typeof thermal>
 type Item = Report['findings'][number]
 type Level = Report['floors'][number]
 const labels = {
+  authored: 'Modelado',
   gap: 'Interrupção',
   review: 'A rever',
   contact: 'Contacto em planta',
@@ -13,6 +16,7 @@ const labels = {
   unknown: 'Dados em falta',
 }
 const ink = {
+  authored: '#1253a4',
   gap: '#bc412c',
   review: '#a26305',
   contact: '#08725a',
@@ -50,11 +54,13 @@ function plan(f: Level, focus?: Item, preview = false) {
     walls.map((a) => rect(a.rect, '#d7dedb')).join('') +
     walls.flatMap((a) => a.bands.map((b) => rect(b, b.insulated ? '#36ad92' : '#e9e5db'))).join('')
   const proposal =
-    preview && focus?.candidate
-      ? '<g stroke-dasharray="4 3">' +
-        focus.candidate.map((r) => rect(r, '#ffb343')).join('') +
-        '</g><text x="20" y="30" fill="#874200" font-size="15">Hipótese de retorno · aprovação pendente</text>'
-      : ''
+    focus?.status === 'authored' && focus.candidate
+      ? focus.candidate.map((r) => rect(r, ink.authored)).join('')
+      : preview && focus?.candidate
+        ? '<g stroke-dasharray="4 3">' +
+          focus.candidate.map((r) => rect(r, '#ffb343')).join('') +
+          '</g><text x="20" y="30" fill="#874200" font-size="15">Hipótese de retorno · aprovação pendente</text>'
+        : ''
   return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 500 500"><rect width="500" height="500" fill="#fafbf8"/>${marks}${proposal}${focus ? '<path d="M225 250h50 M250 225v50" stroke="#be432d" stroke-dasharray="4 2"/><path d="M20 470h47.619" stroke="#143c36" stroke-width="4"/><text x="20" y="458" font-size="13">100 mm</text>' : ''}</svg>`
 }
 function opening(a: Item) {
@@ -79,9 +85,12 @@ export function thermalView(
   initial: string,
   ids: string[],
   sourceRevision: () => Promise<string>,
+  source?: string,
+  apply?: (next: string) => void,
 ) {
-  const m = models[initial]!,
-    geometry = connections(m),
+  const m = models[initial]!
+  if (source && !authored.has(m)) authored.set(m, resolveReturns(m, source))
+  const geometry = connections(m),
     report = thermal(m, ids, geometry)
   const root = host.shadowRoot ?? host.attachShadow({ mode: 'open' })
   root.innerHTML = `<style>
@@ -90,7 +99,7 @@ export function thermalView(
  header{background:#fff;padding:18px 2.4%;border-bottom:1px solid #d5dfd9}
  strong{font-size:20px;letter-spacing:-.6px;margin-right:auto}
  select,button{font:inherit;color:inherit;padding:8px 11px;background:white;border-radius:7px;border:1px solid #cfdbd6;cursor:pointer;max-width:100%}
- #save{background:#086a5a;color:white}nav{margin:16px 2.4%}nav button[aria-pressed=true]{border:1px solid #176450;background:#e5f5ee}
+ button:disabled{opacity:.45;cursor:default}#mm{width:72px;padding:7px}#approve-return,#save{background:#086a5a;color:white}nav{margin:16px 2.4%}nav button[aria-pressed=true]{border:1px solid #176450;background:#e5f5ee}
  article{display:grid;grid-template-columns:26% 36% 1fr;gap:14px;padding:0 2.4%}
  section{background:white;border-radius:12px;padding:16px;min-width:0}
  h3{margin:0 0 10px;font-size:16px}small,footer{color:#516960;font-size:12px}
@@ -156,7 +165,7 @@ export function thermalView(
     )
     svg = a.opening ? opening(a) : b ? section(b, 0.5, 10) : plan(f, a)
     const facts = [
-      a.gapMm === undefined ? '' : 'Separação em planta ' + fmt(a.gapMm) + ' mm',
+      a.gapMm === undefined ? '' : 'Separação inicial em planta ' + fmt(a.gapMm) + ' mm',
       a.edgeMm
         ? 'Extensão ' + a.edgeMm + ' mm · Aro ' + (a.frameMm ? a.frameMm + ' mm' : 'por definir')
         : '',
@@ -166,8 +175,60 @@ export function thermalView(
       a.throughMm ? 'Espessura ' + a.throughMm + ' mm' : '',
       a.overlapM2 === undefined ? '' : 'Mesmo material em projeção ' + fmt(a.overlapM2) + ' m²',
     ].filter(Boolean)
-    info.innerHTML = `<h3>${kinds[a.kind]} · <span style="color:${ink[a.status]}">${labels[a.status]}</span></h3>${svg}<p>${esc(a.walls.join(' · '))}</p><small>${esc(facts.join(' / '))}</small><div>${esc(a.proposal)}</div>${a.candidate ? '<button id="preview" aria-pressed="false">Simular retorno</button> ' : ''}<button id="detail">SVG</button> <label><input id="include" type="checkbox"> Incluir proposta na revisão</label>`
-    if (a.candidate) {
+    info.innerHTML = `<h3>${kinds[a.kind]} · <span style="color:${ink[a.status]}">${labels[a.status]}</span></h3>${svg}<p>${esc(a.walls.join(' · '))}</p><small>${esc(facts.join(' / '))}</small><div>${esc(a.proposal)}</div>${a.candidate && a.status !== 'authored' ? '<button id="preview" aria-pressed="false">Simular retorno</button> ' : ''}<button id="detail">SVG</button> <label><input id="include" type="checkbox"> Incluir proposta na revisão</label>`
+    const existing = a.status === 'authored'
+    if (source && (existing || a.candidate || a.opening || a.id.endsWith('/base/slab'))) {
+      const current = report.returns.pieces.filter((p) => p.target === a.id)
+      const volume = (parts: typeof current) =>
+        parts.reduce((s, p) => s + p.width * p.depth * p.height, 0)
+      const describe = (parts: typeof current) =>
+        parts
+          .map(
+            (p) =>
+              esc(p.material) +
+              ' · ' +
+              [p.width, p.depth, p.height].map((n) => fmt(+(1000 * n).toFixed(2))).join(' × ') +
+              ' mm',
+          )
+          .join('<br>')
+      info.insertAdjacentHTML(
+        'beforeend',
+        `<div><b>Retorno de isolamento</b><p>${existing ? describe(current) : a.opening ? '<label>Espessura <input type="number" min="0.1" step="any" value="20" id="mm"> mm</label>' : 'Espessura da camada de isolamento'}</p><button id="check-return">${existing ? 'Simular remoção' : 'Validar retorno'}</button><p role="status" id="return-info"></p><button disabled id="approve-return">${apply ? 'Aprovar e aplicar' : 'Aprovar e descarregar .arq'}</button></div>`,
+      )
+      const action = el<HTMLButtonElement>('#approve-return'),
+        msg = el('#return-info'),
+        input = el<HTMLInputElement>('#mm')
+      if (input)
+        input.oninput = () => {
+          action.disabled = true
+          msg.textContent = ''
+        }
+      el('#check-return').onclick = () => {
+        action.disabled = true
+        try {
+          const next = toggleReturn(source, { target: a.id, mm: input?.valueAsNumber })
+          const pieces = resolveReturns(m, next)
+          const delta = volume(pieces) - volume(report.returns.pieces)
+          msg.innerHTML =
+            describe(pieces.filter((p) => p.target === a.id)) +
+            '<br>Variação total ' +
+            fmt(+delta.toFixed(9)) +
+            ' m³'
+          action.disabled = false
+          action.onclick = () => {
+            try {
+              if (apply) apply(next)
+              else save('Returns.arq', next, 'text/plain')
+            } catch (e) {
+              msg.textContent = String(e)
+            }
+          }
+        } catch (e) {
+          msg.textContent = String(e)
+        }
+      }
+    }
+    if (a.candidate && !existing) {
       const button = el('#preview')
       button.onclick = () => {
         const enabled = button.getAttribute('aria-pressed') !== 'true'
@@ -207,6 +268,17 @@ export function thermalView(
         update()
       }
       nav.append(b)
+    }
+    const quantities = report.returns.quantities.filter((q) => q.floor === floor.value)
+    if (quantities.length) {
+      const summary = document.createElement('small')
+      summary.textContent = quantities
+        .map(
+          (q) =>
+            'Retornos · ' + q.material + ' ' + fmt(q.areaM2) + ' m² / ' + fmt(q.volumeM3) + ' m³',
+        )
+        .join(' · ')
+      nav.append(summary)
     }
     items = rows.filter((q) => !filter || q.status === filter)
     list.innerHTML = items

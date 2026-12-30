@@ -27,3 +27,5 @@ Use `node tools/junctions.mjs input.arq details.html` in the built source checko
 For exterior studies use a compiled facade variant (masonry, lsf, icf, concrete, timber or clt). In render_project set constructionPhase to structure, closure, insulation or finish. Review unmodelledWalls. These visual proxies cannot certify supports or supply fabrication quantities. See docs/physical.md in the repository.
 
 For junctions call read_project with thermal set to true and source in plugin mode. Compare the returned revision with any selected draft. Treat gaps as geometry, distinguish unknown material roles and keep return proposals pending human approval. Do not infer heat flow, compliance or thermal performance. See docs/thermal.md.
+
+For insulation returns, read thermal.returns.pieces and quantities. Use exact finding IDs. Preview the net material change before approval. After approval, recompile the edited .arq and compare revisions. Stop on R044. See docs/returns.md.

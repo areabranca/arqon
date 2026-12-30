@@ -1,3 +1,4 @@
+import {authored} from './return-data.js'
 import type { physical } from './physical.js'
 import { crc32, deflateSync } from 'node:zlib'
 import { formMesh } from './forms.js'
@@ -115,6 +116,9 @@ export function sceneGeometry(
       [x + w, y + d],
       [x, y + d],
     ]
+  }
+  if(!assembly||assembly.phase>=2)for(const p of authored.get(model)??[]){
+    if(p.floor===f.name)plate(rect(p),p.z-f.elevation,p.height,palette.get(p.material)??0x219e85,[],p.material)
   }
   if (visual) {
     if (

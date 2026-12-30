@@ -1,3 +1,4 @@
+import { returnSchedule } from './return-data.js'
 import type { Model, Wall } from './model.js'
 import { assemblySystem } from './physical.js'
 import { connections } from './supports.js'
@@ -13,7 +14,7 @@ export function insulation(source: string) {
 }
 type Rect = { x: number; y: number; width: number; depth: number }
 type Band = Rect & { material: string; mm: number; insulated: boolean }
-type Status = 'gap' | 'contact' | 'unknown' | 'internal' | 'review'
+type Status = 'authored' | 'gap' | 'contact' | 'unknown' | 'internal' | 'review'
 type Finding = {
   id: string
   floor: string
@@ -262,7 +263,15 @@ export function thermal(m: Model, ids: string[] = [], geometry = connections(m))
     }
     return { name: f.name, walls: rows.map(({ w, ...r }) => ({ ...r, alongX: w.alongX })) }
   })
+  const returns = returnSchedule(m)
+  const applied = new Set(returns.pieces.map((p) => p.target))
+  for (const item of findings)
+    if (applied.has(item.id)) {
+      item.status = 'authored'
+      item.proposal = 'Retorno modelado. Confirmar em obra a ligação entre materiais.'
+    }
   return {
+    returns,
     building: m.building,
     scope: 'Geometric screening only. No heat-flow calculation.',
     floors,

@@ -737,3 +737,52 @@ test('MCP returns the same read-only thermal report and rejects ambiguous option
     thermal(model(junctionSource), ['Cork']),
   )
 })
+
+import { toggleReturn } from '../sdk/returns.js'
+import { billOfQuantities } from '../sdk/bill.js'
+const detailed = readFileSync('examples/returns.arq', 'utf8')
+test('authored insulation connects quantities, source and rendered solids', () => {
+  const m = model(detailed),
+    r = thermal(m, ['Cork'])
+  assert.equal(r.findings.filter((q) => q.status === 'authored').length, 7)
+  assert.equal(r.returns.pieces.length, 9)
+  assert.deepEqual(
+    r.returns.quantities.map((q) => [q.volumeM3, q.areaM2]),
+    [
+      [0.105001, 1.83005],
+      [0.2, 2.5],
+    ],
+  )
+  const rows = billOfQuantities(m).filter((r) => r.detail?.startsWith('Return'))
+  assert.equal(rows.length, 3)
+  assert.equal(rows.find((r) => r.floor === 'Upper')?.quantity, 2.5)
+  const spec = { target: 'Ground/Front/Garden/head', mm: 20 }
+  const next = toggleReturn(detailed, spec)
+  const jamb = (s: string) =>
+    thermal(model(s), ['Cork']).returns.pieces.find((p) => p.target.endsWith('jamb-start'))!
+  assert.equal(jamb(next).height, 1.5)
+  assert.equal(jamb(detailed).height, 1.48)
+  assert.equal(jamb(detailed.replace('offset 2.5 m', 'offset 2.6 m')).x, jamb(detailed).x + 0.1)
+  assert.deepEqual(
+    thermal(model(toggleReturn(next, spec)), ['Cork']).returns.quantities,
+    r.returns.quantities,
+  )
+  assert.notEqual(
+    sceneJob(m, detailed, { scope: 'building' }).geometryHash,
+    sceneJob(model(next), next, { scope: 'building' }).geometryHash,
+  )
+})
+test('invalid insulation returns are never applied partially', () => {
+  for (const [extra, re] of [
+    ['{"target":"Ground/Front/Entry/threshold","mm":10}', /collision with Threshold/],
+    ['{"target":"Ground/Front/Entry/head","mm":100}', /frame width/],
+    ['{"target":"Ground/L/0,0"}', /Duplicate/],
+    ['{"target":"missing"}', /missing/],
+    ['{', /JSON/],
+  ] as const) {
+    const r = compile(detailed + '\n// @return ' + extra)
+    assert.equal(r.success, false)
+    assert.equal(r.diagnostics[0]?.code, 'R044')
+    assert.match(r.diagnostics[0]!.message, re)
+  }
+})

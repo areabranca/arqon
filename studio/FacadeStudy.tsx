@@ -11,10 +11,12 @@ import { physical } from '../sdk/physical'
 import { t } from '../web/locale'
 
 export function FacadeStudy({
+  save,
   source,
   compile,
   disabled,
 }: {
+  save: (next: string) => void
   source: string
   compile: (s: string) => Result
   disabled: boolean
@@ -69,7 +71,20 @@ export function FacadeStudy({
       document.body.append(panel)
       panel.showModal()
       const dispose = heat
-        ? thermalView(host, models, 'original', insulation(source), () => revision(source))
+        ? thermalView(
+            host,
+            models,
+            'original',
+            insulation(source),
+            () => revision(source),
+            source,
+            (next) => {
+              const checked = compile(next)
+              if (!checked.success) throw Error(checked.diagnostics[0]?.message)
+              save(next)
+              panel.close()
+            },
+          )
         : areas
           ? bearingView(host, models, system, footings(source))
           : physicalView(host, models, system, footings(source))
