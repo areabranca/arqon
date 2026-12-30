@@ -1,3 +1,6 @@
+import constructionExample from '../examples/construction.arq?raw'
+import {ConstructionPanel,modes} from './ConstructionPanel'
+import {standardView,type BuildView} from '../web/construction-view'
 import lounge from '../examples/lounge.arq?raw'
 import {withReturns} from '../sdk/returns'
 import returnsExample from '../examples/returns.arq?raw'
@@ -134,6 +137,7 @@ const examples: Record<string, string> = {
   'Connections.arq': connections,
   'Cedar.arq': cedar,
   'Portico.arq': portico,
+  'Construction.arq': constructionExample,
   'Returns.arq': returnsExample,
   'Junctions.arq': junctions,
   'Lounge.arq': lounge,
@@ -378,6 +382,8 @@ function Studio() {
   const [undo, setUndo] = useState(false),
     [redo, setRedo] = useState(false)
   const [message, setMessage] = useState('')
+  const [buildView,setBuildView]=useState(standardView)
+  function changeBuild(view:BuildView){setBuildView(view);viewer.current?.construction?.(view)}
   const [layers, setLayers] = useState(allLayers)
   function updateLayers(value: Layers) {
     setLayers(value)
@@ -564,7 +570,7 @@ function Studio() {
       a.ed.setPosition(a.model.getPositionAt(e.source.start))
       changing.current = false
     }
-    if (mode === 'model') setTab((t) => (t === 'AI' || t === 'PT' || t === 'Site' || t === 'Studies' ? t : 'Explorer'))
+    if (mode === 'model') setTab((t) => (t === 'AI' || t === 'PT' || t === 'Site' || t === 'Studies' || t === 'Construction' ? t : 'Explorer'))
   }
   function navigate(span?: Span) {
     if (!span || invalid.current) return
@@ -686,6 +692,7 @@ function Studio() {
     changing.current = false
     setOverlay(true)
     setName(next.name)
+    changeBuild(standardView)
     updateLayers(allLayers)
     setTab(
       /^[ \t]*\/\/[ \t]*@parcel\b/m.test(next.good)
@@ -988,6 +995,7 @@ function Studio() {
           <div className="view-actions">
             {!issue&&data.model.floors.some(f=>f.forms?.some(g=>g.detailing||g.pitch))&&<Authoring viewer={viewer} host={host} source={source} model={data.model} selected={key} hit={pickedSurface} compile={result} preview={showPreview} commit={commit}/>}
             <button className="study-open" aria-pressed={tab==='Studies'} onClick={()=>{setTab(tab==='Studies'?'Explorer':'Studies');setPane('Inspect')}}>{t('Studies','Estudos')}</button>
+            <button className="build-open" aria-pressed={tab==='Construction'} onClick={()=>{setTab(tab==='Construction'?'Explorer':'Construction');setPane('Inspect')}}>{buildView.mode==='architecture'?t('Construction','Construção'):modes[buildView.mode]}</button>
             {coordinated && !issue && (
               <button
                 className={'clashBadge ' + (clashes.length ? 'conflict' : '')}
@@ -1007,7 +1015,7 @@ function Studio() {
             {issue && <div className="stale">{t('Last valid model · Exports paused', 'Último modelo válido · Exportações em pausa')}</div>}
           </div>
         </div>
-        <aside className={tab === 'AI' || tab === 'PT' || tab === 'Site' || tab === 'Studies' ? 'reviewing' : ''}>
+        <aside className={tab === 'AI' || tab === 'PT' || tab === 'Site' || tab === 'Studies' || tab==='Construction' ? 'reviewing' : ''}>
           <div className="tabs">
             {['Explorer', 'Library', 'AI', 'PT', 'Site'].map((name) => (
               <button key={name} aria-pressed={tab === name} onClick={() => setTab(name)}>
@@ -1033,7 +1041,7 @@ function Studio() {
           <div className="panel" inert={!!issue}>
             <Studies compile={compile} key={docName} source={source} model={activeModel} selected={key} visible={tab==='Studies'} disabled={previewing||!!issue} viewer={viewer}
               save={next=>{if(next!==source)commit(source,[{start:0,end:source.length,text:next}])}}/>
-            {tab==='Studies'?null:tab === 'Site' ? (
+            {tab==='Construction'?<ConstructionPanel key={docName} source={source} selected={key} host={host} model={activeModel} compile={result} view={buildView} change={changeBuild} disabled={previewing||!!issue} save={next=>commit(source,[{start:0,end:source.length,text:next}])}/>:tab==='Studies'?null:tab === 'Site' ? (
               issue || previewing ? (
                 <p>{t('Resolve source errors or finish the proposal to inspect the site.', 'Corrija os erros da fonte ou conclua a proposta para inspecionar o terreno.')}</p>
               ) : (
@@ -1119,7 +1127,7 @@ function Studio() {
               </div>
             )}
           </div>
-          {tab !== 'AI' && tab !== 'PT' && tab !== 'Site' && tab !== 'Studies' && (
+          {tab !== 'AI' && tab !== 'PT' && tab !== 'Site' && tab !== 'Studies' && tab !== 'Construction' && (
             <section className="properties" inert={!!issue}>
               <h3>
                 <PanelRight />

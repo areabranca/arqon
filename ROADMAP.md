@@ -2,7 +2,7 @@
 
 Arqon aims to let architects, engineers and AI tools work on the same reviewable building description. The browser should show how a proposed change affects geometry, quantities and other disciplines before anyone accepts it.
 
-See the [implementation plan](PLAN.md) for the next tasks and checks. Versions after v1.0.0-rc.18.46 are proposals. Sequence depends on the evidence at each milestone.
+See the [implementation plan](PLAN.md) for the next tasks and checks. Versions after v1.0.0-rc.18.47 are proposals. Sequence depends on the evidence at each milestone.
 
 ## Implemented in the source tree
 
@@ -99,12 +99,13 @@ See the [implementation plan](PLAN.md) for the next tasks and checks. Versions a
 | 1.0.0-rc.18.44 | [Insulation returns](docs/returns.md), validated source edits, physical pieces and quantities |
 | 1.0.0-rc.18.45 | [Construction detail exchange](docs/detail-exchange.md), IFC4 insulation, SVG and DXF reconciliation |
 | 1.0.0-rc.18.46 | [Assembly sections](docs/sections.md), A3 print sheets, local CAD profiles and system comparisons |
+| 1.0.0-rc.18.47 | [Construction configuration](docs/construction-studio.md), project wall editing and eight viewport modes |
 
 ## Proposed milestones
 
 | Version | Outcome                 | Demonstration required                                                                                                                                  |
 | ------- | ----------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| 1.0.0-rc.18.47 | Envelope detailing | Author membrane paths, returns and termination details and check an office drawing |
+| 1.0.0-rc.18.48 | Envelope detailing | Author membrane paths, returns and termination details and check an office drawing |
 | Later | Office field validation | Compare furniture, calibrated finishes and lighting with office reference views |
 | Pre-stable | Independent pilot | Replay external projects, measure browser performance and compare survey, official constraints and professional findings |
 | 1.0     | Stable public contracts | Publish compatibility guarantees for syntax, IDs, IR and SDK. Run migration fixtures and reproduce a reviewed project from a clean checkout             |

@@ -1,3 +1,4 @@
+import {components,shown,standardView,type BuildView} from './construction-view.js'
 import {furnitureLayer,type Placement} from './furniture.js'
 import {formMesh,hostedParts,roofDrainage} from '../sdk/forms.js'
 import type {Form} from '../sdk/model.js'
@@ -209,6 +210,7 @@ export interface Snapshot {
   eye:number[];direction:number[];up:number[];height:number;png:string
 }
 export interface ViewerHandle {
+  construction?(view:BuildView):void
   furniture?(items:Placement[],level:string):void
   sectionDrawing():string
   focusIssue(keys:string[],guids:string[]):Snapshot|null
@@ -275,13 +277,15 @@ export function mount(
     const target=staging.level
     const index=model.floors.findIndex(f=>f.name===target)
     const shown=$('#level').value
-    const active=layers.architecture&&!plan&&!layers.section&& !$('#ceiling').checked && (!target||index>=0&&(shown==='*'||shown===target))
+    const active=construction.mode==="architecture"&&layers.architecture&&!plan&&!layers.section&& !$('#ceiling').checked && (!target||index>=0&&(shown==='*'||shown===target))
     const dz=target?(model.floors[index]?.elevation??0):0
     const exploded=shown==='*'&&$('#explode').ariaPressed==='true'
     furniture.update(active&&!exploded?staging.items:[],dz)
   }
   const group = new T.Group()
-  let layers: Layers = { architecture: true, structure: true, services: true }
+  let requested: Layers = { architecture: true, structure: true, services: true }
+  let layers=requested, construction=standardView, remaining=3000, fallback=0
+  let insulationIds=new Set<string>()
   let reference: ReferenceGroup[] = []
   const references = new WeakMap<T.Object3D, ReferenceGroup>()
   const meshes: Mesh[] = []
@@ -1093,7 +1097,20 @@ export function mount(
     const additions=(authored.get(model)??[]).filter(p=>p.floor===floor.name&&p.wall===w.id)
     const layers = assemblies.get(w.assembly ?? '')?.layers
     // Round end caps close arbitrary-angle joins without projecting square corners.
-    if (!floor.construction && (!plan || w.height >= limit)) {
+    const mode=construction.mode
+    const sign=w.sides.length===1&&/\.(north|south|east|west)$/.test(w.sides[0]!)?(/\.(north|west)$/.test(w.sides[0]!)?1:-1):(floor.construction?-1:1)
+    let pieces
+    try { pieces=components(model,w,construction,remaining) }catch {fallback++}
+    if(pieces){
+      remaining-=pieces.length
+      for(const p of pieces){
+        const gap=/^(Bloco|Cofragem)/.test(p.kind)?0.004:0
+        const a=w.start+p.x/1000,b=a+p.width/1000,base=p.z/1000
+        const mesh=part(a,b-Math.min(gap,(b-a)/2),base,base+p.height/1000-Math.min(gap,p.height/2000),p.color,w,p.depth/1000)
+        mesh?.translateZ(sign*((p.y+p.depth/2)/1000-w.thickness/2))
+      }
+    }
+    if (mode==='architecture' && !floor.construction && (!plan || w.height >= limit)) {
       const high = Math.min(limit, w.height)
       for (const [a, b] of [w.from, w.to]) {
         if((authored.get(model)??[]).some(p=>p.floor===floor.name&&p.target===floor.name+'/L/'+Number(a.toFixed(6))+','+Number(b.toFixed(6))))continue
@@ -1106,13 +1123,15 @@ export function mount(
         register(cap, w)
       }
     }
-    for (const s of w.solids) {
+    if(!pieces)for (const s of w.solids) {
       if (!layers) {
+        if(!shown('',insulationIds,construction))continue
         part(s.start, s.end, s.bottom, s.top, ink)
         continue
       }
       let offset = -w.thickness / 2
-      for (const layer of layers) {
+      for (const [i,layer] of layers.entries()) {
+        if(!shown(layer.material,insulationIds,construction)){offset+=layer.thickness;continue}
         const mesh = part(
           s.start,
           s.end,
@@ -1125,20 +1144,21 @@ export function mount(
           offset + layer.thickness / 2,
         )
         if (mesh) {
-          const side=w.sides[0]?.split('.').pop()
-          const sign=w.sides.length===1&&side&&['north','south','east','west'].includes(side)?(side==='north'||side==='west'?1:-1):(floor.construction?-1:1)
-          mesh.translateZ(sign * (offset + layer.thickness / 2))
+          const gap=mode==='exploded'?(i-(layers.length-1)/2)*construction.gap/1000:0
+          mesh.translateZ(sign * (offset + layer.thickness / 2+gap))
           paint(mesh, layer.material)
         }
         offset += layer.thickness
       }
     }
+    if(mode==='waterproofing'||mode==='structure'||(mode==='sequence'&&construction.phase<2))return
     for(const p of additions){
       const base=p.z-floor.elevation-(w.baseOffset??0),top=Math.min(base+p.height,limit)
       if(top<=base||(plan&&top<limit))continue
       const mesh=box(p.width,top-base,p.depth,p.x+p.width/2,(base+top)/2,-p.y-p.depth/2,0x219e85,w)
       if(mesh)paint(mesh,p.material)
     }
+    if(mode==='insulation'||(mode==='sequence'&&construction.phase<3))return
     for (const o of w.openings) {
       const a = w.start + o.offset,
         b = a + o.width,
@@ -1748,6 +1768,13 @@ export function mount(
     return count
   }
   function draw() {
+    remaining=3000
+    fallback=0
+    const mode=construction.mode
+    const isolated=mode==='insulation'||mode==='waterproofing'
+    const bare=isolated||mode==='structure'||(mode==='sequence'&&construction.phase<3)
+    layers=mode==='architecture'?requested:{...requested,architecture:mode!=='services',structure:!isolated&&mode!=='services',services:mode==='services'}
+    canvas.dataset.construction=mode
     for (const obj of meshes) {
       obj.geometry.dispose()
       obj.material.dispose()
@@ -1789,7 +1816,7 @@ export function mount(
         return
       const base = floor.elevation + (spread ? index * 4 : 0)
       const first = meshes.length
-      referenced += context(index, base)
+      if(mode==='architecture')referenced += context(index, base)
       const thickness = floor.roofThickness
       const covered = thickness && $('#roof').checked
       if (!covered) planes.set(floor.name, base)
@@ -1891,6 +1918,7 @@ export function mount(
         for (const w of floor.walls) {
           const start = meshes.length
           drawWall(w, floor)
+          for(let j=start;j<meshes.length;j++)meshes[j]!.userData.buildWall=true
           if (w.baseOffset) for (const mesh of meshes.slice(start)) mesh.position.y += w.baseOffset
         }
         floor.rooms.forEach((room, i) => {
@@ -1918,7 +1946,7 @@ export function mount(
             if (storey && !listed.length) slabOf.set(mesh, storey)
             if (hideCover) mesh.visible = false
           }
-          if (plan && !covered) {
+          if (!bare && plan && !covered) {
             const label = document.createElement('div') as Label
             label.className = 'tag'
             label.point = new T.Vector3(
@@ -2027,6 +2055,10 @@ export function mount(
         )
           obj.visible = false
 
+        if(bare&&!obj.userData.buildWall){
+          const structural=owner&&'kind' in owner&&['beam','column','deck','slab'].includes(owner.kind)
+          if(isolated||(!structural&&!plate))obj.visible=false
+        }
         const fade=layers.fade??[]
         const faded=owner && 'kind' in owner && ['beam','column','deck','pipe','duct','box','point'].includes(owner.kind)
           ? isService(owner as Member)? serviceDisciplines(owner as Member).some(d=>enabled(d)&&fade.includes(d)):fade.includes('structure')
@@ -2062,6 +2094,9 @@ export function mount(
         t(' m² combined', ' m² no total') +
         (referenced ? ' · IFC ' + referenced : '') +
         (slabArea ? t(' · Slab ', ' · Laje ') + Number(slabArea.toFixed(5)) + ' m²' : '')
+    canvas.dataset.buildPieces=String(3000-remaining)
+    canvas.dataset.buildFallback=String(fallback)
+    canvas.dataset.buildVisible=String(meshes.filter(o=>o.visible).length+sections.length)
     renderer.clippingPlanes=[]
     const section=layers.section
     if(section&&group.children.length){
@@ -2120,6 +2155,7 @@ export function mount(
     }
     reference = []
     model = result.model
+    insulationIds=new Set([...input.value.matchAll(/^\s*\/\/\s*@insulation\s+(\w+)\s*$/gm)].map(q=>q[1]!))
     materials = new Map(model.materials.map((m) => [m.id, m]))
     assemblies = new Map(model.assemblies.map((a) => [a.id, a]))
     $('#takeoff').disabled = false
@@ -2352,8 +2388,9 @@ export function mount(
     snapshot() {
       return capture()
     },
+    construction(view){construction=view;draw()},
     layers(next) {
-      layers = next
+      requested = next
       draw()
     },
     observeFloor,

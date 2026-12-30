@@ -786,3 +786,45 @@ test('invalid insulation returns are never applied partially', () => {
     assert.match(r.diagnostics[0]!.message, re)
   }
 })
+
+import { configuration, recipe } from '../studio/construction.js'
+import { components, shown, standardView } from '../web/construction-view.js'
+
+test('building, floor and wall construction edits persist and preserve wall overrides', () => {
+  const source = readFileSync('examples/house.arq', 'utf8')
+  const set = (
+    s: string,
+    target: { floor?: string; wall?: string },
+    k: 'lsf' | 'masonry' | 'icf',
+  ) => configuration(s, model(s), target, recipe(k), compile)
+  const b = set(source, {}, 'masonry')
+  const g = set(b.next, { floor: 'Ground' }, 'lsf')
+  const w = set(g.next, { floor: 'Ground', wall: 'Front' }, 'icf')
+  const next = set(w.next, {}, 'masonry')
+  const ground = model(next.next).floors[0]!
+  assert.equal(ground.walls.find((q) => q.id === 'Front')?.assembly, w.id)
+  assert.equal(ground.walls.find((q) => q.id === 'Car')?.assembly, b.id)
+  assert.equal(set(next.next, {}, 'masonry').next, next.next)
+  assert.ok(model(g.next).floors[0]!.walls.some((q) => q.assembly === g.id))
+  assert.equal(model(next.next).assemblies.length, 3)
+})
+test('configure an unnamed side and reject invalid layer edits', () => {
+  const s = readFileSync('examples/house.arq', 'utf8')
+  const m = model(s),
+    floor = m.floors[0]!
+  const wall = floor.walls.find((w) => w.sides.length === 1 && w.id.includes(':'))!
+  const r = configuration(s, m, { floor: floor.name, wall: wall.id }, recipe('clt'), compile)
+  assert.ok(model(r.next).floors[0]!.walls.some((w) => w.id === r.wallName && w.assembly === r.id))
+  assert.throws(() => configuration(s, m, {}, [{ material: 'EPDM', mm: -2 }], compile))
+})
+test('construction modes classify membrane and insulation and expose actual stud phases', () => {
+  const s = readFileSync('examples/house.arq', 'utf8')
+  const m = model(configuration(s, model(s), {}, recipe('lsf'), compile).next)
+  const wall = m.floors[0]!.walls.find((w) => w.id === 'Front')!
+  const parts = components(m, wall, { ...standardView, mode: 'structure' }, 3000)!
+  assert.ok(parts.some((p) => p.kind === 'Perfil C'))
+  assert.ok(parts.every((p) => p.phase === 0))
+  assert.ok(shown('ArqEPDM', new Set(), { ...standardView, mode: 'waterproofing' }))
+  assert.ok(shown('Cork', new Set(['Cork']), { ...standardView, mode: 'insulation' }))
+  assert.ok(!shown('Brick', new Set(), { ...standardView, mode: 'insulation' }))
+})

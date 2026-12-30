@@ -1619,3 +1619,14 @@ dialog button {
  .studio .viewerbar #level {min-width:0;flex:1}
  .studio .viewerbar button:not(.monaco-editor *) {padding-inline:6px}
 }
+.studio .build-open{background:white;border:1px solid #bcd4cf;color:#193e42;padding:7px 12px;border-radius:7px;box-shadow:0 2px 6px #14392a14}
+.studio .build-open[aria-pressed=true],.studio #build-apply{background:#075e54;color:#fff}
+.build-panel label{display:grid;gap:4px;min-width:0}
+.build-panel select,.build-panel input{width:100%}
+.build-panel section>*{min-width:0;max-width:100%}
+.build-panel button{border:1px solid #cadbd7;border-radius:6px;padding:7px;background:white;color:#174841}
+.build-panel button:disabled{opacity:.48}
+.build-panel .build-strip{display:flex;height:30px;border:1px solid #c5d3d0;border-radius:4px;overflow:hidden}
+.build-strip span+span{border-left:1px solid #243b3940}
+.build-layer{display:grid;grid-template-columns:minmax(0,1fr) 60px 27px 27px;gap:4px}
+.build-panel [role=status]{overflow-wrap:anywhere;background:#eef5f3;padding:8px}
