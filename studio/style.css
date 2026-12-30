@@ -1630,3 +1630,6 @@ dialog button {
 .build-strip span+span{border-left:1px solid #243b3940}
 .build-layer{display:grid;grid-template-columns:minmax(0,1fr) 60px 27px 27px;gap:4px}
 .build-panel [role=status]{overflow-wrap:anywhere;background:#eef5f3;padding:8px}
+.build-panel .membranes button.mem-issue {background:#fff1df;color:#944014;border-color:#e4b587;text-align:left;overflow-wrap:anywhere}
+.build-panel #mem-apply {background:#075e54;color:white}
+.build-panel .membranes input {font-variant-numeric:tabular-nums}

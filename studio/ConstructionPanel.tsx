@@ -1,3 +1,4 @@
+import { Membranes } from './Membranes'
 import { useEffect, useState, type RefObject } from 'react'
 import { choices, type System } from '../sdk/facade'
 import type { Model, Result } from '../sdk/model'
@@ -234,6 +235,15 @@ export function ConstructionPanel({
           </>
         )}
       </section>
+      {view.mode === 'waterproofing' && (
+        <Membranes
+          model={model}
+          source={source}
+          compile={compile}
+          save={save}
+          disabled={disabled}
+        />
+      )}
       <section>
         <strong>{t('Wall configuration', 'Configuração de paredes')}</strong>
         <label>

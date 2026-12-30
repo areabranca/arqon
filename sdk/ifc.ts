@@ -1,3 +1,4 @@
+import {runs} from './membranes.js'
 import { globalId } from './ifc-id.js'
 import { returnRows } from './exchange.js'
 import {formMesh,hostedParts,roofDrainage} from './forms.js'
@@ -357,6 +358,14 @@ export async function exportIFC(model: Model, options: IfcOptions = {}): Promise
         NetArea: p.area, NetVolume: p.volume,
       })
       root('RELASSOCIATESMATERIAL', p.id, null, '(' + part + '),' + materials.get(p.material))
+    }
+    for(const run of runs(model))if(run.floor===f)for(const p of run.pieces){
+      const key='Membrane/'+run.id+'/'+p.strip+'/'+p.segment
+      const pos=place(base,p.x,p.y,p.z-floor.elevation)
+      const part=product('COVERING',key,pos,shape(solid(rectangle(0,0,p.width,p.depth),p.height)),'.MEMBRANE.')
+      const volume=p.width*p.depth*p.height
+      properties(key,part,{Run:run.id,Role:run.role,HostWall:run.wall,Thickness:run.mm/1000,GrossArea:volume*1000/run.mm,GrossVolume:volume})
+      root('RELASSOCIATESMATERIAL',key,null,'('+part+'),'+materials.get(run.material))
     }
     function voidHost(host: string, key: string, pos: string, geometry: string) {
       const opening = product('OPENINGELEMENT', key, pos, geometry, '.OPENING.', false)

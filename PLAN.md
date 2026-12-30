@@ -2,6 +2,14 @@
 
 The [roadmap](ROADMAP.md) covers the longer term. This plan tracks one working milestone and its successor. At each handoff, record what passed, move incomplete work forward explicitly and update both files.
 
+## v1.0.0-rc.18.48 · Building envelope and waterproofing
+
+Replay the [waterproofing study](docs/waterproofing.md). Check the gap and repair in Studio and MCP. The independent file check reconciled 13 IFC solids and 12 sections. Office CAD comparison is pending.
+
+### Next · RC.18.49 Roof slopes and drainage
+
+Model slopes and outlets, trace flow and highlight low points. Compare with an office detail in ZWCAD.
+
 ## v1.0.0-rc.18.47 · Construction configuration and Studio visualization
 
 Use the [mixed-system example](docs/construction-studio.md) to check overrides, local presets, Undo and view switching.
@@ -9,10 +17,6 @@ Use the [mixed-system example](docs/construction-studio.md) to check overrides, 
 ## v1.0.0-rc.18.46 · Architectural assembly sections
 
 Reproduce [44 sheets and four studies](docs/sections.md). Compare the threshold overlap and check a shifted section in CAD. Independent desktop review is pending.
-
-### Next · RC.18.48 Envelope detailing
-
-Author membrane paths and terminations. Compare a real office detail with the ZWCAD export.
 
 ## v1.0.0-rc.18.45 · Construction detail exchange and validation
 

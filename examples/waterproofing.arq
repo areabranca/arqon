@@ -1,0 +1,28 @@
+// @arqon 1
+// Section study only. The east wall includes a deliberate 40 mm gap.
+// Construction > Waterproofing. Review the gap before editing the second strip.
+building EnvelopeStudy {
+  material Render { color "#f2eee5" }
+  material Cork { color "#c5a57a" }
+  material Block { color "#b5846f" }
+  material EPDM { color "#246498" price 12 EUR/m2 }
+  material Zinc { color "#857967" }
+  material VapourFilm { color "#8866ab" }
+  assembly Shell { layers { Render 15 mm Cork 80 mm Block 190 mm Render 15 mm } }
+  floor Ground {
+    height 3 m slab 200 mm exterior Shell
+    room Hall { at (0 m,0 m) size (8 m,6 m) }
+    wall Front { side Hall south }
+    wall East { side Hall east }
+    wall Back { side Hall north }
+    wall West { side Hall west }
+    roof flat thickness 220 mm
+  }
+}
+// @insulation Cork
+// @membrane {"id":"RoofEdge","host":"Ground/Front","role":"roof","material":"EPDM","mm":2,"path":[[-6150,3221],[-151,3221],[-151,3400]],"strips":[[0,4100],[4000,8000]],"lap":100,"connect":"Cap"}
+// @membrane {"id":"Cap","host":"Ground/Front","role":"flashing","material":"Zinc","mm":1,"path":[[-151,3400],[35,3400],[35,3320]],"strips":[[0,8000]],"connect":"Drip"}
+// @membrane {"id":"Drip","host":"Ground/Front","role":"drip","material":"Zinc","mm":1,"path":[[35,3320],[55,3320],[55,3305]],"strips":[[0,8000]]}
+// @membrane {"id":"Foot","host":"Ground/Front","role":"foundation","material":"EPDM","mm":2,"path":[[-550,-201],[1,-201],[1,180]],"strips":[[0,8000]]}
+// @membrane {"id":"EastBelow","host":"Ground/East","role":"buried","material":"EPDM","mm":2,"path":[[1,-200],[1,1200]],"strips":[[0,2980],[3020,6000]],"lap":100}
+// @membrane {"id":"Inside","host":"Ground/Back","role":"vapour","material":"VapourFilm","mm":0.2,"path":[[-300.1,0],[-300.1,3000]],"strips":[[0,8000]]}

@@ -83,7 +83,8 @@ def validate(folder, office):
     solids = [p for p in model.by_type('IfcCovering') if p.PredefinedType == 'INSULATION']
     parts = [p for d in manifest['details'] for p in d['parts']]
     sections = manifest.get('sections', [])
-    check(parts or sections, 'empty exchange')
+    runs = manifest.get('membranes', {}).get('runs', [])
+    check(parts or runs or sections, 'empty exchange')
     check(len(solids) == len(parts) == len(set(p['guid'] for p in parts)), 'IFC count')
     for i, d in enumerate(sections, 1):
         stem = f'S{i:03}'
@@ -96,6 +97,36 @@ def validate(folder, office):
             compare_section(office/filename, d['profiles'])
     settings = geom.settings()
     settings.set(settings.USE_WORLD_COORDS, True)
+    membranes = [p for p in model.by_type('IfcCovering') if p.PredefinedType == 'MEMBRANE']
+    by_tag = {p.Tag: p for p in membranes}
+    check(len(by_tag) == len(membranes) == len({p.GlobalId for p in membranes}), 'duplicate membrane')
+    total = 0
+    for run in runs:
+        area = 0
+        thickness = run['mm']/1000
+        for p in run['pieces']:
+            tag = f"Membrane/{run['id']}/{p['strip']}/{p['segment']}"
+            item = by_tag.pop(tag, None)
+            check(item is not None, tag + ' missing')
+            check(element.get_container(item).Name == run['floor'], tag + ' storey')
+            check(element.get_material(item).Name == run['material'], tag + ' material')
+            props = element.get_psets(item)['Arqon_Identity']
+            check(props['Run'] == run['id'] and props['HostWall'] == run['wall']
+                  and props['Role'] == run['role'], tag + ' identity')
+            mesh = geom.create_shape(settings, item)
+            vertices = shape.get_vertices(mesh.geometry)
+            for i, (axis, length) in enumerate(zip('xyz', ['width', 'depth', 'height'])):
+                check(equal(min(vertices[:,i]), p[axis]) and
+                      equal(max(vertices[:,i]), p[axis]+p[length]), tag + ' ' + axis)
+            measured = shape.get_volume(mesh.geometry)
+            check(equal(measured, p['width']*p['depth']*p['height']), tag + ' volume')
+            for k, expected in [('Thickness', thickness), ('GrossVolume', measured),
+                                ('GrossArea', measured/thickness)]:
+                check(equal(props[k], expected), tag + ' ' + k)
+            area += measured/thickness
+        check(equal(area, run['grossM2']), run['id'] + ' developed area')
+        total += area
+    check(not by_tag, 'unexpected membrane')
     volume = 0
     for p in parts:
         name = p['id']
@@ -123,6 +154,7 @@ def validate(folder, office):
             check(not (office/filename).samefile(folder/filename), 'Supply separate office files')
             compare_cad(office/filename, d['parts'])
     return dict(revision=manifest['revision'], pieces=len(parts), volumeM3=round(volume,9),
+                membraneSolids=len(membranes), membraneAreaM2=round(total,9),
                 drawings=len(manifest['details']), sections=len(sections), officeComparison=bool(office))
 
 

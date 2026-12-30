@@ -1,3 +1,4 @@
+import {runs} from './membranes.js'
 import {authored} from './return-data.js'
 import {roofDrainage} from './forms.js'
 import type {
@@ -367,6 +368,10 @@ export function billOfQuantities(model: Model): BillRow[] {
   for (const [name, c] of circuits)
     if (circuitSystem(members.get(c.panel), c.points) === 'electric')
       add('electrical', 'circuit_breaker', c.floor, 'un', 1, name, { inferred: true })
+  for(const r of runs(model)){
+    const volume=materials.get(r.material)?.unit==='m3'
+    add('walls','wall_layer',r.floor,volume?'m3':'m2',r.grossM2*(volume?r.mm/1000:1),'Membrane/'+r.id,{material:r.material,detail:'Membrane · '+r.role+' · '+r.mm+' mm'})
+  }
   for(const p of authored.get(model)??[]){
     const byVolume=materials.get(p.material)?.unit==='m3'
     const volume=p.width*p.depth*p.height

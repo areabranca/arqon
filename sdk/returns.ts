@@ -1,3 +1,4 @@
+import { attachMembranes } from './membranes.js'
 import type { Model, Result, Wall } from './model.js'
 import { thermal, insulation } from './thermal.js'
 import { connections, footings } from './supports.js'
@@ -208,8 +209,9 @@ export function resolveReturns(m: Model, source: string) {
 export function withReturns(raw: (s: string) => Result) {
   return (s: string): Result => {
     const r = raw(s)
-    if (!r.success || !/^\s*\/\/\s*@return\b/m.test(s)) return r
+    if (!r.success || !/^\s*\/\/\s*@(?:return|membrane)\b/m.test(s)) return r
     try {
+      attachMembranes(r.model, s)
       authored.set(r.model, resolveReturns(r.model, s))
       return r
     } catch (e) {
@@ -217,7 +219,11 @@ export function withReturns(raw: (s: string) => Result) {
       return {
         success: false,
         diagnostics: [
-          { line: Number(message.match(/at line (\d+)/)?.[1] ?? 1), code: 'R044', message },
+          {
+            line: Number(message.match(/at line (\d+)/)?.[1] ?? 1),
+            code: message.includes('@membrane') ? 'M048' : 'R044',
+            message,
+          },
         ],
       }
     }

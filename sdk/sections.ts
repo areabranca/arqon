@@ -261,6 +261,22 @@ export function sectionBuilder(m: Model, report: Report) {
         'RETURN',
         'Retorno · ' + p.material,
       )
+    const routed = new Set<string>()
+    for (const r of report.membranes.runs)
+      for (const p of r.pieces) {
+        const n = profiles.length
+        cut(
+          p.x,
+          p.y,
+          p.z,
+          p.x + p.width,
+          p.y + p.depth,
+          p.z + p.height,
+          'MEMBRANE',
+          r.id + ' · ' + r.material,
+        )
+        if (profiles.length > n) routed.add(r.id)
+      }
     const bands = row.bands.map((b) => ({
       material: b.material,
       mm: b.mm,
@@ -300,7 +316,10 @@ export function sectionBuilder(m: Model, report: Report) {
       frame: frame ? [mm(frame.width), mm(frame.depth)] : null,
       plate: a.throughMm,
       trim: a.trimMm,
-      waterproofing: bands.filter((b) => membrane(b.material)).map((b) => b.material),
+      waterproofing: [
+        ...routed,
+        ...bands.filter((b) => membrane(b.material)).map((b) => b.material),
+      ],
     }
   }
 }

@@ -46,6 +46,7 @@ save(
       building: m.building,
       units: 'm',
       sectionUnits: 'mm',
+      membranes: report.membranes,
       sections,
       details,
     },

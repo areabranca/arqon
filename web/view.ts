@@ -1,3 +1,4 @@
+import {runs} from '../sdk/membranes.js'
 import {components,shown,standardView,type BuildView} from './construction-view.js'
 import {furnitureLayer,type Placement} from './furniture.js'
 import {formMesh,hostedParts,roofDrainage} from '../sdk/forms.js'
@@ -1151,6 +1152,15 @@ export function mount(
         offset += layer.thickness
       }
     }
+    if(mode!=='structure'&&mode!=='insulation'&&(mode!=='sequence'||construction.phase>=2))
+      for(const r of runs(model))if(r.floor===floor.name&&r.wall===w.id)for(const p of r.pieces){
+        const bottom=p.z-floor.elevation-(w.baseOffset??0)
+        const top=plan||$('#cut').checked?Math.min(limit,bottom+p.height):bottom+p.height
+        if(top<=bottom||(plan&&top<limit))continue
+        const colour=r.role==='vapour'?0x923aca:r.role==='drip'||r.role==='flashing'?0xc88027:0x1767bb
+        const mesh=box(p.width,top-bottom,p.depth,p.x+p.width/2,(bottom+top)/2,-p.y-p.depth/2,colour,w)
+        if(mesh&&mode!=='waterproofing')paint(mesh,r.material)
+      }
     if(mode==='waterproofing'||mode==='structure'||(mode==='sequence'&&construction.phase<2))return
     for(const p of additions){
       const base=p.z-floor.elevation-(w.baseOffset??0),top=Math.min(base+p.height,limit)

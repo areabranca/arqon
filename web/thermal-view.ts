@@ -1,3 +1,4 @@
+import { attachMembranes } from '../sdk/membranes.js'
 import { sectionBuilder, assemblySheet, sectionDXF } from '../sdk/sections.js'
 import { exchangeRows, detailSheet, detailDXF, returnRows } from '../sdk/exchange.js'
 import { authored } from '../sdk/return-data.js'
@@ -91,6 +92,7 @@ export function thermalView(
   apply?: (next: string) => void,
 ) {
   const m = models[initial]!
+  if (source) attachMembranes(m, source)
   if (source && !authored.has(m)) authored.set(m, resolveReturns(m, source))
   const geometry = connections(m),
     report = thermal(m, ids, geometry)

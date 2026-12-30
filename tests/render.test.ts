@@ -828,3 +828,52 @@ test('construction modes classify membrane and insulation and expose actual stud
   assert.ok(shown('Cork', new Set(['Cork']), { ...standardView, mode: 'insulation' }))
   assert.ok(!shown('Brick', new Set(), { ...standardView, mode: 'insulation' }))
 })
+
+import { membraneReport } from '../sdk/membranes.js'
+const water = readFileSync('examples/waterproofing.arq', 'utf8')
+test('developed strips include folds and laps in the bill and conserve volume', () => {
+  const m = model(water)
+  const report = membraneReport(m)
+  assert.deepEqual(report.issues, [{ id: 'EastBelow', kind: 'gap', at: 2980, mm: 40 }])
+  assert.deepEqual(
+    report.quantities.find((q) => q.material === 'EPDM'),
+    { material: 'EPDM', grossM2: 65.8418, coveredM2: 65.224, overlapM2: 0.6178, gapM2: 0.056 },
+  )
+  assert.equal(report.runs.length, 6)
+  for (const r of report.runs) {
+    const volume = r.pieces.reduce((a, p) => a + p.width * p.depth * p.height, 0)
+    assert.ok(Math.abs(volume - (r.grossM2 * r.mm) / 1000) < 1e-9)
+  }
+  const rows = billOfQuantities(m).filter((r) => r.detail?.startsWith('Membrane'))
+  assert.ok(rows.some((r) => r.quantity === 50.042))
+})
+test('lap target is exact, with distinct short, excess and termination findings', () => {
+  const fix = (n: number) => water.replace('2980],[3020', n + '],[3000')
+  const issues = (n: number) => membraneReport(model(fix(n))).issues
+  assert.deepEqual(issues(3100), [])
+  assert.equal(issues(3099)[0]?.kind, 'short')
+  assert.equal(issues(3101)[0]?.kind, 'excess')
+  assert.deepEqual(
+    membraneReport(model(fix(3000.1).replace('6000]],"lap":100', '6000]],"lap":0.1'))).issues,
+    [],
+  )
+  assert.equal(
+    membraneReport(model(fix(3100).replace('[-151,3400]]', '[-151,3395]]'))).issues[0]?.mm,
+    5,
+  )
+  const hash = (s: string) => sceneJob(model(s), s, { scope: 'building' }).geometryHash
+  assert.notEqual(hash(water), hash(fix(3100)))
+})
+test('reject ambiguous strips, diagonal folds and unresolved membrane identities', () => {
+  for (const bad of [
+    water.replace('EastBelow', 'Foot'),
+    water.replace('2980],[3020', '4000],[2000,4500],[3000'),
+    water.replace('1,1200', '2,1200'),
+    water.replace('Ground/East', 'Ground/Missing'),
+    water.replace('"connect":"Cap"', '"connect":"Missing"'),
+  ]) {
+    const result = compile(bad)
+    assert.equal(result.success, false)
+    assert.equal(result.diagnostics[0]?.code, 'M048')
+  }
+})
