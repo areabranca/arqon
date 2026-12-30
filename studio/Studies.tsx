@@ -51,7 +51,7 @@ export function Studies({
     }
   }, [source])
   const [s, set] = useState<StudySettings>(() => initial ?? defaultStudy())
-  const [dimensions, measure] = useState<ViewStudy['dimensions']>('off')
+  const [dimensions, measure] = useState<ViewStudy['dimensions']>('selection')
   const [sun, light] = useState(false),
     [pressure, paint] = useState(false)
   const [area, select] = useState('Architecture'),
