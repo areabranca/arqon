@@ -1,3 +1,5 @@
+import { globalId } from './ifc-id.js'
+import { returnRows } from './exchange.js'
 import {formMesh,hostedParts,roofDrainage} from './forms.js'
 import { slatPieces } from './slats.js'
 import { CURTAIN, curtainOffset, slabs, wallProfile, openingDetail } from './details.js'
@@ -29,22 +31,6 @@ function rectangle(x: number, y: number, w: number, d: number): XY[] {
     [x, y + d],
   ]
 }
-// Encode the first 128 digest bits using IFC's 22-character alphabet.
-async function globalId(key: string) {
-  const hash = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(key))
-  const bytes = new Uint8Array(hash, 0, 16)
-  bytes[6] = (bytes[6]! & 15) | 128
-  bytes[8] = (bytes[8]! & 63) | 128
-  let n = bytes.reduce((a, b) => a * 256n + BigInt(b), 0n),
-    out = ''
-  const alphabet = '0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz_$'
-  for (let i = 0; i < 22; i++) {
-    out = alphabet[Number(n % 64n)]! + out
-    n >>= 6n
-  }
-  return out
-}
-
 const networks: Record<ServiceSystem, string> = {
   cold_water: 'DOMESTICCOLDWATER',
   hot_water: 'DOMESTICHOTWATER',
@@ -334,6 +320,7 @@ export async function exportIFC(model: Model, options: IfcOptions = {}): Promise
   const circuits = new Map<string, { refs: string[]; points: Member[] }>()
   const elementRefs = new Map<string, string>()
   const joints: { from: string; to: string; key: string; pos: string; system: ServiceSystem }[] = []
+  const returns = returnRows(model)
   for (const floor of model.floors) {
     const f = floor.name,
       base = place(buildingPos, 0, 0, floor.elevation)
@@ -359,6 +346,17 @@ export async function exportIFC(model: Model, options: IfcOptions = {}): Promise
       const ref = root(type, key, key, [objectType, placement, geometry, text(key), extra].filter(Boolean).join(','))
       if (contained) elements.push(ref)
       return ref
+    }
+    for (const p of returns) {
+      if (p.floor !== f) continue
+      const pos = place(base, p.x, p.y, p.z - floor.elevation)
+      const body = shape(solid(rectangle(0, 0, p.width, p.depth), p.height))
+      const part = product('COVERING', p.id, pos, body, '.INSULATION.')
+      properties(p.id, part, {
+        Target: p.target, HostWall: p.wall, Thickness: p.thickness,
+        NetArea: p.area, NetVolume: p.volume,
+      })
+      root('RELASSOCIATESMATERIAL', p.id, null, '(' + part + '),' + materials.get(p.material))
     }
     function voidHost(host: string, key: string, pos: string, geometry: string) {
       const opening = product('OPENINGELEMENT', key, pos, geometry, '.OPENING.', false)

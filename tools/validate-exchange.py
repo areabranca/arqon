@@ -1,0 +1,86 @@
+"""Reconcile Arqon insulation solids and section profiles against a trusted manifest."""
+import json
+import sys
+from pathlib import Path
+from math import isclose, dist
+import ezdxf
+import ifcopenshell as ifc
+import ifcopenshell.geom as geom
+import ifcopenshell.util.element as element
+import ifcopenshell.util.shape as shape
+
+
+def check(ok, label):
+    if not ok:
+        raise ValueError(label)
+
+
+def equal(x, y):
+    return isclose(x, y, abs_tol=1e-8, rel_tol=1e-8)
+
+
+def compare_cad(path, parts):
+    drawing = ezdxf.readfile(path)
+    check(drawing.units == 4 and not drawing.audit().errors, f"{path}: invalid or not mm")
+    items = [e for e in drawing.modelspace() if e.dxf.layer.upper().startswith("ARQ_")]
+    check(len(items) == len(parts), f"{path}: unexpected ARQ_ count")
+    for p in parts:
+        name = f"{path}: {p['id']}"
+        hits = [e for e in items if e.dxf.layer.upper() == p['layer'].upper()]
+        check(len(hits) == 1, name + " layer")
+        e = hits[0]
+        check(e.dxftype() == 'LWPOLYLINE' and e.closed and len(e) == 4 and
+              not e.has_arc and not e.has_width, name + " expected closed rectangle")
+        axis = p['section']['axis']
+        u, v = axis.lower()
+        x, y = p[u]*1000, p[v]*1000
+        w = p['depth' if u == 'y' else 'width']*1000
+        h = p['height' if v == 'z' else 'depth']*1000
+        corners = [(x,y,0), (x+w,y,0), (x+w,y+h,0), (x,y+h,0)]
+        actual = list(e.vertices_in_wcs())
+        check(any(all(dist(actual[i], corners[(k+i*s) % 4]) <= 0.01 for i in range(4))
+                  for k in range(4) for s in (-1, 1)), name + " profile outside 0.01 mm")
+
+
+def validate(folder, office):
+    manifest = json.loads((folder/'manifest.json').read_text())
+    model = ifc.open(str(folder/'model.ifc'))
+    solids = [p for p in model.by_type('IfcCovering') if p.PredefinedType == 'INSULATION']
+    parts = [p for d in manifest['details'] for p in d['parts']]
+    check(len(solids) == len(parts) == len(set(p['guid'] for p in parts)) > 0, 'IFC count')
+    settings = geom.settings()
+    settings.set(settings.USE_WORLD_COORDS, True)
+    volume = 0
+    for p in parts:
+        name = p['id']
+        item = model.by_guid(p['guid'])
+        check(item in solids and item.Tag == name, name + ' identity')
+        check(element.get_container(item).Name == p['floor'], name + ' storey')
+        check(element.get_material(item).Name == p['material'], name + ' material')
+        props = element.get_psets(item)['Arqon_Identity']
+        check(props['Target'] == p['target'] and props['HostWall'] == p['wall']
+              and props['ArqonId'] == name, name + ' host')
+        for k, field in [('Thickness','thickness'), ('NetArea','area'), ('NetVolume','volume')]:
+            check(equal(props[k], p[field]), name + ' ' + k)
+        mesh = geom.create_shape(settings, item)
+        vertices = shape.get_vertices(mesh.geometry)
+        for i, (axis, length) in enumerate(zip('xyz', ['width', 'depth', 'height'])):
+            check(equal(min(vertices[:,i]), p[axis]) and
+                  equal(max(vertices[:,i]), p[axis]+p[length]), name + ' ' + axis)
+        measured = shape.get_volume(mesh.geometry)
+        check(equal(measured, p['volume']), name + ' mesh volume')
+        volume += measured
+    for i, d in enumerate(manifest['details'],1):
+        filename = f'D{i:03}.dxf'
+        compare_cad(folder/filename, d['parts'])
+        if office:
+            check(not (office/filename).samefile(folder/filename), 'Supply separate office files')
+            compare_cad(office/filename, d['parts'])
+    return dict(revision=manifest['revision'], pieces=len(parts), volumeM3=round(volume,9),
+                drawings=len(manifest['details']), officeComparison=bool(office))
+
+
+if __name__ == '__main__':
+    if len(sys.argv) not in (2,3):
+        raise SystemExit('Use validate-exchange.py EXPORT_DIRECTORY [REFERENCE_DIRECTORY]')
+    print(json.dumps(validate(Path(sys.argv[1]), Path(sys.argv[2]) if len(sys.argv)==3 else None)))

@@ -1,3 +1,4 @@
+import { exchangeRows, detailSheet, detailDXF, returnRows } from '../sdk/exchange.js'
 import { authored } from '../sdk/return-data.js'
 import { resolveReturns, toggleReturn } from '../sdk/returns.js'
 import { thermal } from '../sdk/thermal.js'
@@ -236,6 +237,28 @@ export function thermalView(
         button.textContent = enabled ? 'Ver original' : 'Simular retorno'
         svg = plan(f, a, enabled)
         info.querySelector('svg')!.outerHTML = svg
+      }
+    }
+    if (existing) {
+      const parts = returnRows(m).filter((p) => p.target === a.id)
+      const name = a.id.replace(/[^\w-]/g, '-')
+      info.insertAdjacentHTML(
+        'beforeend',
+        '<div><b>Pormenor cotado</b><p><button id="s5">SVG 1:5</button> <button id="s10">SVG 1:10</button> <button id="cad">DXF · mm</button></p></div>',
+      )
+      for (const scale of [5, 10] as const)
+        el('#s' + scale).onclick = () =>
+          save(name + '-1-' + scale + '.svg', detailSheet(parts, scale), 'image/svg+xml')
+      el('#cad').onclick = async () => {
+        try {
+          save(
+            name + '.dxf',
+            detailDXF((await exchangeRows(m)).filter((p) => p.target === a.id)),
+            'application/dxf',
+          )
+        } catch (e) {
+          el('#return-info').textContent = String(e)
+        }
       }
     }
     el('#detail').onclick = () => save(a.id.replace(/[^\w-]/g, '-') + '.svg', svg, 'image/svg+xml')

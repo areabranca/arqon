@@ -29,7 +29,7 @@ node tools/physical.mjs examples/returns.arq study.thermal.json
 node tools/physical.mjs examples/returns.arq study.thermal.html
 ```
 
-MCP read_project with thermal enabled reports returns.pieces in metres and returns.quantities per floor and material. A modelled finding retains the original gap measurement. Use billOfQuantities on the compiled model for the additional wall layers. The bill rounds rows and uses m³ for volume prices, otherwise m². Use the thermal report for unrounded comparisons. The SDK and Studio interpret the comment annotations. Compile the source again after serialization. The raw Rust model, IFC export and native connectors do not carry the added pieces.
+MCP read_project with thermal enabled reports returns.pieces in metres and returns.quantities per floor and material. A modelled finding retains the original gap measurement. Use billOfQuantities on the compiled model for the additional wall layers. The bill rounds rows and uses m³ for volume prices, otherwise m². Use the thermal report for unrounded comparisons. The SDK and Studio interpret the comment annotations. Compile the source again after serialization. The raw Rust model and native connectors do not carry the added pieces. See [IFC and CAD exchange](detail-exchange.md) for exports from compiled source.
 
 ## Independent dimensional check
 

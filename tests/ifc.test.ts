@@ -94,3 +94,33 @@ test('CLI rejects invalid source and refuses to overwrite an existing export', (
     rmSync(dir, { recursive: true, force: true })
   }
 })
+
+import { exchangeRows, detailSheet, detailDXF, sectionOf } from '../sdk/exchange.js'
+const returnsSource = readFileSync('examples/returns.arq', 'utf8')
+test('IFC insulation follows project and target rather than annotation order', async () => {
+  const m = model(returnsSource)
+  const rows = await exchangeRows(m)
+  const step = await exportIFC(m)
+  assert.equal(rows.length, 9)
+  assert.equal(step.match(/=IFCCOVERING\(.*\.INSULATION\./g)?.length, 9)
+  for (const r of rows) assert.ok(step.includes("IFCCOVERING('" + r.guid + "'"))
+  const lines = returnsSource.split('\n'),
+    reversed = model(
+      [
+        ...lines.filter((s) => !s.startsWith('// @return')),
+        ...lines.filter((s) => s.startsWith('// @return')).reverse(),
+      ].join('\n'),
+    )
+  assert.deepEqual(
+    new Set((await exchangeRows(reversed)).map((r) => r.guid)),
+    new Set(rows.map((r) => r.guid)),
+  )
+  assert.equal((await exportIFC(m, { projectId: 'other' })).includes(rows[0]!.guid), false)
+})
+test('paired corner uses world mm coordinates and two print scales', async () => {
+  const rows = (await exchangeRows(model(returnsSource))).slice(0, 2)
+  assert.deepEqual(sectionOf(rows[0]!), { axis: 'XY', x: -135, y: -135, w: 135, h: 80 })
+  assert.equal(detailDXF(rows).match(/LWPOLYLINE/g)?.length, 2)
+  for (const scale of [5, 10] as const)
+    assert.ok(detailSheet(rows, scale).includes('width="' + 135 / scale + '"'))
+})

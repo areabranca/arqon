@@ -2,13 +2,18 @@
 
 The [roadmap](ROADMAP.md) covers the longer term. This plan tracks one working milestone and its successor. At each handoff, record what passed, move incomplete work forward explicitly and update both files.
 
+## v1.0.0-rc.18.45 · Construction detail exchange and validation
+
+Reproduce the [IFC and DXF checks](docs/detail-exchange.md), including a shifted profile. Keep external office validation pending.
+
+### Next · RC.18.46 Assembly sections
+
+Show adjacent layers, frames and slab edges and review an office drawing in ZWCAD 2024 Standard.
+
 ## v1.0.0-rc.18.44 · Authored construction details and insulation returns
 
 Reproduce the [nine-piece example](docs/returns.md), the blocked threshold and an undoable head return. Archive the source diff and exported review.
 
-### Next · RC.18.45 Detail exchange
-
-Reconcile an independently drafted office detail and check piece identity, placement and quantities through IFC.
 
 ## v1.0.0-rc.18.43 · Architectural junctions and thermal continuity
 
