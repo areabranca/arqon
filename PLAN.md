@@ -2,11 +2,19 @@
 
 The [roadmap](ROADMAP.md) covers the longer term. This plan tracks one working milestone and its successor. At each handoff, record what passed, move incomplete work forward explicitly and update both files.
 
+## v1.0.0-rc.18.43 · Architectural junctions and thermal continuity
+
+Use the [Patio review](docs/thermal.md) to check L, T and cross grouping, material roles, jambs, heads, thresholds, sills, slab edges and flat roofs. Trace the pending review back to the source version. Keep calculated heat flow and office approval outside this geometric review.
+
+### Next · RC.18.44 Authored returns
+
+Model approved returns explicitly, test corner and opening collisions, preserve review history and reconcile lengths with an independent drawing.
+
 ## v1.0.0-rc.18.42 · Bearing areas and construction details
 
 Compare the [Portico bearing study](docs/bearings.md) across the six systems. Check partial and missed seats, slab holes, overlapping supports, centre offsets and the section scales. Physical print calibration and office review remain open.
 
-### Next · RC.18.43 Junction detailing
+### Follow-up · RC.18.43 Junction detailing
 
 Compare vertical returns, insulation gaps, corners and opening interfaces against office sections. Keep proposed fixes separate from the authored geometry.
 

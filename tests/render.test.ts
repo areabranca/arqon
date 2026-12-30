@@ -657,3 +657,83 @@ test('A slab void clips projected contacts too', () => {
   assert.equal(b.direct.area, 1.979)
   assert.equal(b.projected.area, 1.72655)
 })
+
+import { thermal, insulation } from '../sdk/thermal.js'
+const junctionSource = readFileSync('examples/junctions.arq', 'utf8')
+test('Junctions group coincident wall ends, screen only exterior bands and keep return proposals separate', () => {
+  const m = model(junctionSource),
+    snapshot = JSON.stringify(m)
+  const r = thermal(m, insulation(junctionSource))
+  assert.equal(JSON.stringify(m), snapshot)
+  assert.equal(new Set(r.findings.map((q) => q.id)).size, r.findings.length)
+  const corners = r.findings.filter((q) => q.kind === 'L')
+  assert.equal(corners.length, 8)
+  assert.ok(
+    corners.every((q) => q.status === 'gap' && q.gapMm === 77.782 && q.candidate?.length === 2),
+  )
+  assert.equal(r.findings.filter((q) => q.kind === 'T' && q.status === 'contact').length, 4)
+  assert.equal(r.findings.filter((q) => q.kind === 'X' && q.status === 'internal').length, 1)
+  assert.equal(r.findings.filter((q) => q.kind === 'roof').length, 4)
+  assert.ok(
+    r.findings.some((q) => q.kind === 'slab' && q.throughMm === 250 && q.status === 'review'),
+  )
+})
+test('Opening returns distinguish thresholds, jambs, heads and unverified sill details', () => {
+  const r = thermal(model(junctionSource), ['Cork'])
+  assert.equal(r.findings.filter((a) => a.opening).length, 12)
+  assert.equal(r.findings.find((a) => a.kind === 'threshold')?.trim, 'Threshold')
+  assert.equal(
+    r.findings.find((a) => a.kind === 'sill' && a.opening === 'Garden')?.trimDepthMm,
+    360,
+  )
+  assert.equal(r.findings.find((a) => a.kind === 'sill' && a.opening === 'East')?.trim, undefined)
+  assert.equal(r.findings.filter((a) => a.kind === 'head').length, 3)
+  assert.equal(r.findings.filter((a) => a.kind.startsWith('jamb')).length, 6)
+})
+test('Insulation is opt-in on custom assemblies and oriented outwards on all six systems', () => {
+  const m = model(junctionSource)
+  assert.ok(
+    thermal(m)
+      .findings.filter((a) => a.kind === 'L')
+      .every((a) => a.status === 'unknown' && a.gapMm === undefined),
+  )
+  assert.throws(() => thermal(m, ['Unknown']))
+  assert.throws(() => insulation('// @insulation'))
+  for (const k of choices) {
+    const b = model(facade(junctionSource, k))
+    const geometry = connections(b)
+    const f = thermal(b, [], geometry)
+    for (const row of f.floors[0]!.walls.filter((w) => w.external)) {
+      const band = row.bands.find((l) => l.insulated)!
+      assert.ok(band.x + band.width < 0 || band.y + band.depth < 0 || band.y > 8 || band.x > 10)
+      const base = geometry.bearings.find((v) => v.id === row.id && v.face === 'base')!
+      assert.equal(base.layers[1]?.contactArea, 0)
+    }
+  }
+})
+test('MCP returns the same read-only thermal report and rejects ambiguous options', () => {
+  const calls = [{ thermal: true }, { thermal: true, supports: true }, { thermal: 'yes' }].map(
+    (options, i) =>
+      JSON.stringify({
+        jsonrpc: '2.0',
+        id: i + 1,
+        method: 'tools/call',
+        params: { name: 'read_project', arguments: { ...options, source: junctionSource } },
+      }),
+  )
+  const replies = execFileSync(process.execPath, ['dist/sdk/mcp.js', '--plugin'], {
+    input: calls.join('\n') + '\n',
+    encoding: 'utf8',
+  })
+    .trim()
+    .split('\n')
+    .map((l) => JSON.parse(l).result)
+  assert.deepEqual(
+    replies.map((q) => q.isError),
+    [false, true, true],
+  )
+  assert.deepEqual(
+    JSON.parse(replies[0].content[0].text).thermal,
+    thermal(model(junctionSource), ['Cork']),
+  )
+})

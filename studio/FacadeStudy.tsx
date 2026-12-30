@@ -3,6 +3,9 @@ import { choices, facade, systems, swatches, type System } from '../sdk/facade'
 import type { Result } from '../sdk/model'
 import { footings } from '../sdk/supports'
 import { bearingView } from '../web/bearing-view'
+import { revision } from '../sdk/review'
+import { thermalView } from '../web/thermal-view'
+import { insulation } from '../sdk/thermal'
 import { physicalView } from '../web/physical-view'
 import { physical } from '../sdk/physical'
 import { t } from '../web/locale'
@@ -35,20 +38,23 @@ export function FacadeStudy({
   }
   const layers = systems[system]
   const total = layers.reduce((sum, [, mm]) => sum + mm, 0)
-  function compare(areas = false) {
+  function compare(areas = false, heat = false) {
     const panel = document.createElement('dialog')
     try {
-      const models = Object.fromEntries(
-        choices.map((k) => {
-          const r = compile(facade(source, k))
-          if (!r.success) throw Error(r.diagnostics[0]?.message)
-          if (!physical(r.model).count)
-            throw Error(t('No supported walls', 'Sem paredes compatíveis'))
-          return [k, r.model]
-        }),
-      )
+      const models = heat
+        ? ({} as Record<string, import('../sdk/model').Model>)
+        : Object.fromEntries(
+            choices.map((k) => {
+              const r = compile(facade(source, k))
+              if (!r.success) throw Error(r.diagnostics[0]?.message)
+              if (!physical(r.model).count)
+                throw Error(t('No supported walls', 'Sem paredes compatíveis'))
+              return [k, r.model]
+            }),
+          )
       const original = compile(source)
-      if (original.success && (areas || physical(original.model).count))
+      if (heat && !original.success) throw Error(original.diagnostics[0]?.message)
+      if (original.success && (heat || areas || physical(original.model).count))
         models.original = original.model
       panel.style.cssText =
         'padding:0;border:0;border-radius:12px;width:94vw;height:90vh;max-width:96vw;max-height:96vh'
@@ -62,9 +68,11 @@ export function FacadeStudy({
       panel.append(close, host)
       document.body.append(panel)
       panel.showModal()
-      const dispose = areas
-        ? bearingView(host, models, system, footings(source))
-        : physicalView(host, models, system, footings(source))
+      const dispose = heat
+        ? thermalView(host, models, 'original', insulation(source), () => revision(source))
+        : areas
+          ? bearingView(host, models, system, footings(source))
+          : physicalView(host, models, system, footings(source))
       panel.onclose = () => {
         dispose()
         panel.remove()
@@ -145,6 +153,9 @@ export function FacadeStudy({
           'Estudo conceptual. Substitui as composições «exterior» dos pisos numa cópia. Verifique encontros e vãos.',
         )}
       </small>
+      <button type="button" disabled={disabled} onClick={() => compare(false, true)}>
+        {t('Thermal continuity', 'Continuidade térmica')}
+      </button>
       <button type="button" disabled={disabled} onClick={() => compare(true)}>
         {t('Bearing areas', 'Áreas de apoio')}
       </button>

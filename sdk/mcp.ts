@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+import { thermal, insulation } from './thermal.js'
 import { connections, footings } from './supports.js'
 import { render, assetIds } from './visual.js'
 import { analysisTools, analyze } from './mcp-analysis.js'
@@ -58,6 +59,11 @@ const tools = [
     inputSchema: inline(
       object(
         {
+          thermal: {
+            type: 'boolean',
+            description:
+              'Screen architectural junctions and insulation geometry. Return review proposals only. No heat-flow calculation.',
+          },
           supports: {
             type: 'boolean',
             description:
@@ -230,15 +236,19 @@ async function call(name: string, args: ChangeRequest) {
     }
   }
   if (name === 'read_project') {
-    const options = args as { supports?: unknown }
+    const options = args as { supports?: unknown; thermal?: unknown }
     if (
-      Object.keys(args).some((k) => k !== 'supports') ||
+      Object.keys(args).some((k) => k !== 'supports' && k !== 'thermal') ||
+      ('thermal' in options && typeof options.thermal !== 'boolean') ||
+      (options.supports && options.thermal) ||
       ('supports' in options && typeof options.supports !== 'boolean')
     )
-      throw Error('Expected optional supports boolean.')
+      throw Error('Expected one optional report flag (thermal or supports).')
     const r = compile(source)
     if (!r.success) return r
     const { model } = r
+    if (options.thermal)
+      return { revision: await revision(source), thermal: thermal(model, insulation(source)) }
     if (options.supports)
       return { revision: await revision(source), connections: connections(model, footings(source)) }
     function ptScreen() {
@@ -331,7 +341,7 @@ for await (const line of createInterface({ input: process.stdin, crlfDelay: Infi
       result: {
         protocolVersion: versions.mcp,
         capabilities: { tools: {} },
-        serverInfo: { name: 'arqon', version: '1.0.0-rc.18.42' },
+        serverInfo: { name: 'arqon', version: '1.0.0-rc.18.43' },
       },
     })
   else if (method === 'ping') send(id, { result: {} })

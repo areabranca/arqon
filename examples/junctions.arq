@@ -1,0 +1,29 @@
+// @arqon 1
+// @insulation Cork
+// Concept study. Compare both floors and the four opening edges.
+building Patio {
+  material Lime { color "#f6f2ec" }
+  material Cork { color "#c19b6c" }
+  material Block { color "#bd7753" }
+  material Stone { color "#989996" }
+  assembly Shell { layers { Lime 15 mm Cork 80 mm Block 190 mm Lime 15 mm } }
+  floor Ground {
+    height 3 m slab 180 mm exterior Shell
+    room Living { at (0 m,0 m) size (6 m,4 m) }
+    room Kitchen { at east Living size (4 m,4 m) }
+    room Office { at north Living size (6 m,4 m) }
+    room Hall { at north Kitchen size (4 m,4 m) }
+    wall Front { side Living south }
+    wall Side { side Kitchen east }
+    door Entry { host Front offset 800 mm width 1 m height 2.2 m frame 60 mm }
+    window Garden { host Front offset 2.5 m width 2.5 m height 1.5 m sill 800 mm frame 50 mm }
+    window East { host Side offset 1 m width 2 m height 1.3 m sill 1 m }
+    sill GardenSill { host Garden thickness 30 mm overhang 40 mm inside 20 mm ears 50 mm material Stone }
+    sill Threshold { host Entry thickness 30 mm overhang 30 mm raise 15 mm material Stone }
+  }
+  floor Upper {
+    above Ground height 2.8 m slab 250 mm exterior Shell
+    room Studio { at (0 m,0 m) size (10 m,8 m) }
+    roof flat thickness 220 mm
+  }
+}

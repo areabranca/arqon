@@ -136,7 +136,7 @@ export function bearings(
       side = w.sides[0]?.split('.').pop()
     if (w.sides.length !== 1 || !side || !['north', 'south', 'east', 'west'].includes(side))
       return []
-    const sign = side === 'north' || side === 'west' ? -1 : 1
+    const sign = side === 'north' || side === 'east' ? -1 : 1
     let start = w.axis - (sign * w.thickness) / 2
     const b = bounds(shape)
     return (mats.get(w.assembly ?? '') ?? []).map((l) => {

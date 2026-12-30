@@ -66,3 +66,5 @@ For exterior studies use a compiled facade variant (masonry, lsf, icf, concrete,
 For structural contacts use read_project with supports set to true. Include source in plugin mode. Review skipped items, beam seats, column bases, wall spans and joints. Distinguish slab-only contact from gaps. Never infer bearing capacity or safety. See docs/supports.md and examples/portico.arq.
 
 Use connections.bearings from read_project with supports set to true to review direct and projected area in m² and signed centroid offsets in mm. Distinguish an empty area from a centred contact. Check actual slab boundaries and material zones. See docs/bearings.md for limitations.
+
+For junctions call read_project with thermal set to true and source in plugin mode. Compare the returned revision with any selected draft. Treat gaps as geometry, distinguish unknown material roles and keep return proposals pending human approval. Do not infer heat flow, compliance or thermal performance. See docs/thermal.md.
