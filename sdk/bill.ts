@@ -1,3 +1,4 @@
+import {drainage} from './drainage.js'
 import {runs} from './membranes.js'
 import {authored} from './return-data.js'
 import {roofDrainage} from './forms.js'
@@ -368,6 +369,10 @@ export function billOfQuantities(model: Model): BillRow[] {
   for (const [name, c] of circuits)
     if (circuitSystem(members.get(c.panel), c.points) === 'electric')
       add('electrical', 'circuit_breaker', c.floor, 'un', 1, name, { inferred: true })
+  for(const d of drainage(model))for(const [i,p] of d.parts.entries()){
+    const outlet=p.kind==='outlet'
+    add(outlet?'sanitary':'structure',p.kind==='outlet'?'floor_drain':p.kind,d.floor,outlet?'un':'m',outlet?1:p.length,'Drainage/'+d.roof+'/'+i,{detail:d.roof+' · '+(p.kind==='gutter'?d.width:d.diameter)+' mm'})
+  }
   for(const r of runs(model)){
     const volume=materials.get(r.material)?.unit==='m3'
     add('walls','wall_layer',r.floor,volume?'m3':'m2',r.grossM2*(volume?r.mm/1000:1),'Membrane/'+r.id,{material:r.material,detail:'Membrane · '+r.role+' · '+r.mm+' mm'})

@@ -1,3 +1,4 @@
+import {drainage} from './drainage.js'
 import {runs} from './membranes.js'
 import {authored} from './return-data.js'
 import type { physical } from './physical.js'
@@ -119,7 +120,9 @@ export function sceneGeometry(
     ]
   }
   if(!assembly||assembly.phase>=2)for(const r of runs(model))if(r.floor===f.name)for(const p of r.pieces)
-    plate(rect(p),p.z-f.elevation,p.height,palette.get(r.material)??0x2155aa,[],r.material)
+    if(p.mesh)add(p.mesh,palette.get(r.material)??0x2155aa,r.material)
+    else plate(rect(p),p.z-f.elevation,p.height,palette.get(r.material)??0x2155aa,[],r.material)
+  if(!assembly||assembly.phase>=2)for(const d of drainage(model))if(d.floor===f.name)for(const p of d.parts)add(p.mesh,0x40525c)
   if(!assembly||assembly.phase>=2)for(const p of authored.get(model)??[]){
     if(p.floor===f.name)plate(rect(p),p.z-f.elevation,p.height,palette.get(p.material)??0x219e85,[],p.material)
   }

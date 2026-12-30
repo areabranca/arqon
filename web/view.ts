@@ -1,3 +1,4 @@
+import {drainage} from '../sdk/drainage.js'
 import {runs} from '../sdk/membranes.js'
 import {components,shown,standardView,type BuildView} from './construction-view.js'
 import {furnitureLayer,type Placement} from './furniture.js'
@@ -1154,6 +1155,7 @@ export function mount(
     }
     if(mode!=='structure'&&mode!=='insulation'&&(mode!=='sequence'||construction.phase>=2))
       for(const r of runs(model))if(r.floor===floor.name&&r.wall===w.id)for(const p of r.pieces){
+        if(p.mesh||mode==='drainage')continue
         const bottom=p.z-floor.elevation-(w.baseOffset??0)
         const top=plan||$('#cut').checked?Math.min(limit,bottom+p.height):bottom+p.height
         if(top<=bottom||(plan&&top<limit))continue
@@ -1161,7 +1163,7 @@ export function mount(
         const mesh=box(p.width,top-bottom,p.depth,p.x+p.width/2,(bottom+top)/2,-p.y-p.depth/2,colour,w)
         if(mesh&&mode!=='waterproofing')paint(mesh,r.material)
       }
-    if(mode==='waterproofing'||mode==='structure'||(mode==='sequence'&&construction.phase<2))return
+    if(mode==='drainage'||mode==='waterproofing'||mode==='structure'||(mode==='sequence'&&construction.phase<2))return
     for(const p of additions){
       const base=p.z-floor.elevation-(w.baseOffset??0),top=Math.min(base+p.height,limit)
       if(top<=base||(plan&&top<limit))continue
@@ -1781,7 +1783,7 @@ export function mount(
     remaining=3000
     fallback=0
     const mode=construction.mode
-    const isolated=mode==='insulation'||mode==='waterproofing'
+    const isolated=mode==='drainage'||mode==='insulation'||mode==='waterproofing'
     const bare=isolated||mode==='structure'||(mode==='sequence'&&construction.phase<3)
     layers=mode==='architecture'?requested:{...requested,architecture:mode!=='services',structure:!isolated&&mode!=='services',services:mode==='services'}
     canvas.dataset.construction=mode
@@ -1833,6 +1835,46 @@ export function mount(
       const hidden = new Set(layers.hiddenKeys ?? [])
       const listed = slabs(floor)
       if (layers.architecture) {
+        if((mode==='drainage'||(!plan&&!$('#cut').checked))&&mode!=='structure'&&mode!=='insulation'&&(mode!=='sequence'||construction.phase>=2))
+        for(const d of drainage(model))if(d.floor===floor.name){
+          const wall=floor.walls.find(w=>w.id===d.wall)!
+          function show(mesh:Mesh){
+            mesh.userData.buildWall=true
+            register(mesh,wall)
+          }
+          function surface(m:ReturnType<typeof formMesh>,color:number){
+            const g=new T.BufferGeometry()
+            g.setAttribute('position',new T.Float32BufferAttribute(m.faces.flatMap(f=>f.flatMap(i=>{const [x,y,z]=m.vertices[i]!;return [x,z,-y]})),3))
+            g.computeVertexNormals()
+            show(new T.Mesh(g,new T.MeshStandardMaterial({color,side:T.DoubleSide})))
+          }
+          for(const p of runs(model).find(r=>r.id===d.roof)!.pieces)surface(p.mesh!,mode==='architecture'?0x56646c:0x327da0)
+          for(const p of d.parts)surface(p.mesh,p.kind==='outlet'?0xf0af45:0x28465a)
+          if(mode!=='drainage')continue
+          const pt=(p:number[],lift:number)=>new T.Vector3(p[0]!,p[2]!+lift,-p[1]!)
+          const signal=d.issues.length?0xff6126:0x23db98
+          function arrow(a:T.Vector3,b:T.Vector3,c:number){
+            const dir=b.clone().sub(a),len=dir.length()
+            if(len<.2)return
+            dir.normalize()
+            const mat=()=>new T.MeshStandardMaterial({color:c,emissive:c,emissiveIntensity:.45})
+            const head=new T.Mesh(new T.ConeGeometry(.085,.18,12),mat())
+            head.position.copy(b).addScaledVector(dir,-.09)
+            head.quaternion.setFromUnitVectors(new T.Vector3(0,1,0),dir)
+            const shaft=new T.Mesh(new T.CylinderGeometry(.017,.017,len-.18,8),mat())
+            shaft.position.copy(a).addScaledVector(dir,(len-.18)/2)
+            shaft.quaternion.copy(head.quaternion)
+            show(head);show(shaft)
+          }
+          for(const [a,b,c,e] of d.flow){
+            const start=pt(a!, .075),end=pt(b!, .075)
+            if(d.slope)arrow(start.clone().lerp(end,d.slope>0?.15:.85),start.clone().lerp(end,d.slope>0?.85:.15),0xffffff)
+            if(d.gutterSlope)arrow(pt(c!,d.width/1000+.1),pt(e!,d.width/1000+.1),signal)
+          }
+          const marker=new T.Mesh(new T.SphereGeometry(.105),new T.MeshStandardMaterial({color:signal,emissive:signal,emissiveIntensity:.35}))
+          marker.position.copy(pt(d.flow[0]![3]!,d.width/1000+.1))
+          show(marker)
+        }
         for(const g of floor.forms??[]){
           if(g.role==='roof'&&!$('#roof').checked)continue
           const renderPart = (mesh: ReturnType<typeof formMesh>, color: string | number, glass = false) => {

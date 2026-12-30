@@ -1,3 +1,4 @@
+import { Drainage } from './Drainage'
 import { Membranes } from './Membranes'
 import { useEffect, useState, type RefObject } from 'react'
 import { choices, type System } from '../sdk/facade'
@@ -12,6 +13,7 @@ export const modes: Record<BuildMode, string> = {
   structure: t('Structure', 'Estrutura'),
   physical: t('Physical construction', 'Construção física'),
   insulation: t('Insulation', 'Isolamento'),
+  drainage: t('Roof drainage', 'Drenagem pluvial'),
   waterproofing: t('Waterproofing', 'Impermeabilização'),
   services: t('Services', 'Instalações'),
   exploded: t('Exploded layers', 'Camadas separadas'),
@@ -235,6 +237,9 @@ export function ConstructionPanel({
           </>
         )}
       </section>
+      {view.mode === 'drainage' && (
+        <Drainage model={model} source={source} compile={compile} save={save} disabled={disabled} />
+      )}
       {view.mode === 'waterproofing' && (
         <Membranes
           model={model}

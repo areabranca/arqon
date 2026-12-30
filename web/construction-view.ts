@@ -5,6 +5,7 @@ export type BuildMode =
   | 'structure'
   | 'physical'
   | 'insulation'
+  | 'drainage'
   | 'waterproofing'
   | 'services'
   | 'exploded'
@@ -16,6 +17,7 @@ export function shown(material: string, ids: Set<string>, view: BuildView) {
     ids.has(material) || /^(ArqX*)?(FacadeEPS|CorkBoard|EPS|XPS|MineralWool)$/i.test(material)
   const membrane = /imperme|waterproof|membran|epdm/i.test(material)
   const core = /Core|StudZone|Block|Concrete|CrossLaminated|Brick|Steel/i.test(material)
+  if(view.mode==='drainage')return false
   if (view.mode === 'waterproofing') return membrane
   if (view.mode === 'insulation') return insulated
   if (view.mode === 'structure') return core && !insulated && !membrane

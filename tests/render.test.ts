@@ -877,3 +877,65 @@ test('reject ambiguous strips, diagonal folds and unresolved membrane identities
     assert.equal(result.diagnostics[0]?.code, 'M048')
   }
 })
+
+import { drainage } from '../sdk/drainage.js'
+import { sectionBuilder as roofSection } from '../sdk/sections.js'
+const terrace = readFileSync('examples/drainage.arq', 'utf8')
+const drained = terrace.replace('4750', '4000')
+test('roof grade changes developed area, quantities and geometry while keeping normal thickness', () => {
+  const m = model(terrace),
+    d = drainage(m)[0]!,
+    r = membraneReport(m).runs[0]!
+  assert.equal(d.planM2, 50.6)
+  assert.equal(d.fallMm, 126.5)
+  assert.equal(d.surfaceM2, 50.610118988)
+  assert.ok(Math.abs(r.grossM2 - 6.325 * 8.1 * Math.hypot(1, 0.02)) < 1e-8)
+  assert.equal(d.outletZmm! - d.lowZmm, 3.75)
+  assert.deepEqual(d.issues, ['missedLow'])
+  assert.deepEqual(drainage(model(drained))[0]!.issues, [])
+  const rows = billOfQuantities(m)
+  for (const item of ['gutter', 'downpipe', 'floor_drain'])
+    assert.ok(rows.some((x) => x.item === item))
+  const hash = (s: string) => sceneJob(model(s), s, { scope: 'building' }).geometryHash
+  assert.notEqual(hash(terrace), hash(drained))
+})
+test('roof and gutter screening distinguishes missing outlet, reverse and gaps', () => {
+  for (const [a, b, kind] of [
+    ['4000,"width"', 'null,"width"', 'noOutlet'],
+    ['"slope":2', '"slope":0', 'flat'],
+    ['"slope":2', '"slope":-1', 'reverse'],
+    ['"gutterSlope":0.5', '"gutterSlope":0', 'levelGutter'],
+    ['4100', '3950', 'gap'],
+    ['4100', '4050', 'lap'],
+  ] as const) {
+    const report = thermal(model(drained.replace(a, b)), ['Cork'])
+    assert.deepEqual(report.drainage[0]!.issues, [kind])
+    if (kind === 'noOutlet') assert.equal(report.drainage[0]?.pipeM, 0)
+  }
+})
+test('assembly cuts include pitched membrane, gutter and aligned outlet', () => {
+  const m = model(drained),
+    report = thermal(m, ['Cork'])
+  const drawing = roofSection(
+    m,
+    report,
+  )(report.findings.find((f) => f.id === 'Ground/Front/top/roof')!)!
+  for (const k of ['gutter', 'outlet', 'downpipe', 'EPDM'])
+    assert.ok(
+      drawing.profiles.some((p) => p.polygon && p.label.endsWith(k)),
+      k,
+    )
+})
+test('invalid drainage declarations fail at source', () => {
+  for (const bad of [
+    terrace.replace('4750', '9000'),
+    terrace.replace('160', '20'),
+    terrace.replace('"roof":"Terrace"', '"roof":"Unknown"'),
+    terrace.replace('"discharge":0', '"discharge":4000'),
+    terrace + terrace.slice(terrace.indexOf('// @drainage')),
+  ]) {
+    const result = compile(bad)
+    assert.equal(result.success, false)
+    assert.equal(result.diagnostics[0]?.code, 'D049')
+  }
+})

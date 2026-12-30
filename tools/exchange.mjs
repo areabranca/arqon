@@ -47,6 +47,7 @@ save(
       units: 'm',
       sectionUnits: 'mm',
       membranes: report.membranes,
+      drainage:report.drainage,
       sections,
       details,
     },

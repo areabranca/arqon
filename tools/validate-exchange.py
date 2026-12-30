@@ -51,14 +51,17 @@ def compare_section(path, profiles):
     for p in profiles:
         x, y, w, h = (p[k] for k in ('x', 'y', 'w', 'h'))
         corners = [(x,y,0), (x+w,y,0), (x+w,y+h,0), (x,y+h,0)]
+        if 'polygon' in p:
+            corners = [(a,b,0) for a,b in p['polygon']]
+        n = len(corners)
         for idx, e in enumerate(items):
             if e.dxf.layer.upper() != p['layer']:
                 continue
-            check(e.dxftype() == 'LWPOLYLINE' and e.closed and len(e) == 4 and
+            check(e.dxftype() == 'LWPOLYLINE' and e.closed and len(e) == n and
                   not e.has_arc and not e.has_width, f"{path}: invalid profile")
             actual = list(e.vertices_in_wcs())
-            if any(all(dist(actual[i], corners[(k+i*s) % 4]) <= 0.01 for i in range(4))
-                   for k in range(4) for s in (-1, 1)):
+            if any(all(dist(actual[i], corners[(k+i*s) % n]) <= 0.01 for i in range(n))
+                   for k in range(n) for s in (-1, 1)):
                 items.pop(idx)
                 break
         else:
@@ -69,9 +72,16 @@ def check_sheet(path, profiles, scale):
     root = ET.parse(path).getroot()
     check(root.get('width') == '420mm' and root.get('height') == '297mm'
           and root.get('viewBox') == '0 0 420 297', f"{path}: A3")
-    boxes = [r for r in root.findall('{*}rect') if r.find('{*}title') is not None]
+    boxes = [r for r in root.iter() if r.find('{*}title') is not None]
     check(len(boxes) == len(profiles), f"{path}: profile count")
     for r, p in zip(boxes, profiles):
+        if 'polygon' in p:
+            check(r.tag.endswith('polygon'), f"{path}: polygon required")
+            actual = [tuple(map(float, s.split(','))) for s in r.get('points').split()]
+            expected = [(140+x/scale, 144-y/scale) for x,y in p['polygon']]
+            check(len(actual) == len(expected) and all(dist(a,b)<1e-6 for a,b in zip(actual,expected)),
+                  f"{path}: polygon position")
+            continue
         expected = [140+p['x']/scale, 144-(p['y']+p['h'])/scale, p['w']/scale, p['h']/scale]
         check(all(equal(float(r.get(k)), v) for k,v in zip(('x','y','width','height'), expected)),
               f"{path}: incorrect placement or scale")
@@ -119,7 +129,7 @@ def validate(folder, office):
                 check(equal(min(vertices[:,i]), p[axis]) and
                       equal(max(vertices[:,i]), p[axis]+p[length]), tag + ' ' + axis)
             measured = shape.get_volume(mesh.geometry)
-            check(equal(measured, p['width']*p['depth']*p['height']), tag + ' volume')
+            check(equal(measured, p.get('volume', p['width']*p['depth']*p['height'])), tag + ' volume')
             for k, expected in [('Thickness', thickness), ('GrossVolume', measured),
                                 ('GrossArea', measured/thickness)]:
                 check(equal(props[k], expected), tag + ' ' + k)
@@ -127,6 +137,26 @@ def validate(folder, office):
         check(equal(area, run['grossM2']), run['id'] + ' developed area')
         total += area
     check(not by_tag, 'unexpected membrane')
+    drains = {p.Tag:p for p in model.by_type('IfcElement') if (p.Tag or '').startswith('Drainage/')}
+    count = len(drains)
+    for d in manifest.get('drainage', []):
+        for i, part in enumerate(d['parts']):
+            tag = f"Drainage/{d['roof']}/{i}"
+            item = drains.pop(tag, None)
+            cls, kind = {'outlet': ('IfcWasteTerminal','ROOFDRAIN'),
+                         'gutter': ('IfcPipeSegment','GUTTER'),
+                         'downpipe': ('IfcPipeSegment','RIGIDSEGMENT')}[part['kind']]
+            check(item and item.is_a(cls) and item.PredefinedType == kind, tag + ' type')
+            storey = element.get_container(item)
+            props = element.get_psets(item)['Arqon_Identity']
+            check(storey.Name == d['floor'] and props['Host'] == d['roof'] and
+                  equal(props['Length'], part['length']), tag + ' host or length')
+            mesh = geom.create_shape(settings, item)
+            vertices = shape.get_vertices(mesh.geometry)
+            expected = [(x,y,z+storey.Elevation) for x,y,z in part['mesh']['vertices']]
+            check(len(vertices) == len(expected) and
+                  all(min(dist(v,q) for q in vertices) < 1e-7 for v in expected), tag + ' geometry')
+    check(not drains, 'unexpected drainage elements')
     volume = 0
     for p in parts:
         name = p['id']
@@ -154,7 +184,7 @@ def validate(folder, office):
             check(not (office/filename).samefile(folder/filename), 'Supply separate office files')
             compare_cad(office/filename, d['parts'])
     return dict(revision=manifest['revision'], pieces=len(parts), volumeM3=round(volume,9),
-                membraneSolids=len(membranes), membraneAreaM2=round(total,9),
+                drainageParts=count, membraneSolids=len(membranes), membraneAreaM2=round(total,9),
                 drawings=len(manifest['details']), sections=len(sections), officeComparison=bool(office))
 
 

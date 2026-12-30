@@ -1,3 +1,4 @@
+import {drainage} from './drainage.js'
 import {runs} from './membranes.js'
 import { globalId } from './ifc-id.js'
 import { returnRows } from './exchange.js'
@@ -359,11 +360,24 @@ export async function exportIFC(model: Model, options: IfcOptions = {}): Promise
       })
       root('RELASSOCIATESMATERIAL', p.id, null, '(' + part + '),' + materials.get(p.material))
     }
+      function bodyMesh(...parts:ReturnType<typeof formMesh>[]){
+        const items=parts.map(({vertices,faces})=>{
+          const points=add('CARTESIANPOINTLIST3D',list(vertices.map(p=>list(p.map(v=>Number.isFinite(v)?v.toFixed(13).replace(/0+$/,''):real(v))))))
+          return add('TRIANGULATEDFACESET',points+',$,.T.,'+list(faces.map(t=>list(t.map(i=>String(i+1)))))+',$')
+        })
+        const rep=add('SHAPEREPRESENTATION',body+",'Body','Tessellation',"+list(items))
+        return add('PRODUCTDEFINITIONSHAPE','$,$,('+rep+')')
+      }
+    for(const d of drainage(model))if(d.floor===f)for(const [i,p] of d.parts.entries()){
+      const key='Drainage/'+d.roof+'/'+i
+      const part=product(p.kind==='outlet'?'WASTETERMINAL':'PIPESEGMENT',key,place(base),bodyMesh(p.mesh),p.kind==='outlet'?'.ROOFDRAIN.':p.kind==='gutter'?'.GUTTER.':'.RIGIDSEGMENT.')
+      properties(key,part,{Host:d.roof,Length:p.length,Role:p.kind})
+    }
     for(const run of runs(model))if(run.floor===f)for(const p of run.pieces){
       const key='Membrane/'+run.id+'/'+p.strip+'/'+p.segment
       const pos=place(base,p.x,p.y,p.z-floor.elevation)
-      const part=product('COVERING',key,pos,shape(solid(rectangle(0,0,p.width,p.depth),p.height)),'.MEMBRANE.')
-      const volume=p.width*p.depth*p.height
+      const part=product('COVERING',key,p.mesh?place(base):pos,p.mesh?bodyMesh(p.mesh):shape(solid(rectangle(0,0,p.width,p.depth),p.height)),'.MEMBRANE.')
+      const volume=p.volume??p.width*p.depth*p.height
       properties(key,part,{Run:run.id,Role:run.role,HostWall:run.wall,Thickness:run.mm/1000,GrossArea:volume*1000/run.mm,GrossVolume:volume})
       root('RELASSOCIATESMATERIAL',key,null,'('+part+'),'+materials.get(run.material))
     }
@@ -375,14 +389,6 @@ export async function exportIFC(model: Model, options: IfcOptions = {}): Promise
     const formRefs=new Map<string,string>()
     for(const form of floor.forms??[]){
       const key=f+'.'+form.id
-      function bodyMesh(...parts:ReturnType<typeof formMesh>[]){
-        const items=parts.map(({vertices,faces})=>{
-          const points=add('CARTESIANPOINTLIST3D',list(vertices.map(p=>list(p.map(real)))))
-          return add('TRIANGULATEDFACESET',points+',$,.T.,'+list(faces.map(t=>list(t.map(i=>String(i+1)))))+',$')
-        })
-        const rep=add('SHAPEREPRESENTATION',body+",'Body','Tessellation',"+list(items))
-        return add('PRODUCTDEFINITIONSHAPE','$,$,('+rep+')')
-      }
       const pos=place(base)
       const ref=product(form.role.toUpperCase(),key,pos,bodyMesh(formMesh(form)),form.pitch?(form.pitch.kind==='hip'?'.HIP_ROOF.':'.FREEFORM.'):'.NOTDEFINED.')
       for(const [i,part] of roofDrainage(form).entries()){

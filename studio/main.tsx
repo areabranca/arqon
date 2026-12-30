@@ -1,3 +1,4 @@
+import drainExample from '../examples/drainage.arq?raw'
 import waterproofing from '../examples/waterproofing.arq?raw'
 import constructionExample from '../examples/construction.arq?raw'
 import {ConstructionPanel,modes} from './ConstructionPanel'
@@ -138,6 +139,7 @@ const examples: Record<string, string> = {
   'Connections.arq': connections,
   'Cedar.arq': cedar,
   'Portico.arq': portico,
+  'Drainage.arq':drainExample,
   'Waterproofing.arq': waterproofing,
   'Construction.arq': constructionExample,
   'Returns.arq': returnsExample,

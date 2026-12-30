@@ -1,3 +1,4 @@
+import { drainSection } from './drain-section.js'
 import type { Model, Wall } from './model.js'
 import type { thermal } from './thermal.js'
 import { wallParts, names } from './physical.js'
@@ -8,6 +9,7 @@ import { rectangleDXF } from './exchange.js'
 type Report = ReturnType<typeof thermal>
 type Finding = Report['findings'][number]
 type Profile = {
+  polygon?: [number, number][]
   x: number
   y: number
   w: number
@@ -261,20 +263,46 @@ export function sectionBuilder(m: Model, report: Report) {
         'RETURN',
         'Retorno · ' + p.material,
       )
+    function sliced(mesh: Parameters<typeof drainSection>[0], role: string, label: string) {
+      if (xy) return
+      for (const polygon of drainSection(mesh, host.alongX, station, cx, cy - floor.elevation)) {
+        const xs = polygon.map((p) => p[0]),
+          ys = polygon.map((p) => p[1])
+        const x = Math.min(...xs),
+          y = Math.min(...ys)
+        if (!labels.includes(label)) labels.push(label)
+        profiles.push({
+          polygon,
+          x,
+          y,
+          w: Math.max(...xs) - x,
+          h: Math.max(...ys) - y,
+          role,
+          label,
+          layer: 'SEC_' + role + '_' + (labels.indexOf(label) + 1),
+        })
+      }
+    }
+    for (const d of report.drainage)
+      if (d.floor === floor.name)
+        for (const p of d.parts) sliced(p.mesh, 'DRAIN', d.roof + ' · ' + p.kind)
     const routed = new Set<string>()
     for (const r of report.membranes.runs)
       for (const p of r.pieces) {
         const n = profiles.length
-        cut(
-          p.x,
-          p.y,
-          p.z,
-          p.x + p.width,
-          p.y + p.depth,
-          p.z + p.height,
-          'MEMBRANE',
-          r.id + ' · ' + r.material,
-        )
+        if (p.mesh) {
+          if (r.floor === floor.name) sliced(p.mesh, 'MEMBRANE', r.id + ' · ' + r.material)
+        } else
+          cut(
+            p.x,
+            p.y,
+            p.z,
+            p.x + p.width,
+            p.y + p.depth,
+            p.z + p.height,
+            'MEMBRANE',
+            r.id + ' · ' + r.material,
+          )
         if (profiles.length > n) routed.add(r.id)
       }
     const bands = row.bands.map((b) => ({
@@ -360,9 +388,10 @@ export function assemblySheet(s: Section, scale: 5 | 10) {
     })
     .join('')
   const body = s.profiles
-    .map(
-      (p) =>
-        `<rect x="${X(p.x)}" y="${Y(p.y + p.h)}" width="${p.w / scale}" height="${p.h / scale}" stroke="#1b3736" stroke-width=".25" fill="url(#p${s.labels.indexOf(p.label)})"><title>${escape(p.label)} · ${p.w} × ${p.h} mm</title></rect>`,
+    .map((p) =>
+      p.polygon
+        ? `<polygon points="${p.polygon.map(([x, y]) => X(x) + ',' + Y(y)).join(' ')}" stroke="#1b3736" stroke-width=".2" fill="url(#p${s.labels.indexOf(p.label)})"><title>${escape(p.label)}</title></polygon>`
+        : `<rect x="${X(p.x)}" y="${Y(p.y + p.h)}" width="${p.w / scale}" height="${p.h / scale}" stroke="#1b3736" stroke-width=".25" fill="url(#p${s.labels.indexOf(p.label)})"><title>${escape(p.label)} · ${p.w} × ${p.h} mm</title></rect>`,
     )
     .join('')
   const dimension = (n: number, vertical: boolean, offset: number) => {

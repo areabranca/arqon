@@ -70,7 +70,14 @@ export function detailDXF(parts: Part[]) {
   return rectangleDXF(parts.map((p) => ({ ...sectionOf(p), layer: p.layer })))
 }
 export function rectangleDXF(
-  parts: { x: number; y: number; w: number; h: number; layer: string }[],
+  parts: {
+    x: number
+    y: number
+    w: number
+    h: number
+    layer: string
+    polygon?: [number, number][]
+  }[],
 ) {
   const layers = [...new Set(parts.map((p) => p.layer))]
 
@@ -145,25 +152,17 @@ export function rectangleDXF(
       100,
       'AcDbPolyline',
       90,
-      4,
+      p.polygon?.length ?? 4,
       70,
       1,
-      10,
-      x,
-      20,
-      y,
-      10,
-      x + w,
-      20,
-      y,
-      10,
-      x + w,
-      20,
-      y + h,
-      10,
-      x,
-      20,
-      y + h,
+      ...(
+        p.polygon ?? [
+          [x, y],
+          [x + w, y],
+          [x + w, y + h],
+          [x, y + h],
+        ]
+      ).flatMap(([a, b]) => [10, a!, 20, b!]),
     )
   }
   put(0, 'ENDSEC', 0, 'EOF')

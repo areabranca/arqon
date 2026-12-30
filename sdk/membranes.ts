@@ -1,3 +1,4 @@
+import { attachDrainage } from './drainage.js'
 import type { Model } from './model.js'
 
 type Pair = [number, number]
@@ -23,6 +24,8 @@ type Spec = {
   connect?: string
 }
 type Piece = {
+  mesh?: ReturnType<typeof import('./forms.js').formMesh>
+  volume?: number
   x: number
   y: number
   z: number
@@ -37,7 +40,7 @@ type Joint = {
   at: number
   mm: number
 }
-type Run = Spec & {
+export type Run = Spec & {
   line: number
   floor: string
   wall: string
@@ -275,5 +278,6 @@ export function attachMembranes(m: Model, source: string) {
       const distance = Math.hypot(x - a, y - b)
       if (distance) r.joints.push({ kind: 'termination', at: r.range![0], mm: round(distance) })
     }
+  attachDrainage(m, source, items)
   store.set(m, items)
 }
