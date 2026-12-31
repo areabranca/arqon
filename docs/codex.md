@@ -435,6 +435,7 @@ Point the server at the same complete `.arq` file that is open in Studio. After 
 | `query_elements` | Filter compiled elements by floor, kind and qualified id |
 | `get_quantities` | Filter bill rows by floor and chapter, with priced subtotal and missing price count |
 | `check_clashes` | Filter service and structure intersections by floor and qualified service |
+| `compare_alternatives` | Read a complete arqon.briefing.v1 case as caseJson. Compare requirements, quantities and approval history without changing the model |
 | `compare_projects` | Compare an alternative against the base, including room areas, priced subtotals and added or removed clash IDs |
 
 ### Team project analysis

@@ -2,13 +2,17 @@
 
 The [roadmap](ROADMAP.md) covers the longer term. This plan tracks one working milestone and its successor. At each handoff, record what passed, move incomplete work forward explicitly and update both files.
 
+## v1.0.0-rc.18.63 · Briefing, design alternatives and approvals
+
+Replay [the briefing case](docs/briefing.md). Check that A stays approved while C is latest. Verify the small office in B, the 20 m² reduction in C and the unresolved privacy check. Compare the same case through the packaged MCP and Studio. A local decision record requires a presentation. Live LegUp authentication and desktop Archicad checks remain pending.
+
+### Next · RC.18.64 Architectural quality
+
+Build a room and door adjacency graph. Check entrance-to-kitchen routes, social and private zones, disconnected spaces and furniture clearances. Distinguish measured geometry from assumptions and items requiring site evidence.
+
 ## v1.0.0-rc.18.62 · Decision impact and LegUp
 
 Replay the [decision study](docs/decision-impact.md) in Studio and compare the same archived LegUp versions. Accept only the window change. Check five affected drawings, the unaffected outlet plan and matching task keys. LegUp owns automatic version creation. Test stale decisions and incomplete evidence locally before connecting a live service.
-
-### Next · RC.18.63 Briefing and alternatives
-
-Compare three named alternatives against an approved LegUp version and a shared list of client requirements. Preserve presentation IDs, distinguish hard constraints from preferences and report missing evidence. Keep real Archicad validation open.
 
 ## v1.0.0-rc.18.61 · Archicad round-trip reliability
 

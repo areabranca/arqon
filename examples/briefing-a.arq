@@ -1,0 +1,41 @@
+// @arqon 1
+// @legup {"project":"CASA63"}
+// Synthetic design study. Material rates are examples.
+building Patio {
+  material Block { color "#c5a68e" price 150 EUR/m3 }
+  material Oak { color "#cca476" price 40 EUR/m2 }
+  assembly Shell { layers { Block 200 mm } }
+  floor Ground {
+    height 3 m slab 200 mm exterior Shell
+    room Sala { at (0 m,0 m) size (6 m,5 m) finish Oak }
+    room Cozinha { at east Sala size (3 m,5 m) finish Oak }
+    room Escritorio { at east Cozinha size (3.00 m,5 m) finish Oak }
+    room Hall { at north Sala size (12 m,1.5 m) finish Oak }
+    room Quarto1 { at north Hall size (5 m,4.5 m) finish Oak }
+    room Quarto2 { at east Quarto1 size (4 m,4.5 m) finish Oak }
+    room Banho { at east Quarto2 size (3.00 m,4.5 m) finish Oak }
+    wall Frente { side Sala south }
+    wall Interior { side Sala north }
+    wall Copa { side Cozinha north }
+    wall Trabalho { side Escritorio north }
+    wall W1 { side Quarto1 south }
+    wall W2 { side Quarto2 south }
+    wall W3 { side Banho south }
+    wall V1 { side Quarto1 north }
+    wall V2 { side Quarto2 north }
+    wall V3 { side Escritorio south }
+    wall V4 { side Cozinha south }
+    door Entrada { host Frente offset 400 mm width 1 m height 2.2 m }
+    door D1 { host Interior offset 1 m width 1.2 m height 2.2 m }
+    door D2 { host Copa offset 400 mm width 900 mm height 2.1 m }
+    door D3 { host Trabalho offset 300 mm width 900 mm height 2.1 m }
+    door D4 { host W1 offset 500 mm width 900 mm height 2.1 m }
+    door D5 { host W2 offset 500 mm width 900 mm height 2.1 m }
+    door D6 { host W3 offset 300 mm width 900 mm height 2.1 m }
+    window Jardim { host Frente offset 1.8 m width 3.6 m height 1.5 m sill 800 mm }
+    window J1 { host V1 offset 800 mm width 2 m height 1.5 m sill 800 mm }
+    window J2 { host V2 offset 800 mm width 2 m height 1.5 m sill 800 mm }
+    window J3 { host V3 offset 300 mm width 1 m height 1.5 m sill 800 mm }
+    window J4 { host V4 offset 500 mm width 2 m height 1.5 m sill 800 mm }
+  }
+}

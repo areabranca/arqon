@@ -1,3 +1,5 @@
+import { Alternatives } from './Alternatives'
+import briefingBase from '../examples/briefing-a.arq?raw'
 import { Impact } from './Impact'
 import { impact, decide } from '../sdk/impact'
 import { Portugal } from './Portugal'
@@ -52,6 +54,7 @@ export function Review({
   commit: (s: string, e: TextEdit[]) => void
   show: (m: Model | null) => void
 }) {
+  const [comparing, setComparing] = useState(!pt && source === briefingBase)
   const [input, setInput] = useState(
     !sample
       ? ''
@@ -220,6 +223,15 @@ export function Review({
       setError((e as Error).message)
     }
   }
+  if (comparing)
+    return (
+      <Alternatives
+        compile={compile}
+        show={show}
+        close={() => setComparing(false)}
+        sample={source === briefingBase}
+      />
+    )
   if (pt && !pending)
     return (
       <div className="review">
@@ -247,6 +259,11 @@ export function Review({
             ? t('Coordination', 'Coordenação')
             : t('AI review', 'Revisão IA')}
       </h3>
+      {!pt && !pending && (
+        <button className="briefing-open" onClick={() => setComparing(true)}>
+          Briefing · {t('Compare alternatives', 'Comparar alternativas')}
+        </button>
+      )}
       {!pt && coordinated && (
         <>
           <div className="layers">

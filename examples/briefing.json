@@ -1,0 +1,187 @@
+{
+  "format": "arqon.briefing.v1",
+  "project": "CASA63",
+  "base": "A",
+  "goalM2": 20,
+  "options": [
+    {
+      "id": "A",
+      "label": "Pátio original",
+      "version": "r7",
+      "sha256": "d41b1844218499e353e4f7447b17cc0e67a4d4d52118302201e3dc18b714bb98"
+    },
+    {
+      "id": "B",
+      "label": "Compacta",
+      "version": "r8",
+      "sha256": "7776c2bb776746c8f9c63142c76e639dfe3121ae192a92b02cefb64274705817"
+    },
+    {
+      "id": "C",
+      "label": "Equilíbrio",
+      "version": "r9",
+      "sha256": "b53e81408ba7d49b46b2454a31280e4f43765b96e0930105c5e3ba11f2ba307b"
+    }
+  ],
+  "requirements": [
+    {
+      "id": "R1",
+      "metric": "roomArea",
+      "label": "Sala ≥ 25 m²",
+      "min": 25,
+      "priority": "required",
+      "target": "Ground.Sala"
+    },
+    {
+      "id": "R2",
+      "metric": "roomArea",
+      "label": "Cozinha ≥ 14 m²",
+      "min": 14,
+      "priority": "required",
+      "target": "Ground.Cozinha"
+    },
+    {
+      "id": "R3",
+      "metric": "roomArea",
+      "label": "Escritorio ≥ 10 m²",
+      "min": 10,
+      "priority": "required",
+      "target": "Ground.Escritorio"
+    },
+    {
+      "id": "R4",
+      "metric": "roomArea",
+      "label": "Quarto1 ≥ 16 m²",
+      "min": 16,
+      "priority": "required",
+      "target": "Ground.Quarto1"
+    },
+    {
+      "id": "R5",
+      "metric": "roomArea",
+      "label": "Quarto2 ≥ 14 m²",
+      "min": 14,
+      "priority": "required",
+      "target": "Ground.Quarto2"
+    },
+    {
+      "id": "R6",
+      "metric": "roomArea",
+      "label": "Banho ≥ 6 m²",
+      "min": 6,
+      "priority": "required",
+      "target": "Ground.Banho"
+    },
+    {
+      "id": "R7",
+      "metric": "roomArea",
+      "label": "Hall ≥ 10 m²",
+      "min": 10,
+      "priority": "required",
+      "target": "Ground.Hall"
+    },
+    {
+      "id": "R8",
+      "metric": "openingWidth",
+      "label": "Vão para o jardim ≥ 3,60 m",
+      "min": 3.6,
+      "priority": "required",
+      "target": "Ground.Jardim"
+    },
+    {
+      "id": "P1",
+      "metric": "totalArea",
+      "label": "Área dos compartimentos até 112 m²",
+      "max": 112,
+      "priority": "preference"
+    },
+    {
+      "id": "P2",
+      "metric": "roomArea",
+      "label": "Escritório ≥ 12 m²",
+      "min": 12,
+      "priority": "preference",
+      "target": "Ground.Escritorio"
+    },
+    {
+      "id": "P3",
+      "metric": "manual",
+      "label": "Privacidade face aos vizinhos",
+      "priority": "preference",
+      "target": "Ground.Sala"
+    }
+  ],
+  "history": [
+    {
+      "type": "present",
+      "option": "A",
+      "previous": "5fb5afae8587c0df2ca7a6a318e74d51417ac889ecc416a246dea63e04803c72",
+      "subject": "199b7640589f5afd6802e46e78addd266337fb2a2def3959464efced3776a21a",
+      "actor": "Arquiteta Demo",
+      "reference": "DEMO-01",
+      "at": "2026-12-01T10:00:00Z",
+      "id": "f2cd380f2a330aeb8904979c482e151e862dda97fc41e66517b60d82860f983e"
+    },
+    {
+      "type": "approve",
+      "option": "A",
+      "previous": "f2cd380f2a330aeb8904979c482e151e862dda97fc41e66517b60d82860f983e",
+      "subject": "199b7640589f5afd6802e46e78addd266337fb2a2def3959464efced3776a21a",
+      "actor": "Cliente Demo",
+      "reference": "DEMO-02",
+      "at": "2026-12-02T10:00:00Z",
+      "presentation": "f2cd380f2a330aeb8904979c482e151e862dda97fc41e66517b60d82860f983e",
+      "id": "583da1ed8a266ebde478521731454ea70d4fc48e1fb54bf2e95c5ad590ee4bc9"
+    },
+    {
+      "type": "present",
+      "option": "B",
+      "previous": "583da1ed8a266ebde478521731454ea70d4fc48e1fb54bf2e95c5ad590ee4bc9",
+      "subject": "f3e49d5a12bf14ac4dac60e1f246c67b9a7e3375d4ace7d2eaa01e3dce11490b",
+      "actor": "Arquiteta Demo",
+      "reference": "DEMO-03",
+      "at": "2026-12-03T10:00:00Z",
+      "id": "21349a84084870a072a50187fd42d2b059cf079c4ea7e84b4e71cd70539aeab3"
+    },
+    {
+      "type": "reject",
+      "option": "B",
+      "previous": "21349a84084870a072a50187fd42d2b059cf079c4ea7e84b4e71cd70539aeab3",
+      "subject": "f3e49d5a12bf14ac4dac60e1f246c67b9a7e3375d4ace7d2eaa01e3dce11490b",
+      "actor": "Cliente Demo",
+      "reference": "DEMO-04",
+      "at": "2026-12-04T10:00:00Z",
+      "presentation": "21349a84084870a072a50187fd42d2b059cf079c4ea7e84b4e71cd70539aeab3",
+      "id": "ab4b096da103e4f1d6cb5d9709b7f6d5804f15500673d7d7e883a06429515c85"
+    }
+  ],
+  "legup": {
+    "project": {
+      "code": "CASA63",
+      "currentRevision": "r9"
+    },
+    "versions": [
+      {
+        "id": "r9",
+        "document": {
+          "arq": "// @arqon 1\n// @legup {\"project\":\"CASA63\"}\n// Synthetic design study. Material rates are examples.\nbuilding Patio {\n  material Block { color \"#c5a68e\" price 150 EUR/m3 }\n  material Oak { color \"#cca476\" price 40 EUR/m2 }\n  assembly Shell { layers { Block 200 mm } }\n  floor Ground {\n    height 3 m slab 200 mm exterior Shell\n    room Sala { at (0 m,0 m) size (5.6 m,4.5 m) finish Oak }\n    room Cozinha { at east Sala size (3.2 m,4.5 m) finish Oak }\n    room Escritorio { at east Cozinha size (2.40 m,4.5 m) finish Oak }\n    room Hall { at north Sala size (11.2 m,1.5 m) finish Oak }\n    room Quarto1 { at north Hall size (4.4 m,4 m) finish Oak }\n    room Quarto2 { at east Quarto1 size (4 m,4 m) finish Oak }\n    room Banho { at east Quarto2 size (2.80 m,4 m) finish Oak }\n    wall Frente { side Sala south }\n    wall Interior { side Sala north }\n    wall Copa { side Cozinha north }\n    wall Trabalho { side Escritorio north }\n    wall W1 { side Quarto1 south }\n    wall W2 { side Quarto2 south }\n    wall W3 { side Banho south }\n    wall V1 { side Quarto1 north }\n    wall V2 { side Quarto2 north }\n    wall V3 { side Escritorio south }\n    wall V4 { side Cozinha south }\n    door Entrada { host Frente offset 400 mm width 1 m height 2.2 m }\n    door D1 { host Interior offset 1 m width 1.2 m height 2.2 m }\n    door D2 { host Copa offset 400 mm width 900 mm height 2.1 m }\n    door D3 { host Trabalho offset 300 mm width 900 mm height 2.1 m }\n    door D4 { host W1 offset 500 mm width 900 mm height 2.1 m }\n    door D5 { host W2 offset 500 mm width 900 mm height 2.1 m }\n    door D6 { host W3 offset 300 mm width 900 mm height 2.1 m }\n    window Jardim { host Frente offset 1.8 m width 3.6 m height 1.5 m sill 800 mm }\n    window J1 { host V1 offset 800 mm width 2 m height 1.5 m sill 800 mm }\n    window J2 { host V2 offset 800 mm width 2 m height 1.5 m sill 800 mm }\n    window J3 { host V3 offset 300 mm width 1 m height 1.5 m sill 800 mm }\n    window J4 { host V4 offset 500 mm width 2 m height 1.5 m sill 800 mm }\n  }\n}\n",
+          "sha256": "b53e81408ba7d49b46b2454a31280e4f43765b96e0930105c5e3ba11f2ba307b"
+        }
+      },
+      {
+        "id": "r8",
+        "document": {
+          "arq": "// @arqon 1\n// @legup {\"project\":\"CASA63\"}\n// Synthetic design study. Material rates are examples.\nbuilding Patio {\n  material Block { color \"#c5a68e\" price 150 EUR/m3 }\n  material Oak { color \"#cca476\" price 40 EUR/m2 }\n  assembly Shell { layers { Block 200 mm } }\n  floor Ground {\n    height 3 m slab 200 mm exterior Shell\n    room Sala { at (0 m,0 m) size (6 m,4.5 m) finish Oak }\n    room Cozinha { at east Sala size (3.4 m,4.5 m) finish Oak }\n    room Escritorio { at east Cozinha size (1.60 m,4.5 m) finish Oak }\n    room Hall { at north Sala size (11 m,1.5 m) finish Oak }\n    room Quarto1 { at north Hall size (4.5 m,4 m) finish Oak }\n    room Quarto2 { at east Quarto1 size (3.8 m,4 m) finish Oak }\n    room Banho { at east Quarto2 size (2.70 m,4 m) finish Oak }\n    wall Frente { side Sala south }\n    wall Interior { side Sala north }\n    wall Copa { side Cozinha north }\n    wall Trabalho { side Escritorio north }\n    wall W1 { side Quarto1 south }\n    wall W2 { side Quarto2 south }\n    wall W3 { side Banho south }\n    wall V1 { side Quarto1 north }\n    wall V2 { side Quarto2 north }\n    wall V3 { side Escritorio south }\n    wall V4 { side Cozinha south }\n    door Entrada { host Frente offset 400 mm width 1 m height 2.2 m }\n    door D1 { host Interior offset 1 m width 1.2 m height 2.2 m }\n    door D2 { host Copa offset 400 mm width 900 mm height 2.1 m }\n    door D3 { host Trabalho offset 300 mm width 900 mm height 2.1 m }\n    door D4 { host W1 offset 500 mm width 900 mm height 2.1 m }\n    door D5 { host W2 offset 500 mm width 900 mm height 2.1 m }\n    door D6 { host W3 offset 300 mm width 900 mm height 2.1 m }\n    window Jardim { host Frente offset 1.8 m width 3.6 m height 1.5 m sill 800 mm }\n    window J1 { host V1 offset 800 mm width 2 m height 1.5 m sill 800 mm }\n    window J2 { host V2 offset 800 mm width 2 m height 1.5 m sill 800 mm }\n    window J3 { host V3 offset 300 mm width 1 m height 1.5 m sill 800 mm }\n    window J4 { host V4 offset 500 mm width 2 m height 1.5 m sill 800 mm }\n  }\n}\n",
+          "sha256": "7776c2bb776746c8f9c63142c76e639dfe3121ae192a92b02cefb64274705817"
+        }
+      },
+      {
+        "id": "r7",
+        "document": {
+          "arq": "// @arqon 1\n// @legup {\"project\":\"CASA63\"}\n// Synthetic design study. Material rates are examples.\nbuilding Patio {\n  material Block { color \"#c5a68e\" price 150 EUR/m3 }\n  material Oak { color \"#cca476\" price 40 EUR/m2 }\n  assembly Shell { layers { Block 200 mm } }\n  floor Ground {\n    height 3 m slab 200 mm exterior Shell\n    room Sala { at (0 m,0 m) size (6 m,5 m) finish Oak }\n    room Cozinha { at east Sala size (3 m,5 m) finish Oak }\n    room Escritorio { at east Cozinha size (3.00 m,5 m) finish Oak }\n    room Hall { at north Sala size (12 m,1.5 m) finish Oak }\n    room Quarto1 { at north Hall size (5 m,4.5 m) finish Oak }\n    room Quarto2 { at east Quarto1 size (4 m,4.5 m) finish Oak }\n    room Banho { at east Quarto2 size (3.00 m,4.5 m) finish Oak }\n    wall Frente { side Sala south }\n    wall Interior { side Sala north }\n    wall Copa { side Cozinha north }\n    wall Trabalho { side Escritorio north }\n    wall W1 { side Quarto1 south }\n    wall W2 { side Quarto2 south }\n    wall W3 { side Banho south }\n    wall V1 { side Quarto1 north }\n    wall V2 { side Quarto2 north }\n    wall V3 { side Escritorio south }\n    wall V4 { side Cozinha south }\n    door Entrada { host Frente offset 400 mm width 1 m height 2.2 m }\n    door D1 { host Interior offset 1 m width 1.2 m height 2.2 m }\n    door D2 { host Copa offset 400 mm width 900 mm height 2.1 m }\n    door D3 { host Trabalho offset 300 mm width 900 mm height 2.1 m }\n    door D4 { host W1 offset 500 mm width 900 mm height 2.1 m }\n    door D5 { host W2 offset 500 mm width 900 mm height 2.1 m }\n    door D6 { host W3 offset 300 mm width 900 mm height 2.1 m }\n    window Jardim { host Frente offset 1.8 m width 3.6 m height 1.5 m sill 800 mm }\n    window J1 { host V1 offset 800 mm width 2 m height 1.5 m sill 800 mm }\n    window J2 { host V2 offset 800 mm width 2 m height 1.5 m sill 800 mm }\n    window J3 { host V3 offset 300 mm width 1 m height 1.5 m sill 800 mm }\n    window J4 { host V4 offset 500 mm width 2 m height 1.5 m sill 800 mm }\n  }\n}\n",
+          "sha256": "d41b1844218499e353e4f7447b17cc0e67a4d4d52118302201e3dc18b714bb98"
+        }
+      }
+    ]
+  }
+}

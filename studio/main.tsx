@@ -1,3 +1,4 @@
+import briefingExample from '../examples/briefing-a.arq?raw'
 import decisionExample from '../examples/decision-impact.arq?raw'
 import insulatedExample from '../examples/insulated-box.arq?raw'
 import sillExample from '../examples/sill-drainage.arq?raw'
@@ -158,6 +159,7 @@ const examples: Record<string, string> = {
   'Masonry.arq':masonryExample,
   'Rainfall.arq':rainExample,
   'SiteWalls.arq':boundariesExample,
+  'Briefing.arq':briefingExample,
   'DecisionImpact.arq':decisionExample,
   'Gullies.arq':boxStudy,
   'Stormwater.arq':stormExample,
@@ -395,7 +397,7 @@ function Studio() {
     [tab, setTab] = useState(
       /^[ \t]*\/\/[ \t]*@parcel\b/m.test(start.good)
         ? 'Site'
-        : start.name === 'Coordination.arq'
+        : ['Coordination.arq','Briefing.arq'].includes(start.name)
           ? 'AI'
           : ['Portugal.arq', 'Accessibility.arq'].includes(start.name)
             ? 'PT'
@@ -725,7 +727,7 @@ function Studio() {
     setTab(
       /^[ \t]*\/\/[ \t]*@parcel\b/m.test(next.good)
         ? 'Site'
-        : next.name === 'Coordination.arq'
+        : ['Coordination.arq','Briefing.arq'].includes(next.name)
           ? 'AI'
           : ['Portugal.arq', 'Accessibility.arq'].includes(next.name)
             ? 'PT'

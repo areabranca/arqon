@@ -53,6 +53,7 @@ assert.deepEqual(
     'get_quantities',
     'check_clashes',
     'compare_projects',
+    'compare_alternatives',
     'render_project',
   ],
 )
@@ -64,7 +65,16 @@ assert.equal(proposal.quantities[0].delta, 3.5)
 for (const r of results.slice(4)) assert.equal(r.isError, true)
 assert.equal(read('components.arq'), source)
 console.log('Codex plugin passed nine skill checks, read, proposal and negative cases')
-for (const t of results[1].tools.slice(2, -1)) assert.ok(t.inputSchema.required.includes('project'))
+for (const t of results[1].tools.slice(2, -1))
+  assert.ok(t.inputSchema.required.includes(t.name==='compare_alternatives'?'caseJson':'project'))
+const caseJson=readFileSync('examples/briefing.json','utf8')
+const response=JSON.parse(execFileSync(process.execPath, server.args, {
+  input:JSON.stringify({jsonrpc:'2.0',id:1,...call('compare_alternatives',{caseJson})})+'\n',cwd,encoding:'utf8'
+}))
+const comparison=JSON.parse(response.result.content[0].text)
+assert.deepEqual(comparison.candidates,['C'])
+assert.equal(comparison.approved,'A')
+console.log('Packaged briefing comparison passed')
 const [head, body] = source.split('floor Ground')
 assert.ok(body)
 const project = {

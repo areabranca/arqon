@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+import { assess } from './briefing.js'
 import { impact } from './impact.js'
 import { thermal, insulation } from './thermal.js'
 import { connections, footings } from './supports.js'
@@ -82,6 +83,12 @@ const tools = [
     inputSchema: inline(changeRequestSchema()),
   },
   ...reports,
+  {
+    name: 'compare_alternatives',
+    description: 'Read an explicit arqon.briefing.v1 JSON case, including LegUp versions. Report measured requirements, missing evidence, net room area deltas, partial costs and client history. No decisions or writes.',
+    inputSchema: object({caseJson:{type:'string',minLength:1,maxLength:4194304}}),
+    annotations:{readOnlyHint:true},
+  },
   {
     name: 'render_project',
     description:
@@ -206,6 +213,11 @@ async function call(name: string, args: ChangeRequest) {
   if (!args || typeof args !== 'object' || Array.isArray(args))
     throw Error('Expected tool arguments object.')
   if (!tools.some((t) => t.name === name)) throw Error('Unknown tool')
+  if (name==='compare_alternatives') {
+    const raw=Reflect.get(args,'caseJson')
+    if(typeof raw!=='string'||Object.keys(args).length!==1||Buffer.byteLength(raw)>4194304)throw Error('Provide only caseJson up to 4 MiB')
+    return (await assess(JSON.parse(raw),compile,plugin?undefined:await readFile(file!,'utf8'))).report
+  }
   if (reports.some((t) => t.name === name)) return analyze(name, args, plugin ? undefined : file)
   const { source: text, ...requestArgs } = args as ChangeRequest & { source?: unknown }
   if (
@@ -342,7 +354,7 @@ for await (const line of createInterface({ input: process.stdin, crlfDelay: Infi
       result: {
         protocolVersion: versions.mcp,
         capabilities: { tools: {} },
-        serverInfo: { name: 'arqon', version: '1.0.0-rc.18.62' },
+        serverInfo: { name: 'arqon', version: '1.0.0-rc.18.63' },
       },
     })
   else if (method === 'ping') send(id, { result: {} })

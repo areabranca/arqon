@@ -103,7 +103,7 @@ test('stdio MCP lists only read and propose, uses exact revision and never write
       .split('\n')
       .map((l) => JSON.parse(l).result)
     assert.equal(results.length, 6)
-    assert.equal(results[1].tools.length, 8)
+    assert.equal(results[1].tools.length, 9)
     assert.equal(JSON.parse(results[2].content[0].text).revision, rev)
     assert.deepEqual(JSON.parse(results[3].content[0].text).request.operations, [widen])
     assert.equal(results[4].isError, true)
@@ -272,6 +272,154 @@ test('LegUp links existing versions, rejects stale, ambiguous and edited inputs 
     packet.result!.tasks.pop()
     save('decision.json', packet)
     assert.throws(() => verify(now))
+  } finally {
+    rmSync(dir, { recursive: true, force: true })
+  }
+})
+
+import { assess, record, checksum, type Action, type Briefing } from '../sdk/briefing.js'
+const briefingText = readFileSync('examples/briefing.json', 'utf8')
+const briefCase = () => JSON.parse(briefingText) as Briefing
+async function event(b: Briefing, option: string, type: Action['type']): Promise<Action> {
+  const { report: r } = await assess(b, compile)
+  return {
+    type,
+    option,
+    previous: r.head,
+    subject: r.options.find((o) => o.id === option)!.subject,
+    actor: 'Reviewer',
+    reference: 'Meeting',
+    at: '2026-12-31T12:00:00Z',
+    ...(type === 'present' ? {} : { presentation: r.presentations[option] ?? 'missing' }),
+  }
+}
+test('briefing keeps approved A distinct from latest C and measures all three design options', async () => {
+  const b = briefCase()
+  const { report: r } = await assess(b, compile)
+  assert.equal(r.approved, 'A')
+  assert.equal(r.latest, 'r9')
+  assert.deepEqual(r.candidates, ['C'])
+  assert.deepEqual(
+    r.options.map((o) => o.area),
+    [132, 110, 112],
+  )
+  assert.deepEqual(
+    r.options.map((o) => o.blockers),
+    [[], ['R3'], []],
+  )
+  assert.equal(r.options[1]!.checks.find((c) => c.id === 'R3')!.value, 7.2)
+  assert.equal(r.options[2]!.pricedDeltaEUR, -1124)
+  assert.equal(r.options[2]!.wallDeltaM3, -2.16)
+  for (const o of r.options) {
+    assert.deepEqual(o.pending, ['P3'])
+    assert.ok(Math.abs(o.roomChanges.reduce((sum, c) => sum + c.delta, 0) + o.reductionM2) < 1e-6)
+    assert.equal(
+      o.revision,
+      await revision(readFileSync('examples/briefing-' + o.id.toLowerCase() + '.arq', 'utf8')),
+    )
+  }
+  assert.deepEqual(b, briefCase())
+})
+test('mandatory unknown, missing room and incompatible references block approval', async () => {
+  const b = briefCase()
+  b.history = []
+  b.requirements.at(-1)!.priority = 'required'
+  b.requirements.push({
+    id: 'extra',
+    label: 'Garage',
+    target: 'Ground.Garage',
+    priority: 'required',
+    metric: 'exists',
+  })
+  const result = (await assess(b, compile)).report
+  assert.deepEqual(result.candidates, [])
+  assert.deepEqual(result.options[2]!.blockers, ['P3', 'extra'])
+  const shown = await record(b, await event(b, 'C', 'present'), compile)
+  await assert.rejects(record(shown, await event(shown, 'C', 'approve'), compile), /mandatory/)
+  await assert.rejects(assess(b, compile, study), /outside/)
+  b.requirements[0]!.min = 80
+  b.requirements[0]!.max = 10
+  await assert.rejects(assess(b, compile), /Invalid requirement/)
+})
+test('decisions require a matching open presentation and preserve prior approved history', async () => {
+  const b = briefCase()
+  await assert.rejects(record(b, await event(b, 'C', 'approve'), compile), /open presentation/)
+  const presented = await record(b, await event(b, 'C', 'present'), compile)
+  const approve = await event(presented, 'C', 'approve')
+  await assert.rejects(record(presented, { ...approve, presentation: 'another' }, compile))
+  const next = await record(presented, approve, compile)
+  assert.equal((await assess(next, compile)).report.approved, 'C')
+  assert.deepEqual(next.history.slice(0, 4), b.history)
+  assert.deepEqual(next.legup, b.legup)
+  await assert.rejects(record(next, approve, compile), /Stale/)
+  const failed = await record(b, await event(b, 'B', 'present'), compile)
+  await assert.rejects(record(failed, await event(failed, 'B', 'approve'), compile), /mandatory/)
+  const rejected = await record(failed, await event(failed, 'B', 'reject'), compile)
+  assert.equal((await assess(rejected, compile)).report.approved, 'A')
+})
+test('replay rejects changed models, briefing, evidence, project, repeated IDs and lost versions', async () => {
+  const b = briefCase()
+  if (!('versions' in b.legup)) throw Error()
+  const first = b.legup.versions.find((v) => v.id === 'r7')!
+  first.document.arq += ' '
+  await assert.rejects(assess(b, compile), /checksum/)
+  first.document.sha256 = await checksum(first.document.arq)
+  await assert.rejects(assess(b, compile), /changed version/)
+  b.options[0]!.sha256 = first.document.sha256
+  await assert.rejects(assess(b, compile), /Stale/)
+  for (const change of [
+    (v: Briefing) => {
+      v.history[1]!.reference = 'altered'
+    },
+    (v: Briefing) => {
+      v.goalM2 = 5
+    },
+    (v: Briefing) => {
+      v.project = 'OTHER'
+    },
+    (v: Briefing) => {
+      v.options[1]!.id = 'A'
+    },
+    (v: Briefing) => {
+      v.options[2]!.version = 'r0'
+    },
+  ]) {
+    const a = briefCase()
+    change(a)
+    await assert.rejects(assess(a, compile))
+  }
+})
+test('offline LegUp import pins options without inventing approvals or overwriting exports', async () => {
+  const dir = mkdtempSync(join(tmpdir(), 'brief-'))
+  try {
+    const b = briefCase()
+    const { legup, history, ...input } = b
+    assert.ok('versions' in legup && history.length)
+    const file = join(dir, 'input.json'),
+      archive = join(dir, 'source.json'),
+      out = join(dir, 'prepared.json')
+    writeFileSync(file, JSON.stringify(input))
+    writeFileSync(
+      archive,
+      JSON.stringify({
+        format: 'arqon.legup.v1',
+        project: b.project,
+        latest: 'r9',
+        revisions: legup.versions.map((v) => ({
+          id: v.id,
+          source: v.document.arq,
+          sha256: v.document.sha256,
+        })),
+      }),
+    )
+    const run = () =>
+      execFileSync(process.execPath, ['tools/briefing.mjs', 'prepare', file, archive, out], {
+        stdio: 'pipe',
+      })
+    run()
+    const prepared = JSON.parse(readFileSync(out, 'utf8'))
+    assert.equal((await assess(prepared, compile)).report.approved, null)
+    assert.throws(run)
   } finally {
     rmSync(dir, { recursive: true, force: true })
   }
