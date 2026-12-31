@@ -148,7 +148,12 @@ for(const [i,r] of report.frameJunctions.entries()){
   for(const f of r.faces)lines.push([r.host,f.member,'face-'+f.side,f.layer,f.actualMm,f.offsetMm,f.review?'review':'within'].join(','))
   for(const p of r.contacts) lines.push([r.host,p.member,'cover',p.layer,p.coverMm,p.nominalMm,p.status].join(','))
   const frames=['host,opening,face,exterior_mm,depth_mm,interior_mm,profile_mm,subframe_mm,seal_mm,perimeter_mm,flashing_mm,projection_mm,drip_mm,shutters_to_review']
+  const travel=['host,opening,shutter,box_depth_mm,guide_mm,closed_pct,drop_mm,travel_mm,curtain_width_mm,interrupted_mm,conflicts,slope_pct,stone_fall_mm,drip_fall_mm,end_dam_mm,stone_m3']
   for(const o of r.openings){
+    const p=o.placement,d=p?.drainage
+    if(p&&(d||p.shutters.length))for(const s of p.shutters.length?p.shutters:[null]){
+      travel.push([r.host,o.id,s?.id,s?.boxDepthMm,p.spec.guideMm??0,s?.closed,s?.dropMm,s?.travelMm,s?.widthMm,s?.insulation.reduce((a,l)=>a+l.cutMm,0),s?.issues.join('|'),d?.slopePct,d?.stoneFallMm,d?.projectedFallMm,d?.endDamMm,d?.stoneVolumeM3].join(','))
+    }
     if(o.placement){
       const p=o.placement,s=p.spec
       frames.push([r.host,o.id,s.face,p.outerMm,s.depthMm,p.innerMm,p.profileMm,s.subframeMm??0,s.sealMm??0,p.perimeterMm,s.flashingMm??0,s.projectionMm??0,s.dripMm??0,p.shutters.filter(q=>q.review).map(q=>q.id).join('|')].join(','))
@@ -161,6 +166,7 @@ for(const [i,r] of report.frameJunctions.entries()){
     }
     for(const edge of o.edges)lines.push([r.host,o.id,edge.name,'',edge.mm,'',edge.mm?'authored':'missing'].join(','))
   }
+  if(travel.length>1)save('B'+String(i+1).padStart(3,'0')+'.csv',[...travel,''].join('\r\n'))
   if(frames.length>1)save('F'+String(i+1).padStart(3,'0')+'.csv',[...frames,''].join('\r\n'))
   save('J'+String(i+1).padStart(3,'0')+'.csv',[...lines,''].join('\r\n'))
 }

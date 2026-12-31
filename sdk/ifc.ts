@@ -1,3 +1,4 @@
+import {sillSolids} from './sill-drain.js'
 import {placement} from './placement.js'
 import {frameJunctions} from './frame-junctions.js'
 import {renderFrame} from './junctions.js'
@@ -555,11 +556,17 @@ export async function exportIFC(model: Model, options: IfcOptions = {}): Promise
             at,
             shape(solid(rectangle(0, -t / 2 - 0.01, s.width, t + 0.02), s.thickness)),
           )
+        const [stone,...folds]=sillSolids(w,s)
+        for(const fold of folds){
+          const tag=id+'.'+fold.kind
+          const trim=product('BUILDINGELEMENTPROXY',tag,place(base),bodyMesh(fold.mesh),'.USERDEFINED.',true,text(fold.kind))
+          properties(tag,trim,{Host:id,Kind:fold.kind})
+        }
         const element = product(
           'COVERING',
           id,
-          at,
-          shape(solid(rectangle(0, s.across - s.depth / 2, s.width, s.depth), s.thickness)),
+          stone?place(base):at,
+          stone?bodyMesh(stone.mesh):shape(solid(rectangle(0, s.across - s.depth / 2, s.width, s.depth), s.thickness)),
           '.USERDEFINED.',
           true,
           text(s.embedded ? 'WINDOW_SILL' : 'DOOR_SILL'),
@@ -590,7 +597,7 @@ export async function exportIFC(model: Model, options: IfcOptions = {}): Promise
             wall,
             id + '.recess',
             place(at, 0, 0, s.height),
-            shape(solid(rectangle(0, -t / 2 - 0.01, s.width, t + 0.02), s.boxHeight)),
+            shape(solid(mapped?rectangle(0,s.boxOffset-s.boxDepth/2,s.width,s.boxDepth):rectangle(0, -t / 2 - 0.01, s.width, t + 0.02), s.boxHeight)),
           )
         const parts = [
           solid(
@@ -599,11 +606,13 @@ export async function exportIFC(model: Model, options: IfcOptions = {}): Promise
             s.height,
           ),
         ]
-        const drop = (s.height * s.closed) / 100
+        const travel=placement(o)?.shutters.find(q=>q.id===s.id)
+        const drop = travel?travel.dropMm/1000:(s.height * s.closed) / 100
+        const curtainWidth=travel?travel.widthMm/1000:s.width
         if (drop > 1e-6)
           parts.push(
             solid(
-              rectangle(0, curtainOffset(s, t) - CURTAIN / 2, s.width, CURTAIN),
+              rectangle((s.width-curtainWidth)/2, curtainOffset(s, t) - CURTAIN / 2, curtainWidth, CURTAIN),
               drop,
               s.height - drop,
             ),
@@ -618,7 +627,8 @@ export async function exportIFC(model: Model, options: IfcOptions = {}): Promise
           BoxDepth: s.boxDepth,
           Closed: s.closed + ' %',
           Motor: s.motor ? f + '.' + s.motor : undefined,
-          CurtainArea: s.width * s.height,
+          CurtainArea: curtainWidth*(travel?travel.travelMm/1000:s.height),
+          TravelMm:travel?.travelMm,DropMm:travel?.dropMm,
         })
         if (s.materialId)
           root(

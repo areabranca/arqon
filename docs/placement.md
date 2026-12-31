@@ -14,7 +14,7 @@ Use one single-line comment per opening in the main file. This TypeScript annota
 
 - Use exterior or interior. Setback is measured from the selected wall face to the nearest frame face. All dimensions use whole millimetres. The opening and wall must already exist. F055 reports a malformed, duplicate or out-of-wall placement.
 - Optional subframeMm and sealMm are depths in front of the frame. The rectangular subframe and seal use the frame sightline. Windows have four edges and doors have three. Authored insulation returns stop at their outer surface. A placement must leave enough space for each return.
-- For a window with an embedded sill, set the sheet gauge, projection beyond the exterior wall face, and vertical drip together. The inside of the drip must clear the stone nose. The folded tray lifts the sill return by its gauge. These are rectangular study solids. No slope, proprietary extrusion, fixings or complete waterproofing system is inferred.
+- For a window with an embedded sill, set the sheet gauge, projection beyond the exterior wall face, and vertical drip together. The inside of the drip must clear the stone nose. The folded tray lifts the sill return by its gauge. The default sill is flat. See [shutter boxes and sill drainage](sill-drainage.md) for a sloped stone and folded end dams. Proprietary profiles and fixings require separate review.
 - Shutter review compares projected depths of the box and full curtain travel to the frame, accessories and sill projection. A warning calls for checking the actual section. The check does not simulate movement or automatically resize a shutter.
 
 ## Exchange

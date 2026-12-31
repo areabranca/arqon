@@ -130,6 +130,10 @@ def validate(folder, office):
                 item = elements[floor + sill['id']]
                 mesh = geom.create_shape(settings, item)
                 expected = sill['widthMm'] * sill['depthMm'] * sill['thicknessMm'] / 1e9
+                drain = (opening.get('placement') or {}).get('drainage')
+                if drain:
+                    run = drain['overhangMm'] + opening['placement']['stopMm']
+                    expected -= sill['widthMm'] * run**2 * drain['slopePct'] / 2e11
                 check(equal(shape.get_volume(mesh.geometry), expected), tag+' sill volume')
             placement = opening.get('placement')
             if placement:
@@ -147,6 +151,34 @@ def validate(folder, office):
                 check(equal(near,placement['outerMm']/1000),tag+' exterior setback')
                 check(equal(far,placement['innerMm']/1000),tag+' interior setback')
                 check(equal(b[k]-a[k],placement['spec']['depthMm']/1000),tag+' depth')
+                for shade in placement.get('shutters', []):
+                    if 'travelMm' not in shade:
+                        continue
+                    item = elements[floor+shade['id']]
+                    mesh = geom.create_shape(settings, item)
+                    points = shape.get_vertices(mesh.geometry)
+                    expected = shade['boxWidthMm'] * shade['boxDepthMm'] * shade['boxHeightMm']
+                    expected += shade['widthMm'] * 20 * shade['dropMm']
+                    check(equal(shape.get_volume(mesh.geometry), expected/1e9), tag+' shutter volume')
+                    check(equal(b[2]-points[:,2].min(),shade['dropMm']/1000),tag+' curtain travel')
+                    check(equal(points[:,2].max()-b[2],shade['boxHeightMm']/1000),tag+' box height')
+                if placement.get('drainage'):
+                    key = floor+sill['id']
+                    d = placement['drainage']
+                    def fall(name):
+                        mesh = geom.create_shape(settings,elements[key+name])
+                        points = shape.get_vertices(mesh.geometry)
+                        outside = (max if side in ('north','east') else min)(points[:,k])
+                        edge = max(pt[2] for pt in points if equal(pt[k],outside))
+                        return 1000*(points[:,2].max()-edge)
+                    check(equal(fall(''),d['stoneFallMm']), tag+' stone fall')
+                    check(equal(fall('.tray'),d['projectedFallMm']),tag+' tray fall')
+                    check(equal(limits(elements[key+'.drip'])[0][2],a[2]-(d['projectedFallMm']+placement['spec']['dripMm'])/1000),tag+' drip level')
+                    for end in ('start','end'):
+                        if d['endDamMm']:
+                            dam = key+'.'+end+'-dam'
+                            check(equal(limits(elements[dam])[1][2]-limits(elements[key+'.tray'])[1][2],d['endDamMm']/1000),tag+' end dam')
+                            check(equal(fall('.'+end+'-dam'),d['projectedFallMm']),tag+' end slope')
                 for i,piece in enumerate(placement['pieces']):
                     key = f"{tag}.{piece['kind']}.{i}"
                     mesh = geom.create_shape(settings, elements[key])
@@ -169,7 +201,8 @@ def validate(folder, office):
             a,b = bounds(fill)
             c,d = bounds(beam)
             k = 0 if b[0]-a[0] > b[1]-a[1] else 1
-            check(equal(c[2]-b[2],rule['gapMm']/1000),tag+' head gap')
+            head = bounds(elements[floor+rule['recess']])[1][2] if rule.get('recess') else b[2]
+            check(equal(c[2]-head,rule['gapMm']/1000),tag+' head gap')
             # Projection lengths in the schedule are clipped to the wall endpoints.
             lo,hi = bounds(elements[row['host'].replace('/','.')])
             check(equal(a[k]-max(c[k],lo[k]),rule['startMm']/1000),tag+' start projection')

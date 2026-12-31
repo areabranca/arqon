@@ -1,4 +1,4 @@
-import {placement} from './placement.js'
+import { placement } from './placement.js'
 import { infill } from './masonry.js'
 import { authored } from './return-data.js'
 import type { Model } from './model.js'
@@ -75,7 +75,10 @@ export function frameJunctions(m: Model, findings: Corner[] = []) {
         if (rule && beam) {
           const startMm = mm(o.offset) - beam.x,
             endMm = beam.x + beam.width - mm(o.offset + o.width)
-          const gapMm = beam.z - mm(o.sill + o.height)
+          const box = (floor.shutters ?? []).find(
+            (s) => s.wall === w.id && s.host === o.id && s.mount === 'wall',
+          )
+          const gapMm = beam.z - mm(o.sill + o.height + (box?.boxHeight ?? 0))
           const leaves = bands
             .filter((b) => b.kind === 'brick' || b.kind === 'thermal')
             .map((b) => ({
@@ -87,11 +90,11 @@ export function frameJunctions(m: Model, findings: Corner[] = []) {
             Math.min(startMm, endMm) < rule.minBearingMm ||
             gapMm > rule.maxGapMm ||
             leaves.some((l) => l.mm < l.nominalMm)
-          lintel = { ...rule, startMm, endMm, gapMm, leaves, review }
+          lintel = { ...rule, recess: box?.id ?? null, startMm, endMm, gapMm, leaves, review }
         }
         return {
           id: o.id,
-          placement:placement(o),
+          placement: placement(o),
           lintel,
           edges,
           sill: sill

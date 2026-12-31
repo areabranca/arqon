@@ -1,3 +1,4 @@
+import {sillSolids} from './sill-drain.js'
 import {infill} from './masonry.js'
 import {stormwater} from './stormwater.js'
 import {catchments} from './catchments.js'
@@ -171,6 +172,8 @@ export function sceneGeometry(
     for (const s of f.sills ?? []) {
       const wall = f.walls.find((w) => w.id === s.wall)
       if (!wall) continue
+      const solids=sillSolids(wall,s)
+      if(solids.length){for(const p of solids)add(p.mesh,p.kind==='stone'?palette.get(s.materialId??'')??0xc9c4b8:0x537a83);continue}
       const a = Math.atan2(wall.to[1] - wall.from[1], wall.to[0] - wall.from[0]),
         c = Math.cos(a),
         sn = Math.sin(a)

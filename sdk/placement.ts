@@ -12,6 +12,10 @@ export type PlacementSpec = {
   flashingMm?: number
   projectionMm?: number
   dripMm?: number
+  slopePct?: number
+  endDamMm?: number
+  guideMm?: number
+  stopGapMm?: number
 }
 // Local mm from the rough opening start, exterior face, and sill respectively.
 type Piece = {
@@ -35,6 +39,10 @@ const fields = [
   'flashingMm',
   'projectionMm',
   'dripMm',
+  'slopePct',
+  'endDamMm',
+  'guideMm',
+  'stopGapMm',
 ]
 function resolve(m: Model, spec: PlacementSpec, line: number) {
   if (
@@ -46,10 +54,16 @@ function resolve(m: Model, spec: PlacementSpec, line: number) {
     !Number.isInteger(spec.setbackMm) ||
     spec.depthMm <= 0 ||
     Object.entries(spec).some(
-      ([k, v]) => fields.includes(k) && (!Number.isSafeInteger(v) || +v < 0 || +v > 5000),
+      ([k, v]) =>
+        fields.includes(k) &&
+        ((k === 'slopePct'
+          ? typeof v !== 'number' || !Number.isFinite(v)
+          : !Number.isSafeInteger(v)) ||
+          +v < 0 ||
+          +v > 5000),
     )
   )
-    throw Error('Use a face, whole mm and positive profile depth')
+    throw Error('Use a face, whole mm, positive profile depth and non-negative slope percentage')
   const [floor, wall, id] = spec.target.split('/')
   const f = m.floors.find((q) => q.name === floor),
     w = f?.walls.find((q) => q.id === wall),
@@ -90,6 +104,42 @@ function resolve(m: Model, spec: PlacementSpec, line: number) {
         'Folded flashing needs an embedded sill, a thin sheet and a drip clear of the sill nose',
       )
   }
+  const slope = spec.slopePct ?? 0,
+    dam = spec.endDamMm ?? 0,
+    guide = spec.guideMm ?? 0,
+    stop = spec.stopGapMm ?? 0
+  const projectedFallMm = ((projection + stopMm) * slope) / 100
+  const stoneFallMm = ((overhang + stopMm) * slope) / 100
+  if (slope || dam) {
+    if (
+      !g ||
+      !slope ||
+      !sill ||
+      stoneFallMm >= mm(sill.thickness) ||
+      drop + projectedFallMm >= mm(o.sill) ||
+      dam + g > profile ||
+      2 * g >= width
+    )
+      throw Error(
+        'Expected positive outward fall, a folded tray, remaining stone and clear end dams',
+      )
+  }
+  if ((guide || stop) && !f.shutters?.some((s) => s.host === id && s.wall === wall))
+    throw Error('Travel settings require a shutter')
+  if (2 * guide >= width || stop >= height) throw Error('Travel limits leave no curtain')
+  const drainage = slope
+    ? {
+        slopePct: slope,
+        endDamMm: dam,
+        overhangMm: overhang,
+        runMm: projection + stopMm,
+        projectedFallMm,
+        stoneFallMm,
+        noseMm: mm(sill!.thickness) - stoneFallMm,
+        stoneVolumeM3:
+          sill!.width * (sill!.depth * sill!.thickness - ((overhang + stopMm) * stoneFallMm) / 2e6),
+      }
+    : null
   const pieces: Piece[] = []
   function ring(kind: 'seal' | 'subframe', y: number, d: number) {
     if (!d) return
@@ -101,7 +151,7 @@ function resolve(m: Model, spec: PlacementSpec, line: number) {
   }
   ring('subframe', outerMm - sub, sub)
   ring('seal', stopMm, seal)
-  if (g) {
+  if (g && !drainage) {
     pieces.push({
       kind: 'flashing',
       x: 0,
@@ -122,15 +172,50 @@ function resolve(m: Model, spec: PlacementSpec, line: number) {
       const boxEnd = boxStart + s.boxDepth * 1000
       const clear = (lo: number, hi: number) =>
         Math.round(Math.max(lo - outerMm - depth, stopMm - hi) * 1000) / 1000
+      let y = 0
+      const insulation = infill(w)!.report.layers.flatMap((layer) => {
+        const a = y
+        y += layer.mm
+        if (!['eps', 'xps'].includes(layer.kind)) return []
+        const cutMm = Math.max(0, Math.min(y, boxEnd) - Math.max(a, boxStart))
+        return [
+          {
+            material: layer.material,
+            layer: layer.index + 1,
+            cutMm,
+            remainingMm: layer.mm - cutMm,
+          },
+        ]
+      })
+      const issues: string[] = []
+      if (s.mount === 'wall' && (start < boxStart - 1e-6 || end > boxEnd + 1e-6))
+        issues.push('guide-box')
+      if (clear(start, end) < 0) issues.push('frame')
+      if (s.mount !== 'wall' && clear(boxStart, boxEnd) < 0) issues.push('box')
+      if (g && start < stopMm && end > -projection) {
+        const high = g - ((stopMm - Math.min(stopMm, end)) * slope) / 100
+        if (stop < high) issues.push('tray')
+        if (dam && guide < g && stop < high + dam) issues.push('end-dam')
+      }
       return {
         id: s.id,
+        mount: s.mount,
+        issues,
+        insulation,
+        boxDepthMm: mm(s.boxDepth),
+        boxWidthMm: mm(s.width),
+        startMm: start,
+        endMm: end,
+        boxStartMm: boxStart,
+        boxEndMm: boxEnd,
+        travelMm: height - stop,
+        dropMm: ((height - stop) * s.closed) / 100,
+        widthMm: width - 2 * guide,
+        boxHeightMm: mm(s.boxHeight),
         boxClearanceMm: clear(boxStart, boxEnd),
         curtainClearanceMm: clear(start, end),
         closed: s.closed,
-        review:
-          clear(start, end) < 0 ||
-          clear(boxStart, boxEnd) < 0 ||
-          (g > 0 && start < stopMm && end > -projection),
+        review: issues.length > 0,
       }
     })
   return {
@@ -144,6 +229,7 @@ function resolve(m: Model, spec: PlacementSpec, line: number) {
     profileMm: profile,
     perimeterMm: 2 * height + (o.kind === 'window' ? 2 : 1) * width,
     pieces,
+    drainage,
     shutters,
   }
 }

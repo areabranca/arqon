@@ -1395,3 +1395,69 @@ test('Review flags an outside curtain crossing the flashing at full travel', () 
   )
   assert.equal(placementOf(s)!.shutters[0]!.review, true)
 })
+
+const drainedText = readFileSync('examples/sill-drainage.arq', 'utf8')
+test('A recessed box interrupts only the layers it actually crosses', () => {
+  const m = model(drainedText),
+    layers = masonry(m)[0]!.layers
+  assert.deepEqual(
+    layers.map((l) => l.netM2),
+    [15.921, 15.921, 12.071, 12.311, 12.311, 16.161],
+  )
+  const detail = openingReport(drainedText).openings[0]!
+  assert.equal(detail.lintel!.gapMm, 0)
+  assert.equal(detail.lintel!.recess, 'Shade')
+  const s = detail.placement!.shutters[0]!
+  assert.equal(s.insulation[0]!.cutMm, 80)
+  assert.equal(s.review, false)
+  const bad = compile(drainedText.replace('elevation 2.5 m', 'elevation 2.45 m'))
+  assert.ok(!bad.success)
+  assert.equal(bad.diagnostics[0]!.code, 'M053')
+  assert.match(bad.diagnostics[0]!.message, /Shade intersects Lintel/)
+})
+test('Full travel is checked even when the displayed shutter is open', () => {
+  for (const pct of [0, 45, 100]) {
+    const s = placementOf(drainedText.replace('closed 45', 'closed ' + pct))!.shutters[0]!
+    assert.equal(s.dropMm, (1494 * pct) / 100)
+    assert.equal(s.widthMm, 1150)
+  }
+  const clash = placementOf(
+    drainedText
+      .replace('closed 45', 'closed 0')
+      .replace('"guideMm":25', '"guideMm":0')
+      .replace('"stopGapMm":6', '"stopGapMm":0'),
+  )!.shutters[0]!
+  assert.deepEqual(clash.issues.sort(), ['end-dam', 'jamb-end', 'jamb-start', 'tray'])
+})
+test('Stone, folded tray and end dams share an outward gradient', () => {
+  const m = model(drainedText),
+    r = thermal(m, insulation(drainedText))
+  const d = placementOf(drainedText)!.drainage!
+  assert.equal(d.projectedFallMm, 6.6)
+  assert.equal(d.stoneFallMm, 5.85)
+  assert.ok(Math.abs(d.stoneVolumeM3 - 0.0135951075) < 1e-10)
+  const cut = roofSection(m, r)
+  const sill = cut(r.findings.find((a) => a.id.endsWith('/Light/sill'))!)!
+  assert.deepEqual(sill.overlaps, [])
+  assert.ok(sill.profiles.some((p) => p.role === 'SILL' && p.polygon))
+  assert.ok(sill.profiles.some((p) => p.role === 'FLASHING' && p.polygon))
+  const head = cut(r.findings.find((a) => a.id.endsWith('/Light/head'))!)!
+  assert.ok(head.profiles.some((p) => p.role === 'SHUTTER' && p.h === 200))
+  assert.ok(head.profiles.some((p) => p.role === 'CURTAIN'))
+})
+test('Impossible falls, unsupported end dams and negative clearances fail closed', () => {
+  for (const text of [
+    drainedText.replace('"slopePct":5', '"slopePct":50'),
+    drainedText.replace('"slopePct":5', '"slopePct":0'),
+    drainedText.replace('"guideMm":25', '"guideMm":600'),
+    drainedText.replace('"stopGapMm":6', '"stopGapMm":-1'),
+  ]) {
+    const r = compile(text)
+    assert.ok(!r.success)
+    assert.equal(r.diagnostics[0]!.code, 'F055')
+  }
+  assert.equal(
+    compile(drainedText + '\n// @return {"target":"Ground/Front/Light/sill","mm":20}').success,
+    false,
+  )
+})

@@ -2,13 +2,17 @@
 
 The [roadmap](ROADMAP.md) covers the longer term. This plan tracks one working milestone and its successor. At each handoff, record what passed, move incomplete work forward explicitly and update both files.
 
+## v1.0.0-rc.18.56 · Shutter boxes and sill drainage
+
+Replay the [sill study](docs/sill-drainage.md). IFC and DXF checks passed for four orientations, open and closed curtains, a steeper slope, a deliberate clash and a single leaf. The double wall still loses 80 mm of EPS at the recess. Supplier and office comparison remain pending.
+
+### Next · RC.18.57 Insulated shutter boxes and façade continuity
+
+Compare insulation behind and around the box, guide profiles, maintenance access and membrane connections against a reviewed supplier section.
+
 ## v1.0.0-rc.18.55 · Façade openings and frame placement
 
 Replay the [placement study](docs/placement.md) in Studio, sections and IFC. Compare two equivalent face references, moving the frame, folded flashing and shutter interference. An approved office detail is still required for field comparison.
-
-### Next · RC.18.56 Shutter boxes and sill drainage
-
-Coordinate recessed boxes with lintels and insulation, test curtain travel, and represent sloping sills and end dams. Compare a supplier section against a reviewed project.
 
 ## v1.0.0-rc.18.54 · Frame junctions and openings
 

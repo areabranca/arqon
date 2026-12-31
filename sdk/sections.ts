@@ -1,3 +1,6 @@
+import clip from 'polygon-clipping'
+import {sillSolids} from './sill-drain.js'
+import {CURTAIN,curtainOffset} from './details.js'
 import {placement} from './placement.js'
 import {infill} from './masonry.js'
 import { drainSection } from './drain-section.js'
@@ -205,8 +208,24 @@ export function sectionBuilder(m: Model, report: Report) {
               'Aro',
             )
         }
+        for(const s of f.shutters??[]){
+          if(s.wall!==w.id)continue
+          const o=w.openings.find(q=>q.id===s.host)!
+          const travel=placement(o)?.shutters.find(q=>q.id===s.id)
+          const centre=w.start+o.offset+o.width/2,head=o.sill+o.height
+          const offset=(v:number)=>w.axis+(w.alongX?1:-1)*v
+          const axis=offset(s.boxOffset),lane=offset(curtainOffset(s,w.thickness))
+          block(centre-s.width/2,centre+s.width/2,axis-s.boxDepth/2,axis+s.boxDepth/2,head,head+s.boxHeight,'SHUTTER','Caixa · '+s.id)
+          const span=travel?travel.widthMm/1000:s.width,drop=travel?travel.dropMm/1000:s.height*s.closed/100
+          if(drop>0)block(centre-span/2,centre+span/2,lane-CURTAIN/2,lane+CURTAIN/2,head-drop,head,'CURTAIN','Estore · '+s.id)
+        }
         for (const s of f.sills ?? [])
           if (s.wall === w.id) {
+            const parts=sillSolids(w,s)
+            if(parts.length&&f===floor){
+              for(const p of parts)sliced(p.mesh,p.kind==='stone'?'SILL':'FLASHING',p.kind==='stone'?s.id:'Remate · '+p.kind)
+              continue
+            }
             const c = w.axis + (w.alongX ? 1 : -1) * s.across
             block(
               w.start + s.offset,
@@ -329,6 +348,8 @@ export function sectionBuilder(m: Model, report: Report) {
     }))
     // Keep penetrations visible rather than silently cutting away modelled material.
     const overlaps: { x: number; y: number; w: number; h: number }[] = []
+    const ring=(p:Profile):[number,number][]=>p.polygon??[
+      [p.x,p.y],[p.x+p.w,p.y],[p.x+p.w,p.y+p.h],[p.x,p.y+p.h]]
     for (const trim of profiles.filter((p) => p.role === 'SILL'))
       for (const q of profiles) {
         if (q.role === 'SILL') continue
@@ -336,7 +357,9 @@ export function sectionBuilder(m: Model, report: Report) {
           y = Math.max(trim.y, q.y)
         const w = Math.min(trim.x + trim.w, q.x + q.w) - x,
           h = Math.min(trim.y + trim.h, q.y + q.h) - y
-        if (w > 0.001 && h > 0.001) overlaps.push({ x, y, w, h })
+        if(w<=0.001||h<=0.001)continue
+        if((trim.polygon||q.polygon)&&!clip.intersection([ring(trim)],[ring(q)]).length)continue
+        overlaps.push({x,y,w,h})
       }
     const frame = opening ? renderFrame(host, opening) : null
     return {

@@ -206,6 +206,21 @@ export function attachMasonry(m: Model, source: string) {
         })
       const sign = /[.](north|east)$/.test(w.sides[0]!) ? -1 : 1,
         outer = w.axis - (sign * w.thickness) / 2
+      // The base compiler reserves a full-depth opening. Only the actual
+      // intersection of the box and each assembly layer is removed here.
+      const recesses = (f.shutters ?? []).filter((s) => s.wall === id && s.mount === 'wall')
+      for (const s of recesses) {
+        const o = w.openings.find((o) => o.id === s.host)!
+        const flip = w.alongX ? sign : -sign
+        openings.push({
+          x: mm(o.offset),
+          y: Math.round((wall.depth - mm(s.boxDepth)) / 2 + flip * s.boxOffset * 1000),
+          z: mm(o.sill + o.height),
+          width: mm(s.width),
+          depth: mm(s.boxDepth),
+          height: mm(s.boxHeight),
+        })
+      }
       for (const p of f.members ?? []) {
         if (!['column', 'beam', 'deck'].includes(p.kind)) continue
         const along = w.alongX ? p.x : p.y,
@@ -224,7 +239,11 @@ export function attachMasonry(m: Model, source: string) {
         const clash = openings.findIndex((o) => overlap(o, b))
         if (clash >= 0)
           throw Error(
-            (w.openings[clash]?.id ?? beds[clash - w.openings.length]!.id) + ' intersects ' + p.id,
+            (w.openings[clash]?.id ??
+              beds[clash - w.openings.length]?.id ??
+              recesses[clash - w.openings.length - beds.length]!.id) +
+              ' intersects ' +
+              p.id,
           )
         frame.push({ ...b, kind: p.id, phase: 0, color: '#889392' })
       }

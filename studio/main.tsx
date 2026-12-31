@@ -1,3 +1,4 @@
+import sillExample from '../examples/sill-drainage.arq?raw'
 import placementExample from '../examples/placement.arq?raw'
 import frameExample from '../examples/frame-junctions.arq?raw'
 import masonryExample from '../examples/masonry.arq?raw'
@@ -145,6 +146,7 @@ const examples: Record<string, string> = {
   'Connections.arq': connections,
   'Cedar.arq': cedar,
   'Portico.arq': portico,
+  'SillDrainage.arq':sillExample,
   'Placement.arq':placementExample,
   'FrameJunctions.arq':frameExample,
   'Masonry.arq':masonryExample,

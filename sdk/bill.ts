@@ -1,3 +1,4 @@
+import {placement} from './placement.js'
 import {masonry} from './masonry.js'
 import {stormwater} from './stormwater.js'
 import {catchments} from './catchments.js'
@@ -310,7 +311,9 @@ export function billOfQuantities(model: Model): BillRow[] {
       })
       // Stone is sold by length, area or volume. The unit of its price decides.
       const unit = (s.materialId && materials.get(s.materialId)?.unit) || 'm2'
-      const amount = { m: s.width, m2: s.width * s.depth, m3: s.width * s.depth * s.thickness }
+      const opening=floor.walls.find(w=>w.id===s.wall)?.openings.find(o=>o.id===s.host)
+      const drainage=opening&&placement(opening)?.drainage
+      const amount = { m: s.width, m2: s.width * s.depth, m3: drainage?.stoneVolumeM3??s.width * s.depth * s.thickness }
       add('sills', 'sill_stone', floor.name, unit, amount[unit], key, {
         material: s.materialId ?? null,
         detail: size(s.thickness),
@@ -321,7 +324,9 @@ export function billOfQuantities(model: Model): BillRow[] {
       add('shutters', `shutter_${s.shutterType}`, floor.name, 'un', 1, key, {
         detail: size(s.width, s.height),
       })
-      add('shutters', 'shutter_curtain', floor.name, 'm2', s.width * s.height, key, {
+      const opening=floor.walls.find(w=>w.id===s.wall)?.openings.find(o=>o.id===s.host)
+      const path=opening&&placement(opening)?.shutters.find(p=>p.id===s.id)
+      add('shutters', 'shutter_curtain', floor.name, 'm2', path?path.widthMm*path.travelMm/1e6:s.width * s.height, key, {
         material: s.materialId ?? null,
       })
       add('shutters', 'shutter_box', floor.name, 'un', 1, key, {

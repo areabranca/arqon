@@ -1,3 +1,4 @@
+import {sillSolids} from '../sdk/sill-drain.js'
 import {placement} from '../sdk/placement.js'
 import {frameJunctions} from '../sdk/frame-junctions.js'
 import {infill,masonry} from '../sdk/masonry.js'
@@ -1529,6 +1530,22 @@ export function mount(
     // A hair above the finished floor keeps a flush door sill visible.
     const top = (w.baseOffset ?? 0) + s.top + (s.embedded ? 0 : 0.004)
     if (top > cut) return
+    const solids=sillSolids(w,s)
+    if(solids.length){
+      for(const {mesh,kind} of solids){
+        const shape=new T.BufferGeometry()
+        shape.setAttribute('position',new T.Float32BufferAttribute(mesh.vertices.flatMap(([x,y,z])=>[x,z,-y]),3))
+        shape.setIndex(mesh.faces.flat())
+        const geometry=shape.toNonIndexed()
+        shape.dispose()
+        geometry.computeVertexNormals()
+        const part=new T.Mesh(geometry,new T.MeshStandardMaterial({color:kind==='stone'?0xbeb9ac:0x417b83,side:T.DoubleSide}))
+        if(construction.mode==='junctions'&&floor.name+'/'+w.id===activeHost)part.userData.buildWall=true
+        register(part,s)
+        if(s.materialId&&kind==='stone')paint(part,s.materialId)
+      }
+      return
+    }
     const angle = Math.atan2(w.to[1] - w.from[1], w.to[0] - w.from[0])
     const along = s.offset + s.width / 2
     const x = w.from[0] + Math.cos(angle) * along - Math.sin(angle) * s.across,
@@ -1555,11 +1572,14 @@ export function mount(
         : Infinity
     const angle = Math.atan2(w.to[1] - w.from[1], w.to[0] - w.from[0])
     const along = o.offset + o.width / 2
-    const piece = (low: number, high: number, depth: number, offset: number, color: number) => {
+    const set=placement(o),travel=set?.shutters.find(q=>q.id===s.id)
+    const active=construction.mode==='junctions'&&floor.name+'/'+w.id===activeHost
+    const piece = (low: number, high: number, depth: number, offset: number, color: number,width=s.width) => {
       if (high - low < 1e-6) return
       const x = w.from[0] + Math.cos(angle) * along - Math.sin(angle) * offset,
         y = w.from[1] + Math.sin(angle) * along + Math.cos(angle) * offset
-      const mesh = box(s.width, high - low, depth, x, (low + high) / 2, -y, color, s)
+      const mesh = box(width, high - low, depth, x, (low + high) / 2, -y, color, s)
+      if(active&&mesh)mesh.userData.buildWall=true
       if (mesh) mesh.rotation.y = angle
       return mesh
     }
@@ -1574,14 +1594,15 @@ export function mount(
     }
     // A flush box is a hair wider than the wall, so its faces stay visible.
     if (head < cut)
-      piece(head, Math.min(head + s.boxHeight, cut), s.boxDepth + 0.004, s.boxOffset, 0xd9dfe0)
-    const drop = (o.height * s.closed) / 100
+      piece(head, Math.min(head + s.boxHeight, cut), s.boxDepth + (travel?0:0.004), s.boxOffset, travel?.review?0xc9542e:0xd9dfe0)
+    const percent=active&&construction.travel&&construction.travel.target===set?.spec.target?construction.travel.percent:s.closed
+    const drop = (travel?travel.travelMm/1000:o.height)*percent/100
     const curtain = piece(
       head - drop,
       Math.min(head, cut),
       CURTAIN,
       curtainOffset(s, w.thickness),
-      0x9aa7ab,
+      travel?.review?0xc9542e:0x73999e,travel?travel.widthMm/1000:s.width,
     )
     if (curtain && s.materialId) paint(curtain, s.materialId)
   }

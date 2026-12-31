@@ -1,8 +1,25 @@
+import type { BuildView } from '../web/construction-view'
 import { useState } from 'react'
 import { placement, type PlacementSpec } from '../sdk/placement'
 import type { Model, Result } from '../sdk/model'
 import { t } from '../web/locale'
+const warnings: Record<string, string> = {
+  'guide-box': t('Guide outside box', 'Guia fora da caixa'),
+  frame: t('Frame', 'Aro'),
+  box: t('Box', 'Caixa'),
+  tray: t('Tray', 'Rufo'),
+  'end-dam': t('End dam', 'Remate lateral'),
+  'jamb-start': t('Start jamb', 'Ombreira inicial'),
+  'jamb-end': t('End jamb', 'Ombreira final'),
+  head: t('Head', 'Verga'),
+  sill: t('Sill', 'Peitoril'),
+  threshold: t('Threshold', 'Soleira'),
+}
 const fields = {
+  slopePct: t('Outward slope', 'Pendente exterior'),
+  endDamMm: t('End dams', 'Remates laterais'),
+  guideMm: t('Side clearance', 'Folga lateral'),
+  stopGapMm: t('Bottom stop', 'Folga inferior'),
   setbackMm: t('Setback', 'Recuo'),
   depthMm: t('Profile depth', 'Profundidade do aro'),
   subframeMm: t('Subframe', 'Pré-aro'),
@@ -24,7 +41,11 @@ export function Placement({
   compile,
   disabled,
   target,
+  view,
+  change: setView,
 }: {
+  view: BuildView
+  change: (v: BuildView) => void
   model: Model
   source: string
   save: (s: string) => void
@@ -65,6 +86,53 @@ export function Placement({
   return (
     <details className="placement" open={!!row}>
       <summary>{t('Frame placement', 'Posição da caixilharia')}</summary>
+      {row?.shutters.map((s) => {
+        const percent = view.travel?.target === target ? view.travel.percent : s.closed
+        return (
+          <div key={s.id}>
+            <label style={{ display: 'block' }}>
+              {t('3D preview', 'Pré-visualização 3D')} · {percent}% ·{' '}
+              {((s.travelMm * percent) / 100).toFixed(1)} mm
+              <input
+                style={{ width: '100%' }}
+                type="range"
+                min="0"
+                max="100"
+                step="1"
+                data-ref="travel"
+                value={percent}
+                onChange={(e) => setView({ ...view, travel: { target, percent: +e.target.value } })}
+              />
+            </label>
+            <button onClick={() => setView({ ...view, travel: { target, percent: s.closed } })}>
+              {t('Restore model', 'Repor modelo')} · {s.closed}%
+            </button>
+            <div>
+              {s.id} · {s.boxWidthMm} × {s.boxDepthMm} × {s.boxHeightMm} mm
+            </div>
+            {s.insulation.map((b) => (
+              <div key={b.layer} style={{ color: b.cutMm ? '#a03f20' : 'inherit' }}>
+                {b.material} · {b.remainingMm} mm {t('remaining', 'restantes')} · {b.cutMm} mm{' '}
+                {t('interrupted', 'interrompidos')}
+              </div>
+            ))}
+            {s.review && (
+              <b role="status">
+                {t('Check travel', 'Rever percurso')} ·{' '}
+                {s.issues.map((key) => warnings[key] ?? key).join(', ')}
+              </b>
+            )}
+          </div>
+        )
+      })}
+      {result?.drainage && (
+        <p data-ref="fall">
+          {t('Stone fall', 'Queda na pedra')} · {result.drainage.stoneFallMm.toFixed(2)} mm
+          <br />
+          {t('Fall to drip', 'Queda até à pingadeira')} ·{' '}
+          {result.drainage.projectedFallMm.toFixed(2)} mm
+        </p>
+      )}
       <fieldset disabled={disabled} style={{ padding: 0, border: 0, minWidth: 0 }}>
         <label>
           {t('Face', 'Face')}
@@ -85,10 +153,11 @@ export function Placement({
         </label>
         {(Object.keys(fields) as (keyof typeof fields)[]).map((k) => (
           <label key={k}>
-            {fields[k]} (mm)
+            {fields[k]} ({k === 'slopePct' ? '%' : 'mm'})
             <input
               type="number"
               min={0}
+              step={k === 'slopePct' ? 'any' : 1}
               data-ref={k}
               value={spec[k] ?? 0}
               onChange={(e) => change({ ...spec, [k]: Number(e.target.value) })}

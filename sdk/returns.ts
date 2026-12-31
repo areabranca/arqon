@@ -187,7 +187,8 @@ export function resolveReturns(m: Model, source: string) {
         b = a + band.mm / 1000
       const set=placement(o)
       const inner = wall.axis + dir*(set?set.stopMm/1000-wall.thickness/2:-frame.depth/2)
-      const tray=(set?.spec.flashingMm??0)/1000
+      if(set?.drainage&&item.kind==='sill')return fail('Use a drained tray instead of a flat sill return')
+      const tray=((set?.spec.flashingMm??0)+(set?.spec.endDamMm??0))/1000
       const lo = dir > 0 ? a : inner,
         hi = dir > 0 ? inner : b
       const start = wall.start + o.offset,
@@ -221,7 +222,26 @@ export function withReturns(raw: (s: string) => Result) {
     try {
       attachMembranes(r.model, s)
       attachPlacements(r.model,s)
-      authored.set(r.model, resolveReturns(r.model, s))
+      const pieces=resolveReturns(r.model,s)
+      authored.set(r.model, pieces)
+      for(const f of r.model.floors)for(const w of f.walls)for(const o of w.openings){
+        const set=placement(o)
+        if(!set)continue
+        for(const shutter of set.shutters){
+          for(const piece of pieces){
+            if(!piece.target.startsWith(set.spec.target+'/'))continue
+            const dir=/[.](north|east)$/.test(w.sides[0]!)?-1:1
+            const a=w.alongX?piece.y:piece.x,d=w.alongX?piece.depth:piece.width
+            const y=(w.thickness/2+dir*(a-w.axis)+(dir<0?-d:0))*1000
+            if(shutter.endMm<=y+1e-6||shutter.startMm>=y+d*1000-1e-6)continue
+            const edge=piece.target.split('/').pop()!
+            const base=f.elevation+(w.baseOffset??0)+o.sill
+            if(piece.z+piece.height<=base+(set.spec.stopGapMm??0)/1000+1e-8)continue
+            if(!edge.startsWith('jamb')||(set.spec.guideMm??0)<piece.thickness*1000-1e-6)shutter.issues.push(edge)
+          }
+          shutter.review=shutter.issues.length>0
+        }
+      }
       return r
     } catch (e) {
       const message = String(e)
