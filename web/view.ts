@@ -1,3 +1,4 @@
+import {siteWalls} from '../sdk/site-walls.js'
 import {sillSolids} from '../sdk/sill-drain.js'
 import {skylights} from '../sdk/skylights.js'
 import {placement} from '../sdk/placement.js'
@@ -1055,7 +1056,7 @@ export function mount(
   const reviewMembers=new Set<string>()
   let activeHost='', activeLeaf=0, leafStart=0
   function drawWall(w: Wall, floor: Floor) {
-    if(construction.mode==='rainfall'||construction.mode==='stormwater'||construction.mode==='catchments')return
+    if(construction.mode==='siteWalls'||construction.mode==='rainfall'||construction.mode==='stormwater'||construction.mode==='catchments')return
     const limit =
       (plan
         ? Math.min(1.2, floor.height * 0.7)
@@ -1840,7 +1841,7 @@ export function mount(
     remaining=3000
     fallback=0
     const mode=construction.mode
-    const isolated=mode==='rainfall'||mode==='stormwater'||mode==='catchments'||mode==='drainage'||mode==='insulation'||mode==='waterproofing'
+    const isolated=mode==='siteWalls'||mode==='rainfall'||mode==='stormwater'||mode==='catchments'||mode==='drainage'||mode==='insulation'||mode==='waterproofing'
     const mappedWalls=masonry(model)
     const active=mappedWalls.find(r=>r.spec.host===construction.junctionHost)??mappedWalls[0]
     activeHost=active?.spec.host??''
@@ -1903,7 +1904,30 @@ export function mount(
       if (!covered) planes.set(floor.name, base)
       const hidden = new Set(layers.hiddenKeys ?? [])
       const listed = slabs(floor)
-        if(mode==='rainfall'||mode==='stormwater'||mode==='services'||(mode==='architecture'&&requested.services&&!plan&&!$('#cut').checked))
+      if(mode==='siteWalls'||(mode==='architecture'&&layers.architecture))for(const r of siteWalls(model))if(r.spec.floor===floor.name){
+        for(const p of r.pieces){
+          const geometry=new T.BufferGeometry()
+          const travel=mode==='siteWalls'?(construction.gate??0)/100:0
+          const a=p.gate&&p.gate.type!=='sliding'?travel*Math.PI/2:0
+          const slide=p.gate?.type==='sliding'?travel*p.gate.width/1000:0
+          const shift=slide?(Math.max(r.spec.post,r.spec.width)+p.w+40)/2000:0
+          const px=(r.origin[0]+r.ux*p.a)/1000,py=(r.origin[1]+r.uy*p.a)/1000
+          const vertices=p.mesh.vertices.flatMap(([x,y,z])=>[
+            px+Math.cos(a)*(x-px)-Math.sin(a)*(y-py)+slide*r.ux-shift*r.uy,z,
+            -(py+Math.sin(a)*(x-px)+Math.cos(a)*(y-py)+slide*r.uy+shift*r.ux)])
+          geometry.setAttribute('position',new T.Float32BufferAttribute(vertices,3))
+          geometry.setIndex(p.mesh.faces.flat())
+          const flat=geometry.toNonIndexed()
+          geometry.dispose();flat.computeVertexNormals()
+          const wire=p.role==='panel'&&r.spec.kind==='mesh'
+          const alert=mode==='siteWalls'&&p.role==='footing'&&r.issues.some(i=>i.includes(':'))
+          const mesh=new T.Mesh(flat,new T.MeshStandardMaterial({color:alert?'#c44226':p.color,transparent:wire,opacity:wire?.4:1,side:T.DoubleSide}))
+          mesh.userData.buildWall=true
+          mesh.raycast=()=>{}
+          meshes.push(mesh);group.add(mesh)
+        }
+      }
+        if(mode==='siteWalls'||mode==='rainfall'||mode==='stormwater'||mode==='services'||(mode==='architecture'&&requested.services&&!plan&&!$('#cut').checked))
           for(const n of stormwater(model))if(n.floor===floor.name){
             const c=catchments(model).find(c=>c.spec.id===n.spec.roof)!
             const owner:Roof={kind:'roof',area:c.surfaceM2,thickness:c.spec.mm/1000}

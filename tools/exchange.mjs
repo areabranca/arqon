@@ -1,3 +1,4 @@
+import { siteDrawing } from '../dist/sdk/site-drawing.js'
 import { boxSections, lightSections, sectionBuilder, assemblySheet, sectionDXF } from '../dist/sdk/sections.js'
 import { thermal, insulation } from '../dist/sdk/thermal.js'
 import { readFileSync, mkdirSync, writeFileSync } from 'node:fs'
@@ -28,12 +29,25 @@ for (const a of report.findings) {
   if (sections.length >= 256) throw Error('Maximum 256 assembly sheets per export')
   sections.push({ id: 'S' + String(sections.length + 1).padStart(3, '0'), ...drawing })
 }
-if (!sections.length && !rows.length && !report.catchments.length)
+if (!sections.length && !rows.length && !report.catchments.length && !report.siteWalls.length)
   throw Error('No eligible assembly sections or returns')
 const ifc = await exportIFC(m)
 mkdirSync(out)
 const save = (name, data) => writeFileSync(join(out, name), data, { flag: 'wx' })
 save('model.ifc', ifc)
+if (report.siteWalls.length) {
+  const csv = ['id,length_mm,net_mm,gates_mm,posts,wall_m3,footing_m3,post_m3,panel_m3,cap_m3,issues']
+  for (const r of report.siteWalls) {
+    csv.push([r.spec.id,r.lengthMm,r.netMm,r.gateMm,r.posts,r.wallM3,r.footingM3,r.postM3,r.panelM3,r.capM3,r.issues.join('|')].join(','))
+    for (const section of [false,true]) {
+      const base = 'Boundary-' + r.spec.id + (section ? '-section' : '-elevation')
+      const { svg, dxf } = siteDrawing(r, section)
+      save(base + '.svg', svg)
+      save(base + '.dxf', dxf)
+    }
+  }
+  save('Fences.csv', csv.join('\n') + '\n')
+}
 if(report.skylights.length)save('K001.csv',['id,host,plan_m2,surface_m2,removed_m3,glass_m2,drainage_review',...report.skylights.map(l=>[l.spec.id,l.host,l.planM2,l.surfaceM2,l.removedM3,l.glassM2,l.drainage].join(','))].join('\n')+'\n')
 for (const [i, n] of report.stormwater.entries()) {
   const name = 'W' + String(i + 1).padStart(3, '0')
@@ -159,6 +173,7 @@ save(
       rainfall: report.rainfall,
       stormwater: report.stormwater,
       skylights: report.skylights,
+      siteWalls: report.siteWalls,
       catchments: report.catchments,
       sections,
       details,

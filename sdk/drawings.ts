@@ -72,7 +72,14 @@ function intersections(ring: XY[], axis: 0 | 1, cut: number) {
   return result
 }
 /** Project compiled floor geometry. Primitives use model metres until sheet layout. */
-export function architecturalSheet(model: Model, o: SheetOptions) {
+export function architecturalSheet(model: Model, o: SheetOptions): {
+  width: 210 | 297 | 1189 | 841 | 594 | 420
+  height: 210 | 297 | 1189 | 841 | 594 | 420
+  warnings: string[]
+  svg: string
+  pdf: () => Uint8Array<ArrayBuffer>
+  dxf: () => string
+} {
   const f = model.floors.find((a) => a.name === o.floor)
   if (
     !f ||

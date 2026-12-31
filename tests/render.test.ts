@@ -1572,3 +1572,59 @@ test('Reject invalid ports, missing chamber detail, duplicate basins and invalid
  assert.equal(r.diagnostics[0]!.code,'S051')
  }
 })
+
+import { siteDrawing } from '../sdk/site-drawing.js'
+const boundary = readFileSync('examples/site-walls.arq', 'utf8')
+const runsFor = (text: string) => thermal(model(text)).siteWalls
+
+test('site takeoff excludes gates from enclosure and continuous strip lengths', () => {
+  const runs = runsFor(boundary)
+  assert.equal(runs.length, 4)
+  assert.equal(runs.reduce((a, r) => a + r.netMm, 0), 45600)
+  for (const r of runs) {
+    assert.equal(r.netMm + r.gateMm, 12700)
+    assert.ok(Math.abs(r.footingM3 - r.netMm * .55 * .35 / 1000) < 1e-6)
+    for (const g of r.spec.gates ?? [])
+      assert.ok(r.pieces.every(p => p.role === 'gate' || p.b <= g.at || p.a >= g.at + g.width))
+    assert.equal(siteDrawing(r).shapes.length, r.pieces.length)
+    assert.ok(siteDrawing(r, true).dxf.includes('SITE_FOOTING'))
+  }
+})
+test('site checks respond to grade, foundation depth, retraction and parcel crossing', () => {
+  const r = runsFor(boundary)
+  assert.deepEqual(r[0]!.issues, [])
+  assert.ok(r[1]!.issues.includes('panelGap'))
+  assert.ok(r[3]!.issues.includes('gateGrade'))
+  for (const [from,to,issue] of [
+    ['[550,350]', '[550,920]', 'pipe:Silt/Main'],
+    ['"width":2800','"width":3300','runback'],
+    ['"inset":350','"inset":100','outsideParcel'],
+  ] as const) assert.ok(runsFor(boundary.replace(from,to))[0]!.issues.includes(issue))
+})
+test('explicit site axis is independent of parcels and accepts a diagonal', () => {
+  const text = boundary.split('\n').filter(l => !l.includes('@parcel') && (!l.includes('@siteWall') || l.includes('"East"'))).join('\n')
+  const [r] = runsFor(text.replace('"edge":1,"inset":350','"line":[[0,0],[6000,8000]]'))
+  assert.equal(r!.lengthMm, 8700)
+  assert.equal(r!.ux, 0.6)
+})
+test('invalid site geometry fails with W060', () => {
+  for (const text of [
+    boundary.replace('"at":6600','"at":1500'),
+    boundary.replace('"edge":0','"edge":9'),
+    boundary.replace('"stone"','"mesh"'),
+    boundary.replace('"id":"East"','"id":"Front"'),
+  ]) {
+    const r = compile(text)
+    assert.ok(!r.success && r.diagnostics.some(d => d.code === 'W060'))
+  }
+})
+test('garden proposal separates model evidence from pending coordination', () => {
+  const run = (w: string) => execFileSync(process.execPath, ['tools/opening-impact.mjs','examples/garden-study.arq','Ground.View',w], {encoding:'utf8',stdio:'pipe'})
+  const result = JSON.parse(run('3.6'))
+  assert.equal(result.measured.openingAreaDeltaM2, 1.8)
+  assert.equal(result.measured.hostNetAreaDeltaM2, -1.8)
+  assert.notEqual(result.base, result.proposal)
+  assert.equal(result.decision.status, 'pending')
+  assert.ok(result.reviewPrompts.every((p: { evidence: unknown }) => p.evidence === null))
+  assert.throws(() => run('12'))
+})

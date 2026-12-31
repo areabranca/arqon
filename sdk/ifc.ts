@@ -1,3 +1,4 @@
+import {siteWalls} from './site-walls.js'
 import {skylights,grossRoof} from './skylights.js'
 import {sillSolids} from './sill-drain.js'
 import {placement} from './placement.js'
@@ -379,6 +380,15 @@ export async function exportIFC(model: Model, options: IfcOptions = {}): Promise
         const rep=add('SHAPEREPRESENTATION',body+",'Body','Tessellation',"+list(items))
         return add('PRODUCTDEFINITIONSHAPE','$,$,('+rep+')')
       }
+    for(const w of siteWalls(model))if(w.spec.floor===f){
+      for(const [i,p] of w.pieces.entries()){
+        const id='SiteWall/'+w.spec.id+'/'+p.role+'/'+i
+        const [type,tag]=p.gate?['DOOR',real(p.h/1000)+','+real((p.b-p.a)/1000)+',.GATE.,'+(p.gate.type==='sliding'?'.SLIDING_TO_RIGHT.':'.SINGLE_SWING_LEFT.')+',$']:
+        p.role==='footing'?['FOOTING','.STRIP_FOOTING.']:p.role==='post'?['COLUMN','.COLUMN.']:p.role==='wall'?['WALL','.SOLIDWALL.']:p.role==='panel'?['RAILING','.GUARDRAIL.']:['BUILDINGELEMENTPROXY','.USERDEFINED.']
+        const part=product(type!,id,place(base),bodyMesh(p.mesh),tag!,true,text(p.role))
+        properties(id,part,{Host:w.spec.id,Role:p.role,Construction:w.spec.kind,Operation:p.gate?.type,RetainedHeight:(w.spec.retained??0)/1000,NetVolume:p.volume})
+      }
+    }
     for(const n of stormwater(model))if(n.floor===f){
       const prefix='Stormwater/'+n.spec.roof+'/'
       for(const p of n.pipes){

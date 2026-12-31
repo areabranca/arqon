@@ -1,3 +1,4 @@
+import {siteWalls} from './site-walls.js'
 import {skylights} from './skylights.js'
 import {placement} from './placement.js'
 import {masonry} from './masonry.js'
@@ -378,6 +379,12 @@ export function billOfQuantities(model: Model): BillRow[] {
   for (const [name, c] of circuits)
     if (circuitSystem(members.get(c.panel), c.points) === 'electric')
       add('electrical', 'circuit_breaker', c.floor, 'un', 1, name, { inferred: true })
+  for(const w of siteWalls(model)){
+    const id='SiteWall/'+w.spec.id
+    for(const [role,volume] of [['wall',w.wallM3],['cap',w.capM3],['footing',w.footingM3],['post',w.postM3],['panel',w.panelM3]] as const)
+      add(role==='footing'||role==='post'?'structure':'walls',role==='footing'?'slab':role==='post'?'column':'profile_wall',w.spec.floor,'m3',volume,id,{detail:id+' · '+role+' · '+w.spec.kind})
+    for(const g of w.spec.gates??[])add('openings','door',w.spec.floor,'un',1,id+'/'+g.at,{detail:g.type+' · '+g.width+' mm'})
+  }
   for(const n of stormwater(model)){
     const id='Stormwater/'+n.spec.roof+'/'
     for(const p of n.pipes)add('tubes',p.kind==='downpipe'?'downpipe':'collector',n.floor,'m',p.lengthM,id+p.from+'/'+p.to,{detail:'Ø '+p.mm+' mm'})

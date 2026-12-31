@@ -62,7 +62,7 @@ const tools = [
           thermal: {
             type: 'boolean',
             description:
-              'Screen architectural junctions, insulation, membrane seams, roof drainage paths, skylights, multi-plane catchments and stormwater chambers, grated gullies, sediment traps and routes including blocked outlets, overflows and rainfall screening. Return review proposals only. No heat-flow calculation.',
+              'Screen architectural junctions, insulation, membrane seams, roof drainage paths, skylights, multi-plane catchments and site walls, fences, gates, footing conflicts, stormwater chambers, grated gullies, sediment traps and routes including blocked outlets, overflows and rainfall screening. Return review proposals only. No heat-flow calculation.',
           },
           supports: {
             type: 'boolean',
@@ -341,7 +341,7 @@ for await (const line of createInterface({ input: process.stdin, crlfDelay: Infi
       result: {
         protocolVersion: versions.mcp,
         capabilities: { tools: {} },
-        serverInfo: { name: 'arqon', version: '1.0.0-rc.18.59' },
+        serverInfo: { name: 'arqon', version: '1.0.0-rc.18.60' },
       },
     })
   else if (method === 'ping') send(id, { result: {} })

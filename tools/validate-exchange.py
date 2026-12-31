@@ -94,7 +94,7 @@ def validate(folder, office):
     parts = [p for d in manifest['details'] for p in d['parts']]
     sections = manifest.get('sections', [])
     runs = manifest.get('membranes', {}).get('runs', [])
-    check(parts or runs or manifest.get('catchments') or sections, 'empty exchange')
+    check(parts or runs or manifest.get('catchments') or manifest.get('siteWalls') or sections, 'empty exchange')
     check(len(solids) == len(parts) == len(set(p['guid'] for p in parts)), 'IFC count')
     for i, d in enumerate(sections, 1):
         stem = f'S{i:03}'
@@ -125,6 +125,24 @@ def validate(folder, office):
     def measured(item, opts):
         rep = geom.create_shape(opts,item)
         return shape.get_volume(rep.geometry)
+    for run in manifest.get('siteWalls', []):
+        name = run['spec']['id']
+        total = 0
+        for i, piece in enumerate(run['pieces']):
+            tag = f"SiteWall/{name}/{piece['role']}/{i}"
+            volume = measured(elements[tag], settings)
+            check(equal(volume, piece['volume']), f'{tag}: IFC volume {volume}')
+            if piece['role'] == 'footing':
+                total += volume
+            if piece['role'] != 'gate':
+                for gate in run['spec'].get('gates', []):
+                    check(piece['b'] <= gate['at'] + 1e-6 or piece['a'] >= gate['at'] + gate['width'] - 1e-6, tag + ' inside gate')
+        check(equal(total, run['footingM3']), name + ' footing')
+        for view in ('section', 'elevation'):
+            drawing = ezdxf.readfile(folder / f'Boundary-{name}-{view}.dxf')
+            check(drawing.units == 4 and not drawing.audit().errors, name + ' DXF audit')
+            entities = [e for e in drawing.modelspace() if e.dxf.layer != 'SITE_GRADE']
+            check(entities and (view == 'section' or len(entities) == len(run['pieces'])), name + ' DXF geometry')
     removed = {}
     for light in lights:
         spec = light['spec']
@@ -455,7 +473,7 @@ def validate(folder, office):
         if office:
             check(not (office/filename).samefile(folder/filename), 'Supply separate office files')
             compare_cad(office/filename, d['parts'])
-    return dict(revision=manifest['revision'], pieces=len(parts), volumeM3=round(volume,9),
+    return dict(revision=manifest['revision'], sitePieces=sum(len(r['pieces']) for r in manifest.get('siteWalls', [])), siteDrawings=2 * len(manifest.get('siteWalls', [])), pieces=len(parts), volumeM3=round(volume,9),
                 stormwaterElements=len(water), catchmentElements=len(expected), drainageParts=count, membraneSolids=len(membranes), membraneAreaM2=round(total,9),
                 drawings=len(manifest['details']), sections=len(sections), officeComparison=bool(office))
 

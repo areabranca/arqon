@@ -1,3 +1,4 @@
+import {siteWalls} from './site-walls.js'
 import {skylights} from './skylights.js'
 import {sillSolids} from './sill-drain.js'
 import {infill} from './masonry.js'
@@ -129,6 +130,8 @@ export function sceneGeometry(
     else plate(rect(p),p.z-f.elevation,p.height,palette.get(r.material)??0x2155aa,[],r.material)
   if(!assembly||assembly.phase>=2)for(const n of stormwater(model))if(n.floor===f.name)
     for(const p of [...n.pipes,...n.components])add(p.mesh,0x446680)
+  for(const w of siteWalls(model))if(w.spec.floor===f.name)for(const p of w.pieces)
+    add(p.mesh,parseInt(p.color.slice(1),16))
   if(roof&&(!assembly||assembly.phase>=2))for(const light of skylights(model))if(light.floor===f.name)
     for(const p of light.parts)add(p.mesh,parseInt(p.color.slice(1),16))
   if(roof&&(!assembly||assembly.phase>=2))for(const c of catchments(model))if(c.spec.floor===f.name){

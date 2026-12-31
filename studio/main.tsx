@@ -4,6 +4,7 @@ import placementExample from '../examples/placement.arq?raw'
 import frameExample from '../examples/frame-junctions.arq?raw'
 import masonryExample from '../examples/masonry.arq?raw'
 import rainExample from '../examples/rainfall.arq?raw'
+import boundariesExample from '../examples/site-walls.arq?raw'
 import boxStudy from '../examples/gullies.arq?raw'
 import stormExample from '../examples/stormwater.arq?raw'
 import skyExample from '../examples/skylights.arq?raw'
@@ -155,6 +156,7 @@ const examples: Record<string, string> = {
   'FrameJunctions.arq':frameExample,
   'Masonry.arq':masonryExample,
   'Rainfall.arq':rainExample,
+  'SiteWalls.arq':boundariesExample,
   'Gullies.arq':boxStudy,
   'Stormwater.arq':stormExample,
   'Skylights.arq':skyExample,

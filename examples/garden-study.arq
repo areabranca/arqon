@@ -1,0 +1,9 @@
+// @arqon 1
+building GardenStudy {
+  floor Ground {
+    height 3 m slab 200 mm thickness 200 mm
+    room Sala { at (0 m,0 m) size (8 m,6 m) }
+    wall Garden { side Sala south }
+    window View { host Garden offset 2 m width 2.4 m height 1.5 m sill 800 mm frame 50 mm }
+  }
+}

@@ -1,3 +1,4 @@
+import {siteWalls} from './site-walls.js'
 import {skylights} from './skylights.js'
 import {frameJunctions} from './frame-junctions.js'
 import {masonry,infill} from './masonry.js'
@@ -285,6 +286,7 @@ export function thermal(m: Model, ids: string[] = [], geometry = connections(m))
     frameJunctions:frameJunctions(m,findings),
     masonry:masonry(m),
     rainfall:rainfall(m),
+    siteWalls:siteWalls(m),
     stormwater:stormwater(m),
     skylights:skylights(m),
     catchments:catchments(m),
