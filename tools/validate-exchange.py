@@ -118,6 +118,38 @@ def validate(folder, office):
         for name in spec['frame']:
             key = tag.split('.')[0] + '.' + name
             check(any(e.Tag == key for e in model.by_type('IfcElement')), f'missing {key}')
+    elements = {e.Tag:e for e in model.by_type('IfcElement')}
+    for row in manifest.get('frameJunctions', []):
+        floor = row['host'].split('/')[0] + '.'
+        for opening in row['openings']:
+            tag = floor + opening['id']
+            fill = elements[tag]
+            props = element.get_psets(fill)['Arqon_Identity']
+            sill = opening['sill']
+            if sill:
+                item = elements[floor + sill['id']]
+                mesh = geom.create_shape(settings, item)
+                expected = sill['widthMm'] * sill['depthMm'] * sill['thicknessMm'] / 1e9
+                check(equal(shape.get_volume(mesh.geometry), expected), tag+' sill volume')
+            rule = opening['lintel']
+            if not rule:
+                continue
+            beam = elements[floor + rule['beam']]
+            check(beam.is_a('IfcBeam') and beam.PredefinedType=='LINTEL',tag+' lintel')
+            check(props['Lintel']==rule['beam'],tag+' link')
+            # Compare world extents of the physical frame and lintel independently.
+            def bounds(e):
+                mesh = geom.create_shape(settings, e)
+                points = shape.get_vertices(mesh.geometry)
+                return points.min(axis=0), points.max(axis=0)
+            a,b = bounds(fill)
+            c,d = bounds(beam)
+            k = 0 if b[0]-a[0] > b[1]-a[1] else 1
+            check(equal(c[2]-b[2],rule['gapMm']/1000),tag+' head gap')
+            # Projection lengths in the schedule are clipped to the wall endpoints.
+            lo,hi = bounds(elements[row['host'].replace('/','.')])
+            check(equal(a[k]-max(c[k],lo[k]),rule['startMm']/1000),tag+' start projection')
+            check(equal(min(d[k],hi[k])-b[k],rule['endMm']/1000),tag+' end projection')
     membranes = [p for p in model.by_type('IfcCovering') if p.PredefinedType == 'MEMBRANE']
     by_tag = {p.Tag: p for p in membranes}
     check(len(by_tag) == len(membranes) == len({p.GlobalId for p in membranes}), 'duplicate membrane')

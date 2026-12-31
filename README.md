@@ -10,6 +10,8 @@ Arqon by Areabranca is a language for architecture projects, oriented toward AI,
 Describe the building in a plain text `.arq` file. Compile it into a typed model, inspect rooms and quantities, review AI proposals and export IFC4. Architects can inspect the same source in plan and 3D in Studio.
 
 Read [what Arqon is for](https://github.com/areabranca/arqon/blob/main/docs/overview.md) for the main problem, why the language is oriented toward AI, the secondary problems and the features that serve them.
+[Frame junctions and openings](https://github.com/areabranca/arqon/blob/main/docs/frame-junctions.md) · Open FrameJunctions.arq to review lintel projections, sill beds and insulation returns.
+
 [Framed construction and masonry infill](https://github.com/areabranca/arqon/blob/main/docs/masonry.md) · Open Masonry.arq in Studio to compare brick leaves, cavities and continuous insulation around a structural frame.
 
 [Construction details and AI exteriors](https://github.com/areabranca/arqon/blob/main/docs/junctions.md) · Inspect wall junctions and export printable sections in Studio. Compare Cycles with an AI presentation on the [review page](https://arqon.areabranca.pt/render.html).
@@ -132,7 +134,7 @@ It also connects to design tools. IFC4 carries the approved model to Archicad, S
 Once both packages are public, install the matching pair. The viewer consumes a compiled model from Vite or your server.
 
 ```sh
-npm install --save-exact @areabranca/arqon@1.0.0-rc.18.53 @areabranca/arqon-viewer@1.0.0-rc.18.53
+npm install --save-exact @areabranca/arqon@1.0.0-rc.18.54 @areabranca/arqon-viewer@1.0.0-rc.18.54
 ```
 
 ## An AI-oriented language
@@ -342,7 +344,7 @@ Install Node 22.12+ and run `npm run setup`. The checked-in WASM binary supports
 - `npm test` builds TypeScript and runs the regression suite.
 - `npm start` serves the classic playground.
 - `npm run standalone` writes `Arqon.html`.
-- `npm pack` builds the package. Then run `node dist/tools/check-package.js areabranca-arqon-1.0.0-rc.18.53.tgz`.
+- `npm pack` builds the package. Then run `node dist/tools/check-package.js areabranca-arqon-1.0.0-rc.18.54.tgz`.
 
 For public model changes, edit `src/model.rs`, run `npm run generate`, and commit the generated contracts with the rebuilt WASM. Rust changes need Rust 1.85.0 and the `wasm32-unknown-unknown` target.
 

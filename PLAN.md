@@ -2,13 +2,17 @@
 
 The [roadmap](ROADMAP.md) covers the longer term. This plan tracks one working milestone and its successor. At each handoff, record what passed, move incomplete work forward explicitly and update both files.
 
+## v1.0.0-rc.18.54 · Frame junctions and openings
+
+Replay the [framed window](docs/frame-junctions.md) with a short lintel, a raised lintel, reduced EPS, a missing head return and a member face outside tolerance. Confirm the IFC dimensions and the section profiles. Independent office drawing comparison remains pending.
+
+### Next · RC.18.55 Façade openings and frame placement
+
+Place windows by an explicit exterior or interior reference, compare reveals and subframes, and reconcile the sill, flashing and perimeter seals in Studio and IFC. Compare with an approved office detail before recommending a construction solution.
+
 ## v1.0.0-rc.18.53 · Framed construction and masonry infill
 
 Compare [the pilot](docs/masonry.md) in Studio, MCP and IFC. Verify 12.50 and 11.95 m² per leaf and 16.20 m² of exterior EPS. Office review remains pending.
-
-### Next · RC.18.54 Frame junctions and openings
-
-Compare corner and opening details with office drawings. Add face constraints, local tolerances, lintel and sill interfaces, and per-leaf selections. Check continuity over columns and around jambs.
 
 ## v1.0.0-rc.18.52 · Rainfall scenarios and hydraulic screening
 

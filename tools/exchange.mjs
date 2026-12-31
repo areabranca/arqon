@@ -130,6 +130,7 @@ save(
       sectionUnits: 'mm',
       membranes: report.membranes,
       drainage: report.drainage,
+      frameJunctions: report.frameJunctions,
       masonry: report.masonry,
       rainfall: report.rainfall,
       stormwater: report.stormwater,
@@ -142,6 +143,21 @@ save(
   ),
 )
 const escape = (s) => s.replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;')
+for(const [i,r] of report.frameJunctions.entries()){
+  const lines=['host,element,interface,layer,actual_mm,reference_mm,status']
+  for(const f of r.faces)lines.push([r.host,f.member,'face-'+f.side,f.layer,f.actualMm,f.offsetMm,f.review?'review':'within'].join(','))
+  for(const p of r.contacts) lines.push([r.host,p.member,'cover',p.layer,p.coverMm,p.nominalMm,p.status].join(','))
+  for(const o of r.openings){
+    if(o.lintel){
+      const l=o.lintel
+      for(const [edge,value] of [['start',l.startMm],['end',l.endMm]])
+        lines.push([r.host,o.id,'bearing-'+edge,'',value,l.minBearingMm,value>=l.minBearingMm?'within':'short'].join(','))
+      lines.push([r.host,o.id,'head-gap','',l.gapMm,l.maxGapMm,l.gapMm<=l.maxGapMm?'within':'gap'].join(','))
+    }
+    for(const edge of o.edges)lines.push([r.host,o.id,edge.name,'',edge.mm,'',edge.mm?'authored':'missing'].join(','))
+  }
+  save('J'+String(i+1).padStart(3,'0')+'.csv',[...lines,''].join('\r\n'))
+}
 for (const [i, r] of report.masonry.entries()) {
   save('M'+String(i+1).padStart(3,'0')+'.csv', [
     'host,role,layer,material,kind,mm,equivalent_m2,volume_m3,whole,cut,joints_m3',

@@ -1,3 +1,5 @@
+import {frameJunctions} from './frame-junctions.js'
+import {renderFrame} from './junctions.js'
 import {infill} from './masonry.js'
 import {stormwater} from './stormwater.js'
 import {catchments} from './catchments.js'
@@ -181,6 +183,9 @@ export async function exportIFC(model: Model, options: IfcOptions = {}): Promise
     throw Error('Expected an Arqon IR 4 building with storeys.')
   if (!globalThis.crypto?.subtle)
     throw Error('Use HTTPS, localhost or the offline file for IFC export.')
+  const junctions = new Map(frameJunctions(model).map(row=>[row.host,row]))
+  const lintels = new Set([...junctions.values()].flatMap(row=>row.openings.flatMap(o=>
+    o.lintel ? [row.host.split('/')[0]+'.'+o.lintel.beam] : [])))
   const projectId = options.projectId ?? model.building
   if (!projectId.trim()) throw Error('Missing IFC project ID')
   const timestamp = (options.timestamp ?? new Date()).toISOString().slice(0, 19)
@@ -632,13 +637,14 @@ export async function exportIFC(model: Model, options: IfcOptions = {}): Promise
           shape(solid(rectangle(0, -t / 2 - 0.01, o.width, t + 0.02), o.height)),
         )
         const type = o.kind.toUpperCase()
+        const junction=junctions.get(f+'/'+w.id)?.openings.find(item=>item.id===o.id)
         const fillShape = () => {
-          const d = t * 0.85,
+          const d = mapped ? renderFrame(w,o).depth : t * 0.85,
             width = o.width,
             h = o.height
           const piece = (x: number, z: number, b: number, height: number, depth = d) =>
             solid(rectangle(x, -depth / 2, b, depth), height, z)
-          if ((!floor.construction && !o.family) || !o.frame) return shape(piece(0, 0, width, h))
+          if (!mapped && ((!floor.construction && !o.family) || !o.frame)) return shape(piece(0, 0, width, h))
           const { frame: r, clearWidth: c, clearHeight: y } = openingDetail(o)
           const parts = [
             piece(0, 0, r, h),
@@ -672,6 +678,11 @@ export async function exportIFC(model: Model, options: IfcOptions = {}): Promise
           Frame: o.frame,
           Swing: o.swing,
           Family: o.family,
+          Lintel: junction?.lintel?.beam,
+          StartProjectionMm: junction?.lintel?.startMm,
+          EndProjectionMm: junction?.lintel?.endMm,
+          HeadGapMm: junction?.lintel?.gapMm,
+          SillElement: junction?.sill?.id,
           RoughArea: o.width * o.height,
           ClearArea: openingDetail(o).netArea,
         })
@@ -711,7 +722,7 @@ export async function exportIFC(model: Model, options: IfcOptions = {}): Promise
           add('EXTRUDEDAREASOLID', [profile, rotation, along, real(span)].join(',')),
         )
       } else geometry = shape(solid(rectangle(0, 0, m.width, m.depth), m.height))
-      const element = product(type, key, place(base, m.x, m.y, m.elevation), geometry, usage)
+      const element = product(type, key, place(base, m.x, m.y, m.elevation), geometry, lintels.has(key)?".LINTEL.":usage)
       properties(key, element, {
         Kind: m.kind,
         Discipline: ['beam', 'column', 'deck'].includes(m.kind)

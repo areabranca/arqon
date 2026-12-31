@@ -1,4 +1,5 @@
-import {infill} from '../sdk/masonry.js'
+import {frameJunctions} from '../sdk/frame-junctions.js'
+import {infill,masonry} from '../sdk/masonry.js'
 import {rainfall} from '../sdk/rainfall.js'
 import {stormwater} from '../sdk/stormwater.js'
 import {stormMeshes} from './storm-view.js'
@@ -1048,6 +1049,8 @@ export function mount(
     register(obj, item)
     return obj
   }
+  const reviewMembers=new Set<string>()
+  let activeHost='', activeLeaf=0, leafStart=0
   function drawWall(w: Wall, floor: Floor) {
     if(construction.mode==='rainfall'||construction.mode==='stormwater'||construction.mode==='catchments')return
     const limit =
@@ -1103,17 +1106,20 @@ export function mount(
       if (mesh) mesh.rotation.y = angle
       return mesh
     }
-    const additions=(authored.get(model)??[]).filter(p=>p.floor===floor.name&&p.wall===w.id)
+    const additions=(authored.get(model)??[]).filter(p=>p.floor===floor.name&&(p.wall===w.id||
+      (construction.mode==='junctions'&&[w.from,w.to].some(([x,y])=>p.target===floor.name+'/L/'+Number(x.toFixed(6))+','+Number(y.toFixed(6))))))
     const layers = assemblies.get(w.assembly ?? '')?.layers
     // Round end caps close arbitrary-angle joins without projecting square corners.
     const mode=construction.mode
     const sign=w.sides.length===1&&/\.(north|south|east|west)$/.test(w.sides[0]!)?(/\.(north|west)$/.test(w.sides[0]!)?1:-1):(floor.construction?-1:1)
     const mapped=infill(w)
     if(mode==='masonry'&&!mapped)return
+    if(mode==='junctions'&&(!mapped||mapped.report.spec.host!==activeHost))return
     let pieces
     if(mapped){
       const parts=['architecture','insulation'].includes(mode)?mapped.net:mapped.units
-      pieces=parts.filter(p=>mode==='masonry'?p.phase<=1:
+      pieces=parts.filter(p=>mode==='junctions'?p.phase<=1&&(!activeLeaf||p.y===leafStart):
+        mode==='masonry'?p.phase<=1:
         mode==='sequence'?p.phase<=construction.phase:mode==='structure'?p.phase===0:
         mode==='insulation'?p.phase===2:mode!=='drainage'&&mode!=='waterproofing')
     }else try { pieces=components(model,w,construction,remaining) }catch {fallback++}
@@ -1185,7 +1191,7 @@ export function mount(
       const base=p.z-floor.elevation-(w.baseOffset??0),top=Math.min(base+p.height,limit)
       if(top<=base||(plan&&top<limit))continue
       const mesh=box(p.width,top-base,p.depth,p.x+p.width/2,(base+top)/2,-p.y-p.depth/2,0x219e85,w)
-      if(mesh)paint(mesh,p.material)
+      if(mesh&&mode!=='junctions')paint(mesh,p.material)
     }
     if(mode==='insulation'||(mode==='sequence'&&construction.phase<3))return
     for (const o of w.openings) {
@@ -1194,7 +1200,7 @@ export function mount(
         lo = o.sill,
         hi = lo + o.height
       const { frame: f, clearWidth, clearHeight } = openingDetail(o)
-      const depth = additions.some(p=>p.target.startsWith(floor.name+'/'+w.id+'/'+o.id+'/'))?renderFrame(w,o).depth:w.thickness * 0.85
+      const depth = mapped||additions.some(p=>p.target.startsWith(floor.name+'/'+w.id+'/'+o.id+'/'))?renderFrame(w,o).depth:w.thickness * 0.85
       part(a, a + f, lo, hi, frame, o, depth)
       part(b - f, b, lo, hi, frame, o, depth)
       part(a + f, b - f, hi - f, hi, frame, o, depth)
@@ -1376,7 +1382,7 @@ export function mount(
         box(m.width, m.height, m.depth, x, y, z, 0xf1f3f1, m)
         return
       }
-      box(m.width, m.height, m.depth, x, y, z, color ?? plain, m)
+      box(m.width, m.height, m.depth, x, y, z, reviewMembers.has(m.id)?0xc9542e:(color ?? plain), m)
       return
     }
     const radius = pipeDiameter(m) / 2 + (m.insulation ?? 0),
@@ -1524,6 +1530,7 @@ export function mount(
     const mesh = box(s.width, s.thickness, depth, x, top - s.thickness / 2, -y, 0xc9c4b8, s)
     if (!mesh) return
     mesh.rotation.y = angle
+    if(construction.mode==='junctions'&&floor.name+'/'+w.id===activeHost)mesh.userData.buildWall=true
     if (s.materialId) paint(mesh, s.materialId)
   }
   /** The box above an opening and the lowered part of its curtain. */
@@ -1801,7 +1808,19 @@ export function mount(
     fallback=0
     const mode=construction.mode
     const isolated=mode==='rainfall'||mode==='stormwater'||mode==='catchments'||mode==='drainage'||mode==='insulation'||mode==='waterproofing'
-    const bare=isolated||mode==='masonry'||mode==='structure'||(mode==='sequence'&&construction.phase<3)
+    const mappedWalls=masonry(model)
+    const active=mappedWalls.find(r=>r.spec.host===construction.junctionHost)??mappedWalls[0]
+    activeHost=active?.spec.host??''
+    reviewMembers.clear()
+    if(mode==='junctions'){
+      const review=frameJunctions(model).find(r=>r.host===activeHost)
+      for(const p of review?.faces??[])if(p.review)reviewMembers.add(p.member)
+      for(const p of review?.contacts??[])if(p.status!=='full')reviewMembers.add(p.member)
+      for(const o of review?.openings??[])if(o.lintel?.review)reviewMembers.add(o.lintel.beam)
+    }
+    activeLeaf=active?.layers.find(l=>l.index+1===construction.leaf&&['thermal','brick'].includes(l.kind))?construction.leaf!:0
+    leafStart=active?.layers.slice(0,activeLeaf-1).reduce((sum,l)=>sum+l.mm,0)??0
+    const bare=isolated||mode==='junctions'||mode==='masonry'||mode==='structure'||(mode==='sequence'&&construction.phase<3)
     layers=mode==='architecture'?requested:{...requested,architecture:mode!=='services',structure:!isolated&&mode!=='services',services:mode==='services'}
     canvas.dataset.construction=mode
     for (const obj of meshes) {
@@ -2112,7 +2131,7 @@ export function mount(
         if (
           isService(m)
             ? visibleService(m)
-            : layers.structure
+            : layers.structure && (mode!=='junctions'||(activeHost.startsWith(floor.name+'/')&&active?.spec.frame.includes(m.id)))
         )
           if (!plan || !$('#ceiling').checked || overhead(m, floor)) memberMesh(m)
       if (plan && layers.services) pointMap(floor, base)

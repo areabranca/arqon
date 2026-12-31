@@ -1,3 +1,4 @@
+import {frameJunctions} from './frame-junctions.js'
 import {masonry,infill} from './masonry.js'
 import {rainfall} from './rainfall.js'
 import {stormwater} from './stormwater.js'
@@ -280,6 +281,7 @@ export function thermal(m: Model, ids: string[] = [], geometry = connections(m))
   return {
     returns,
     membranes: membraneReport(m),
+    frameJunctions:frameJunctions(m,findings),
     masonry:masonry(m),
     rainfall:rainfall(m),
     stormwater:stormwater(m),

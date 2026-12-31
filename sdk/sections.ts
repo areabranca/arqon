@@ -136,7 +136,7 @@ export function sectionBuilder(m: Model, report: Report) {
               Math.max(l, r),
               p.z / 1000,
               (p.z + p.height) / 1000,
-              'PART',
+              mapped?.frame.includes(p) ? 'STRUCTURE' : mapped && p.phase===2 ? 'INS' : 'PART',
               p.kind,
             )
           }
@@ -374,7 +374,7 @@ export function assemblySheet(s: Section, scale: 5 | 10) {
     .map((label, i) => {
       const role = s.profiles.find((p) => p.label === label)!.role
       const fill =
-        role === 'MEMBRANE'
+        role === 'STRUCTURE' ? '#95a6c1' : role === 'MEMBRANE'
           ? '#2155aa'
           : role === 'RETURN'
             ? '#41b69e'

@@ -1258,3 +1258,85 @@ test('MCP returns layer identity and revised net area',()=>{
  assert.equal(row.spec.host,'Ground/Front')
  assert.equal(row.layers[2].netM2,11.95)
 })
+
+import { exportIFC as junctionIFC } from '../sdk/ifc.js'
+const framedOpening = readFileSync('examples/frame-junctions.arq', 'utf8')
+function openingReport(text: string) {
+  const m = model(text)
+  return thermal(m, insulation(text)).frameJunctions[0]!
+}
+test('A lintel and an embedded sill deduct their union once from both leaves', async () => {
+  const m = model(framedOpening)
+  const r = openingReport(framedOpening)
+  assert.deepEqual(
+    masonry(m)[0]!.layers.map((l) => l.netM2),
+    [16.161, 16.161, 12.161, 12.161, 12.161, 16.161],
+  )
+  const o = r.openings[0]!
+  assert.deepEqual(
+    o.edges.map((e) => e.mm),
+    [20, 20, 20, 20],
+  )
+  assert.deepEqual(
+    r.corners.map((c) => c.authored),
+    [true, true],
+  )
+  assert.deepEqual(
+    o.lintel!.leaves.map((l) => l.mm),
+    [90, 90],
+  )
+  assert.equal(o.sill!.startMm, 50)
+  assert.equal(o.lintel!.review, false)
+  const ifc = await junctionIFC(m)
+  assert.match(ifc, /IFCBEAM\(.*Ground.Lintel.*\.LINTEL\./)
+  assert.match(ifc, /StartProjectionMm/)
+  assert.match(ifc, /Ground.StoneSill/)
+})
+test('Geometric review flags both short ends, a head gap and a narrow beam', () => {
+  const short = openingReport(
+    framedOpening.replace('2.25 m,-60 mm) size (1.5 m', '2.3 m,-60 mm) size (1.4 m'),
+  ).openings[0]!.lintel!
+  assert.deepEqual([short.startMm, short.endMm, short.review], [100, 100, true])
+  const gap = openingReport(framedOpening.replace('elevation 2.3 m', 'elevation 2.32 m'))
+    .openings[0]!.lintel!
+  assert.equal(gap.gapMm, 20)
+  assert.equal(gap.review, true)
+  const narrow = openingReport(framedOpening.replace('1.5 m,200 mm', '1.5 m,90 mm')).openings[0]!
+    .lintel!
+  assert.equal(narrow.review, true)
+  assert.equal(narrow.leaves[1]!.mm, 0)
+})
+test('Contacts distinguish interrupted insulation and removable returns from leaf clearance', () => {
+  const partial = openingReport(
+    framedOpening.replace('0 m,-60 mm) size (250 mm,200 mm)', '0 m,-100 mm) size (250 mm,240 mm)'),
+  )
+  assert.equal(partial.contacts.find((p) => p.member === 'Left')!.coverMm, 40)
+  const gaps = model(
+    framedOpening.replace('"lintels":', '"memberGapsMm":{"Left":10,"Right":10},"lintels":'),
+  )
+  assert.equal(masonry(gaps)[0]!.layers[2]!.netM2, 12.109)
+  const missing = openingReport(framedOpening.replace(/^.*@return .*Light\/head.*$/m, ''))
+  assert.equal(missing.openings[0]!.edges.find((e) => e.name === 'head')!.mm, 0)
+})
+test('Invalid lintels and local gap references never change the frame', () => {
+  for (const text of [
+    framedOpening.replace('"beam":"Lintel"', '"beam":"Left"'),
+    framedOpening.replace('"beam":"Lintel"', '"beam":"Other"'),
+    framedOpening.replace('"lintels":', '"memberGapsMm":{"Other":1},"lintels":'),
+    framedOpening.replace('"maxGapMm":0', '"maxGapMm":-1'),
+  ]) {
+    const r = compile(text)
+    assert.ok(!r.success)
+    assert.equal(r.diagnostics[0]!.code, 'M053')
+  }
+})
+
+test('Face alignment uses signed wall coordinates and includes the tolerance boundary', () => {
+  const shift = (y: number) =>
+    openingReport(framedOpening.replace('Left { at (0 m,-60 mm)', 'Left { at (0 m,' + y + ' mm)'))
+  assert.equal(shift(-55).faces[0]!.review, false)
+  assert.equal(shift(-54).faces[0]!.review, true)
+  assert.equal(shift(-54).contacts[0]!.coverMm, 80)
+  assert.equal(shift(-66).faces[0]!.deviationMm, -6)
+  assert.equal(compile(framedOpening.replace('"layer":3', '"layer":0')).success, false)
+})

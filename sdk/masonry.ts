@@ -16,6 +16,12 @@ type Spec = {
   role: 'infill' | 'loadBearing'
   frame: string[]
   clearanceMm?: number
+  faces?: Record<
+    string,
+    { layer: number; side: 'outer' | 'inner'; offsetMm: number; toleranceMm: number }
+  >
+  memberGapsMm?: Record<string, number>
+  lintels?: Record<string, { beam: string; minBearingMm: number; maxGapMm: number }>
   materials: Record<string, Rule>
 }
 type Layer = {
@@ -166,12 +172,9 @@ export function attachMasonry(m: Model, source: string) {
         w.sides.length !== 1 ||
         !/[.](north|south|east|west)$/.test(w.sides[0]!) ||
         w.start !== w.solidStart ||
-        w.end !== w.solidEnd ||
-        f.sills?.some((s) => s.wall === id && s.embedded)
+        w.end !== w.solidEnd
       )
-        throw Error(
-          'Expected unique straight exterior assembly wall without mitres, extensions or embedded sills',
-        )
+        throw Error('Expected unique straight exterior assembly wall without mitres or extensions')
       const gross: Box[] = [],
         net: Part[] = [],
         units: Part[] = [],
@@ -191,6 +194,16 @@ export function attachMasonry(m: Model, source: string) {
         z: mm(o.sill),
         height: mm(o.height),
       }))
+      // IFC retains its own relational sill void. Only cut net stock here.
+      const beds = (f.sills ?? []).filter((s) => s.wall === id && s.embedded)
+      for (const bed of beds)
+        openings.push({
+          ...wall,
+          x: mm(bed.offset),
+          width: mm(bed.width),
+          z: mm(bed.top - bed.thickness),
+          height: mm(bed.thickness),
+        })
       const sign = /[.](north|east)$/.test(w.sides[0]!) ? -1 : 1,
         outer = w.axis - (sign * w.thickness) / 2
       for (const p of f.members ?? []) {
@@ -209,21 +222,61 @@ export function attachMasonry(m: Model, source: string) {
         if (!b) continue
         if (!spec.frame.includes(p.id)) throw Error('Undeclared intersection with ' + p.id)
         const clash = openings.findIndex((o) => overlap(o, b))
-        if (clash >= 0) throw Error(w.openings[clash]!.id + ' intersects ' + p.id)
+        if (clash >= 0)
+          throw Error(
+            (w.openings[clash]?.id ?? beds[clash - w.openings.length]!.id) + ' intersects ' + p.id,
+          )
         frame.push({ ...b, kind: p.id, phase: 0, color: '#889392' })
       }
       for (const name of spec.frame)
         if (!frame.some((p) => p.kind === name)) throw Error('Missing or detached member ' + name)
-      const gap = spec.clearanceMm ?? 0
-      const clearance = gap
-        ? frame.map((b) => ({
-            ...b,
-            x: b.x - gap,
-            z: b.z - gap,
-            width: b.width + 2 * gap,
-            height: b.height + 2 * gap,
-          }))
-        : frame
+      for (const dict of [spec.memberGapsMm, spec.lintels, spec.faces])
+        if (dict !== undefined && (!dict || Array.isArray(dict) || typeof dict !== 'object'))
+          throw Error('Expected keyed junction details')
+      for (const [member, face] of Object.entries(spec.faces ?? {})) {
+        if (
+          !spec.frame.includes(member) ||
+          !face ||
+          !Number.isInteger(face.layer) ||
+          face.layer < 1 ||
+          face.layer > a.layers.length ||
+          !['inner', 'outer'].includes(face.side) ||
+          !Number.isSafeInteger(face.offsetMm) ||
+          !Number.isSafeInteger(face.toleranceMm) ||
+          face.toleranceMm < 0
+        )
+          throw Error('Invalid face reference for ' + member)
+      }
+      for (const [member, gap] of Object.entries(spec.memberGapsMm ?? {}))
+        if (!spec.frame.includes(member) || !Number.isInteger(gap) || gap < 0 || gap > 500)
+          throw Error('Invalid clearance for ' + member)
+      for (const [name, rule] of Object.entries(spec.lintels ?? {})) {
+        const o = w.openings.find((o) => o.id === name)
+        const beam = frame.find((b) => b.kind === rule?.beam)
+        if (
+          !o ||
+          !beam ||
+          !f.members?.some((p) => p.kind === 'beam' && p.id === rule.beam) ||
+          ![rule.minBearingMm, rule.maxGapMm].every((n) => Number.isSafeInteger(n) && n >= 0) ||
+          beam.z < mm(o.sill + o.height) ||
+          beam.x >= mm(o.offset + o.width) ||
+          beam.x + beam.width <= mm(o.offset)
+        )
+          throw Error('Invalid lintel or opening ' + name)
+      }
+      const clearance = frame.map((b) => {
+        const gap =
+          (spec.memberGapsMm && Object.hasOwn(spec.memberGapsMm, b.kind)
+            ? spec.memberGapsMm[b.kind]
+            : spec.clearanceMm) ?? 0
+        return {
+          ...b,
+          x: b.x - gap,
+          z: b.z - gap,
+          width: b.width + 2 * gap,
+          height: b.height + 2 * gap,
+        }
+      })
       const report: Report = {
         spec,
         line: i + 1,

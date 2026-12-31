@@ -1,11 +1,12 @@
 import type { Floor, Model, Wall } from './model.js'
-import { slabs, wallProfile } from './details.js'
+import {infill} from './masonry.js'
+import { slabs, wallProfile, openingDetail } from './details.js'
 type XY = [number, number]
 
 export function renderFrame(w: Wall, o: Wall['openings'][number]) {
   const depth = Math.min(0.085, w.thickness)
   return {
-    width: Math.min(o.frame ?? 0.05, o.width / 5, o.height / 4),
+    width: infill(w)?openingDetail(o).frame:Math.min(o.frame ?? 0.05, o.width / 5, o.height / 4),
     depth,
     reveal: (w.thickness - depth) / 2,
   }

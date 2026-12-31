@@ -1,3 +1,4 @@
+import { FrameJunctions } from './FrameJunctions'
 import { Masonry } from './Masonry'
 import { Rainfall } from './Rainfall'
 import { Stormwater } from './Stormwater'
@@ -17,6 +18,7 @@ export const modes: Record<BuildMode, string> = {
   structure: t('Structure', 'Estrutura'),
   physical: t('Physical construction', 'Construção física'),
   insulation: t('Insulation', 'Isolamento'),
+  junctions: t('Frame junctions and openings','Encontros e vãos'),
   masonry: t('Frame and masonry','Pórtico e alvenaria'),
   rainfall: t('Rainfall and capacity', 'Precipitação e capacidade'),
   stormwater: t('Stormwater network', 'Rede de águas pluviais'),
@@ -245,6 +247,9 @@ export function ConstructionPanel({
           </>
         )}
       </section>
+      {view.mode === 'junctions' && (
+        <FrameJunctions model={model} source={source} view={view} change={change} compile={compile} save={save} disabled={disabled}/>
+      )}
       {view.mode === 'masonry' && (
         <Masonry model={model} source={source} compile={compile} save={save} disabled={disabled} />
       )}
