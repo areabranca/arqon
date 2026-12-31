@@ -2,7 +2,12 @@ import * as T from 'three'
 import type { stormwater } from '../sdk/stormwater.js'
 import type { Study } from './catchment-view.js'
 import { roofMeshes } from './catchment-view.js'
-export function stormMeshes(n: ReturnType<typeof stormwater>[number], c: Study, study: boolean) {
+export function stormMeshes(
+  n: ReturnType<typeof stormwater>[number],
+  c: Study,
+  study: boolean,
+  checks?: { from: string; status: string }[],
+) {
   const result: ReturnType<typeof roofMeshes> = []
   if (study) {
     for (const obj of roofMeshes(c, false)) {
@@ -29,8 +34,19 @@ export function stormMeshes(n: ReturnType<typeof stormwater>[number], c: Study, 
       ),
     )
     g.computeVertexNormals()
-    const color =
-      'from' in p
+    const status =
+      checks && 'from' in p
+        ? (checks.find((q) => q.from === p.from)?.status ?? 'missing')
+        : undefined
+    const color = status
+      ? status === 'over' || status === 'invalid'
+        ? 0xd83821
+        : status === 'missing'
+          ? 0xef9f20
+          : status === 'within'
+            ? 0x128980
+            : 0x96a3b0
+      : 'from' in p
         ? bad.has(p.from) || bad.has(p.to)
           ? 0xcf3726
           : p.emergency

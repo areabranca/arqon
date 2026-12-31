@@ -130,6 +130,7 @@ save(
       sectionUnits: 'mm',
       membranes: report.membranes,
       drainage: report.drainage,
+      rainfall: report.rainfall,
       stormwater: report.stormwater,
       catchments: report.catchments,
       sections,
@@ -140,6 +141,66 @@ save(
   ),
 )
 const escape = (s) => s.replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;')
+for (const [i, r] of report.rainfall.entries()) {
+  const name = 'H' + String(i + 1).padStart(3, '0'),
+    s = r.spec
+  const rows = [
+    'from,to,method,internal_mm,slope_pct,effective_m2,demand_l_s,capacity_l_s,ratio,theoretical_mm,status',
+  ]
+  for (const p of r.pipes)
+    rows.push(
+      [
+        p.from,
+        p.to,
+        p.method,
+        p.internalMm,
+        p.slopePercent,
+        p.effectiveM2,
+        p.demandLs,
+        p.capacityLs,
+        p.utilization,
+        p.requiredBoreMm,
+        p.status,
+      ].join(','),
+    )
+  save(name + '.csv', [...rows, ''].join('\r\n'))
+  const f = (v, d = 3) => (v == null ? '—' : v.toFixed(d))
+  const status = {
+    over: 'Excede',
+    within: 'Dentro',
+    missing: 'Dados em falta',
+    inactive: 'Inativo',
+    invalid: 'Rever percurso',
+  }
+  save(
+    name + '.html',
+    `<!doctype html><html lang="pt"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Arqon · ${s.roof}</title>
+<style>body{margin:4vw auto;padding:0 20px;max-width:980px;color:#14333b;font:15px/1.5 system-ui}h1{font-size:30px;line-height:1.15}h2{font-size:18px;margin-top:24px}header{color:#087567;font-weight:700;letter-spacing:1px}aside{background:#ebf4f1;padding:12px;border-left:4px solid #097970}section{overflow:auto}table{width:100%;border-collapse:collapse;font-size:13px;font-variant-numeric:tabular-nums}td,th{padding:7px;border-bottom:1px solid #dfe6e6;text-align:right}td:first-child,th:first-child{text-align:left}.over,.invalid{color:#a93512;background:#fff0eb}.missing{background:#fff5da}a{color:#056859}small{overflow-wrap:anywhere}@media print{body{margin:0;font-size:11px}td,th{padding:3px;font-size:10px}h2{break-after:avoid}}</style>
+<header>ARQON / ESTUDO PLUVIAL · ${name}</header>
+<h1>${escape(s.location)} · ${s.roof}</h1>
+<p>${s.region === 'manual' ? 'Entrada manual · ' + escape(s.source) : 'Portugal · região ' + s.region + ' indicada pelo autor, a confirmar'} · T = ${s.years} anos · ${s.minutes} min</p>
+<aside><strong>${f(r.mmH, 2)} mm/h · ${f(r.totalLs)} L/s</strong> · Projeção ${f(r.planM2, 2)} m² · Área efetiva ${f(r.effectiveM2, 2)} m² · Sem saída ${f(r.unservedLs)} L/s</aside>
+<p>${r.outfalls.map((q) => q.id + ' · ' + f(q.demandLs) + ' L/s').join(' &nbsp; / &nbsp; ')}</p>
+<p>${report.stormwater
+      .find((q) => q.spec.roof === s.roof)
+      .issues.map((q) => q.code + ' · ' + q.at)
+      .join(' / ')}</p>
+<h2>Verificação por troço</h2>
+<section><table><thead><tr><th>Troço</th><th>Método</th><th>Ø int. mm</th><th>i %</th><th>m² efet.</th><th>Q L/s</th><th>Cap. L/s</th><th>Uso</th><th>Ø teór. mm</th><th>Estado</th></tr></thead><tbody>
+${r.pipes.map((p) => `<tr class="${p.status}"><td>${p.from} → ${p.to}</td><td>${p.method}</td><td>${p.internalMm ?? '—'}</td><td>${f(p.slopePercent, 2)}</td><td>${f(p.effectiveM2, 2)}</td><td>${f(p.demandLs)}</td><td>${f(p.capacityLs)}</td><td>${p.utilization === null ? '—' : f(p.utilization * 100, 1) + '%'}</td><td>${p.requiredBoreMm ?? '—'}</td><td>${status[p.status]}</td></tr>`).join('')}</tbody></table></section>
+<h2>Hipóteses e método</h2>
+<p>${r.curve ? 'I = ' + r.curve.a + ' × t^(' + r.curve.b + '), t em minutos. ' : ''}Q = I × Σ(C × A) / 3600. C = 1 por omissão. Alterações por face · ${
+      Object.entries(s.coefficients ?? {})
+        .map(([k, v]) => k + ' = ' + v)
+        .join(', ') || 'nenhuma'
+    }.</p>
+<p>Coletor circular cheio em regime uniforme · Manning, n = ${s.manning ?? '—'}. Tubo vertical · Wyly–Eaton, kB = ${s.kMm ?? '—'} mm, f = ${s.fill ?? '—'}. O diâmetro teórico é o resultado da inversão da fórmula arredondado para cima.</p>
+<p>${r.comparison.map((q) => q.years + ' anos · ' + f(q.mmH, 2) + ' mm/h').join(' / ')}</p>
+<p><strong>Estudo preliminar.</strong> ${r.warnings.includes('exploratory') ? 'Cenário exploratório. ' : ''}Confirmar os dados locais, o período de retorno, a carga à entrada, os diâmetros comerciais, acessórios, perdas e condições a jusante. Os resultados não certificam conformidade nem a ativação dos descarregadores.</p>
+<p>${r.references.map((url, i) => `<a href="${url}">${['DR 23/95', 'Tabela IDF', 'EPA SWMM', 'HR Wallingford'][i]}</a>`).join(' · ')} · <a href="${name}.csv">CSV</a></p><small>${await revision(source)}</small></html>`,
+  )
+}
+
 save(
   'index.html',
   `<!doctype html><html lang="pt"><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>Arqon · Pormenores</title><style>body{font:16px system-ui;color:#183f37;background:#edf3f0;margin:4vw auto;max-width:880px;padding:0 12px}a{color:#006858}article{padding:16px;margin:20px auto;background:white;border-radius:12px}img{max-width:100%;display:block;margin:auto}small{overflow-wrap:anywhere}</style><small>ARQON / CONJUNTOS CONSTRUTIVOS</small><h1>${escape(m.building)}</h1><p>${rows.length} peças · ${+rows.reduce((s, p) => s + p.volume, 0).toFixed(9)} m³ · <a href="model.ifc">IFC4</a> · <a href="manifest.json">Manifesto</a></p>Para imprimir à escala, abra o SVG a 100% e confirme a barra de 100 mm. <br>Os perfis DXF usam milímetros à escala real.${report.catchments
@@ -151,6 +212,11 @@ save(
     .map((n, i) => {
       const stem = 'W' + String(i + 1).padStart(3, '0')
       return `<article><b>${escape(n.spec.roof)}</b> · Principal ${n.primaryM2} m² · Emergência ${n.overflowM2} m² · Sem saída ${n.unservedM2} m² · <a href="${stem}.dxf">Rede 3D DXF</a> · <a href="${stem}.csv">Tubos CSV</a></article>`
+    })
+    .join('')}${report.rainfall
+    .map((r, i) => {
+      const stem = 'H' + String(i + 1).padStart(3, '0')
+      return `<article><b>${r.spec.roof}</b> · <a href="${stem}.html">Relatório pluvial</a> · <a href="${stem}.csv">CSV</a></article>`
     })
     .join(
       '',

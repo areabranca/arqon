@@ -1,3 +1,4 @@
+import { Rainfall } from './Rainfall'
 import { Stormwater } from './Stormwater'
 import { Catchments } from './Catchments'
 import { Drainage } from './Drainage'
@@ -15,6 +16,7 @@ export const modes: Record<BuildMode, string> = {
   structure: t('Structure', 'Estrutura'),
   physical: t('Physical construction', 'Construção física'),
   insulation: t('Insulation', 'Isolamento'),
+  rainfall: t('Rainfall and capacity', 'Precipitação e capacidade'),
   stormwater: t('Stormwater network', 'Rede de águas pluviais'),
   catchments: t('Catchments', 'Bacias pluviais'),
   drainage: t('Roof drainage', 'Drenagem pluvial'),
@@ -241,6 +243,9 @@ export function ConstructionPanel({
           </>
         )}
       </section>
+      {view.mode === 'rainfall' && (
+        <Rainfall model={model} source={source} compile={compile} save={save} disabled={disabled} />
+      )}
       {view.mode === 'stormwater' && (
         <Stormwater
           model={model}

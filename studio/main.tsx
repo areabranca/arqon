@@ -1,3 +1,4 @@
+import rainExample from '../examples/rainfall.arq?raw'
 import stormExample from '../examples/stormwater.arq?raw'
 import catchExample from '../examples/catchments.arq?raw'
 import drainExample from '../examples/drainage.arq?raw'
@@ -141,6 +142,7 @@ const examples: Record<string, string> = {
   'Connections.arq': connections,
   'Cedar.arq': cedar,
   'Portico.arq': portico,
+  'Rainfall.arq':rainExample,
   'Stormwater.arq':stormExample,
   'Catchments.arq':catchExample,
   'Drainage.arq':drainExample,

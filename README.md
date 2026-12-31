@@ -35,6 +35,8 @@ Render a [two-storey example](https://github.com/areabranca/arqon/blob/main/docs
 
 Try the [calibrated render and local catalogue](https://github.com/areabranca/arqon/blob/main/docs/codex.md#calibrated-review-and-local-catalogue). Keep Cycles as the reference when using optional AI denoising.
 
+Inspect [rainfall scenarios and hydraulic screening](https://github.com/areabranca/arqon/blob/main/docs/rainfall.md) in Studio using the [Twin example](https://github.com/areabranca/arqon/blob/main/examples/rainfall.arq).
+
 Test [stormwater networks and overflows](https://github.com/areabranca/arqon/blob/main/docs/stormwater.md) in Studio with the [blocked inlet example](https://github.com/areabranca/arqon/blob/main/examples/stormwater.arq). Compare primary, emergency and unserved areas.
 
 Explore [multi-plane roofs and catchments](https://github.com/areabranca/arqon/blob/main/docs/catchments.md) in Studio. Remove one outlet in the [two-basin example](https://github.com/areabranca/arqon/blob/main/examples/catchments.arq) and inspect the affected area.
@@ -128,7 +130,7 @@ It also connects to design tools. IFC4 carries the approved model to Archicad, S
 Once both packages are public, install the matching pair. The viewer consumes a compiled model from Vite or your server.
 
 ```sh
-npm install --save-exact @areabranca/arqon@1.0.0-rc.18.51 @areabranca/arqon-viewer@1.0.0-rc.18.51
+npm install --save-exact @areabranca/arqon@1.0.0-rc.18.52 @areabranca/arqon-viewer@1.0.0-rc.18.52
 ```
 
 ## An AI-oriented language
@@ -338,7 +340,7 @@ Install Node 22.12+ and run `npm run setup`. The checked-in WASM binary supports
 - `npm test` builds TypeScript and runs the regression suite.
 - `npm start` serves the classic playground.
 - `npm run standalone` writes `Arqon.html`.
-- `npm pack` builds the package. Then run `node dist/tools/check-package.js areabranca-arqon-1.0.0-rc.18.51.tgz`.
+- `npm pack` builds the package. Then run `node dist/tools/check-package.js areabranca-arqon-1.0.0-rc.18.52.tgz`.
 
 For public model changes, edit `src/model.rs`, run `npm run generate`, and commit the generated contracts with the rebuilt WASM. Rust changes need Rust 1.85.0 and the `wasm32-unknown-unknown` target.
 

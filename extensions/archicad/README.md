@@ -1,6 +1,6 @@
 # Arqon for Archicad 30 · Windows x64
 
-Development source preview for 1.0.0-rc.18.51. The offline converter is usable with Node 22.12+ on its own. The APX requires a separate native build and desktop acceptance. The public source kit excludes the APX.
+Development source preview for 1.0.0-rc.18.52. The offline converter is usable with Node 22.12+ on its own. The APX requires a separate native build and desktop acceptance. The public source kit excludes the APX.
 
 ## Leg-Up and Areabranca templates
 

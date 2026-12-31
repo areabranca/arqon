@@ -1142,3 +1142,71 @@ test('network rejects unknown endpoints, duplicate branches and invalid referenc
     assert.equal(r.diagnostics[0]?.code, 'S051')
   }
 })
+
+import { rainfall, idf, periods } from '../sdk/rainfall.js'
+const rainDemo = readFileSync('examples/rainfall.arq', 'utf8')
+function screen(s = rainDemo) {
+  return rainfall(model(s))[0]!
+}
+test('regional IDF uses explicit table, period and duration in minutes', () => {
+  assert.equal(idf('B', 10, 5).a, 232.21)
+  assert.equal(idf('C', 50, 10).b, -0.524)
+  for (const region of ['A', 'B', 'C'])
+    for (const y of periods) assert.ok(idf(region, y, 5).mmH > idf(region, y, 60).mmH)
+  assert.equal(screen().mmH, 120.13806124)
+  assert.equal(screen().totalLs, 1.60184082)
+  assert.equal(screen().comparison.length, 6)
+  assert.equal(rainfall(model(rainSource)).length, 0)
+})
+test('collector capacity, vertical bore and unknown inputs are distinct', () => {
+  const j = (s: string) => screen(s).pipes.find((q) => q.from === 'J')!
+  assert.equal(j(rainDemo).status, 'over')
+  assert.equal(j(rainDemo).capacityLs, 0.82886549)
+  assert.equal(j(rainDemo).requiredBoreMm, 45)
+  assert.equal(j(rainDemo.replace('"J":35', '"J":45')).status, 'within')
+  assert.equal(j(rainDemo.replace('"J":35', '"J":44')).status, 'over')
+  assert.equal(j(rainDemo.replace('"J":35,', '')).status, 'missing')
+  assert.equal(j(rainDemo.replace('"manning":0.013,', '')).capacityLs, null)
+  const v = screen().pipes[0]!
+  assert.equal(v.method, 'Wyly-Eaton')
+  assert.equal(v.capacityLs, 6.74295128)
+  assert.equal(screen(rainDemo.replace(',"fill":0.25', '')).pipes[0]?.status, 'missing')
+  assert.equal(screen().pipes.at(-1)?.status, 'inactive')
+})
+test('face coefficients affect only their tributaries, including emergency paths', () => {
+  const s = rainDemo.replace(
+    '"region":"A"',
+    '"region":"manual","source":"illustration","intensity":150,"coefficients":{"0":0.5}',
+  )
+  const a = screen(s)
+  assert.equal(a.effectiveM2, 45.75)
+  assert.equal(a.totalLs, 1.90625)
+  assert.equal(a.pipes[0]?.effectiveM2, 15.75)
+  assert.equal(a.pipes[2]?.effectiveM2, 30)
+  const b = screen(s.replace('"blocked":[]', '"blocked":["R6"]'))
+  assert.deepEqual(
+    b.outfalls.map((q) => q.demandLs),
+    [1.25, 0.65625],
+  )
+  assert.equal(b.pipes[0]?.status, 'invalid')
+  const d = screen(s.replace('"blocked":[]', '"blocked":["R6","Spill"]'))
+  assert.equal(d.unservedLs, 0.65625)
+  assert.equal(d.totalLs, d.unservedLs + d.outfalls[0]!.demandLs)
+})
+test('reject untraceable rain inputs, unattached networks and out-of-range diameters', () => {
+  for (const [a, b] of [
+    ['"years":10', '"years":15'],
+    ['"minutes":5', '"minutes":0'],
+    ['"region":"A"', '"region":"manual","intensity":90'],
+    ['"region":"A"', '"region":"C","intensity":90'],
+    ['"J":35', '"J":161'],
+    ['"J":35', '"Lost":35'],
+    ['"fill":0.25', '"fill":1'],
+    ['"bore":', '"coefficients":{"8":1},"bore":'],
+    ['"location":', '"extra":1,"location":'],
+  ] as const) {
+    const r = compile(rainDemo.replace(a, b))
+    assert.equal(r.success, false, a)
+    assert.equal(r.diagnostics[0]?.code, 'H052')
+  }
+})

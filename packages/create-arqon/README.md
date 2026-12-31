@@ -10,7 +10,7 @@ npm run build
 npm run dev
 ```
 
-Before publication install the included tarball in a clean directory with `npm install --ignore-scripts ./areabranca-create-arqon-1.0.0-rc.18.51.tgz` then run `npx --no-install create-arqon my-house --template team --bridge`.
+Before publication install the included tarball in a clean directory with `npm install --ignore-scripts ./areabranca-create-arqon-1.0.0-rc.18.52.tgz` then run `npx --no-install create-arqon my-house --template team --bridge`.
 
 | Template | What to edit |
 | --- | --- |

@@ -2,7 +2,7 @@
   "name": "arqon",
   "displayName": "Arqon",
   "publisher": "areabranca",
-  "version": "1.0.2211",
+  "version": "1.0.2212",
   "description": "Local Arqon BIM authoring, compiler diagnostics, completion and formatting.",
   "license": "Apache-2.0",
   "repository": "https://github.com/areabranca/arqon",
