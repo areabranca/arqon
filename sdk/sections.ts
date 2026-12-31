@@ -400,6 +400,7 @@ export const sectionDXF = (s: Section) => rectangleDXF(s.profiles)
 const escape = (s: string) =>
   s.replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;')
 export function assemblySheet(s: Section, scale: 5 | 10) {
+  const water=s.target.startsWith('Stormwater/')
   const sky=s.target.startsWith('Skylight/')
   const X = (x: number) => 140 + x / scale,
     Y = (y: number) => 144 - y / scale
@@ -484,12 +485,12 @@ export function assemblySheet(s: Section, scale: 5 | 10) {
  <text x="16" y="25">${escape(s.target)}</text>
  <text x="400" y="17" text-anchor="end" font-size="5">${s.axis === 'XY' ? 'PLANTA' : 'CORTE'}   ·   ${s.axis}   /   1:${scale}   /   A3</text>
  <path d="M16 32H404 M275 32V260 M16 260H404 M287 118H402" stroke="#708680" stroke-width=".28"/>
- ${body}${callout}${s.overlaps.map((p) => `<rect x="${X(p.x)}" y="${Y(p.y + p.h)}" width="${p.w / scale}" height="${p.h / scale}" fill="#cc502b" fill-opacity=".72"/>`).join('')}${!sky && s.thickness <= 900 ? dimension(s.thickness, s.normal === 'y', s.normal === 'y' ? -112 : 106) : ''}
- <text x="287" y="44" font-weight="bold">${sky?'CLARABOIA   /   DIMENSÕES   ·   mm':'PAREDE   /   EXTERIOR → INTERIOR   ·   mm'}</text>${layers}
+ ${body}${callout}${s.overlaps.map((p) => `<rect x="${X(p.x)}" y="${Y(p.y + p.h)}" width="${p.w / scale}" height="${p.h / scale}" fill="#cc502b" fill-opacity=".72"/>`).join('')}${!sky && !water && s.thickness <= 900 ? dimension(s.thickness, s.normal === 'y', s.normal === 'y' ? -112 : 106) : ''}
+ <text x="287" y="44" font-weight="bold">${water?'PLUVIAIS   /   COTAS LOCAIS   ·   mm':sky?'CLARABOIA   /   DIMENSÕES   ·   mm':'PAREDE   /   EXTERIOR → INTERIOR   ·   mm'}</text>${layers}
  <text x="287" y="125" font-weight="bold">MATERIAIS E PEÇAS${s.labels.length > 13 ? '  ·  13 DE ' + s.labels.length : ''}</text>${legend}
- <text x="287" y="230">${sky?'Cobertura':'Parede'}   ·   ${s.thickness} mm   ·   ${s.bands.length} ${sky?'cotas':'camadas'}${s.bands.length > 9 ? ' (lista parcial)' : ''}</text>
- <text x="287" y="240">Impermeabilização   /   ${s.waterproofing.length ? escape(s.waterproofing.join(', ').slice(0, 29)) : 'a definir'}</text>
- <text x="287" y="249">Estudo   /   ${sky?'Exterior da cobertura':'Exterior da parede de referência'} → ${s.exterior}</text>
+ <text x="287" y="230">${water?'Largura':sky?'Cobertura':'Parede'}   ·   ${s.thickness} mm   ·   ${s.bands.length} ${sky||water?'cotas':'camadas'}${s.bands.length > 9 ? ' (lista parcial)' : ''}</text>
+ <text x="287" y="240">${water?'Referência · piso do projeto':'Impermeabilização / '+(s.waterproofing.length ? escape(s.waterproofing.join(', ').slice(0, 29)) : 'a definir')}</text>
+ <text x="287" y="249">Estudo   /   ${water?'Superfície':sky?'Exterior da cobertura':'Exterior da parede de referência'} → ${s.exterior}</text>
  <text x="16" y="270">${notes}</text>${s.overlaps.length ? '<text x="155" y="270" fill="#aa3617">Sobreposição no remate · verificar encaixe</text>' : ''}<text x="16" y="281">Origem XYZ   /   ${s.origin.join('   ·   ')} mm    /    Área de corte 1000 × 950 mm</text>
  <text x="288" y="278">100 mm</text><path d="M310 277h${100 / scale}" stroke="#183d39" stroke-width="1.5"/><text x="400" y="278" text-anchor="end">Imprimir a 100%</text></svg>`
 }
@@ -520,4 +521,26 @@ export function lightSections(m:Model,l:ReturnType<typeof skylights>[number]):Se
  const axis=along?'YZ':'XZ'
  return {target:'Skylight/'+l.spec.id+'/'+axis,axis,origin:[mm(u),mm(v),mm(z+f.elevation)],profiles,labels,normal:'x',system:l.spec.roof,exterior:'cima',thickness:mm(l.slab+l.depth),frame:null,plate:mm(l.slab),trim:undefined,waterproofing:['Rufo','Impermeabilização'],bands:[{material:'Murete',mm:l.spec.curb,insulation:false},{material:'Isolamento',mm:l.spec.insulation,insulation:true},{material:'Rufo',mm:l.spec.flashing,insulation:false}],overlaps:[]}
  })
+}
+
+type StormNetwork = Report['stormwater'][number]
+export function boxSections(m:Model,n:StormNetwork,b:StormNetwork['boxes'][number]):Section[]{
+ const {rim,bottom,size}=b.spec
+ const floor=m.floors.find(q=>q.name===n.floor)!
+ const centres=rim-bottom>950?[rim-475,bottom+475]:[(rim+bottom)/2]
+ return centres.flatMap((z,i)=>[false,true].map(along=>{
+ const labels:string[]=[],profiles:Profile[]=[]
+ const axis=along?'YZ':'XZ'
+ for(const p of [b,...n.pipes.filter(p=>p.from===b.id||p.to===b.id)]){
+ const role='from' in p?'PIPE':'CHAMBER'
+ const label='from' in p?p.from+' → '+p.to+' · Ø'+p.mm:b.kind==='gully'?'Sumidouro':b.kind==='trap'?'Retenção de sedimentos':'Caixa de visita'
+ for(const polygon of drainSection(p.mesh,along,(along?b.x:b.y)/1000,(along?b.y:b.x)/1000,z/1000)){
+ const xs=polygon.map(p=>p[0]),ys=polygon.map(p=>p[1]),x=Math.min(...xs),y=Math.min(...ys)
+ if(!labels.includes(label))labels.push(label)
+ profiles.push({polygon,role,label,x,y,w:Math.max(...xs)-x,h:Math.max(...ys)-y,layer:'SEC_'+role+'_'+(labels.indexOf(label)+1)})
+ }
+ }
+ const bands=[['Tampa / grelha',rim],...b.ports.map(q=>[(q.out?'Saída · ':'Entrada · ')+q.other,q.invert] as const),['Fundo interior',bottom+b.spec.wall],['Base',bottom],['Depósito útil',b.sump]] as const
+ return {target:'Stormwater/'+n.spec.roof+'/'+b.id+'/'+axis+(centres.length>1?(i?'/base':'/top'):''),axis,origin:[b.x,b.y,z+mm(floor.elevation)],profiles,labels,normal:'x',system:b.id,exterior:'cima',thickness:size,frame:null,plate:undefined,trim:undefined,waterproofing:[],bands:bands.map(([material,mm])=>({material,mm,insulation:false})),overlaps:[]}
+ }))
 }

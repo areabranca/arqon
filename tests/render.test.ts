@@ -1528,3 +1528,47 @@ test('Reject unsafe edge and seam crossings, duplicates, bad profiles and unknow
  assert.equal(r.diagnostics[0]!.code,'K058')
  }
 })
+
+import {boxSections} from '../sdk/sections.js'
+const courtyard=readFileSync('examples/gullies.arq','utf8')
+test('Surface basin is counted once after the roof collectors join',()=>{
+ const n=network(courtyard),r=screen(courtyard)
+ assert.deepEqual(n.issues,[])
+ assert.equal(n.primaryM2,72)
+ assert.equal(n.pipes.find(p=>p.from==='J')!.areaM2,48)
+ assert.equal(r.effectiveM2,66)
+ assert.equal(r.pipes.find(p=>p.from==='Silt')!.effectiveM2,66)
+ assert.equal(r.totalLs,r.outfalls.find(q=>q.id==='Main')!.demandLs)
+ assert.equal(network(courtyard.replace('"blocked":[]','"rain":60,"blocked":[]')).outfalls[0]!.rainLitresPerSecond,1.1)
+})
+test('Blocked grate loses only its surface basin, overflow bypasses blocked collector',()=>{
+ const yard=courtyard.replace('"blocked":[]','"blocked":["Yard"]')
+ assert.equal(network(yard).unservedM2,24)
+ assert.equal(screen(yard).pipes.find(p=>p.from==='Silt')!.effectiveM2,48)
+ const s=network(courtyard.replace('"blocked":[]','"blocked":["Silt"]'))
+ assert.deepEqual([s.primaryM2,s.overflowM2,s.unservedM2],[0,18,54])
+})
+test('Chamber pipe lengths start at the outer wall and sections include both wall and ports',()=>{
+ const m=model(courtyard),n=stormwater(m)[0]!,b=n.boxes[2]!
+ assert.equal(b.storageL,98.304)
+ assert.equal(b.sump,240)
+ const p=n.pipes.find(p=>p.from==='J')!
+ assert.deepEqual(p.start,[3500,-1350,-500])
+ assert.deepEqual(p.end,[3500,-2600,-630])
+ assert.equal(p.slopePercent,10.4)
+ assert.ok(boxSections(m,n,b).every(s=>s.profiles.some(q=>q.role==='CHAMBER')))
+ assert.ok(billOfQuantities(m).some(row=>row.detail?.startsWith('gully ·')))
+})
+test('Backfall, high outlet, and disconnected pipe crossing are flagged',()=>{
+ assert.ok(network(courtyard.replace('"Left":-470','"Left":-600')).issues.some(i=>i.code==='raisedOutlet'))
+ assert.ok(network(courtyard.replace('3500,-6000,-850','3500,-6000,-710')).issues.some(i=>i.code==='backfall'))
+ const cross=courtyard.replace('["Main","outfall",3500,-6000,-850]','["Main","outfall",3500,-6000,-850],["X","bend",5800,-4000,-320],["Y","outfall",5800,-2000,-480]').replace('"links":[','"links":[["X","Y",90],')
+ assert.ok(network(cross).issues.some(i=>i.code==='pipeConflict'&&i.at==='Yard'))
+})
+test('Reject invalid ports, missing chamber detail, duplicate basins and invalid runoff',()=>{
+ for(const s of [courtyard.replace('"Left":-470,',''),courtyard.replace('"coefficient":0.75','"coefficient":1.1'),courtyard.replace('"bottom":-600','"bottom":-440'),courtyard.replace('6000,-3000','6000,-3001'),courtyard.replace('"node":"Yard"','"node":"J"'),courtyard.replace('"nodes":[','"nodes":[["G2","gully",6000,-5100,-345],["Q","outfall",6900,-5100,-500],').replace('"links":[','"links":[["G2","Q",90],').replace('"boxes":[','"boxes":[{"node":"G2","size":500,"wall":50,"rim":0,"bottom":-650,"inverts":{},"basin":"Patio","areaM2":1,"coefficient":1},')]){
+ const r=compile(s)
+ assert.ok(!r.success)
+ assert.equal(r.diagnostics[0]!.code,'S051')
+ }
+})

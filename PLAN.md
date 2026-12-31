@@ -2,13 +2,17 @@
 
 The [roadmap](ROADMAP.md) covers the longer term. This plan tracks one working milestone and its successor. At each handoff, record what passed, move incomplete work forward explicitly and update both files.
 
+## v1.0.0-rc.18.59 · Stormwater chambers and gullies
+
+Replay the [courtyard study](docs/gullies.md). Check roof and site loads separately, compare pipe ends to chamber ports and verify grate blockage and overflow. Independent survey, grate interception capacity and office details remain pending.
+
+### Next · RC.18.60 Site walls and fences
+
+Trace site boundaries over terrain. Separate retaining and enclosure walls, stepped panels, posts, gates and footings. Check openings, gradients, lengths, quantities and conflicts with site drainage in Studio and exchange files.
+
 ## v1.0.0-rc.18.58 · Skylights and roof openings
 
 Replay the [skylight study](docs/skylights.md). Flat, sloped, paired, unfilled and single-layer cases passed IFC and DXF checks. Keep detailed flow diversion, coplanar face crossings and structural and supplier review open.
-
-### Next · RC.18.59 Stormwater chambers and gullies
-
-Extend the network with inspection chambers, grated inlets and silt traps. Check invert elevations, inlet catchments, slopes, outfalls and overflows against measured IFC geometry and plan sections. Follow with site walls and fences.
 
 ## v1.0.0-rc.18.57 · Insulated shutter boxes and façade continuity
 

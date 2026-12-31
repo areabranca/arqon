@@ -1,4 +1,4 @@
-import { lightSections, sectionBuilder, assemblySheet, sectionDXF } from '../dist/sdk/sections.js'
+import { boxSections, lightSections, sectionBuilder, assemblySheet, sectionDXF } from '../dist/sdk/sections.js'
 import { thermal, insulation } from '../dist/sdk/thermal.js'
 import { readFileSync, mkdirSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
@@ -19,7 +19,9 @@ const m = result.model,
   rows = await exchangeRows(m)
 const report = thermal(m, insulation(source)),
   cut = sectionBuilder(m, report)
-const sections = report.skylights.flatMap(l=>lightSections(m,l)).map((s,i)=>({id:'S'+String(i+1).padStart(3,'0'),...s}))
+const cuts=[...report.stormwater.flatMap(n=>n.boxes.flatMap(b=>boxSections(m,n,b))),...report.skylights.flatMap(l=>lightSections(m,l))]
+if(cuts.length>256)throw Error('Maximum 256 assembly sheets per export')
+const sections=cuts.map((s,i)=>({id:'S'+String(i+1).padStart(3,'0'),...s}))
 for (const a of report.findings) {
   const drawing = cut(a)
   if (!drawing?.profiles.length) continue
@@ -35,7 +37,7 @@ save('model.ifc', ifc)
 if(report.skylights.length)save('K001.csv',['id,host,plan_m2,surface_m2,removed_m3,glass_m2,drainage_review',...report.skylights.map(l=>[l.spec.id,l.host,l.planM2,l.surfaceM2,l.removedM3,l.glassM2,l.drainage].join(','))].join('\n')+'\n')
 for (const [i, n] of report.stormwater.entries()) {
   const name = 'W' + String(i + 1).padStart(3, '0')
-  const points = new Map(n.nodes.map((node) => [node.id, node.point]))
+  if(n.boxes.length)save(name+'-boxes.csv',['node,type,size_mm,wall_mm,rim_mm,bottom_mm,inverts_mm,outlet_mm,sump_mm,storage_l,basin,area_m2,coefficient',...n.boxes.map(b=>[b.id,b.kind,b.spec.size,b.spec.wall,b.spec.rim,b.spec.bottom,b.ports.filter(q=>!q.out).map(q=>q.other+'='+q.invert).join('|'),b.outlet,b.sump,b.storageL,b.spec.basin,b.spec.areaM2,b.spec.coefficient].join(','))].join('\n')+'\n')
   const dxf = [
     0,
     'SECTION',
@@ -58,8 +60,8 @@ for (const [i, n] of report.stormwater.entries()) {
   ]
   const rows = ['from,to,kind,diameter_mm,length_m,drop_mm,slope_percent,area_m2,branch']
   for (const [j, p] of n.pipes.entries()) {
-    const [a, b, z] = points.get(p.from),
-      [x, y, h] = points.get(p.to)
+    const [a, b, z] = p.start,
+      [x, y, h] = p.end
     const branch = p.emergency ? 'overflow' : 'primary'
     dxf.push(
       0,
@@ -88,6 +90,27 @@ for (const [i, n] of report.stormwater.entries()) {
     rows.push(
       [p.from, p.to, p.kind, p.mm, p.lengthM, p.dropMm, p.slopePercent, p.areaM2, branch].join(','),
     )
+  }
+  let handle=1024
+  for(const b of n.boxes){
+    const {size,wall,rim,bottom}=b.spec
+    const radius=size/2
+    const line=(layer,x,y,u,v,z)=>dxf.push(0,'LINE',5,(handle++).toString(16),100,'AcDbEntity',8,layer+'_'+b.id,100,'AcDbLine',10,x,20,y,30,z,11,u,21,v,31,z)
+    for(const z of [rim,bottom]){
+      const layer=z===rim?'BOX_RIM':'BOX_BASE'
+      for(const sign of [-1,1]){
+        line(layer,b.x-radius,b.y+sign*radius,b.x+radius,b.y+sign*radius,z)
+        line(layer,b.x+sign*radius,b.y-radius,b.x+sign*radius,b.y+radius,z)
+      }
+    }
+    for(const sx of [-1,1])for(const sy of [-1,1]){
+      const x=b.x+sx*radius,y=b.y+sy*radius
+      dxf.push(0,'LINE',5,(handle++).toString(16),100,'AcDbEntity',8,'BOX_SIDE_'+b.id,100,'AcDbLine',10,x,20,y,30,bottom,11,x,21,y,31,rim)
+    }
+    if(b.kind==='gully')for(let k=0;k<9;k++){
+      const x=b.x-radius+(2*k+.5)*size/17
+      line('GRATE',x,b.y-radius+wall,x,b.y+radius-wall,rim)
+    }
   }
   save(name + '.dxf', [...dxf, 0, 'ENDSEC', 0, 'EOF', ''].join('\r\n'))
   save(name + '.csv', [...rows, ''].join('\r\n'))

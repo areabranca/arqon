@@ -56,7 +56,7 @@ export function stormMeshes(
               : 0x708796
         : bad.has(p.id)
           ? 0xcf3726
-          : p.kind === 'outfall'
+          : p.kind==='gully' ? 0x008878 : p.kind==='trap'?0x965827 : p.kind === 'outfall'
             ? 0x128363
             : p.kind === 'overflow'
               ? 0xe38b20

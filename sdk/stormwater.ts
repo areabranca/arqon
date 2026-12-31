@@ -1,11 +1,13 @@
+import { chambers, checkObstacles, type BoxSpec } from './chambers.js'
 import { catchments } from './catchments.js'
 import { formMesh } from './forms.js'
 import type { Model } from './model.js'
 
 type Point = [number, number, number]
-type Kind = 'bend' | 'chamber' | 'outfall' | 'overflow'
+type Kind = 'gully' | 'trap' | 'bend' | 'chamber' | 'outfall' | 'overflow'
 type Node = { id: string; kind: Kind | 'inlet'; point: Point; protects?: number }
 type Spec = {
+  boxes?: BoxSpec[]
   roof: string
   nodes: [string, Kind, number, number, number, number?][]
   links: [string, string, number][]
@@ -70,10 +72,12 @@ function inside(p: Point, poly: Point[]) {
     return (b[0] - a[0]) * (p[1] / 1000 - a[1]) - (b[1] - a[1]) * (p[0] / 1000 - a[0]) >= -1e-9
   })
 }
-function build(spec: Spec, c: Study, line: number) {
+function build(m: Model, spec: Spec, c: Study, line: number) {
   const { nodes, links, blocked = [], rain } = spec
   if (
-    Object.keys(spec).some((k) => !['roof', 'nodes', 'links', 'blocked', 'rain'].includes(k)) ||
+    Object.keys(spec).some(
+      (k) => !['roof', 'nodes', 'links', 'boxes', 'blocked', 'rain'].includes(k),
+    ) ||
     !Array.isArray(nodes) ||
     !Array.isArray(links) ||
     nodes.length > 256 ||
@@ -99,7 +103,7 @@ function build(spec: Spec, c: Study, line: number) {
       !/^[_A-Za-z]\w{0,47}$/.test(id) ||
       /^R\d+$/.test(id) ||
       byId.has(id) ||
-      !['bend', 'chamber', 'outfall', 'overflow'].includes(kind) ||
+      !['bend', 'chamber', 'trap', 'gully', 'outfall', 'overflow'].includes(kind) ||
       ![x, y, z].every(valid) ||
       row.length !== (kind === 'overflow' ? 6 : 5)
     )
@@ -122,8 +126,19 @@ function build(spec: Spec, c: Study, line: number) {
       }
     }
     byId.set(id, node)
-    if (kind !== 'bend')
-      components.push({ id, kind, mesh: box(node.point, kind === 'chamber' ? 0.48 : 0.18) })
+  }
+  if (links.some((l) => !Array.isArray(l) || l.length !== 3))
+    throw Error('Expected [from,to,diameter]')
+  const boxes = chambers(spec.boxes === undefined ? [] : spec.boxes, byId, links, issue)
+  for (const node of byId.values()) {
+    const { id, kind } = node
+    if (kind === 'bend' || kind === 'inlet') continue
+    components.push({
+      id,
+      kind,
+      mesh:
+        boxes.find((q) => q.id === id)?.mesh ?? box(node.point, kind === 'chamber' ? 0.48 : 0.18),
+    })
   }
   if (blocked.some((id) => !byId.has(id)) || new Set(blocked).size !== blocked.length)
     throw Error('Unknown or repeated blocked node')
@@ -138,6 +153,7 @@ function build(spec: Spec, c: Study, line: number) {
       !b ||
       a.kind === 'outfall' ||
       b.kind === 'inlet' ||
+      b.kind === 'gully' ||
       b.kind === 'overflow' ||
       outgoing.has(from) ||
       !Number.isInteger(mm) ||
@@ -147,8 +163,20 @@ function build(spec: Spec, c: Study, line: number) {
     )
       throw Error('Check pipe endpoints, unique direction, length and diameter')
     outgoing.set(from, index)
-    const [x, y, z] = a.point,
-      [u, v, w] = b.point,
+    const start = boxes.find((q) => q.id === from)?.ports.find((p) => p.out)?.point ?? a.point
+    const end =
+      boxes.find((q) => q.id === to)?.ports.find((p) => !p.out && p.other === from)?.point ??
+      b.point
+    if (
+      distance(start, end) < 1 ||
+      ((start !== a.point || end !== b.point) &&
+        (end[0] - start[0]) * (b.point[0] - a.point[0]) +
+          (end[1] - start[1]) * (b.point[1] - a.point[1]) <=
+          0)
+    )
+      throw Error('No clear run between ports')
+    const [x, y, z] = start,
+      [u, v, w] = end,
       h = Math.hypot(x - u, y - v),
       drop = z - w
     if (drop <= 0) issue(drop ? 'backfall' : 'level', from)
@@ -157,12 +185,14 @@ function build(spec: Spec, c: Study, line: number) {
       to,
       mm,
       kind: h ? 'collector' : 'downpipe',
-      lengthM: round(distance(a.point, b.point) / 1000),
+      start,
+      end,
+      lengthM: round(distance(start, end) / 1000),
       dropMm: drop,
       slopePercent: h ? round((100 * drop) / h) : null,
       areaM2: 0,
       emergency: false,
-      mesh: pipe(a.point, b.point, mm),
+      mesh: pipe(start, end, mm),
     }
   })
   // One downstream edge per node permits deterministic merging without duplicating load.
@@ -182,6 +212,7 @@ function build(spec: Spec, c: Study, line: number) {
     for (const v of chain) checked.add(v)
   }
   for (const id of blocked) issue('blocked', id)
+  checkObstacles(m, c.spec.floor, boxes, pipes, issue)
   const invalid = new Set(issues.map((i) => i.at))
   function trace(id: string) {
     const path: string[] = [],
@@ -196,11 +227,20 @@ function build(spec: Spec, c: Study, line: number) {
     }
     return { path, ok: false }
   }
+  const weighted = new Map<string, number>()
   const assigned = new Map<string, number>(),
     used = new Set<string>()
-  const routes = c.spec.outlets.map((n) => {
-    const inlet = 'R' + n,
-      area = c.basins.find((b) => b.target === 'outlet/' + n)!.planM2
+  const surfaces = boxes
+    .filter((q) => q.kind === 'gully')
+    .map((q) => ({ inlet: q.id, area: q.spec.areaM2!, n: -1 }))
+  const routes = [
+    ...c.spec.outlets.map((n) => ({
+      inlet: 'R' + n,
+      area: c.basins.find((b) => b.target === 'outlet/' + n)!.planM2,
+      n,
+    })),
+    ...surfaces,
+  ].map(({ n, inlet, area }) => {
     const primary = trace(inlet),
       alt = backup.get(n),
       overflow = alt ? trace(alt.id) : null
@@ -222,6 +262,11 @@ function build(spec: Spec, c: Study, line: number) {
         if (i !== undefined) pipes[i]!.areaM2 = round(pipes[i]!.areaM2 + area)
       }
       const end = active.path.at(-1)!
+      weighted.set(
+        end,
+        (weighted.get(end) ?? 0) +
+          area * (boxes.find((b) => b.id === inlet)?.spec.coefficient ?? 1),
+      )
       assigned.set(end, round((assigned.get(end) ?? 0) + area))
     } else issue('noRoute', inlet)
     return {
@@ -246,7 +291,8 @@ function build(spec: Spec, c: Study, line: number) {
       return {
         id,
         areaM2,
-        rainLitresPerSecond: rain === undefined ? null : round((areaM2 * rain) / 3600),
+        rainLitresPerSecond:
+          rain === undefined ? null : round(((weighted.get(id) ?? 0) * rain) / 3600),
       }
     })
   return {
@@ -255,6 +301,7 @@ function build(spec: Spec, c: Study, line: number) {
     floor: c.spec.floor,
     nodes: [...byId.values()],
     pipes,
+    boxes,
     components,
     routes,
     outfalls,
@@ -276,7 +323,15 @@ export function attachStormwater(m: Model, source: string) {
       const c = catchments(m).find((r) => r.spec.id === spec?.roof)
       if (!c || studies.some((r) => r.spec.roof === spec.roof))
         throw Error('Expected one network per existing catchment roof')
-      studies.push(build(spec, c, i + 1))
+      const study = build(m, spec, c, i + 1)
+      if (
+        study.boxes.some(
+          (b) =>
+            b.spec.basin && studies.some((s) => s.boxes.some((q) => q.spec.basin === b.spec.basin)),
+        )
+      )
+        throw Error('Repeated surface basin')
+      studies.push(study)
     } catch (e) {
       throw Error(
         '@stormwater at line ' + (i + 1) + ' · ' + (e instanceof Error ? e.message : String(e)),

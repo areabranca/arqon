@@ -1,0 +1,24 @@
+// @arqon 1
+// Construction > Stormwater network. Inspect J, Yard and Silt. Synthetic levels and rainfall.
+building Courtyard {
+  material Render { color "#f2eee5" }
+  material Cork { color "#c5a57a" }
+  material Block { color "#b5846f" }
+  material EPDM { color "#246498" price 12 EUR/m2 }
+  material Zinc { color "#857967" }
+  material VapourFilm { color "#8866ab" }
+  assembly Shell { layers { Render 15 mm Cork 80 mm Block 190 mm Render 15 mm } }
+  floor Ground {
+    height 3 m slab 200 mm exterior Shell
+    room Hall { at (0 m,0 m) size (8 m,6 m) }
+    wall Front { side Hall south }
+    wall East { side Hall east }
+    wall Back { side Hall north }
+    wall West { side Hall west }
+    roof flat thickness 220 mm
+  }
+}
+// @insulation Cork
+// @catchment {"id":"Twin","floor":"Ground","mm":100,"points":[[0,0,3680],[3000,0,3680],[8000,0,3680],[8000,6000,3680],[3000,6000,3680],[0,6000,3680],[1500,3000,3320],[5500,3000,3320]],"faces":[[0,1,6],[1,4,6],[4,5,6],[5,0,6],[1,2,7],[2,3,7],[3,4,7],[4,1,7]],"outlets":[6,7]}
+// @stormwater {"roof":"Twin","nodes":[["West","bend",1500,3000,-180],["East","bend",5500,3000,-180],["Left","bend",1500,-1000,-300],["Right","bend",5500,-1000,-300],["J","chamber",3500,-1000,-500],["Yard","gully",6000,-3000,-380],["Silt","trap",3500,-3000,-730],["Main","outfall",3500,-6000,-850],["Spill","overflow",1100,3000,3470,6],["Edge","bend",-700,3000,3390],["Foot","bend",-700,3000,-120],["Safe","outfall",-700,-2700,-260]],"links":[["R6","West",110],["West","Left",125],["Left","J",125],["R7","East",110],["East","Right",125],["Right","J",125],["J","Silt",160],["Yard","Silt",125],["Silt","Main",200],["Spill","Edge",90],["Edge","Foot",90],["Foot","Safe",110]],"blocked":[],"boxes":[{"node":"J","size":700,"wall":70,"rim":0,"bottom":-720,"inverts":{"Left":-470,"Right":-460}},{"node":"Yard","size":500,"wall":50,"rim":-20,"bottom":-600,"inverts":{},"basin":"Patio","areaM2":24,"coefficient":0.75},{"node":"Silt","size":800,"wall":80,"rim":0,"bottom":-1150,"inverts":{"J":-710,"Yard":-660}}]}
+// @rainfall {"roof":"Twin","location":"Santa Maria da Feira (estudo)","region":"A","minutes":5,"years":10,"bore":{"R6":100,"R7":100,"West":110,"East":110,"J":145,"Spill":80,"Edge":80,"Foot":100,"Left":110,"Right":110,"Silt":180,"Yard":110},"manning":0.013,"kMm":0.25,"fill":0.25}

@@ -136,6 +136,13 @@ function build(spec: Spec, line: number, n: Network, c: Roof) {
     const inlet = 'R' + r.target.split('/')[1]
     areas.set(inlet, (areas.get(inlet) ?? 0) + area)
   }
+  let siteM2=0
+  for(const b of n.boxes)if(b.kind==='gully'){
+    const a=b.spec.areaM2!*b.spec.coefficient!
+    siteM2+=b.spec.areaM2!
+    effective+=a
+    areas.set(b.id,a)
+  }
   for (const r of n.routes) {
     const area = areas.get(r.inlet) ?? 0
     const route = r.via === 'primary' ? r.primary : r.via === 'overflow' ? r.overflow : null
@@ -206,7 +213,7 @@ function build(spec: Spec, line: number, n: Network, c: Roof) {
     mmH: round(mmH),
     warnings,
     references,
-    planM2: c.planM2,
+    planM2: round(c.planM2+siteM2),
     effectiveM2: round(effective),
     totalLs: round(flow(effective)),
     unservedLs: round(flow(unserved)),

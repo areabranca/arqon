@@ -369,6 +369,20 @@ def validate(folder, office):
     for idx, network in enumerate(manifest.get('stormwater', []),1):
         prefix = 'Stormwater/'+network['spec']['roof']+'/'
         points = {p['id']:p['point'] for p in network['nodes']}
+        boxes = {b['id']: b for b in network.get('boxes', [])}
+        for key,b in boxes.items():
+            obj = pieces[prefix+key]
+            spec = b['spec']
+            classification={'chamber':'INSPECTIONCHAMBER','trap':'SUMP','gully':'GULLYSUMP'}
+            check(obj.PredefinedType==classification[b['kind']],key+' classification')
+            props = element.get_psets(obj)['Arqon_Identity']
+            sump = b['outlet']-spec['bottom']-spec['wall']
+            check(equal(sump*(spec['size']-2*spec['wall'])**2/1e9,props['StorageM3']),key+' sump volume')
+            check(equal(props['Rim'],spec['rim']/1000) and equal(props['OutletInvert'],b['outlet']/1000),key+' levels')
+            for port in b['ports']:
+                line = next(p for p in network['pipes'] if (p['from'],p['to'])==((key,port['other']) if port['out'] else (port['other'],key)))
+                pt = line['start' if port['out'] else 'end']
+                check(equal(pt[2]-line['mm']/2,port['invert']) and equal(dist(pt[:2],points[key][:2]),spec['size']/2),key+' connection')
         for p in network['pipes']+network['components']:
             tag = prefix + (p['from']+'/'+p['to'] if 'from' in p else p['id'])
             item = pieces.pop(tag, None)
@@ -378,7 +392,11 @@ def validate(folder, office):
             mesh = geom.create_shape(settings,item)
             vertices = shape.get_vertices(mesh.geometry)
             coords = [(x,y,z+storey.Elevation) for x,y,z in p['mesh']['vertices']]
-            check((tag in removed or len(vertices)==len(coords)) and all(min(dist(v,q) for q in vertices)<1e-7
+            # Adjacent parts of one chamber can share vertices after IFC import.
+            if p.get('id') in boxes:
+                coords=list(set(coords))
+                vertices=list(set(map(tuple,vertices)))
+            check(len(vertices)==len(coords) and all(min(dist(v,q) for q in vertices)<1e-7
                       for v in coords), tag + ' vertices')
             props = element.get_psets(item)['Arqon_Identity']
             check(props['Role']==p['kind'],tag+' role')
@@ -388,6 +406,14 @@ def validate(folder, office):
         def check_network(path):
             drawing = ezdxf.readfile(path)
             check(drawing.units==4 and not drawing.audit().errors,f'{path}: mm')
+            for key,box in boxes.items():
+                spec=box['spec']
+                for role,z in [('RIM',spec['rim']),('BASE',spec['bottom'])]:
+                    edges=[e.dxf for e in drawing.modelspace() if e.dxf.layer=='BOX_'+role+'_'+key]
+                    check(len(edges)==4 and all(equal(dist(e.start,e.end),spec['size']) and
+                        equal(e.start.z,z) and equal(e.end.z,z) for e in edges),key+' '+role)
+                bars=[e for e in drawing.modelspace() if e.dxf.layer=='GRATE_'+key]
+                check(len(bars)==(9 if box['kind']=='gully' else 0),key+' grate')
             lines = [e for e in drawing.modelspace() if e.dxf.layer.startswith('SW_')]
             check(len(lines)==len(network['pipes']),f'{path}: line count')
             for j,p in enumerate(network['pipes']):
@@ -395,7 +421,7 @@ def validate(folder, office):
                 hits = [e for e in lines if e.dxf.layer==layer]
                 check(len(hits)==1 and hits[0].dxftype()=='LINE',layer)
                 e = hits[0].dxf
-                check(dist(e.start,points[p['from']])<0.01 and dist(e.end,points[p['to']])<0.01
+                check(dist(e.start,p.get('start',points[p['from']]))<0.01 and dist(e.end,p.get('end',points[p['to']]))<0.01
                       and equal(dist(e.start,e.end)/1000,p['lengthM']),layer+' route')
         filename = f'W{idx:03}.dxf'
         check_network(folder/filename)

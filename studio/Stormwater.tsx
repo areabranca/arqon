@@ -1,3 +1,4 @@
+import { assemblySheet, boxSections, sectionDXF } from '../sdk/sections'
 import { useState } from 'react'
 import { stormwater } from '../sdk/stormwater'
 import { t } from '../web/locale'
@@ -11,6 +12,10 @@ type Props = {
 }
 type Study = ReturnType<typeof stormwater>[number]
 const labels: Record<string, string> = {
+  raisedOutlet: t('Outlet above inlet', 'Saída acima da entrada'),
+  frameConflict: t('Structural conflict', 'Conflito estrutural'),
+  pipeConflict: t('Unconnected pipe crossing', 'Interferência com tubo sem ligação'),
+  boxConflict: t('Chamber overlap', 'Sobreposição de caixas'),
   blocked: t('Blocked', 'Obstrução'),
   level: t('Level pipe', 'Troço horizontal'),
   backfall: t('Backfall', 'Contrapendente'),
@@ -50,12 +55,13 @@ export function Stormwater(props: Props) {
     </section>
   )
 }
-function Editor({ source, compile, save, disabled, n }: Props & { n: Study }) {
-  const [node, select] = useState(''),
+function Editor({ model, source, compile, save, disabled, n }: Props & { n: Study }) {
+  const [node, select] = useState(n.boxes[0]?.id ?? ''),
     [note, tell] = useState('')
   const { spec } = n
   const current = n.nodes.find((q) => q.id === node) ?? n.nodes[0]
   const pipe = n.pipes.find((p) => p.from === current?.id)
+  const detail = n.boxes.find((b) => b.id === current?.id)
   const blocked = spec.blocked ?? []
   function apply(next: Study['spec']) {
     const sep = source.includes('\r\n') ? '\r\n' : '\n',
@@ -124,6 +130,70 @@ function Editor({ source, compile, save, disabled, n }: Props & { n: Study }) {
               ))}
             </select>
           </label>
+          {detail && (
+            <div data-box={detail.id}>
+              <strong>
+                {detail.kind === 'gully'
+                  ? t('Grated gully', 'Sumidouro com grelha')
+                  : detail.kind === 'trap'
+                    ? t('Silt trap', 'Caixa de retenção de sedimentos')
+                    : t('Inspection chamber', 'Caixa de visita')}
+              </strong>
+              <p>
+                {t('Outlet invert', 'Soleira de saída')} · {detail.outlet} mm
+              </p>
+              <p>
+                {t('Sump', 'Depósito')} · {detail.sump} mm · {detail.storageL} L
+              </p>
+              {detail.kind === 'gully' && (
+                <p>
+                  {detail.spec.basin} ·{' '}
+                  {Number((detail.spec.areaM2! * detail.spec.coefficient!).toFixed(4))} m²{' '}
+                  {t('effective', 'efetivos')}
+                </p>
+              )}
+              {boxSections(model, n, detail).map((sheet) => (
+                <details key={sheet.target}>
+                  <summary>
+                    {t('Section', 'Corte')} · {sheet.axis}{' '}
+                    {sheet.target.endsWith('/top')
+                      ? t('Upper', 'Superior')
+                      : sheet.target.endsWith('/base')
+                        ? t('Lower', 'Inferior')
+                        : ''}
+                  </summary>
+                  <img
+                    alt={sheet.target}
+                    style={{ width: '100%' }}
+                    src={
+                      'data:image/svg+xml;charset=utf-8,' +
+                      encodeURIComponent(assemblySheet(sheet, 5))
+                    }
+                  />
+                  {([5, 10] as const).map((k) => (
+                    <a
+                      key={k}
+                      download={sheet.target.replaceAll('/', '-') + '-1-' + k + '.svg'}
+                      href={
+                        'data:image/svg+xml;charset=utf-8,' +
+                        encodeURIComponent(assemblySheet(sheet, k))
+                      }
+                    >
+                      {' '}
+                      SVG 1:{k}{' '}
+                    </a>
+                  ))}
+                  <a
+                    download={sheet.target.replaceAll('/', '-') + '.dxf'}
+                    href={'data:application/dxf,' + encodeURIComponent(sectionDXF(sheet))}
+                  >
+                    {' '}
+                    DXF{' '}
+                  </a>
+                </details>
+              ))}
+            </div>
+          )}
           <button
             disabled={disabled}
             id="storm-block"
@@ -158,6 +228,30 @@ function Editor({ source, compile, save, disabled, n }: Props & { n: Study }) {
           const data = new FormData(e.currentTarget)
           apply({
             ...spec,
+            ...(detail
+              ? {
+                  boxes: spec.boxes!.map((b) =>
+                    b.node !== detail.id
+                      ? b
+                      : {
+                          ...b,
+                          size: Number(data.get('size')),
+                          wall: Number(data.get('wall')),
+                          rim: Number(data.get('rim')),
+                          bottom: Number(data.get('bottom')),
+                          inverts: Object.fromEntries(
+                            Object.keys(b.inverts).map((k) => [k, Number(data.get('port-' + k))]),
+                          ),
+                          ...(detail.kind === 'gully'
+                            ? {
+                                areaM2: Number(data.get('areaM2')),
+                                coefficient: Number(data.get('coefficient')),
+                              }
+                            : {}),
+                        },
+                  ),
+                }
+              : {}),
             rain: data.get('rain') === '' ? undefined : Number(data.get('rain')),
             nodes: spec.nodes.map((q) =>
               q[0] === current?.id
@@ -178,9 +272,58 @@ function Editor({ source, compile, save, disabled, n }: Props & { n: Study }) {
         }}
       >
         <div className="study-grid">
+          {detail && (
+            <>
+              {(
+                [
+                  ['size', t('Outer width', 'Largura exterior')],
+                  ['wall', t('Wall and base', 'Parede e base')],
+                  ['rim', t('Rim', 'Cota superior')],
+                  ['bottom', t('Base underside', 'Base inferior')],
+                ] as const
+              ).map(([k, label]) => (
+                <label key={k}>
+                  {label} · mm
+                  <input name={k} type="number" required defaultValue={detail.spec[k]} />
+                </label>
+              ))}
+              {Object.entries(detail.spec.inverts).map(([k, v]) => (
+                <label key={k}>
+                  {t('Inlet invert', 'Soleira de entrada')} {k} · mm
+                  <input name={'port-' + k} type="number" required defaultValue={v} />
+                </label>
+              ))}
+              {detail.kind === 'gully' && (
+                <>
+                  <label>
+                    {t('Surface area', 'Área exterior')} · m²
+                    <input
+                      name="areaM2"
+                      type="number"
+                      step="any"
+                      required
+                      defaultValue={detail.spec.areaM2}
+                    />
+                  </label>
+                  <label>
+                    {t('Runoff coefficient', 'Coeficiente de escoamento')}
+                    <input
+                      name="coefficient"
+                      type="number"
+                      step="any"
+                      min={0}
+                      max={1}
+                      required
+                      defaultValue={detail.spec.coefficient}
+                    />
+                  </label>
+                </>
+              )}
+            </>
+          )}
           {current && current.kind !== 'inlet' && (
             <label>
-              {t('Height', 'Cota')} · mm
+              {detail ? t('Outlet axis', 'Eixo de saída') : t('Height', 'Cota')} · mm
               <input name="z" id="storm-z" required type="number" defaultValue={current.point[2]} />
             </label>
           )}

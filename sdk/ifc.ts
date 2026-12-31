@@ -388,9 +388,10 @@ export async function exportIFC(model: Model, options: IfcOptions = {}): Promise
       }
       for(const q of n.components){
         const id=prefix+q.id
-        const [type,tag]=q.kind==='chamber'?['DISTRIBUTIONCHAMBERELEMENT','.INSPECTIONCHAMBER.']:q.kind==='overflow'?['WASTETERMINAL','.ROOFDRAIN.']:['BUILDINGELEMENTPROXY','.NOTDEFINED.']
+        const detail=n.boxes.find(d=>d.id===q.id)
+        const [type,tag]=q.kind==='gully'?['WASTETERMINAL','.GULLYSUMP.']:q.kind==='trap'?['DISTRIBUTIONCHAMBERELEMENT','.SUMP.']:q.kind==='chamber'?['DISTRIBUTIONCHAMBERELEMENT','.INSPECTIONCHAMBER.']:q.kind==='overflow'?['WASTETERMINAL','.ROOFDRAIN.']:['BUILDINGELEMENTPROXY','.NOTDEFINED.']
         const part=product(type!,id,place(base),bodyMesh(q.mesh),tag!)
-        properties(id,part,{Host:n.spec.roof,Role:q.kind})
+        properties(id,part,{Host:n.spec.roof,Role:q.kind,...(detail?{Rim:detail.spec.rim/1000,Bottom:detail.spec.bottom/1000,OutletInvert:detail.outlet/1000,SumpDepth:detail.sump/1000,StorageM3:detail.storageL/1000,InletArea:detail.spec.areaM2??0,Ports:detail.ports.map(p=>p.other+'='+p.invert).join('|')}: {})})
       }
     }
     const lights=skylights(model).filter(l=>l.floor===f)
