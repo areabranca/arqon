@@ -79,7 +79,7 @@ function totals(m: Model): Record<string, number> {
     'Structural clashes': findClashes(m).length,
   }
 }
-function compare(before: Model, after: Model) {
+export function compare(before: Model, after: Model) {
   const a = index(before),
     b = index(after)
   const changed = Array.from(new Set([...a.keys(), ...b.keys()])).flatMap((k) => {

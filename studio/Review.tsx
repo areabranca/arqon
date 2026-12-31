@@ -1,3 +1,5 @@
+import { Impact } from './Impact'
+import { impact, decide } from '../sdk/impact'
 import { Portugal } from './Portugal'
 import { screenPortugal } from '../sdk/portugal.js'
 import type { EditOperation } from '../sdk/review.js'
@@ -59,6 +61,12 @@ export function Review({
           ? 'Transfer 2 m² from Ground.Kitchen to Ground.Living'
           : '',
   )
+  const [context, setContext] = useState<{
+    full: ChangeRequest
+    proposal: string
+    data: Awaited<ReturnType<typeof impact>>
+  }>()
+  const [busy, setBusy] = useState(false)
   const [pending, setPending] = useState<Preview>()
   const [error, setError] = useState('')
   const [notice, setNotice] = useState('')
@@ -71,7 +79,7 @@ export function Review({
       show(null)
     }
   }, [source])
-  async function run(copy = false, command = input, operation?: EditOperation) {
+  async function run(copy = false, command = input, operation?: EditOperation | 'demo') {
     const ticket = ++generation.current
     setError('')
     setNotice('')
@@ -106,22 +114,90 @@ export function Review({
         return
       }
       const raw = command.trim()
-      const request: ChangeRequest = operation
-        ? { revision: rev, operations: [operation] }
-        : raw.startsWith('{')
-          ? JSON.parse(raw)
-          : { revision: rev, operations: localOperations(source, raw, compile) }
+      const request: ChangeRequest =
+        operation === 'demo'
+          ? { ...JSON.parse(raw), revision: rev }
+          : operation
+            ? { revision: rev, operations: [operation] }
+            : raw.startsWith('{')
+              ? JSON.parse(raw)
+              : { revision: rev, operations: localOperations(source, raw, compile) }
       const r = await review(source, request, compile)
       if (ticket !== generation.current) return
       if (!r.success)
         throw Error(
-          r.diagnostics.map((d) => d.code + ' · ' + t('Line', 'Linha') + ' ' + d.line + ' · ' + d.message).join('\n'),
+          r.diagnostics
+            .map((d) => d.code + ' · ' + t('Line', 'Linha') + ' ' + d.line + ' · ' + d.message)
+            .join('\n'),
         )
+      const data = await impact(source, r, compile)
+      if (ticket !== generation.current) return
+      setContext({ full: r.request, proposal: data.proposal, data })
       setPending(r)
       setPreview(true)
       show(r.model)
     } catch (e) {
       if (ticket === generation.current) setError((e as Error).message)
+    }
+  }
+  async function selectOperation(id: string) {
+    if (!context || !pending || busy) return
+    const included = new Set(pending.request.operations.map((op) => op.target))
+    if (included.has(id)) included.delete(id)
+    else included.add(id)
+    if (!included.size) {
+      setError(
+        t(
+          'Use Reject to discard all operations.',
+          'Use Rejeitar para descartar todas as alterações.',
+        ),
+      )
+      return
+    }
+    const ticket = ++generation.current
+    setBusy(true)
+    setError('')
+    try {
+      const operations = context.full.operations.filter((op) => included.has(op.target))
+      const next = await review(source, { revision: context.full.revision, operations }, compile)
+      if (!next.success) throw Error(next.diagnostics.map((d) => d.message).join(' · '))
+      const data = await impact(source, next, compile)
+      if (ticket !== generation.current) return
+      setContext({ ...context, data })
+      setPending(next)
+      setPreview(true)
+      show(next.model)
+    } catch (e) {
+      setError((e as Error).message)
+    } finally {
+      setBusy(false)
+    }
+  }
+  async function exportSelection(reviewer: string) {
+    if (!pending || !context || busy) return
+    const ticket = ++generation.current
+    setBusy(true)
+    try {
+      const accept = pending.request.operations.map((o) => o.target)
+      const reject = context.full.operations.map((o) => o.target).filter((k) => !accept.includes(k))
+      const packet = await decide(
+        source,
+        context.full,
+        { reviewer, proposal: context.proposal, accept, reject },
+        compile,
+      )
+      if (ticket !== generation.current || packet.result?.proposal !== context.data.proposal) return
+      const a = document.createElement('a')
+      a.href = URL.createObjectURL(
+        new Blob([JSON.stringify(packet, null, 2)], { type: 'application/json' }),
+      )
+      a.download = 'LegUp-' + packet.result.proposal.slice(0, 12) + '.json'
+      a.click()
+      setTimeout(() => URL.revokeObjectURL(a.href), 1000)
+    } catch (e) {
+      setError((e as Error).message)
+    } finally {
+      setBusy(false)
     }
   }
   function finish(accept: boolean) {
@@ -133,7 +209,10 @@ export function Review({
       setError('')
       setNotice(
         accept
-          ? t('Applied. Undo restores the previous design.', 'Aplicado. Anular restaura o desenho anterior.')
+          ? t(
+              'Applied. Undo restores the previous design.',
+              'Aplicado. Anular restaura o desenho anterior.',
+            )
           : t('Rejected. Source unchanged.', 'Rejeitado. Fonte inalterada.'),
       )
       setInput('')
@@ -162,7 +241,11 @@ export function Review({
     <div className="review">
       <h3>
         <Sparkles />
-        {pt ? t('PT · Correction', 'PT · Correção') : coordinated ? t('Coordination', 'Coordenação') : t('AI review', 'Revisão IA')}
+        {pt
+          ? t('PT · Correction', 'PT · Correção')
+          : coordinated
+            ? t('Coordination', 'Coordenação')
+            : t('AI review', 'Revisão IA')}
       </h3>
       {!pt && coordinated && (
         <>
@@ -188,7 +271,14 @@ export function Review({
               <h4>
                 {t('Structure × services', 'Estrutura × instalações')} · {clashes.length}
               </h4>
-              {!clashes.length && <p>{t('No structural clashes detected.', 'Não foram detetados conflitos estruturais.')}</p>}
+              {!clashes.length && (
+                <p>
+                  {t(
+                    'No structural clashes detected.',
+                    'Não foram detetados conflitos estruturais.',
+                  )}
+                </p>
+              )}
               {clashes.map((c) => (
                 <article className="clashCard" key={c.id}>
                   <strong>
@@ -234,14 +324,43 @@ export function Review({
       {!pending ? (
         <>
           <p>
-            {t('Paste a proposal from your AI client or try', 'Cole uma proposta do cliente de IA ou experimente')}{' '}
-            {coordinated ? 'Resolve Ground.Supply' : t('a local Widen or Transfer command', 'um comando local Widen ou Transfer')}.
+            {t(
+              'Paste a proposal from your AI client or try',
+              'Cole uma proposta do cliente de IA ou experimente',
+            )}{' '}
+            {coordinated
+              ? 'Resolve Ground.Supply'
+              : t('a local Widen or Transfer command', 'um comando local Widen ou Transfer')}
+            .
           </p>
+          {source.includes('building GardenStudy') && source.includes('point Far ') && (
+            <button
+              className="garden-preview"
+              onClick={() =>
+                run(
+                  false,
+                  JSON.stringify({
+                    revision: '',
+                    operations: [
+                      { kind: 'opening', target: 'Ground.View', changes: { width: 3.6 } },
+                      { kind: 'service', target: 'Ground.Far', changes: { elevation: 0.45 } },
+                    ],
+                  }),
+                  'demo',
+                )
+              }
+            >
+              {t('Garden window + outlet', 'Vão da sala + tomada')}
+            </button>
+          )}
           <textarea
             aria-label={t('Request or proposal', 'Pedido ou proposta')}
             rows={5}
             value={input}
-            placeholder={t('Describe a change for your AI client', 'Descreva uma alteração para o cliente de IA')}
+            placeholder={t(
+              'Describe a change for your AI client',
+              'Descreva uma alteração para o cliente de IA',
+            )}
             onChange={(e) => {
               generation.current++
               setInput(e.target.value)
@@ -295,17 +414,30 @@ export function Review({
             ))}
           </div>
           <div className="actions">
-            <button onClick={() => finish(false)}>{t('Reject', 'Rejeitar')}</button>
-            <button className="primary" onClick={() => finish(true)}>
+            <button disabled={busy} onClick={() => finish(false)}>
+              {t('Reject', 'Rejeitar')}
+            </button>
+            <button className="primary" disabled={busy} onClick={() => finish(true)}>
               <Check />
               {t('Approve', 'Aprovar')}
             </button>
           </div>
+          {context && (
+            <Impact
+              data={context.data}
+              full={context.full}
+              selected={pending.request.operations.map((o) => o.target)}
+              busy={busy}
+              toggle={selectOperation}
+              save={exportSelection}
+            />
+          )}
           {pt && (
             <>
               <h4>{t('PT dimensional checks', 'Verificações dimensionais PT')}</h4>
               <p>
-                {t('Failed checks', 'Verificações falhadas')} · {screenPortugal(source, pt).summary.fail} →{' '}
+                {t('Failed checks', 'Verificações falhadas')} ·{' '}
+                {screenPortugal(source, pt).summary.fail} →{' '}
                 {screenPortugal(pending.source, pending.model).summary.fail}
               </p>
               <p>

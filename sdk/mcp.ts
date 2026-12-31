@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+import { impact } from './impact.js'
 import { thermal, insulation } from './thermal.js'
 import { connections, footings } from './supports.js'
 import { render, assetIds } from './visual.js'
@@ -77,7 +78,7 @@ const tools = [
   {
     name: 'propose_changes',
     description:
-      'Validate atomic absolute dimensions in metres. Return request JSON for manual Studio review. Never writes.',
+      'Validate atomic absolute dimensions in metres. Return request JSON, measured impacts, dependent drawings and draft LegUp tasks for Studio review. Never writes.',
     inputSchema: inline(changeRequestSchema()),
   },
   ...reports,
@@ -318,7 +319,7 @@ async function call(name: string, args: ChangeRequest) {
   const result = await reviewChanges(source, args)
   if (!result.success) return result
   const { request, changed, quantities } = result
-  return { request, changed, quantities }
+  return { request, changed, quantities, impact: await impact(source,result,compile) }
 }
 const send = (id: unknown, body: object) =>
   console.log(JSON.stringify({ jsonrpc: '2.0', id, ...body }))
@@ -341,7 +342,7 @@ for await (const line of createInterface({ input: process.stdin, crlfDelay: Infi
       result: {
         protocolVersion: versions.mcp,
         capabilities: { tools: {} },
-        serverInfo: { name: 'arqon', version: '1.0.0-rc.18.61' },
+        serverInfo: { name: 'arqon', version: '1.0.0-rc.18.62' },
       },
     })
   else if (method === 'ping') send(id, { result: {} })

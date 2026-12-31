@@ -2,13 +2,17 @@
 
 The [roadmap](ROADMAP.md) covers the longer term. This plan tracks one working milestone and its successor. At each handoff, record what passed, move incomplete work forward explicitly and update both files.
 
+## v1.0.0-rc.18.62 · Decision impact and LegUp
+
+Replay the [decision study](docs/decision-impact.md) in Studio and compare the same archived LegUp versions. Accept only the window change. Check five affected drawings, the unaffected outlet plan and matching task keys. LegUp owns automatic version creation. Test stale decisions and incomplete evidence locally before connecting a live service.
+
+### Next · RC.18.63 Briefing and alternatives
+
+Compare three named alternatives against an approved LegUp version and a shared list of client requirements. Preserve presentation IDs, distinguish hard constraints from preferences and report missing evidence. Keep real Archicad validation open.
+
 ## v1.0.0-rc.18.61 · Archicad round-trip reliability
 
 Follow the [opening pilot](extensions/archicad/README.md#rc1861-round-trip-pilot). The simulator exercises ten changes per opening, alternating directions, interruption and replay. The report checks local evidence consistency. Run the Windows build and repeat on an authorized working copy. Verify actual reopen, Undo, unrelated settings, duplicate counts and architect review before expanding native writes.
-
-### Next · RC.18.62 Decision impact and LegUp
-
-Use the [garden study](docs/architectural-intelligence.md). Distinguish model evidence, affected drawings and pending checks. Key proposed tasks by element and revision, preserve the approved source and verify resolution on the next revision. Keep desktop validation separate and pending until real evidence arrives.
 
 ## v1.0.0-rc.18.60 · Site walls and fences
 

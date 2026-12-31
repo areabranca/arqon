@@ -1,3 +1,4 @@
+import decisionExample from '../examples/decision-impact.arq?raw'
 import insulatedExample from '../examples/insulated-box.arq?raw'
 import sillExample from '../examples/sill-drainage.arq?raw'
 import placementExample from '../examples/placement.arq?raw'
@@ -157,6 +158,7 @@ const examples: Record<string, string> = {
   'Masonry.arq':masonryExample,
   'Rainfall.arq':rainExample,
   'SiteWalls.arq':boundariesExample,
+  'DecisionImpact.arq':decisionExample,
   'Gullies.arq':boxStudy,
   'Stormwater.arq':stormExample,
   'Skylights.arq':skyExample,

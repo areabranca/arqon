@@ -1,0 +1,26 @@
+// @arqon 1
+// Synthetic example. Prices, people and drawing dependencies are illustrative.
+// @study {"responsible":{"architecture":"Ana Demo","electrical":"Rui Demo","documentation":"Inês Demo"}}
+// @legup {"project":"DEMO62"}
+// @deliverable {"id":"A101","kind":"plan","dependsOn":["Ground.Garden","Ground.View"]}
+// @deliverable {"id":"A201","kind":"elevation","dependsOn":["Ground.Garden"]}
+// @deliverable {"id":"A301","kind":"section","dependsOn":["Ground.View"]}
+// @deliverable {"id":"M01","kind":"schedule","dependsOn":["Ground.View","Ground.Stone"]}
+// @deliverable {"id":"P01","kind":"presentation","dependsOn":["Ground.View"]}
+// @deliverable {"id":"E02","kind":"plan","dependsOn":["Ground.Far"]}
+building GardenStudy {
+  material Limestone { color "#d6c6ab" price 100 EUR/m2 }
+  material Block { color "#c59374" price 100 EUR/m3 }
+  assembly Shell { layers { Block 200 mm } }
+  floor Ground {
+    height 3 m slab 200 mm exterior Shell
+    room Sala { at (0 m,0 m) size (8 m,6 m) }
+    wall Garden { side Sala south }
+    window View { host Garden offset 2 m width 2.4 m height 1.5 m sill 800 mm frame 50 mm }
+    shutter Shade { host View type roller box 250 mm closed 50 }
+    sill Stone { host View thickness 30 mm overhang 40 mm inside 20 mm ears 50 mm material Limestone }
+    box Panel { type panel system electric at (7 m, 4 m) size (120 mm, 300 mm) height 600 mm elevation 1.3 m }
+    point Outlet { type socket at (5 m, 100 mm) elevation 1.1 m circuit Sockets from Panel }
+    point Far { type socket at (7 m, 4 m) elevation 300 mm circuit Sockets from Panel }
+  }
+}

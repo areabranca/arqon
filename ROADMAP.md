@@ -2,7 +2,7 @@
 
 Arqon aims to let architects, engineers and AI tools work on the same reviewable building description. The browser should show how a proposed change affects geometry, quantities and other disciplines before anyone accepts it.
 
-See the [implementation plan](PLAN.md) for the next tasks and checks. Versions after v1.0.0-rc.18.61 are proposals. Sequence depends on the evidence at each milestone.
+See the [implementation plan](PLAN.md) for the next tasks and checks. Versions after v1.0.0-rc.18.62 are proposals. Sequence depends on the evidence at each milestone.
 
 ## Implemented in the source tree
 
@@ -114,6 +114,7 @@ See the [implementation plan](PLAN.md) for the next tasks and checks. Versions a
 | 1.0.0-rc.18.59 | [Stormwater chambers and gullies](docs/gullies.md), inspection chambers, grated inlets, sump storage, port levels and surface loads |
 | 1.0.0-rc.18.60 | [Site walls and fences](docs/site-walls.md), terrain profiles, gates, quantities, stormwater conflicts, Studio, DXF and IFC |
 | 1.0.0-rc.18.61 | [Archicad round-trip reliability](extensions/archicad/README.md#rc1861-round-trip-pilot), document-bound opening proposals, linked checkpoints, readbacks and 20 simulated cycles. Real PLN validation pending |
+| 1.0.0-rc.18.62 | [Decision impact and LegUp](docs/decision-impact.md), partial selection, drawing dependencies, draft tasks and read-only verification against existing LegUp versions |
 
 ## Proposed milestones
 
@@ -121,7 +122,6 @@ See the [Areabranca decision workflow](docs/architectural-intelligence.md) for p
 
 | Version | Outcome                 | Demonstration required                                                                                                                                  |
 | ------- | ----------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| 1.0.0-rc.18.62 | Decision impact and LegUp | Trace dependencies, mark stale drawings, review proposals and verify tasks against exact revisions |
 | 1.0.0-rc.18.63 | Briefing and alternatives | Preserve the approved baseline and compare three options against client requirements |
 | 1.0.0-rc.18.64 | Architectural quality | Check circulation, zoning, privacy, daylight, access, area and cost with evidence |
 | Later | Rehabilitation | Record survey confidence, intervention states, phased drawings and quantities |

@@ -128,3 +128,151 @@ test('Courtyard sample transfers 2 m² with a linked kitchen and preserves its f
     localOperations(court, 'Transfer 2 m² from Ground.Bath to Ground.Living', compile),
   )
 })
+
+import { impact, decide, compareVersions } from '../sdk/impact.js'
+import { createHash } from 'node:crypto'
+const study = readFileSync('examples/decision-impact.arq', 'utf8')
+const garden: EditOperation = { kind: 'opening', target: 'Ground.View', changes: { width: 3.6 } }
+const far: EditOperation = { kind: 'service', target: 'Ground.Far', changes: { elevation: 0.45 } }
+const request = { revision: await revision(study), operations: [garden, far] }
+async function gardenDecision() {
+  const both = await reviewChanges(study, request)
+  assert.ok(both.success)
+  const proposal = await revision(both.source)
+  const decision = { proposal, reviewer: 'Ana Demo', accept: [garden.target], reject: [far.target] }
+  return { both, decision }
+}
+test('impact distinguishes aperture from wall deductions and nearby services from proven changes', async () => {
+  const r = await run(study, garden)
+  assert.ok(r.success)
+  const a = await impact(study, r, compile)
+  const o = a.openings[0]!
+  assert.equal(o.openingDeltaM2, 1.8)
+  assert.equal(o.hostDeltaM2, -2.136)
+  assert.equal(a.pricedDeltaEUR, -42.72)
+  assert.equal(a.totalCostDeltaEUR, null)
+  assert.deepEqual(o.before.near, [])
+  assert.deepEqual(o.after.near, ['Ground.Outlet'])
+  assert.deepEqual(o.after.sills, ['Ground.Stone'])
+  assert.deepEqual(o.after.shutters, ['Ground.Shade'])
+  assert.ok(a.links.some((l) => l.to === 'Ground.Sala' && l.relation === 'room'))
+  assert.ok(!a.changes.some((c) => c.target === 'Ground.Outlet'))
+  const check = a.tasks.find((t) => t.role === 'electrical')!
+  assert.equal(check.basis, 'proximity')
+  assert.equal(check.owner, 'Rui Demo')
+  assert.equal(new Set(a.tasks.map((t) => t.key)).size, a.tasks.length)
+  assert.deepEqual(a.tasks, (await impact(study, r, compile)).tasks)
+})
+test('partial acceptance recomputes document dependencies and excludes rejected work', async () => {
+  const { both, decision } = await gardenDecision()
+  const full = await impact(study, both, compile)
+  assert.equal(full.deliverables.filter((d) => d.status === 'stale').length, 6)
+  const partial = await decide(study, request, decision, compile)
+  assert.equal(partial.status, 'partial')
+  assert.notEqual(partial.result!.proposal, full.proposal)
+  assert.equal(partial.result!.deliverables.filter((d) => d.status === 'stale').length, 5)
+  assert.equal(partial.result!.deliverables.find((d) => d.id === 'E02')?.status, 'unaffected')
+  assert.equal(partial.result!.tasks.length, 13)
+  assert.equal(
+    (
+      await decide(
+        study,
+        request,
+        { ...decision, accept: [], reject: [far.target, garden.target] },
+        compile,
+      )
+    ).result,
+    null,
+  )
+  for (const d of [
+    { reject: [] },
+    { reject: [garden.target] },
+    { reviewer: ' ' },
+    { proposal: request.revision },
+  ]) {
+    await assert.rejects(decide(study, request, { ...decision, ...d }, compile))
+  }
+  await assert.rejects(decide(study + ' ', request, decision, compile))
+})
+test('version comparison retains unknown dependencies and handles opening removal', async () => {
+  const s = study.replace('["Ground.Far"]', '["Ground.Missing"]')
+  const a = await compareVersions(s, s.replace('2.4 m', '3.6 m'), 'DEMO62', compile)
+  assert.equal(a.deliverables.find((d) => d.id === 'E02')?.status, 'unknown')
+  await assert.rejects(compareVersions(s, s, 'OTHER', compile))
+  const base = readFileSync('examples/garden-study.arq', 'utf8')
+  const removed = await compareVersions(base, base.replace(/^    window .*$/m, ''), 'P', compile)
+  assert.ok(removed.changes.some((c) => c.target === 'Ground.View' && c.change === 'removed'))
+  assert.equal(removed.pricedDeltaEUR, null)
+})
+test('LegUp links existing versions, rejects stale, ambiguous and edited inputs and never closes tasks', async () => {
+  const dir = mkdtempSync(join(tmpdir(), 'legup-test-'))
+  const save = (file: string, obj: unknown) => {
+    const path = join(dir, file)
+    writeFileSync(path, JSON.stringify(obj))
+    return path
+  }
+  const version = (id: string, source: string) => ({
+    id,
+    source,
+    sha256: createHash('sha256').update(source).digest('hex'),
+  })
+  const cli = (action: string, ...args: string[]) =>
+    JSON.parse(
+      execFileSync(process.execPath, ['tools/impact.mjs', action, ...args], {
+        encoding: 'utf8',
+        stdio: 'pipe',
+      }),
+    )
+  try {
+    const { decision } = await gardenDecision()
+    const packet = await decide(study, request, decision, compile)
+    const file = save('decision.json', packet)
+    const accepted = await run(study, garden)
+    assert.ok(accepted.success)
+    const v1 = version('a', study),
+      v2 = version('b', accepted.source)
+    const data = { format: 'arqon.legup.v1', project: 'DEMO62', latest: 'b', revisions: [v2, v1] }
+    const now = save('after.json', data)
+    const first = save('before.json', { ...data, latest: 'a', revisions: [v1] })
+    const link = (path: string) => cli('link', path, 'DEMO62', 'a', file)
+    assert.equal(link(first).baseVersion, 'a')
+    assert.throws(() => link(now))
+    const comparison = cli('compare', now, 'DEMO62', 'a')
+    assert.equal(comparison.versions.to, 'b')
+    assert.deepEqual(comparison.result.tasks, packet.result!.tasks)
+    assert.equal(
+      cli('compare', 'extensions/archicad/legup-export.example.json', 'DEMO', 'r1').versions.to,
+      'r2',
+    )
+    const verify = (path: string, ...extras: string[]) =>
+      cli('verify', path, 'DEMO62', 'a', file, ...extras)
+    assert.throws(() => verify(first))
+    const result = verify(now)
+    assert.equal(result.status, 'model-matched')
+    assert.equal(result.tasks[0].status, 'pending')
+    const evidence = {
+      key: result.tasks[0].key,
+      reviewer: 'Ana Demo',
+      version: 'b',
+      project: 'DEMO62',
+      revision: result.current,
+      reference: 'drawing-1',
+    }
+    assert.equal(verify(now, save('proof.json', [evidence])).tasks[0].status, 'evidence-recorded')
+    assert.throws(() => verify(now, save('duplicate.json', [evidence, evidence])))
+    assert.throws(() => verify(now, save('wrong.json', [{ ...evidence, version: 'a' }])))
+    assert.throws(() => verify(save('repeated.json', { ...data, revisions: [v1, v2, v2] })))
+    assert.throws(() =>
+      verify(save('bad.json', { ...data, revisions: [v1, { ...v2, sha256: v1.sha256 }] })),
+    )
+    assert.equal(
+      verify(save('later.json', { ...data, revisions: [v1, version('b', study + ' ')] })).status,
+      'review-required',
+    )
+    packet.result!.tasks.pop()
+    save('decision.json', packet)
+    assert.throws(() => verify(now))
+  } finally {
+    rmSync(dir, { recursive: true, force: true })
+  }
+})
