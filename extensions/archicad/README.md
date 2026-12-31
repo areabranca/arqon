@@ -1,6 +1,6 @@
 # Arqon for Archicad 30 · Windows x64
 
-Development source preview for 1.0.0-rc.18.60. The offline converter is usable with Node 22.12+ on its own. The APX requires a separate native build and desktop acceptance. The public source kit excludes the APX.
+Development source preview for 1.0.0-rc.18.61. The offline converter is usable with Node 22.12+ on its own. The APX requires a separate native build and desktop acceptance. The public source kit excludes the APX.
 
 ## Leg-Up and Areabranca templates
 
@@ -106,6 +106,39 @@ node sync.mjs 19723 openings.arq created.json checkpoint REV next.json
 ```
 
 Use next.json in place of created.json for later reviews. Only the selected row advances. Undo in Archicad does not rewind files. Preview again after Undo. Keep project files, receipts and proposals private.
+
+### RC.18.61 round-trip pilot
+
+Use one disposable saved local PLN, the matching Windows APX and this kit. Use an empty evidence directory for each series. The APX binds new opening receipts to a SHA-256 digest of Archicad's exact UTF-8 project path, the floor index and opening orientation. A rename, path alias or Save As may block a matching file. This is a path check, not a persistent project identifier. A replacement at the same path with copied GUIDs is indistinguishable by path alone. Back up the PLN, source and previous receipts and never switch copies mid-series.
+
+An older opening receipt starts as `unbound`. Confirm the correct document and original host in person. With the original dimensions unchanged on both sides, use `node sync.mjs 19723 current.arq old.json bind REV bound.json` after preview. Repeat for each intended opening, using the last bound file. Bind all intended rows before the first checkpoint. The CLI has exclusive creation semantics. This operation only writes a new local receipt. MCP cannot bind or edit a PLN.
+
+Use the final creation or bound receipt as `evidence/initial.json`. Use the real port instead of 19723 if different. For the first cycle, start with the window selected, edit its width in current.arq and run the following from the kit in PowerShell.
+
+```powershell
+$base = 'evidence/initial.json'
+$preview = node sync.mjs 19723 current.arq $base | ConvertFrom-Json
+$preview
+node sync.mjs 19723 current.arq $base to_archicad $preview.revision change1.json
+```
+
+Open the proposal through the local review menu. Confirm only the intended changes. If disconnected, preview again before retrying. An already applied change will be converged. Save, close and reopen the same PLN and select the original GUID. If the menu was cancelled, no checkpoint is due. After acceptance use a new preview.
+
+```powershell
+$agreed = node sync.mjs 19723 current.arq $base | ConvertFrom-Json
+if ($agreed.status -ne 'converged') { throw 'Investigate before continuing' }
+node sync.mjs 19723 current.arq $base checkpoint $agreed.revision evidence/step1.json
+$repeat = node sync.mjs 19723 current.arq evidence/step1.json | ConvertFrom-Json
+if (!$repeat.readyForReadback) { throw 'Keep the earlier receipt and investigate' }
+node sync.mjs 19723 current.arq evidence/step1.json verify $repeat.revision evidence/proof1.json
+node roundtrip.mjs evidence
+```
+
+Keep each receipt and proof. For cycle two, use step1.json as the base, edit the window in Archicad, preview, export via to_source and review the candidate in Studio. Accept the candidate as current.arq only after review. Repeat the checkpoint and verify steps with step2.json and proof2.json. Continue numbering through 20, alternating directions for ten changes to the same window and ten to the same door. Never overwrite evidence. Archive each source revision separately. Restart MCP against the new receipt after advancing. The MCP equivalent of verify is archicad_sync_verify with the latest preview revision.
+
+The report checks receipt continuity, target and dimensions, stable document, matching readbacks and product build. A fresh verification rereads the selection and input files. Changed object stamps invalidate old previews. Stamps can change across reopen without invalidating geometry. The sampleComplete flag counts changes. Unsigned local evidence cannot independently prove reopening, the origin of edits, the absence of duplicates or successful Undo.
+
+Record the operator, build, opening and host GUIDs, edit direction, timings, unrelated parameter values and element counts. Test Undo and a conflicting edit on a separate copy or before continuing the series. Check a cancelled menu, stale proposal and interrupted connection. Confirm zero unintended edits or duplicates. Preserve a new checkpoint only after matching readback. A changed parameter outside the captured dimensions, library UID, orientation and host data may need manual review. Keep desktopValidation pending until a professional has reviewed the real PLN and supporting evidence.
 
 ### Conflicts and scope
 

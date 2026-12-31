@@ -30,6 +30,22 @@ std::string openingProject() {
         info.projectName!=nullptr,"Use a saved local Archicad project.");
     return info.projectName->ToCStr(CC_UTF8).Get();
 }
+// Bind to the exact saved local path. Never send the path in a sync proposal.
+std::string openingDocument() {
+    API_ProjectInfo info{};
+    require(ACAPI_ProjectOperation_Project(&info)==NoError && !info.teamwork && !info.untitled &&
+        info.projectPath!=nullptr,"Save the local PLN before synchronizing.");
+    const std::string path=info.projectPath->ToCStr(CC_UTF8).Get();
+    BYTE bytes[32]{};
+    DWORD size=32;
+    require(!path.empty() && path.size()<131072 &&
+        CryptHashCertificate2(L"SHA256",0,nullptr,reinterpret_cast<const BYTE*>(path.data()),
+            static_cast<DWORD>(path.size()),bytes,&size) && size==32,"Cannot identify the local document.");
+    constexpr char digits[]="0123456789abcdef";
+    std::string key;
+    for(const auto b:bytes) {key+=digits[b>>4];key+=digits[b&15];}
+    return key;
+}
 void saveOpeningJson(const std::filesystem::path& path,const Json& data,const char* failure) {
     const auto bytes=data.dump(2);
     HANDLE file=CreateFileW(path.c_str(),GENERIC_WRITE,0,nullptr,CREATE_NEW,FILE_ATTRIBUTE_NORMAL,nullptr);
@@ -90,7 +106,7 @@ void checkHosts(short floor,Story story,const OpeningPlan& plan,const Json& libr
         require(current.load(std::string(kind)=="door")==library.at(kind),"Library defaults changed. Capture again.");
     }
 }
-GSErrCode placeOpening(const HostedOpening& row,const API_Guid& owner,const Json& library,API_Guid& guid) {
+GSErrCode placeOpening(const HostedOpening& row,const API_Guid& owner,const Json& library,API_Guid& guid,Json& binding) {
     OpeningDefault current;
     if(current.load(row.kind=="door")!=library.at(row.kind)) return APIERR_BADPARS;
     auto& e=current.element;
@@ -117,6 +133,7 @@ GSErrCode placeOpening(const HostedOpening& row,const API_Guid& owner,const Json
     if(!(v.owner==owner) || b.libInd!=part || b.reflected!=reflected || b.verticalLink.linkType!=API_LinkSillToWallBottom ||
         mm(b.width)!=row.width || mm(b.height)!=row.height || mm(v.lower)!=row.sill ||
         std::abs(v.objLoc-row.centre())>1e-7) return APIERR_BADPARS;
+    binding={{"oSide",b.oSide},{"refSide",b.refSide}};
     return NoError;
 }
 void importOpenings(short floor,Story story) {
@@ -125,6 +142,7 @@ void importOpenings(short floor,Story story) {
     require(std::filesystem::file_size(path)<=4194304,"Opening plan exceeds 4 MiB.");
     std::ifstream input(path,std::ios::binary);
     auto data=Json::parse(input);
+    const auto document=openingDocument();
     const auto plan=parseOpenings(data,story);
     const auto& library=data.at("library");
     checkHosts(floor,story,plan,library);
@@ -138,11 +156,13 @@ void importOpenings(short floor,Story story) {
         ")?\nReview the plan first. Current library parameters control frames. Left uses the default hand, right mirrors it.";
     if(!confirmImport(message)) return;
     checkHosts(floor,story,plan,library);
+    require(openingDocument()==document,"Active document changed.");
+    std::vector<Json> bindings(plan.rows.size());
     std::vector<API_Guid> guids(plan.rows.size());
     const auto status=ACAPI_CallUndoableCommand("Arqon - doors and windows",[&]()->GSErrCode{
         for(size_t i=0;i<plan.rows.size();++i) {
             const auto& row=plan.rows[i];
-            const auto err=placeOpening(row,APIGuidFromString(plan.guids.at(row.host).c_str()),library,guids[i]);
+            const auto err=placeOpening(row,APIGuidFromString(plan.guids.at(row.host).c_str()),library,guids[i],bindings[i]);
             if(err!=NoError) return err;
         }
         return NoError;
@@ -153,6 +173,9 @@ void importOpenings(short floor,Story story) {
         const auto& row=plan.rows[i];
         const std::string guid=APIGuidToString(guids[i]).ToCStr().Get();
         auto& item=data["openings"][i];
+        item["binding"]=bindings[i];
+        item["binding"]["document"]=document;
+        item["binding"]["floorIndex"]=floor;
         item["guid"]=guid;
         item["hostGuid"]=plan.guids.at(row.host);
         ACAPI_WriteReport("Arqon %s -> %s",false,row.externalId.c_str(),guid.c_str());

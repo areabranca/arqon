@@ -28,6 +28,7 @@ for (const path of [
   'exchange.mjs',
   'mcp.mjs',
   'sync.mjs',
+  'roundtrip.mjs',
   'project.mjs',
   'desktop.mjs',
   'legup.mjs',

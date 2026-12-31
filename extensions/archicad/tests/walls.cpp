@@ -19,8 +19,8 @@ int main() {
             try {checkedSync(proposal,live);} catch(const std::exception&) {return;}
             assert(false);
         };
-        for(auto path:{"/guid","/project","/hostGuid","/stamp","/hostStamp","/uid","/wall/height","/values/width"}) {
-            Json live=current;live[Json::json_pointer(path)]=0;reject(input,live);
+        for(auto path:{"/document","/floorIndex","/oSide","/refSide","/guid","/project","/hostGuid","/stamp","/hostStamp","/uid","/wall/height","/values/width"}) {
+            Json live=current;live[Json::json_pointer(path)]=nullptr;reject(input,live);
         }
         Json clash=input;
         clash["before"]["neighbors"]["next"]={{"offset",3200},{"width",800},{"height",1500},{"sill",800}};

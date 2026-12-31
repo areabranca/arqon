@@ -46,6 +46,7 @@ for (const [file, target] of [
     'legup-demo.json',
     'areabranca.example.json',
     'sync.mjs',
+    'roundtrip.mjs',
     'opening-sync.mjs',
     'transport.mjs',
   ].map((p) => [ac + p]),

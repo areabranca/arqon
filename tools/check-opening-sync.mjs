@@ -38,6 +38,7 @@ cli('openings.mjs', src, hosts, asset('mapping.json'), library, record)
 const receipt = json(record)
 receipt.format = 'arqon.archicad.opening-receipt.v1'
 for (const o of receipt.openings) {
+  o.binding = { document: 'a'.repeat(64), floorIndex: 0, oSide: false, refSide: false }
   o.guid = randomUUID()
   o.hostGuid = walls.walls.find((w) => w.id === o.host).guid
 }
@@ -46,6 +47,7 @@ function snapshot(id) {
   const o = receipt.openings.find((e) => e.id === id)
   const { from, to, base, height, thickness } = walls.walls.find((w) => w.id === o.host)
   return {
+    document: 'a'.repeat(64),
     release: json(asset('config.json')).arqonVersion,
     project: 'Pilot',
     composite: walls.assemblies.find(
@@ -69,11 +71,26 @@ function snapshot(id) {
   }
 }
 let native = snapshot('View'),
-  race = 0
+  race = 0,
+  disconnected = false,
+  buildNumber = 3000
 const server = createServer(async (req, res) => {
   let body = ''
   for await (const chunk of req) body += chunk
   const data = JSON.parse(body)
+  if (data.command === 'API.GetProductInfo') {
+    res.end(
+      JSON.stringify({
+        succeeded: true,
+        result: { version: 30, buildNumber, languageCode: 'INT' },
+      }),
+    )
+    return
+  }
+  if (disconnected) {
+    req.socket.destroy()
+    return
+  }
   assert.equal(data.command, 'API.ExecuteAddOnCommand')
   assert.deepEqual(data.parameters, {
     addOnCommandId: { commandNamespace: 'Arqon', commandName: 'SelectedOpening' },
@@ -198,6 +215,150 @@ try {
     2.1,
   )
   assert.deepEqual(json(record), receipt)
+  // Legacy creation receipts have no path or orientation. Require explicit local binding.
+  writeFileSync(src, original)
+  const legacy = structuredClone(receipt)
+  for (const row of legacy.openings) delete row.binding
+  save(record, legacy)
+  native = snapshot('View')
+  const unbound = await call('preview')
+  assert.equal(unbound.status, 'unbound')
+  await call('to_archicad', { revision: unbound.revision }, true)
+  await run('bind', unbound.revision, path('bound.json'))
+  assert.deepEqual(
+    json(path('bound.json')).openings.find((r) => r.id === 'View').binding,
+    receipt.openings.find((r) => r.id === 'View').binding,
+  )
+  save(record, receipt)
+  for (const patch of [
+    { document: 'b'.repeat(64) },
+    { floorIndex: 1 },
+    { refSide: true },
+    { oSide: true },
+    { stamp: '' },
+    { neighbors: [] },
+    { document: undefined },
+  ]) {
+    native = { ...snapshot('View'), ...patch }
+    await call('preview', {}, true)
+  }
+  native = snapshot('View')
+  for (const key of ['id', 'guid', 'externalId']) {
+    const bad = structuredClone(receipt)
+    bad.openings[1][key] = bad.openings[0][key]
+    save(record, bad)
+    await call('preview', {}, true)
+  }
+  save(record, receipt)
+  const initial = path('initial.json')
+  save(initial, receipt)
+  const series = [initial]
+  let cycle = 0
+  for (const id of ['View', 'Entry']) {
+    native = snapshot(id)
+    for (let i = 1; i <= 10; i++) {
+      cycle++
+      const before = await call('preview')
+      assert.equal(before.status, 'unchanged')
+      const width = native.values.width + 10
+      if (i % 2) {
+        const edited = read(src).replace(
+          new RegExp('(' + id + ' \\{[^}]*?width )[^ ]+ (mm|m) '),
+          (_, start) => start + width + ' mm ',
+        )
+        assert.notEqual(edited, read(src))
+        writeFileSync(src, edited)
+        const preview = await call('preview')
+        assert.equal(preview.status, 'source-only')
+        const proposed = await call('to_archicad', { revision: preview.revision })
+        assert.deepEqual(proposed.proposal.after, { ...native.values, width })
+        native.values = proposed.proposal.after
+        if (cycle === 1) {
+          disconnected = true
+          await call('preview', {}, true)
+          disconnected = false
+        }
+        // Model committed but no acknowledgement. Never replay the old operation.
+        await call('to_archicad', { revision: preview.revision }, true)
+      } else {
+        native.values.width = width
+        const preview = await call('preview')
+        assert.equal(preview.status, 'native-only')
+        const output = path('cycle' + cycle + '.arq')
+        await run('to_source', preview.revision, output)
+        writeFileSync(src, read(output))
+        await call('to_source', { revision: preview.revision }, true)
+      }
+      native.stamp = String(cycle + 10)
+      const agreed = await call('preview')
+      assert.equal(agreed.status, 'converged')
+      assert.equal(agreed.source.width, width)
+      const next = path('step' + cycle + '.json'),
+        proof = path('proof' + cycle + '.json')
+      await run('checkpoint', agreed.revision, next)
+      save(record, json(next))
+      assert.deepEqual(
+        json(record).openings.map((r) => [r.guid, r.hostGuid]),
+        receipt.openings.map((r) => [r.guid, r.hostGuid]),
+      )
+      // Reconstruct selection from persisted dimensions with refreshed modification stamps.
+      native = {
+        ...snapshot(id),
+        values: structuredClone(agreed.source),
+        stamp: String(cycle + 100),
+        hostStamp: String(cycle + 200),
+      }
+      const replay = await call('preview')
+      assert.equal(replay.status, 'unchanged')
+      assert.equal(replay.readyForReadback, true)
+      assert.equal(replay.sequence, cycle)
+      const args = { revision: replay.revision }
+      for (const action of ['checkpoint', 'to_archicad', 'to_source'])
+        await call(action, args, true)
+      await run('verify', args.revision, proof)
+      assert.equal((await call('verify', args)).receiptHash, json(proof).receiptHash)
+      series.push(next, proof)
+      if (cycle === 1) {
+        buildNumber++
+        await call('verify', args, true)
+        buildNumber--
+        const saved = read(src)
+        writeFileSync(src, saved + '\n// newer source\n')
+        const newer = await call('preview')
+        await call('verify', { revision: newer.revision }, true)
+        writeFileSync(src, saved)
+        const broken = json(next)
+        broken.openings[1].height++
+        save(record, broken)
+        await call('preview', {}, true)
+        save(record, json(next))
+        native.values.width -= 10
+        assert.equal((await call('preview')).status, 'native-only')
+        await call('verify', args, true)
+        native.values.width += 10
+      }
+    }
+  }
+  const audit = (args) => JSON.parse(cli('roundtrip.mjs', ...args))
+  assert.equal(audit(series.slice(0, 3)).sampleComplete, false)
+  const report = audit(series)
+  assert.deepEqual(audit([dir]), report)
+  save(path('proof22.json'), {})
+  assert.throws(() => audit([dir]))
+  assert.equal(report.sampleComplete, true)
+  assert.equal(report.desktopValidation, 'pending')
+  assert.equal(report.events.length, 20)
+  assert.throws(() => audit(series.slice(0, 3).concat(series.slice(1, 3))))
+  assert.throws(() => audit([initial, series[1], series[4]]))
+  if (process.env.ARQON_ROUNDTRIP_TEST)
+    writeFileSync(
+      process.env.ARQON_ROUNDTRIP_TEST,
+      JSON.stringify({ ...report, environment: 'simulation', nativePLN: false }, null, 2),
+      { flag: 'wx' },
+    )
+  console.log(
+    '20 simulated opening round trips passed, 10 each for window and door, including replay, interruption and evidence checks',
+  )
   console.log(
     'Opening sync simulator passed native, reverse, conflict, merge, stale, Undo and checkpoint cases',
   )

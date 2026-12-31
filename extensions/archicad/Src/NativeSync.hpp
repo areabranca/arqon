@@ -57,7 +57,7 @@ Json selectedOpening(API_Guid* target=nullptr) {
     }
     const Json axis={{"from",{mm(w.begC.x),mm(w.begC.y)}},{"to",{mm(w.endC.x),mm(w.endC.y)}},
         {"base",mm(w.bottomOffset)},{"height",mm(w.height)},{"thickness",mm(w.thickness)}};
-    return {{"release",ARQON_RELEASE},{"project",openingProject()},{"floorIndex",floor},{"elevation",story.level},
+    return {{"document",openingDocument()},{"release",ARQON_RELEASE},{"project",openingProject()},{"floorIndex",floor},{"elevation",story.level},
         {"storeyHeight",story.height},{"guid",std::string(APIGuidToString(e.header.guid).ToCStr().Get())},
         {"hostGuid",std::string(APIGuidToString(host.header.guid).ToCStr().Get())},{"wall",axis},
         {"kind",e.header.type==API_DoorID?"door":"window"},{"uid",std::string(p.ownUnID)},

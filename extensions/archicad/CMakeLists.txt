@@ -32,7 +32,7 @@ file(DOWNLOAD "https://raw.githubusercontent.com/nlohmann/json/v3.12.0/single_in
      EXPECTED_HASH SHA256=aaf127c04cb31c406e5b04a63f1ae89369fccde6d8fa7cdda1ed4f32dfc5de63)
 GenerateAddOnProject(Arqon 30 "${AC_API_DEVKIT_DIR}" Src . INT INT "")
 target_include_directories(Arqon SYSTEM PRIVATE "${CMAKE_CURRENT_BINARY_DIR}/vendor")
-target_link_libraries(Arqon Comdlg32 User32)
+target_link_libraries(Arqon Comdlg32 User32 Crypt32)
 target_compile_definitions(Arqon PRIVATE NOMINMAX ARQON_RELEASE="${release}")
 add_executable(wall_test tests/walls.cpp)
 target_include_directories(wall_test PRIVATE Src "${CMAKE_CURRENT_BINARY_DIR}/vendor")

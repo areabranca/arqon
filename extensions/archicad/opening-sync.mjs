@@ -33,6 +33,12 @@ export const syncTools = [
     ['revision'],
   ],
   [
+    'archicad_sync_verify',
+    'Re-read the last checkpoint and confirm identical source, selection and native geometry. No writes.',
+    { revision: token },
+    ['revision'],
+  ],
+  [
     'archicad_sync_checkpoint',
     'Verify convergence and preview the next baseline. Does not persist it.',
     { revision: token },
@@ -40,6 +46,34 @@ export const syncTools = [
   ],
 ]
 const fields = ['offset', 'width', 'height', 'sill']
+// Archicad can enumerate connected elements in a different order after reopening.
+export function canonical(value) {
+  if (Array.isArray(value)) return value.map(canonical)
+  if (value && typeof value === 'object')
+    return Object.fromEntries(
+      Object.keys(value)
+        .sort()
+        .map((k) => [k, canonical(value[k])]),
+    )
+  return value
+}
+export const fingerprint = (value) => revision(JSON.stringify(canonical(value)))
+export function uniqueRows(rows) {
+  return (
+    Array.isArray(rows) &&
+    rows.length > 0 &&
+    rows.length <= 4096 &&
+    ['id', 'externalId', 'guid'].every(
+      (key) =>
+        new Set(
+          rows.map((r) => {
+            check(typeof r[key] === 'string' && r[key].length, 'Missing identity.')
+            return key === 'guid' ? guid(r[key]) : r[key]
+          }),
+        ).size === rows.length,
+    )
+  )
+}
 const dimensions = (o) => Object.fromEntries(fields.map((k) => [k, o[k]]))
 function check(ok, message) {
   if (!ok) throw new ReviewError(message)
@@ -92,6 +126,7 @@ export async function syncOpening(
   signal,
   exportFile = false,
 ) {
+  const started = performance.now()
   const source = read(file),
     raw = read(receiptPath),
     record = JSON.parse(raw)
@@ -101,7 +136,48 @@ export async function syncOpening(
     'Bind the opening receipt, not the wall receipt.',
   )
   const { receipt, library, openings } = record
+  check(
+    uniqueRows(openings) && uniqueRows(receipt.walls),
+    'Duplicate or missing receipt identities.',
+  )
+  const ids = new Set(receipt.walls.map((w) => guid(w.guid)))
+  check(
+    openings.every((o) => !ids.has(guid(o.guid))),
+    'Opening and wall GUID collision.',
+  )
+  const { version, buildNumber, languageCode } = await query('API.GetProductInfo')
+  check(
+    version === 30 &&
+      Number.isSafeInteger(buildNumber) &&
+      buildNumber > 0 &&
+      typeof languageCode === 'string' &&
+      /^[a-zA-Z0-9_-]{1,16}$/.test(languageCode),
+    'Expected Archicad 30 with a valid build and language.',
+  )
+  const product = { version, buildNumber, languageCode }
   const native = await snapshot(query)
+  check(
+    typeof native.document === 'string' &&
+      /^[a-f0-9]{64}$/.test(native.document) &&
+      Number.isSafeInteger(native.floorIndex) &&
+      typeof native.oSide === 'boolean' &&
+      typeof native.refSide === 'boolean',
+    'Missing document or orientation. Update the APX.',
+  )
+  const binding = {
+    document: native.document,
+    floorIndex: native.floorIndex,
+    oSide: native.oSide,
+    refSide: native.refSide,
+  }
+  check(
+    openings.every(
+      (o) =>
+        !Object.hasOwn(o, 'binding') ||
+        (o.binding?.document === binding.document && o.binding?.floorIndex === binding.floorIndex),
+    ),
+    'The receipt belongs to a different PLN path or storey.',
+  )
   const index = openings.findIndex((o) => guid(o.guid) === guid(native.guid))
   check(
     index >= 0 && new Set(openings.map((o) => guid(o.guid))).size === openings.length,
@@ -111,6 +187,13 @@ export async function syncOpening(
     base = dimensions(row),
     live = dimensions(native.values),
     part = library[row.kind]
+  const unbound = !Object.hasOwn(row, 'binding')
+  check(
+    unbound
+      ? action === 'preview' || (exportFile && action === 'bind')
+      : equal(row.binding, binding),
+    'Document, floor or orientation changed, or receipt requires local binding.',
+  )
   const wall = receipt.walls.find((w) => w.id === row.host)
   check(
     wall &&
@@ -201,12 +284,41 @@ export async function syncOpening(
     typeof native.stamp === 'string' &&
       typeof native.hostStamp === 'string' &&
       native.neighbors &&
-      typeof native.neighbors === 'object',
+      typeof native.neighbors === 'object' &&
+      !Array.isArray(native.neighbors) &&
+      /^\d+$/.test(native.stamp) &&
+      /^\d+$/.test(native.hostStamp) &&
+      equal(native.values, live),
     'Incomplete native snapshot.',
   )
-  const digest = await revision(JSON.stringify([source, raw, native]))
+  const digest = await fingerprint([source, raw, product, native])
+  const sourceHash = await revision(source)
+  const receiptHash = await fingerprint(record)
+  const { stamp, hostStamp, ...geometry } = native
+  const snapshotHash = await fingerprint([product, geometry])
+  const state = equal(local, live)
+    ? equal(base, live)
+      ? 'unchanged'
+      : 'converged'
+    : conflicts.length
+      ? 'conflict'
+      : equal(local, base)
+        ? 'native-only'
+        : equal(live, base)
+          ? 'source-only'
+          : 'merge'
+  if (record.sync) {
+    const { checksum, ...step } = record.sync
+    check(
+      Number.isSafeInteger(step.sequence) &&
+        step.sequence > 0 &&
+        checksum === (await fingerprint({ ...record, sync: step })),
+      'Checkpoint damaged or edited.',
+    )
+  }
   const summary = {
     revision: digest,
+    product,
     project: native.project,
     target: key,
     guid: row.guid,
@@ -216,19 +328,25 @@ export async function syncOpening(
     source: local,
     native: live,
     conflicts,
-    status: equal(local, live)
-      ? equal(base, live)
-        ? 'unchanged'
-        : 'converged'
-      : conflicts.length
-        ? 'conflict'
-        : equal(local, base)
-          ? 'native-only'
-          : equal(live, base)
-            ? 'source-only'
-            : 'merge',
+    status: unbound ? 'unbound' : state,
+    sourceHash,
+    receiptHash,
+    snapshotHash,
+    sequence: record.sync?.sequence ?? 0,
+    readyForReadback:
+      !unbound &&
+      state === 'unchanged' &&
+      record.sync?.target === key &&
+      record.sync.sourceHash === sourceHash &&
+      record.sync.snapshotHash === snapshotHash,
   }
-  if (action === 'preview') return { ...summary, merged: conflicts.length ? null : merged }
+  if (action === 'preview') {
+    check(
+      read(file) === source && read(receiptPath) === raw,
+      'Files changed during preview. Retry.',
+    )
+    return { ...summary, merged: conflicts.length || unbound ? null : merged }
+  }
   check(args.revision === digest, 'Stale revision. Preview again.')
   check(!args.prefer || conflicts.length, 'No conflict to resolve.')
   check(
@@ -266,10 +384,46 @@ export async function syncOpening(
     )
   }
   let answer
-  if (action === 'checkpoint') {
-    check(equal(local, live), 'Both sides must agree before advancing the checkpoint.')
+  if (action === 'bind') {
+    check(
+      exportFile && unbound && !record.sync && state === 'unchanged',
+      'Bind unchanged legacy rows locally before starting checkpoints.',
+    )
+    row.binding = binding
+    answer = record
+  } else if (action === 'verify') {
+    check(
+      summary.readyForReadback,
+      'Last checkpoint does not match the selected opening, source or native readback.',
+    )
+    answer = {
+      format: 'arqon.archicad.readback.v1',
+      target: key,
+      revision: digest,
+      sourceHash,
+      receiptHash,
+      snapshotHash,
+      sequence: summary.sequence,
+      release: native.release,
+      stamp,
+      hostStamp,
+      product,
+    }
+  } else if (action === 'checkpoint') {
+    check(state === 'converged', 'Advance only after a real change and agreement on both sides.')
     Object.assign(row, live)
-    answer = exportFile ? record : { ...summary, checkpoint: live }
+    record.sync = {
+      sequence: summary.sequence + 1,
+      previous: receiptHash,
+      sourceHash,
+      snapshotHash,
+      target: key,
+      before: base,
+      after: live,
+      revision: digest,
+    }
+    record.sync.checksum = await fingerprint(record)
+    answer = exportFile ? record : { ...summary, checkpoint: live, sync: record.sync }
   } else if (action === 'to_source') {
     check(candidate, 'No source edit needed.')
     answer = exportFile ? candidate.source : { ...summary, merged, request: candidate.request }
@@ -283,5 +437,10 @@ export async function syncOpening(
     equal(native, await snapshot(query)) && read(file) === source && read(receiptPath) === raw,
     'Selection, source or receipt changed. Preview again.',
   )
+  if (action === 'verify')
+    Object.assign(answer, {
+      observedAt: new Date().toISOString(),
+      durationMs: Math.round(performance.now() - started),
+    })
   return answer
 }

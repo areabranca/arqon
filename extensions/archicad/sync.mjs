@@ -13,13 +13,13 @@ try {
     extra.length ||
     (action === 'preview'
       ? revision !== undefined
-      : !['to_source', 'to_archicad', 'checkpoint'].includes(action) ||
+      : !['to_source', 'to_archicad', 'checkpoint', 'verify', 'bind'].includes(action) ||
         !out ||
         !revision ||
         (prefer !== undefined && !['native', 'source'].includes(prefer)))
   )
     throw Error(
-      'Use node sync.mjs PORT SOURCE.arq RECEIPT.json [to_source|to_archicad|checkpoint REVISION OUTPUT [source|native]]',
+      'Use node sync.mjs PORT SOURCE.arq RECEIPT.json [to_source|to_archicad|checkpoint|verify|bind REVISION OUTPUT [source|native]]',
     )
   const signal = AbortSignal.timeout(12000)
   const result = await syncOpening(

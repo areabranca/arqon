@@ -9,6 +9,7 @@
 #include <cstring>
 #include "RS.hpp"
 #include <commdlg.h>
+#include <wincrypt.h>
 #include <filesystem>
 #include <fstream>
 #include "Openings.hpp"

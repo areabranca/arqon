@@ -2,13 +2,17 @@
 
 The [roadmap](ROADMAP.md) covers the longer term. This plan tracks one working milestone and its successor. At each handoff, record what passed, move incomplete work forward explicitly and update both files.
 
+## v1.0.0-rc.18.61 · Archicad round-trip reliability
+
+Follow the [opening pilot](extensions/archicad/README.md#rc1861-round-trip-pilot). The simulator exercises ten changes per opening, alternating directions, interruption and replay. The report checks local evidence consistency. Run the Windows build and repeat on an authorized working copy. Verify actual reopen, Undo, unrelated settings, duplicate counts and architect review before expanding native writes.
+
+### Next · RC.18.62 Decision impact and LegUp
+
+Use the [garden study](docs/architectural-intelligence.md). Distinguish model evidence, affected drawings and pending checks. Key proposed tasks by element and revision, preserve the approved source and verify resolution on the next revision. Keep desktop validation separate and pending until real evidence arrives.
+
 ## v1.0.0-rc.18.60 · Site walls and fences
 
 Replay [the four boundary runs](docs/site-walls.md). Compare gate clear widths, posts, stepped grades, footing volume and the Silt/Main clash with the IFC and DXF exports. Run the [garden opening study](docs/architectural-intelligence.md) to compare a model change with unverified review prompts.
-
-### Next · RC.18.61 Archicad round-trip reliability
-
-Start with one window and one door in a disposable Windows PLN. Repeat each round trip ten times across reopen, native edits, concurrent changes, cancellation and Undo. Keep host and element GUIDs, preserve unrelated settings, reject stale writes and require zero duplicates. Record native readback before advancing the checkpoint. Desktop evidence and architect review remain pending.
 
 ## v1.0.0-rc.18.59 · Stormwater chambers and gullies
 
