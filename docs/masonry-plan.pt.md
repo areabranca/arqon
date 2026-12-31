@@ -1,6 +1,6 @@
 # RC.18.53 · Estrutura porticada e alvenaria de preenchimento
 
-Proposta de desenvolvimento para o Arqon. Estado em RC.18.52 — por implementar.
+Especificação inicial do piloto. Consultar a [implementação e os limites da RC.18.53](masonry.md).
 
 ## Decisões de modelação
 

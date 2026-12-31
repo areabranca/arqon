@@ -130,6 +130,7 @@ save(
       sectionUnits: 'mm',
       membranes: report.membranes,
       drainage: report.drainage,
+      masonry: report.masonry,
       rainfall: report.rainfall,
       stormwater: report.stormwater,
       catchments: report.catchments,
@@ -141,6 +142,12 @@ save(
   ),
 )
 const escape = (s) => s.replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;')
+for (const [i, r] of report.masonry.entries()) {
+  save('M'+String(i+1).padStart(3,'0')+'.csv', [
+    'host,role,layer,material,kind,mm,equivalent_m2,volume_m3,whole,cut,joints_m3',
+    ...r.layers.map(l=>[r.spec.host,r.spec.role,l.index+1,l.material,l.kind,l.mm,l.netM2,l.volumeM3,l.whole,l.cut,l.jointsM3].join(',')), ''
+  ].join('\r\n'))
+}
 for (const [i, r] of report.rainfall.entries()) {
   const name = 'H' + String(i + 1).padStart(3, '0'),
     s = r.spec

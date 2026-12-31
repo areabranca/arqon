@@ -1,3 +1,4 @@
+import {infill} from '../sdk/masonry.js'
 import {rainfall} from '../sdk/rainfall.js'
 import {stormwater} from '../sdk/stormwater.js'
 import {stormMeshes} from './storm-view.js'
@@ -1107,18 +1108,28 @@ export function mount(
     // Round end caps close arbitrary-angle joins without projecting square corners.
     const mode=construction.mode
     const sign=w.sides.length===1&&/\.(north|south|east|west)$/.test(w.sides[0]!)?(/\.(north|west)$/.test(w.sides[0]!)?1:-1):(floor.construction?-1:1)
+    const mapped=infill(w)
+    if(mode==='masonry'&&!mapped)return
     let pieces
-    try { pieces=components(model,w,construction,remaining) }catch {fallback++}
+    if(mapped){
+      const parts=['architecture','insulation'].includes(mode)?mapped.net:mapped.units
+      pieces=parts.filter(p=>mode==='masonry'?p.phase<=1:
+        mode==='sequence'?p.phase<=construction.phase:mode==='structure'?p.phase===0:
+        mode==='insulation'?p.phase===2:mode!=='drainage'&&mode!=='waterproofing')
+    }else try { pieces=components(model,w,construction,remaining) }catch {fallback++}
     if(pieces){
       remaining-=pieces.length
       for(const p of pieces){
-        const gap=/^(Bloco|Cofragem)/.test(p.kind)?0.004:0
+        const gap=!mapped&&/^(Bloco|Cofragem)/.test(p.kind)?0.004:0
         const a=w.start+p.x/1000,b=a+p.width/1000,base=p.z/1000
         const mesh=part(a,b-Math.min(gap,(b-a)/2),base,base+p.height/1000-Math.min(gap,p.height/2000),p.color,w,p.depth/1000)
-        mesh?.translateZ(sign*((p.y+p.depth/2)/1000-w.thickness/2))
+        const spread=mode==='exploded'&&mapped?
+          (mapped.report.layers.findIndex((_,i,ls)=>ls.slice(0,i+1).reduce((n,r)=>n+r.mm,0)>p.y)-(mapped.report.layers.length-1)/2)*construction.gap/1000:0
+        mesh?.translateZ(sign*((p.y+p.depth/2)/1000-w.thickness/2+spread))
       }
     }
-    if (mode==='architecture' && !floor.construction && (!plan || w.height >= limit)) {
+    if(mode==='masonry')return
+    if (!mapped && mode==='architecture' && !floor.construction && (!plan || w.height >= limit)) {
       const high = Math.min(limit, w.height)
       for (const [a, b] of [w.from, w.to]) {
         if((authored.get(model)??[]).some(p=>p.floor===floor.name&&p.target===floor.name+'/L/'+Number(a.toFixed(6))+','+Number(b.toFixed(6))))continue
@@ -1790,7 +1801,7 @@ export function mount(
     fallback=0
     const mode=construction.mode
     const isolated=mode==='rainfall'||mode==='stormwater'||mode==='catchments'||mode==='drainage'||mode==='insulation'||mode==='waterproofing'
-    const bare=isolated||mode==='structure'||(mode==='sequence'&&construction.phase<3)
+    const bare=isolated||mode==='masonry'||mode==='structure'||(mode==='sequence'&&construction.phase<3)
     layers=mode==='architecture'?requested:{...requested,architecture:mode!=='services',structure:!isolated&&mode!=='services',services:mode==='services'}
     canvas.dataset.construction=mode
     for (const obj of meshes) {

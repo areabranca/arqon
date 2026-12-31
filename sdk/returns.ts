@@ -211,7 +211,7 @@ export function withReturns(raw: (s: string) => Result) {
     const r = raw(s)
     if (
       !r.success ||
-      !/^\s*\/\/\s*@(?:return|membrane|drainage|catchment|stormwater|rainfall)\b/m.test(s)
+      !/^\s*\/\/\s*@(?:return|membrane|drainage|catchment|stormwater|masonry|rainfall)\b/m.test(s)
     )
       return r
     try {
@@ -225,7 +225,7 @@ export function withReturns(raw: (s: string) => Result) {
         diagnostics: [
           {
             line: Number(message.match(/at line (\d+)/)?.[1] ?? 1),
-            code: message.includes('@rainfall')
+            code: message.includes('@masonry') ? 'M053' : message.includes('@rainfall')
               ? 'H052'
               : message.includes('@stormwater')
                 ? 'S051'

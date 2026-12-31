@@ -107,6 +107,17 @@ def validate(folder, office):
             compare_section(office/filename, d['profiles'])
     settings = geom.settings()
     settings.set(settings.USE_WORLD_COORDS, True)
+    for wall in manifest.get('masonry', []):
+        spec = wall['spec']
+        tag = spec['host'].replace('/', '.')
+        item, = [e for e in model.by_type('IfcWall') if e.Tag == tag]
+        mesh = geom.create_shape(settings, item)
+        measured = shape.get_volume(mesh.geometry)
+        expected = sum(l['volumeM3'] for l in wall['layers'] if l['kind'] != 'air')
+        check(equal(measured, expected), f'{tag}: IFC volume {measured} vs {expected}')
+        for name in spec['frame']:
+            key = tag.split('.')[0] + '.' + name
+            check(any(e.Tag == key for e in model.by_type('IfcElement')), f'missing {key}')
     membranes = [p for p in model.by_type('IfcCovering') if p.PredefinedType == 'MEMBRANE']
     by_tag = {p.Tag: p for p in membranes}
     check(len(by_tag) == len(membranes) == len({p.GlobalId for p in membranes}), 'duplicate membrane')

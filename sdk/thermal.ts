@@ -1,3 +1,4 @@
+import {masonry,infill} from './masonry.js'
 import {rainfall} from './rainfall.js'
 import {stormwater} from './stormwater.js'
 import {catchments} from './catchments.js'
@@ -87,7 +88,8 @@ export function thermal(m: Model, ids: string[] = [], geometry = connections(m))
         const side = w.sides[0]?.split('.').pop(),
           external =
             w.sides.length === 1 && !!side && ['north', 'south', 'east', 'west'].includes(side)
-        const system = assemblySystem(m, w)
+        const mapped=infill(w)
+        const system = mapped?'masonry' as const:assemblySystem(m, w)
         const dir = side === 'north' || side === 'east' ? -1 : 1
         let start = w.axis - (dir * w.thickness) / 2
         const bands: Band[] = (assemblies.get(w.assembly ?? '')?.layers ?? []).map((l) => {
@@ -100,7 +102,7 @@ export function thermal(m: Model, ids: string[] = [], geometry = connections(m))
             mm: mm(l.thickness),
             insulated:
               external &&
-              (ids.includes(l.material) || (!!system && /^ArqX*FacadeEPS$/.test(l.material))),
+              (mapped?.report.layers.some(r=>r.material===l.material&&['eps','xps'].includes(r.kind)) || ids.includes(l.material) || (!!system && /^ArqX*FacadeEPS$/.test(l.material))),
           }
         })
         return {
@@ -278,6 +280,7 @@ export function thermal(m: Model, ids: string[] = [], geometry = connections(m))
   return {
     returns,
     membranes: membraneReport(m),
+    masonry:masonry(m),
     rainfall:rainfall(m),
     stormwater:stormwater(m),
     catchments:catchments(m),

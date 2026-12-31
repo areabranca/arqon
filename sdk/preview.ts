@@ -1,3 +1,4 @@
+import {infill} from './masonry.js'
 import {stormwater} from './stormwater.js'
 import {catchments} from './catchments.js'
 import {drainage} from './drainage.js'
@@ -205,13 +206,15 @@ export function sceneGeometry(
         r.finish ?? undefined,
       )
   for (const w of f.walls) {
+    const mapped = infill(w)
     const physicalWall = assembly?.walls.find((item) => item.floor === f.name && item.wall === w.id)
-    if (physicalWall && assembly) {
+      ?? (mapped && {parts:mapped.net,flip:/[.](north|west)$/.test(w.sides[0]!)?-1:1})
+    if (physicalWall) {
       const theta = Math.atan2(w.to[1] - w.from[1], w.to[0] - w.from[0]),
         c = Math.cos(theta),
         s = Math.sin(theta)
       for (const p of physicalWall.parts) {
-        if (p.phase > assembly.phase) continue
+        if (assembly && p.phase > assembly.phase) continue
         const gap =
           p.kind.startsWith('Bloco') || p.kind.startsWith('Cofragem')
             ? Math.min(4, p.width / 2, p.height / 2)

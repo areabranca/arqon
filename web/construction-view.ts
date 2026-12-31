@@ -5,6 +5,7 @@ export type BuildMode =
   | 'structure'
   | 'physical'
   | 'insulation'
+  | 'masonry'
   | 'rainfall'
   | 'stormwater'
   | 'catchments'

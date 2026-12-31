@@ -1,3 +1,4 @@
+import {infill} from './masonry.js'
 import {stormwater} from './stormwater.js'
 import {catchments} from './catchments.js'
 import {drainage} from './drainage.js'
@@ -519,12 +520,20 @@ export async function exportIFC(model: Model, options: IfcOptions = {}): Promise
         dy = w.to[1] - w.from[1],
         len = Math.hypot(dx, dy)
       const pos = place(base, ...w.from, w.baseOffset ?? 0, direction(dx / len, dy / len, 0))
-      const wall = product('WALL', key, pos, shape(solid(wallProfile(w), w.height)), '.NOTDEFINED.')
-      properties(key, wall, { Thickness: t, NetArea: w.netArea, Assembly: w.assembly })
+      const mapped = infill(w)
+      const flip = /[.](north|west)$/.test(w.sides[0] ?? '') ? -1 : 1
+      // IFC openings remain relational voids. Only remove the frame and cavities here.
+      const body = mapped ? shape(...mapped.gross.map(p => solid(rectangle(
+        p.x/1000, flip*((p.y+p.depth/2)/1000-t/2)-p.depth/2000,
+        p.width/1000, p.depth/1000), p.height/1000, p.z/1000))) : shape(solid(wallProfile(w), w.height))
+      const wall = product('WALL', key, pos, body, '.NOTDEFINED.')
+      properties(key, wall, { Thickness: t, NetArea: w.netArea, Assembly: w.assembly,
+        MasonryRole: mapped?.report.spec.role, FrameMembers: mapped?.report.spec.frame.join(','),
+        MasonryVolume: mapped?.report.layers.reduce((n,l)=>n+(['thermal','brick'].includes(l.kind)?l.volumeM3:0),0) })
       if (w.assembly) {
         const usage = add(
           'MATERIALLAYERSETUSAGE',
-          layers.get(w.assembly) + ',.AXIS2.,.POSITIVE.,' + real(-t / 2) + ',$',
+          layers.get(w.assembly) + (mapped && flip<0 ? ',.AXIS2.,.NEGATIVE.,' : ',.AXIS2.,.POSITIVE.,') + real(mapped && flip<0 ? t/2 : -t/2) + ',$',
         )
         root('RELASSOCIATESMATERIAL', key, null, '(' + wall + '),' + usage)
       }

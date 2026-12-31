@@ -1,3 +1,4 @@
+import {infill} from './masonry.js'
 import { systems, choices, type System } from './facade.js'
 import type { Model, Wall } from './model.js'
 
@@ -250,7 +251,7 @@ export function physical(m: Model) {
   for (const f of m.floors)
     for (const w of f.walls) {
       const id = f.name + '/' + w.id,
-        system = assemblySystem(m, w)
+        mapped = infill(w), system = mapped ? "masonry" as const : assemblySystem(m, w)
       const side = w.sides[0]?.split('.').pop()
       if (
         !system ||
@@ -262,7 +263,8 @@ export function physical(m: Model) {
         skipped.push(id)
         continue
       }
-      const parts = wallParts(w, system, 30000 - count)
+      const parts = mapped?.units ?? wallParts(w, system, 30000 - count)
+      if(parts.length+count>30000)throw Error("Too many parts")
       count += parts.length
       walls.push({
         id,

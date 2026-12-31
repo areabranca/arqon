@@ -1,0 +1,30 @@
+// @arqon 1
+// @masonry {"host":"Ground/Front","role":"infill","frame":["Left","Right","Head"],"materials":{"Clay":{"kind":"brick","length":300,"height":200,"joint":10,"bond":"running"},"Thermal":{"kind":"thermal","length":390,"height":190,"joint":10,"bond":"running"},"Air":{"kind":"air","ventilated":false},"EPS":{"kind":"eps"},"XPS":{"kind":"xps"}}}
+// Construction > Masonry. Change the beam depth, compare leaf and EPS areas.
+building FrameStudy {
+  material Render { color "#f5ecd8" }
+  material EPS { color "#f5da86" }
+  material XPS { color "#76b7da" }
+  material Clay { color "#c96e48" price 30 EUR/m2 }
+  material Thermal { color "#ae5035" }
+  material Air { color "#d7eff2" }
+  material Plaster { color "#ececeb" }
+  material Concrete { color "#899790" }
+  assembly Plain { layers { Render 10 mm Clay 280 mm Plaster 10 mm } }
+  assembly Block { layers { Render 10 mm Thermal 280 mm Plaster 10 mm } }
+  assembly Twin { layers { Render 10 mm Clay 130 mm Air 20 mm Clay 130 mm Plaster 10 mm } }
+  assembly Filled { layers { Render 10 mm Clay 100 mm EPS 80 mm Clay 100 mm Plaster 10 mm } }
+  assembly Simple { layers { Render 10 mm EPS 80 mm Clay 200 mm Plaster 10 mm } }
+  assembly Warm { layers { Render 10 mm XPS 80 mm Thermal 200 mm Plaster 10 mm } }
+  assembly Double { layers { Render 10 mm EPS 80 mm Clay 90 mm Air 20 mm Clay 90 mm Plaster 10 mm } }
+  assembly Cavity { layers { Render 10 mm Clay 80 mm Air 30 mm XPS 50 mm Thermal 120 mm Plaster 10 mm } }
+  floor Ground {
+    height 3 m slab 180 mm exterior Simple
+    room Hall { at (0 m,0 m) size (6 m,4 m) }
+    wall Front { side Hall south assembly Simple }
+    window Light { host Front offset 2.4 m width 1.2 m height 1.5 m sill 0.8 m }
+    column Left { at (0 m,-60 mm) size (250 mm,200 mm) height 2.6 m elevation 0 m }
+    column Right { at (5.75 m,-60 mm) size (250 mm,200 mm) height 2.6 m elevation 0 m }
+    beam Head { at (0 m,-60 mm) size (6 m,200 mm) height 400 mm elevation 2.6 m }
+  }
+}

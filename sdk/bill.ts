@@ -1,3 +1,4 @@
+import {masonry} from './masonry.js'
 import {stormwater} from './stormwater.js'
 import {catchments} from './catchments.js'
 import {drainage} from './drainage.js'
@@ -394,8 +395,19 @@ export function billOfQuantities(model: Model): BillRow[] {
     const volume=p.width*p.depth*p.height
     add('walls','wall_layer',p.floor,byVolume?'m3':'m2',byVolume?volume:volume/p.thickness,p.target,{material:p.material,detail:'Return · '+Number((p.thickness*1000).toFixed(3))+' mm'})
   }
+  const mapped = new Set<string>()
+  for(const {spec,layers} of masonry(model)){
+    mapped.add(spec.host)
+    const [floor,wall]=spec.host.split('/')
+    for(const l of layers){
+      if(l.kind==='air')continue
+      const vol=materials.get(l.material)?.unit==='m3'
+      add('walls','wall_layer',floor!,vol?'m3':'m2',vol?l.volumeM3:l.netM2,floor+'.'+wall,
+        {material:l.material,detail:'#'+(l.index+1)+' · '+l.mm+' mm'})
+    }
+  }
   for (const q of model.quantities)
-    if (q.kind === 'wall') {
+    if (q.kind === 'wall' && !mapped.has(q.floor+'/'+q.source)) {
       const thickness = q.volume === null || !q.area ? null : Math.round((q.volume / q.area) * 1000)
       add('walls', 'wall_layer', q.floor, 'm2', q.area, q.floor + '.' + q.source, {
         material: q.material,

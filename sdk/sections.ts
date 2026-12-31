@@ -1,3 +1,4 @@
+import {infill} from './masonry.js'
 import { drainSection } from './drain-section.js'
 import type { Model, Wall } from './model.js'
 import type { thermal } from './thermal.js'
@@ -122,8 +123,9 @@ export function sectionBuilder(m: Model, report: Report) {
             label,
           )
         }
-        if (rw.system) {
-          if (!cache.has(w)) cache.set(w, wallParts(w, rw.system))
+        const mapped = infill(w)
+        if (mapped || rw.system) {
+          if (!cache.has(w)) cache.set(w, mapped ? [...mapped.units,...mapped.frame] : wallParts(w, rw.system!))
           for (const p of cache.get(w)!) {
             const l = outer + (sign * p.y) / 1000,
               r = l + (sign * p.depth) / 1000

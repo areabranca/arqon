@@ -1210,3 +1210,51 @@ test('reject untraceable rain inputs, unattached networks and out-of-range diame
     assert.equal(r.diagnostics[0]?.code, 'H052')
   }
 })
+
+import {masonry,infill} from '../sdk/masonry.js'
+const framed = readFileSync('examples/masonry.arq','utf8')
+const deeper = (s:string)=>s.replace('400 mm elevation 2.6 m','500 mm elevation 2.5 m')
+test('Frame union, opening and leaf joints reconcile without cutting continuous EPS',()=>{
+ for(const [text,area] of [[framed,12.5],[deeper(framed),11.95],[framed.replace('"frame":','"clearanceMm":10,"frame":'),12.3932]] as const){
+ const m=model(text)
+ const r=masonry(m)[0]!
+ assert.equal(r.grossM2,18)
+ assert.equal(r.layers[1]!.netM2,16.2)
+ const l=r.layers[2]!
+ assert.equal(l.netM2,area)
+ const q=m.quantities.find(q=>q.source==='Front'&&q.material==='Clay')!
+ assert.equal(q.cost,Number((area*30).toFixed(6)))
+ const parts=infill(m.floors[0]!.walls.find(w=>w.id==='Front')!)!.units.filter(p=>p.phase===1)
+ assert.ok(l.whole>0&&l.cut>0)
+ assert.ok(Math.abs(parts.reduce((v,p)=>v+p.width*p.height*p.depth/1e9,0)+l.jointsM3-l.volumeM3)<1e-8)
+ assert.equal(physical(m).walls.find(w=>w.wall==='Front')!.system,'masonry')
+ }
+})
+test('Double leaves, partial depth, voids and independent schedules',()=>{
+ const s=framed.replace('south assembly Simple','south assembly Double')
+ for(const v of [s,deeper(s)]){
+ const m=model(v)
+ assert.equal(m.quantities.some(q=>q.material==='Air'),false)
+ assert.deepEqual(billOfQuantities(m).filter(r=>r.material==='Clay'&&r.detail?.startsWith('#')).map(r=>r.quantity),Array(2).fill(v===s?12.5:11.95))
+ }
+ const mixed=model(s.replace('south assembly Double','south assembly Cavity'))
+ assert.deepEqual(masonry(mixed)[0]!.layers.filter(l=>l.kind==='brick'||l.kind==='thermal').map(l=>l.netM2),[16.2,12.5])
+})
+test('Explicit roles only, malformed references and structural clashes block compilation',()=>{
+ const plain=model(framed.replace(/^\/\/ @masonry.*$/m,''))
+ assert.equal(plain.quantities.find(q=>q.source==='Front'&&q.material==='Clay')!.area,16.2)
+ for(const s of [framed.replace('sill 0.8 m','sill 1.2 m'),framed.replace('"Left"','"Other"'),framed.replace('"joint":10','"joint":-1'),framed.replace('"infill"','"loadBearing"'),framed.replace('"Right",','')]){
+ const r=compile(s)
+ assert.ok(!r.success)
+ assert.equal(r.diagnostics[0]!.code,'M053')
+ }
+ const bearing=model(framed.replace(/    (column|beam).*\n/g,'').replace('"infill","frame":["Left","Right","Head"]','"loadBearing","frame":[]'))
+ assert.equal(masonry(bearing)[0]!.layers[2]!.netM2,16.2)
+})
+test('MCP returns layer identity and revised net area',()=>{
+ const call=JSON.stringify({jsonrpc:'2.0',method:'tools/call',id:1,params:{name:'read_project',arguments:{source:deeper(framed),thermal:true}}})
+ const reply=JSON.parse(execFileSync(process.execPath,['dist/sdk/mcp.js','--plugin'],{input:call+'\n',encoding:'utf8'}))
+ const [row]=JSON.parse(reply.result.content[0].text).thermal.masonry
+ assert.equal(row.spec.host,'Ground/Front')
+ assert.equal(row.layers[2].netM2,11.95)
+})

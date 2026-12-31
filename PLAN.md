@@ -2,13 +2,17 @@
 
 The [roadmap](ROADMAP.md) covers the longer term. This plan tracks one working milestone and its successor. At each handoff, record what passed, move incomplete work forward explicitly and update both files.
 
+## v1.0.0-rc.18.53 · Framed construction and masonry infill
+
+Compare [the pilot](docs/masonry.md) in Studio, MCP and IFC. Verify 12.50 and 11.95 m² per leaf and 16.20 m² of exterior EPS. Office review remains pending.
+
+### Next · RC.18.54 Frame junctions and openings
+
+Compare corner and opening details with office drawings. Add face constraints, local tolerances, lintel and sill interfaces, and per-leaf selections. Check continuity over columns and around jambs.
+
 ## v1.0.0-rc.18.52 · Rainfall scenarios and hydraulic screening
 
 Replay the [Twin rainfall study](docs/rainfall.md). The three numerical fixtures and independent file checks passed. Site classification and professional hydraulic review remain pending.
-
-### Next · RC.18.53 Framed construction and masonry infill
-
-Use the [Portuguese pilot specification](docs/masonry-plan.pt.md). Separate the beam and column frame from infill and load-bearing walls. Compare simple and thermal brick, double leaves, cavities and EPS or XPS. Check net quantities after changing beam depth.
 
 ## v1.0.0-rc.18.51 · Stormwater networks and overflows
 

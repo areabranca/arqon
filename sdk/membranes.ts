@@ -1,3 +1,4 @@
+import {attachMasonry} from './masonry.js'
 import { attachRainfall } from './rainfall.js'
 import { attachStormwater } from './stormwater.js'
 import { attachCatchments } from './catchments.js'
@@ -284,6 +285,7 @@ export function attachMembranes(m: Model, source: string) {
   attachCatchments(m, source)
   attachStormwater(m, source)
   attachRainfall(m, source)
+  attachMasonry(m, source)
   attachDrainage(m, source, items)
   store.set(m, items)
 }
