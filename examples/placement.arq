@@ -1,0 +1,41 @@
+// @arqon 1
+// Construction > Frame junctions. Inspect the two leaves, then remove a return.
+// @insulation EPS
+// @placement {"target":"Ground/Front/Light","face":"exterior","setbackMm":100,"depthMm":75,"subframeMm":18,"sealMm":5,"flashingMm":2,"projectionMm":55,"dripMm":18}
+// @masonry {"host":"Ground/Front","role":"infill","frame":["Left","Right","Head","Lintel"],"materials":{"Clay":{"kind":"brick","length":300,"height":200,"joint":10,"bond":"running"},"Thermal":{"kind":"thermal","length":390,"height":190,"joint":10,"bond":"running"},"Air":{"kind":"air","ventilated":false},"EPS":{"kind":"eps"},"XPS":{"kind":"xps"}},"faces":{"Left":{"layer":3,"side":"outer","offsetMm":0,"toleranceMm":5}},"lintels":{"Light":{"beam":"Lintel","minBearingMm":150,"maxGapMm":0}}}
+building RevealStudy {
+  material Render { color "#f5ecd8" }
+  material EPS { color "#f5da86" }
+  material XPS { color "#76b7da" }
+  material Clay { color "#c96e48" price 30 EUR/m2 }
+  material Thermal { color "#ae5035" }
+  material Air { color "#d7eff2" }
+  material Plaster { color "#ececeb" }
+  material Stone { color "#988975" }
+  material Concrete { color "#899790" }
+  assembly Plain { layers { Render 10 mm Clay 280 mm Plaster 10 mm } }
+  assembly Block { layers { Render 10 mm Thermal 280 mm Plaster 10 mm } }
+  assembly Twin { layers { Render 10 mm Clay 130 mm Air 20 mm Clay 130 mm Plaster 10 mm } }
+  assembly Filled { layers { Render 10 mm Clay 100 mm EPS 80 mm Clay 100 mm Plaster 10 mm } }
+  assembly Simple { layers { Render 10 mm EPS 80 mm Clay 200 mm Plaster 10 mm } }
+  assembly Warm { layers { Render 10 mm XPS 80 mm Thermal 200 mm Plaster 10 mm } }
+  assembly Double { layers { Render 10 mm EPS 80 mm Clay 90 mm Air 20 mm Clay 90 mm Plaster 10 mm } }
+  assembly Cavity { layers { Render 10 mm Clay 80 mm Air 30 mm XPS 50 mm Thermal 120 mm Plaster 10 mm } }
+  floor Ground {
+    height 3 m slab 180 mm exterior Simple
+    room Hall { at (0 m,0 m) size (6 m,4 m) }
+    wall Front { side Hall south assembly Double }
+    window Light { host Front offset 2.4 m width 1.2 m height 1.5 m sill 0.8 m frame 60 mm }
+    column Left { at (0 m,-60 mm) size (250 mm,200 mm) height 2.6 m elevation 0 m }
+    column Right { at (5.75 m,-60 mm) size (250 mm,200 mm) height 2.6 m elevation 0 m }
+    beam Head { at (0 m,-60 mm) size (6 m,200 mm) height 400 mm elevation 2.6 m }
+    beam Lintel { at (2.25 m,-60 mm) size (1.5 m,200 mm) height 200 mm elevation 2.3 m }
+    sill StoneSill { host Light thickness 30 mm overhang 40 mm inside 20 mm ears 50 mm material Stone }
+  }
+}
+// @return {"target":"Ground/Front/Light/head","mm":20}
+// @return {"target":"Ground/Front/Light/jamb-start","mm":20}
+// @return {"target":"Ground/Front/Light/jamb-end","mm":20}
+// @return {"target":"Ground/Front/Light/sill","mm":20}
+// @return {"target":"Ground/L/0,0"}
+// @return {"target":"Ground/L/6,0"}

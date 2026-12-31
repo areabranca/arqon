@@ -131,6 +131,30 @@ def validate(folder, office):
                 mesh = geom.create_shape(settings, item)
                 expected = sill['widthMm'] * sill['depthMm'] * sill['thicknessMm'] / 1e9
                 check(equal(shape.get_volume(mesh.geometry), expected), tag+' sill volume')
+            placement = opening.get('placement')
+            if placement:
+                def limits(e):
+                    mesh = geom.create_shape(settings, e)
+                    points = shape.get_vertices(mesh.geometry)
+                    return points.min(axis=0), points.max(axis=0)
+                side = placement['side']
+                k = 1 if side in ('north','south') else 0
+                low,high = limits(elements[row['host'].replace('/','.')])
+                a,b = limits(fill)
+                near,far = a[k]-low[k],high[k]-b[k]
+                if side in ('north','east'):
+                    near,far = far,near
+                check(equal(near,placement['outerMm']/1000),tag+' exterior setback')
+                check(equal(far,placement['innerMm']/1000),tag+' interior setback')
+                check(equal(b[k]-a[k],placement['spec']['depthMm']/1000),tag+' depth')
+                for i,piece in enumerate(placement['pieces']):
+                    key = f"{tag}.{piece['kind']}.{i}"
+                    mesh = geom.create_shape(settings, elements[key])
+                    vol = piece['width']*piece['height']*piece['depth']/1e9
+                    check(equal(shape.get_volume(mesh.geometry),vol),key+' volume')
+                    u,v = limits(elements[key])
+                    pos = high[k]-v[k] if side in ('north','east') else u[k]-low[k]
+                    check(equal(pos,piece['y']/1000),key+' face distance')
             rule = opening['lintel']
             if not rule:
                 continue

@@ -1,3 +1,4 @@
+import placementExample from '../examples/placement.arq?raw'
 import frameExample from '../examples/frame-junctions.arq?raw'
 import masonryExample from '../examples/masonry.arq?raw'
 import rainExample from '../examples/rainfall.arq?raw'
@@ -144,6 +145,7 @@ const examples: Record<string, string> = {
   'Connections.arq': connections,
   'Cedar.arq': cedar,
   'Portico.arq': portico,
+  'Placement.arq':placementExample,
   'FrameJunctions.arq':frameExample,
   'Masonry.arq':masonryExample,
   'Rainfall.arq':rainExample,

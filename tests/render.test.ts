@@ -1340,3 +1340,58 @@ test('Face alignment uses signed wall coordinates and includes the tolerance bou
   assert.equal(shift(-66).faces[0]!.deviationMm, -6)
   assert.equal(compile(framedOpening.replace('"layer":3', '"layer":0')).success, false)
 })
+
+import { placement } from '../sdk/placement.js'
+const placedText = readFileSync('examples/placement.arq', 'utf8')
+function placementOf(text: string) {
+  const w = model(text).floors[0]!.walls.find((w) => w.id === 'Front')!
+  return placement(w.openings[0]!)
+}
+test('Both faces resolve to identical geometry including profiles and folded sill', async () => {
+  const inside = placedText.replace('"exterior","setbackMm":100', '"interior","setbackMm":125')
+  const a = placementOf(placedText)!,
+    b = placementOf(inside)!
+  assert.deepEqual([a.outerMm, a.spec.depthMm, a.innerMm, a.centreMm], [100, 75, 125, -12.5])
+  assert.deepEqual(a.pieces, b.pieces)
+  assert.equal(a.pieces.length, 10)
+  const options = { timestamp: new Date(0) }
+  assert.equal(
+    await junctionIFC(model(placedText), options),
+    await junctionIFC(model(inside), options),
+  )
+  assert.equal(placementOf(framedOpening), undefined)
+})
+test('The folded sheet lifts the sill return and the jamb terminates at the seal', () => {
+  const m = model(placedText)
+  const report = thermal(m, insulation(placedText))
+  const sill = report.returns.pieces.find((p) => p.target.endsWith('/sill'))!
+  assert.ok(Math.abs(sill.z - 0.802) < 1e-8)
+  assert.ok(Math.abs(sill.y + sill.depth + 0.073) < 1e-8)
+  const cut = roofSection(m, report)(report.findings.find((a) => a.id.endsWith('/Light/sill'))!)!
+  for (const k of ['FRAME', 'SEAL', 'SUBFRAME', 'FLASHING', 'DRIP', 'SILL'])
+    assert.ok(
+      cut.profiles.some((p) => p.role === k),
+      k,
+    )
+  assert.equal(report.frameJunctions[0]!.openings[0]!.placement!.stopMm, 77)
+})
+test('A placement rejects a duplicate, overflow, unknown host and drip through stone', () => {
+  for (const s of [
+    placedText + '\n' + placedText.split('\n')[3],
+    placedText.replace('"depthMm":75', '"depthMm":201'),
+    placedText.replace('"projectionMm":55', '"projectionMm":40'),
+    placedText.replace('"setbackMm":100', '"setbackMm":12'),
+    placedText.replace('Front/Light', 'Front/Missing'),
+  ]) {
+    const r = compile(s)
+    assert.ok(!r.success)
+    assert.equal(r.diagnostics[0]!.code, 'F055')
+  }
+})
+test('Review flags an outside curtain crossing the flashing at full travel', () => {
+  const s = placedText.replace(
+    '    sill StoneSill',
+    '    shutter Shade { host Light type roller mount outside box 200 mm depth 180 mm closed 50 }\n    sill StoneSill',
+  )
+  assert.equal(placementOf(s)!.shutters[0]!.review, true)
+})

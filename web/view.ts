@@ -1,3 +1,4 @@
+import {placement} from '../sdk/placement.js'
 import {frameJunctions} from '../sdk/frame-junctions.js'
 import {infill,masonry} from '../sdk/masonry.js'
 import {rainfall} from '../sdk/rainfall.js'
@@ -1066,6 +1067,7 @@ export function mount(
       dy = Math.sin(angle)
     const ink = plan ? 0x253941 : 0xf6f1e7
     const frame = 0x344c51
+    let openingShift=0
     function part(
       a: number,
       b: number,
@@ -1103,7 +1105,7 @@ export function mount(
         }
         mesh.geometry.computeVertexNormals()
       }
-      if (mesh) mesh.rotation.y = angle
+      if (mesh){mesh.rotation.y = angle;if(item!==w)mesh.translateZ(openingShift)}
       return mesh
     }
     const additions=(authored.get(model)??[]).filter(p=>p.floor===floor.name&&(p.wall===w.id||
@@ -1199,6 +1201,12 @@ export function mount(
         b = a + o.width,
         lo = o.sill,
         hi = lo + o.height
+      const set=placement(o)
+      for(const p of set?.pieces??[]){
+        openingShift=sign*((p.y+p.depth/2)/1000-w.thickness/2)
+        part(a+p.x/1000,a+(p.x+p.width)/1000,lo+p.z/1000,lo+(p.z+p.height)/1000,{subframe:0xb98b5f,seal:0x1b3433,flashing:0x8e9da8,drip:0x637b87}[p.kind],o,p.depth/1000)
+      }
+      openingShift=sign*(set?.centreMm??0)/1000
       const { frame: f, clearWidth, clearHeight } = openingDetail(o)
       const depth = mapped||additions.some(p=>p.target.startsWith(floor.name+'/'+w.id+'/'+o.id+'/'))?renderFrame(w,o).depth:w.thickness * 0.85
       part(a, a + f, lo, hi, frame, o, depth)
@@ -1230,8 +1238,8 @@ export function mount(
       } else if (o.swing && (!plan || limit < hi)) {
         const sign = o.swing === 'left' ? 1 : -1
         const hinge = o.offset + f
-        const hx = x + dx * hinge,
-          hz = -y - dy * hinge
+        const hx = x + dx * hinge+dy*openingShift,
+          hz = -y - dy * hinge+dx*openingShift
         const leafHeight = plan ? 0.035 : Math.min(clearHeight, limit)
         const leaf = box(
           clearWidth,

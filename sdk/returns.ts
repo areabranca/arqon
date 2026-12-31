@@ -1,3 +1,4 @@
+import {attachPlacements,placement} from './placement.js'
 import { attachMembranes } from './membranes.js'
 import type { Model, Result, Wall } from './model.js'
 import { thermal, insulation } from './thermal.js'
@@ -179,11 +180,14 @@ export function resolveReturns(m: Model, source: string) {
       if (mm === undefined || mm / 1000 > frame.width)
         return fail('opening return requires mm within frame width')
       const t = mm / 1000
+      if(item.kind==='sill'&&t+(placement(o)?.spec.flashingMm??0)/1000>frame.width)fail('sill return and flashing exceed frame width')
       const side = wall.sides[0]?.split('.').pop(),
         dir = side === 'north' || side === 'east' ? -1 : 1
       const a = wall.alongX ? band.y : band.x,
         b = a + band.mm / 1000
-      const inner = wall.axis - (dir * frame.depth) / 2
+      const set=placement(o)
+      const inner = wall.axis + dir*(set?set.stopMm/1000-wall.thickness/2:-frame.depth/2)
+      const tray=(set?.spec.flashingMm??0)/1000
       const lo = dir > 0 ? a : inner,
         hi = dir > 0 ? inner : b
       const start = wall.start + o.offset,
@@ -192,8 +196,8 @@ export function resolveReturns(m: Model, source: string) {
       const edge = (name: string) => (specs.get(key + name)?.mm ?? 0) / 1000
       const jamb = item.kind.startsWith('jamb'),
         first = item.kind === 'jamb-start'
-      const lower = edge('sill') + edge('threshold')
-      const z = base + o.sill + (jamb ? lower : item.kind === 'head' ? o.height - t : 0)
+      const lower = tray + edge('sill') + edge('threshold')
+      const z = base + o.sill + (jamb ? lower : item.kind === 'head' ? o.height - t : tray)
       const r = span(
         wall,
         jamb && !first ? end - t : start,
@@ -211,11 +215,12 @@ export function withReturns(raw: (s: string) => Result) {
     const r = raw(s)
     if (
       !r.success ||
-      !/^\s*\/\/\s*@(?:return|membrane|drainage|catchment|stormwater|masonry|rainfall)\b/m.test(s)
+      !/^\s*\/\/\s*@(?:return|membrane|drainage|catchment|stormwater|masonry|placement|rainfall)\b/m.test(s)
     )
       return r
     try {
       attachMembranes(r.model, s)
+      attachPlacements(r.model,s)
       authored.set(r.model, resolveReturns(r.model, s))
       return r
     } catch (e) {
@@ -225,7 +230,7 @@ export function withReturns(raw: (s: string) => Result) {
         diagnostics: [
           {
             line: Number(message.match(/at line (\d+)/)?.[1] ?? 1),
-            code: message.includes('@masonry') ? 'M053' : message.includes('@rainfall')
+            code: message.includes('@placement') ? 'F055' : message.includes('@masonry') ? 'M053' : message.includes('@rainfall')
               ? 'H052'
               : message.includes('@stormwater')
                 ? 'S051'

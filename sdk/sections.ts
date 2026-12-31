@@ -1,3 +1,4 @@
+import {placement} from './placement.js'
 import {infill} from './masonry.js'
 import { drainSection } from './drain-section.js'
 import type { Model, Wall } from './model.js'
@@ -172,8 +173,13 @@ export function sectionBuilder(m: Model, report: Report) {
             start = w.start + o.offset,
             end = start + o.width,
             top = o.sill + o.height
-          const lo = w.axis - frame.depth / 2,
-            hi = w.axis + frame.depth / 2
+          const set=placement(o)
+          const axis=w.axis+sign*(set?.centreMm??0)/1000
+          const lo = axis - frame.depth / 2, hi = axis + frame.depth / 2
+          for(const p of set?.pieces??[]){
+            const a=outer+sign*p.y/1000,b=a+sign*p.depth/1000
+            block(start+p.x/1000,start+(p.x+p.width)/1000,Math.min(a,b),Math.max(a,b),o.sill+p.z/1000,o.sill+(p.z+p.height)/1000,p.kind.toUpperCase(),{subframe:'Pré-aro',seal:'Vedante',flashing:'Rufo',drip:'Pingadeira'}[p.kind])
+          }
           const bottom = o.kind === 'door' ? 0 : frame.width
           block(start, start + frame.width, lo, hi, o.sill, top, 'FRAME', 'Aro')
           block(end - frame.width, end, lo, hi, o.sill, top, 'FRAME', 'Aro')

@@ -1,3 +1,4 @@
+import {placement} from './placement.js'
 import {frameJunctions} from './frame-junctions.js'
 import {renderFrame} from './junctions.js'
 import {infill} from './masonry.js'
@@ -637,6 +638,13 @@ export async function exportIFC(model: Model, options: IfcOptions = {}): Promise
           shape(solid(rectangle(0, -t / 2 - 0.01, o.width, t + 0.02), o.height)),
         )
         const type = o.kind.toUpperCase()
+        const set=placement(o)
+        for(const [i,p] of (set?.pieces??[]).entries()){
+          const tag=id+'.'+p.kind+'.'+i
+          const x=p.x/1000,y=flip*((p.y+p.depth/2)/1000-t/2)-p.depth/2000
+          const trim=product('BUILDINGELEMENTPROXY',tag,place(op),shape(solid(rectangle(x,y,p.width/1000,p.depth/1000),p.height/1000,p.z/1000)),'.USERDEFINED.',true,text(p.kind))
+          properties(tag,trim,{Host:id,Kind:p.kind})
+        }
         const junction=junctions.get(f+'/'+w.id)?.openings.find(item=>item.id===o.id)
         const fillShape = () => {
           const d = mapped ? renderFrame(w,o).depth : t * 0.85,
@@ -666,7 +674,7 @@ export async function exportIFC(model: Model, options: IfcOptions = {}): Promise
         const fill = product(
           type,
           id,
-          place(op),
+          place(op,0,flip*(set?.centreMm??0)/1000,0),
           fillShape(),
           real(o.height) + ',' + real(o.width) + ',.' + type + '.,.NOTDEFINED.,$',
         )
@@ -678,6 +686,7 @@ export async function exportIFC(model: Model, options: IfcOptions = {}): Promise
           Frame: o.frame,
           Swing: o.swing,
           Family: o.family,
+          ExteriorRevealMm:set?.outerMm,InteriorRevealMm:set?.innerMm,ProfileDepthMm:set?.spec.depthMm,
           Lintel: junction?.lintel?.beam,
           StartProjectionMm: junction?.lintel?.startMm,
           EndProjectionMm: junction?.lintel?.endMm,

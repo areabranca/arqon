@@ -1,3 +1,4 @@
+import {placement} from './placement.js'
 import { infill } from './masonry.js'
 import { authored } from './return-data.js'
 import type { Model } from './model.js'
@@ -90,6 +91,7 @@ export function frameJunctions(m: Model, findings: Corner[] = []) {
         }
         return {
           id: o.id,
+          placement:placement(o),
           lintel,
           edges,
           sill: sill

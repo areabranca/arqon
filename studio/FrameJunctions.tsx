@@ -1,3 +1,4 @@
+import {Placement} from './Placement'
 import { useMemo, useState } from 'react'
 import { thermal, insulation } from '../sdk/thermal'
 import { assemblySheet, sectionBuilder, sectionDXF } from '../sdk/sections'
@@ -124,6 +125,7 @@ export function FrameJunctions(props: Props) {
               {o.sill.id} · {o.sill.widthMm} × {o.sill.depthMm} × {o.sill.thicknessMm} mm
             </div>
           )}
+          <Placement {...props} key={"placement"+source+o.id+current.host} target={current.host+"/"+o.id}/>
           <Edges
             {...props}
             key={source + o.id + current.host}

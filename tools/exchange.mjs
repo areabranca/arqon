@@ -147,7 +147,12 @@ for(const [i,r] of report.frameJunctions.entries()){
   const lines=['host,element,interface,layer,actual_mm,reference_mm,status']
   for(const f of r.faces)lines.push([r.host,f.member,'face-'+f.side,f.layer,f.actualMm,f.offsetMm,f.review?'review':'within'].join(','))
   for(const p of r.contacts) lines.push([r.host,p.member,'cover',p.layer,p.coverMm,p.nominalMm,p.status].join(','))
+  const frames=['host,opening,face,exterior_mm,depth_mm,interior_mm,profile_mm,subframe_mm,seal_mm,perimeter_mm,flashing_mm,projection_mm,drip_mm,shutters_to_review']
   for(const o of r.openings){
+    if(o.placement){
+      const p=o.placement,s=p.spec
+      frames.push([r.host,o.id,s.face,p.outerMm,s.depthMm,p.innerMm,p.profileMm,s.subframeMm??0,s.sealMm??0,p.perimeterMm,s.flashingMm??0,s.projectionMm??0,s.dripMm??0,p.shutters.filter(q=>q.review).map(q=>q.id).join('|')].join(','))
+    }
     if(o.lintel){
       const l=o.lintel
       for(const [edge,value] of [['start',l.startMm],['end',l.endMm]])
@@ -156,6 +161,7 @@ for(const [i,r] of report.frameJunctions.entries()){
     }
     for(const edge of o.edges)lines.push([r.host,o.id,edge.name,'',edge.mm,'',edge.mm?'authored':'missing'].join(','))
   }
+  if(frames.length>1)save('F'+String(i+1).padStart(3,'0')+'.csv',[...frames,''].join('\r\n'))
   save('J'+String(i+1).padStart(3,'0')+'.csv',[...lines,''].join('\r\n'))
 }
 for (const [i, r] of report.masonry.entries()) {
