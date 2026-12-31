@@ -1,3 +1,4 @@
+import {skylights} from './skylights.js'
 import {sillSolids} from './sill-drain.js'
 import {infill} from './masonry.js'
 import {stormwater} from './stormwater.js'
@@ -128,6 +129,8 @@ export function sceneGeometry(
     else plate(rect(p),p.z-f.elevation,p.height,palette.get(r.material)??0x2155aa,[],r.material)
   if(!assembly||assembly.phase>=2)for(const n of stormwater(model))if(n.floor===f.name)
     for(const p of [...n.pipes,...n.components])add(p.mesh,0x446680)
+  if(roof&&(!assembly||assembly.phase>=2))for(const light of skylights(model))if(light.floor===f.name)
+    for(const p of light.parts)add(p.mesh,parseInt(p.color.slice(1),16))
   if(roof&&(!assembly||assembly.phase>=2))for(const c of catchments(model))if(c.spec.floor===f.name){
     for(const p of c.planes)add(p.mesh,0x68828a)
     for(const p of c.terminals)add(p.mesh,0x233d48)
@@ -148,7 +151,7 @@ export function sceneGeometry(
       for (const boundary of cover
         ? [cover]
         : f.rooms.filter((r) => r.kind === 'room').map((r) => r.boundary))
-        plate(boundary, f.height, f.roofThickness, 0xccc6bc)
+        plate(boundary, f.height, f.roofThickness, 0xccc6bc,skylights(model).filter(l=>l.floor===f.name&&l.room&&(cover||f.rooms.some(r=>r.name===l.room&&r.boundary===boundary))).map(l=>l.ring))
     }
     const stair = model.floors[model.floors.indexOf(f) + 1]?.stair
     if (stair) {

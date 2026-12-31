@@ -1,3 +1,4 @@
+import {skylights} from './skylights.js'
 import {placement} from './placement.js'
 import {masonry} from './masonry.js'
 import {stormwater} from './stormwater.js'
@@ -370,7 +371,7 @@ export function billOfQuantities(model: Model): BillRow[] {
     }
     if (floor.roofThickness) {
       const area = floor.rooms.reduce((n, r) => n + (r.kind === 'room' ? r.area : 0), 0)
-      add('structure', 'roof', floor.name, 'm3', area * floor.roofThickness, id('@roof'))
+      add('structure', 'roof', floor.name, 'm3', (area-skylights(model).filter(l=>l.floor===floor.name&&l.room).reduce((a,l)=>a+l.planM2,0)) * floor.roofThickness, id('@roof'))
     }
     if (floor.stair) add('structure', 'stair', floor.name, 'un', 1, id(floor.stair.id))
   })
@@ -382,9 +383,11 @@ export function billOfQuantities(model: Model): BillRow[] {
     for(const p of n.pipes)add('tubes',p.kind==='downpipe'?'downpipe':'collector',n.floor,'m',p.lengthM,id+p.from+'/'+p.to,{detail:'Ø '+p.mm+' mm'})
     for(const q of n.components)if(q.kind!=='bend')add('sanitary',q.kind,n.floor,'un',1,id+q.id)
   }
+  for(const l of skylights(model))if(!l.spec.open)add('openings','window',l.floor,'un',1,'Skylight/'+l.spec.id,{detail:'Skylight '+l.spec.width+' × '+l.spec.length+' mm'})
   for(const {spec,planM2} of catchments(model)){
+    const cut=skylights(model).filter(l=>l.spec.roof===spec.id).reduce((a,l)=>a+l.planM2,0)
     const id='Catchment/'+spec.id
-    add('structure','roof',spec.floor,'m3',planM2*spec.mm/1000,id,{detail:spec.id+' · '+spec.mm+' mm'})
+    add('structure','roof',spec.floor,'m3',(planM2-cut)*spec.mm/1000,id,{detail:spec.id+' · '+spec.mm+' mm'})
     for(const n of spec.outlets)add('sanitary','floor_drain',spec.floor,'un',1,id+'/outlet/'+n,{detail:spec.id})
   }
   for(const d of drainage(model))for(const [i,p] of d.parts.entries()){

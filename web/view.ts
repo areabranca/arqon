@@ -1,4 +1,5 @@
 import {sillSolids} from '../sdk/sill-drain.js'
+import {skylights} from '../sdk/skylights.js'
 import {placement} from '../sdk/placement.js'
 import {frameJunctions} from '../sdk/frame-junctions.js'
 import {infill,masonry} from '../sdk/masonry.js'
@@ -1874,7 +1875,7 @@ export function mount(
       !model.floors.some((f) => f.elevation < 0) ||
       !model.floors.some((f) => f.elevation >= 0)
     $('#roof').disabled = !model.floors.some(
-      (f)=>(f.roofThickness||f.forms?.some(g=>g.role==='roof')) && (all || f.name === $('#level').value),
+      (f)=>(f.roofThickness||catchments(model).some(c=>c.spec.floor===f.name)||f.forms?.some(g=>g.role==='roof')) && (all || f.name === $('#level').value),
     )
     const focus = Math.max(
       0,
@@ -1912,6 +1913,18 @@ export function mount(
             }
           }
       if (layers.architecture) {
+        const lights=skylights(model).filter(l=>l.floor===floor.name)
+        if(mode==='catchments'||(mode==='architecture'&&$('#roof').checked&&!plan&&!$('#cut').checked))
+          for(const l of lights)for(const p of l.parts){
+            const g=new T.BufferGeometry()
+            g.setAttribute('position',new T.Float32BufferAttribute(p.mesh.vertices.flatMap(([x,y,z])=>[x,z,-y]),3))
+            g.setIndex(p.mesh.faces.flat())
+            g.computeVertexNormals()
+            const glass=p.kind==='glass'
+            const mesh=new T.Mesh(g,new T.MeshStandardMaterial({color:p.color,side:T.DoubleSide,transparent:glass,opacity:glass?.44:1,roughness:glass?.12:.76}))
+            mesh.userData.buildWall=true
+            register(mesh,{kind:'roof',area:l.surfaceM2,thickness:l.spec.curb/1000})
+          }
         if(mode==='catchments'||(mode==='architecture'&&$('#roof').checked&&!plan&&!$('#cut').checked))
           for(const c of catchments(model))if(c.spec.floor===floor.name){
             const owner:Roof={kind:'roof',area:c.surfaceM2,thickness:c.spec.mm/1000}
@@ -2012,13 +2025,17 @@ export function mount(
             if(lintel)renderPart(lintel,0xb4aca0)
           }
         }
-        if (covered && thickness) {
+        if ((covered || (mode==='catchments'&&lights.some(l=>!l.depth))) && thickness) {
           const roof: Roof = { kind: 'roof', thickness, area: 0 }
           roofs.set(floor, roof)
           for (const r of floor.rooms) {
             if (r.kind !== 'room') continue
             roof.area += r.area
             const shape = new T.Shape(r.boundary.map(([u, v]) => new T.Vector2(u, v)))
+            for(const l of lights)if(l.room===r.name){
+              roof.area-=l.planM2
+              shape.holes.push(new T.Path(l.ring.map(([x,y])=>new T.Vector2(x,y))))
+            }
             const panel = new T.Mesh(
               new T.ExtrudeGeometry(shape, { depth: thickness, bevelEnabled: false }),
               new T.MeshStandardMaterial({ color: 0x68828a, roughness: 0.85 }),

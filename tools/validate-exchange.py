@@ -119,6 +119,49 @@ def validate(folder, office):
             key = tag.split('.')[0] + '.' + name
             check(any(e.Tag == key for e in model.by_type('IfcElement')), f'missing {key}')
     elements = {e.Tag:e for e in model.by_type('IfcElement')}
+    lights = manifest.get('skylights', [])
+    gross = geom.settings()
+    gross.set(gross.DISABLE_OPENING_SUBTRACTIONS, True)
+    def measured(item, opts):
+        rep = geom.create_shape(opts,item)
+        return shape.get_volume(rep.geometry)
+    removed = {}
+    for light in lights:
+        spec = light['spec']
+        tag = 'Skylight/' + spec['id']
+        area = spec['width'] * spec['length'] / 1e6
+        check(equal(area,light['planM2']), tag+' area')
+        hosts = [(light['host'],'/void',light['depth'] or light['slab'])]
+        if light['depth'] and light['room']:
+            hosts.append((light['floor']+'.'+light['room']+'.roof','/shaft',light['slab']))
+        for key,suffix,depth in hosts:
+            hole = elements[tag+suffix]
+            check(hole.VoidsElements[0].RelatingBuildingElement == elements[key], tag+' host')
+            removed[key] = removed.get(key,0) + area*depth
+            if suffix=='/shaft' or spec.get('open'):
+                check(not hole.HasFillings,tag+' empty')
+            else:
+                window = hole.HasFillings[0].RelatedBuildingElement
+                check(window==elements[tag] and window.PredefinedType=='SKYLIGHT',tag+' glazing')
+                check(equal(window.OverallWidth,spec['width']/1000),tag+' width')
+        for shaft in ('shaftWall','shaftInsulation'):
+            if not any(p['kind']==shaft for p in light['parts']):
+                continue
+            rep = geom.create_shape(settings,elements[tag+'/'+shaft])
+            verts = shape.get_vertices(rep.geometry)
+            base = element.get_container(elements[tag+'/'+shaft]).Elevation
+            ceiling = elements[light['floor']+'.'+light['room']+'.roof']
+            slab_rep = geom.create_shape(settings,ceiling)
+            slab_top = max(shape.get_vertices(slab_rep.geometry)[:,2])
+            for x,y,z in verts:
+                underside = base + light['top'] + x*light['dx'] + y*light['dy'] - light['depth']
+                check(equal(z,slab_top) or equal(z,underside),tag+' shaft termination')
+            check(equal(min(verts[:,2]),slab_top) and max(verts[:,2])>slab_top,tag+' shaft height')
+        for part in ('curb','insulation','upstand','apron'):
+            check(measured(elements[tag+'/'+part],settings)>0,tag+' '+part)
+    for key,amount in removed.items():
+        host = elements[key]
+        check(equal(measured(host,gross)-measured(host,settings),amount),key+' net cut')
     for row in manifest.get('frameJunctions', []):
         floor = row['host'].split('/')[0] + '.'
         for opening in row['openings']:
@@ -287,12 +330,12 @@ def validate(folder, office):
                 mesh = geom.create_shape(settings,item)
                 vertices = shape.get_vertices(mesh.geometry)
                 coords = [(x,y,z+storey.Elevation) for x,y,z in part['mesh']['vertices']]
-                check(len(vertices)==len(coords) and all(min(dist(v,q) for q in vertices)<1e-7
+                check((tag in removed or len(vertices)==len(coords)) and all(min(dist(v,q) for q in vertices)<1e-7
                       for v in coords), tag + ' mesh')
                 if kind == 'plane':
                     volume = shape.get_volume(mesh.geometry)
-                    check(equal(volume,part['planM2']*c['spec']['mm']/1000),tag + ' volume')
-                    check(equal(props['SurfaceArea'],part['surfaceM2']),tag + ' surface')
+                    check(equal(volume,part['planM2']*c['spec']['mm']/1000-removed.get(tag,0)),tag + ' volume')
+                    check(equal(props['SurfaceArea'],part['surfaceM2']-sum(l['surfaceM2'] for l in lights if l['host']==tag)),tag + ' surface')
                 else:
                     basin = next(b for b in c['basins'] if b['target']==f'outlet/{n}')
                     check(equal(props['ContributingArea'],basin['planM2']),tag + ' area')
@@ -335,7 +378,7 @@ def validate(folder, office):
             mesh = geom.create_shape(settings,item)
             vertices = shape.get_vertices(mesh.geometry)
             coords = [(x,y,z+storey.Elevation) for x,y,z in p['mesh']['vertices']]
-            check(len(vertices)==len(coords) and all(min(dist(v,q) for q in vertices)<1e-7
+            check((tag in removed or len(vertices)==len(coords)) and all(min(dist(v,q) for q in vertices)<1e-7
                       for v in coords), tag + ' vertices')
             props = element.get_psets(item)['Arqon_Identity']
             check(props['Role']==p['kind'],tag+' role')

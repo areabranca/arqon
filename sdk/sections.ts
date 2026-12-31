@@ -1,3 +1,6 @@
+import {formMesh} from './forms.js'
+import {catchments} from './catchments.js'
+import {skylights} from './skylights.js'
 import clip from 'polygon-clipping'
 import {sillSolids} from './sill-drain.js'
 import {CURTAIN,curtainOffset} from './details.js'
@@ -276,7 +279,7 @@ export function sectionBuilder(m: Model, report: Report) {
         const boundary = f.envelope ?? f.construction?.boundary
         if (f.roofThickness)
           for (const ring of boundary ? [boundary] : rooms.map((r) => r.boundary))
-            plate([ring], f.elevation + f.height, f.elevation + f.height + f.roofThickness, 'ROOF')
+            plate([ring,...skylights(m).filter(l=>l.floor===f.name&&l.room&&(boundary||rooms.some(r=>r.name===l.room&&r.boundary===ring))).map(l=>l.ring)], f.elevation + f.height, f.elevation + f.height + f.roofThickness, 'ROOF')
       }
     }
     for (const p of report.returns.pieces)
@@ -310,6 +313,7 @@ export function sectionBuilder(m: Model, report: Report) {
         })
       }
     }
+    for(const l of skylights(m))if(l.floor===floor.name)for(const p of l.parts)sliced(p.mesh,p.kind.toUpperCase(),l.spec.id+' · '+p.kind)
     for (const n of report.stormwater)
       if (n.floor === floor.name)
         for (const p of [...n.pipes, ...n.components])
@@ -396,6 +400,7 @@ export const sectionDXF = (s: Section) => rectangleDXF(s.profiles)
 const escape = (s: string) =>
   s.replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;')
 export function assemblySheet(s: Section, scale: 5 | 10) {
+  const sky=s.target.startsWith('Skylight/')
   const X = (x: number) => 140 + x / scale,
     Y = (y: number) => 144 - y / scale
   const fills = ['#ece4d6', '#e4c29f', '#d4e5e9', '#d5d9d3', '#ecd9c0', '#b6c8c0']
@@ -403,7 +408,7 @@ export function assemblySheet(s: Section, scale: 5 | 10) {
     .map((label, i) => {
       const role = s.profiles.find((p) => p.label === label)!.role
       const fill =
-        role === 'STRUCTURE' ? '#95a6c1' : role === 'MEMBRANE'
+        role==='GLASS'?'#bce3f3':role==='UPSTAND'||role==='APRON'?'#27776f':role === 'STRUCTURE' ? '#95a6c1' : role === 'MEMBRANE'
           ? '#2155aa'
           : role === 'RETURN'
             ? '#41b69e'
@@ -450,7 +455,7 @@ export function assemblySheet(s: Section, scale: 5 | 10) {
       end = right ? 255 : 24,
       anchor = right ? 'end' : 'start'
     const yy = y > 144 ? 60 : 224
-    callout = `<path d="M${x} ${y} L${right ? 198 : 81} ${yy} H${end}" stroke="white" fill="none" stroke-width="1"/><path d="M${x} ${y} L${right ? 198 : 81} ${yy} H${end}" stroke="#145e53" fill="none" stroke-width=".28"/><circle cx="${x}" cy="${y}" r="1.1" fill="#145e53"/><text x="${end}" y="${yy - 2}" text-anchor="${anchor}" font-weight="bold" paint-order="stroke" stroke="white" stroke-width="1">${key.w} × ${key.h} mm</text>`
+    callout = `<path d="M${x} ${y} L${right ? 198 : 81} ${yy} H${end}" stroke="white" fill="none" stroke-width="1"/><path d="M${x} ${y} L${right ? 198 : 81} ${yy} H${end}" stroke="#145e53" fill="none" stroke-width=".28"/><circle cx="${x}" cy="${y}" r="1.1" fill="#145e53"/><text x="${end}" y="${yy - 2}" text-anchor="${anchor}" font-weight="bold" paint-order="stroke" stroke="white" stroke-width="1">${sky?'Caixilho · '+Number(key.w.toFixed(2))+' × 60 mm':[key.w,key.h].join(' × ')+' mm'}</text>`
   }
   const legend = s.labels
     .slice(0, 13)
@@ -479,12 +484,40 @@ export function assemblySheet(s: Section, scale: 5 | 10) {
  <text x="16" y="25">${escape(s.target)}</text>
  <text x="400" y="17" text-anchor="end" font-size="5">${s.axis === 'XY' ? 'PLANTA' : 'CORTE'}   ·   ${s.axis}   /   1:${scale}   /   A3</text>
  <path d="M16 32H404 M275 32V260 M16 260H404 M287 118H402" stroke="#708680" stroke-width=".28"/>
- ${body}${callout}${s.overlaps.map((p) => `<rect x="${X(p.x)}" y="${Y(p.y + p.h)}" width="${p.w / scale}" height="${p.h / scale}" fill="#cc502b" fill-opacity=".72"/>`).join('')}${s.thickness <= 900 ? dimension(s.thickness, s.normal === 'y', s.normal === 'y' ? -112 : 106) : ''}
- <text x="287" y="44" font-weight="bold">PAREDE   /   EXTERIOR → INTERIOR   ·   mm</text>${layers}
+ ${body}${callout}${s.overlaps.map((p) => `<rect x="${X(p.x)}" y="${Y(p.y + p.h)}" width="${p.w / scale}" height="${p.h / scale}" fill="#cc502b" fill-opacity=".72"/>`).join('')}${!sky && s.thickness <= 900 ? dimension(s.thickness, s.normal === 'y', s.normal === 'y' ? -112 : 106) : ''}
+ <text x="287" y="44" font-weight="bold">${sky?'CLARABOIA   /   DIMENSÕES   ·   mm':'PAREDE   /   EXTERIOR → INTERIOR   ·   mm'}</text>${layers}
  <text x="287" y="125" font-weight="bold">MATERIAIS E PEÇAS${s.labels.length > 13 ? '  ·  13 DE ' + s.labels.length : ''}</text>${legend}
- <text x="287" y="230">Parede   ·   ${s.thickness} mm   ·   ${s.bands.length} camadas${s.bands.length > 9 ? ' (lista parcial)' : ''}</text>
+ <text x="287" y="230">${sky?'Cobertura':'Parede'}   ·   ${s.thickness} mm   ·   ${s.bands.length} ${sky?'cotas':'camadas'}${s.bands.length > 9 ? ' (lista parcial)' : ''}</text>
  <text x="287" y="240">Impermeabilização   /   ${s.waterproofing.length ? escape(s.waterproofing.join(', ').slice(0, 29)) : 'a definir'}</text>
- <text x="287" y="249">Estudo   /   Exterior da parede de referência → ${s.exterior}</text>
+ <text x="287" y="249">Estudo   /   ${sky?'Exterior da cobertura':'Exterior da parede de referência'} → ${s.exterior}</text>
  <text x="16" y="270">${notes}</text>${s.overlaps.length ? '<text x="155" y="270" fill="#aa3617">Sobreposição no remate · verificar encaixe</text>' : ''}<text x="16" y="281">Origem XYZ   /   ${s.origin.join('   ·   ')} mm    /    Área de corte 1000 × 950 mm</text>
  <text x="288" y="278">100 mm</text><path d="M310 277h${100 / scale}" stroke="#183d39" stroke-width="1.5"/><text x="400" y="278" text-anchor="end">Imprimir a 100%</text></svg>`
+}
+
+// A detail at each of the two perpendicular rough-opening edges.
+export function lightSections(m:Model,l:ReturnType<typeof skylights>[number]):Section[]{
+ const f=m.floors.find(f=>f.name===l.floor)!
+ const {x,y,width,length}=l.spec
+ const c=skylights(m).filter(q=>q.floor===l.floor&&q.room===l.room)
+ return [false,true].map(along=>{
+ const u=(x+(along?width/2:0))/1000,v=(y+(along?0:length/2))/1000
+ const z=l.top+l.dx*u+l.dy*v
+ const labels:string[]=[],profiles:Profile[]=[]
+ function slice(mesh:Parameters<typeof drainSection>[0],role:string,label:string){
+  for(const polygon of drainSection(mesh,along,along?u:v,along?v:u,z)){
+   const xs=polygon.map(p=>p[0]),ys=polygon.map(p=>p[1]),a=Math.min(...xs),b=Math.min(...ys)
+   if(!labels.includes(label))labels.push(label)
+   profiles.push({polygon,role,label,x:a,y:b,w:Math.max(...xs)-a,h:Math.max(...ys)-b,layer:'SEC_'+role+'_'+(labels.indexOf(label)+1)})
+  }
+ }
+ if(l.room){
+ const boundary=f.rooms.find(r=>r.name===l.room)!.boundary
+ slice(formMesh({boundary,depth:l.slab,at:f.height,shift:[0,0],plane:'xy',volume:0,role:'roof',id:'Roof',cuts:c.map(q=>({boundary:q.ring,depth:l.slab}))}),'ROOF','Laje')
+ }
+ for(const p of catchments(m).find(q=>q.spec.id===l.spec.roof)?.planes??[])slice(p.mesh,'ROOF','Cobertura')
+ const names:Record<string,string>={shaftWall:'Poço de luz',shaftInsulation:'Isolamento do poço',curb:'Murete',insulation:'Isolamento',upstand:'Impermeabilização',apron:'Rufo',frame:'Caixilho',glass:'Vidro'}
+ for(const part of l.parts)slice(part.mesh,(part.kind==='insulation'||part.kind==='shaftInsulation')?'INS':part.kind.toUpperCase(),names[part.kind]!)
+ const axis=along?'YZ':'XZ'
+ return {target:'Skylight/'+l.spec.id+'/'+axis,axis,origin:[mm(u),mm(v),mm(z+f.elevation)],profiles,labels,normal:'x',system:l.spec.roof,exterior:'cima',thickness:mm(l.slab+l.depth),frame:null,plate:mm(l.slab),trim:undefined,waterproofing:['Rufo','Impermeabilização'],bands:[{material:'Murete',mm:l.spec.curb,insulation:false},{material:'Isolamento',mm:l.spec.insulation,insulation:true},{material:'Rufo',mm:l.spec.flashing,insulation:false}],overlaps:[]}
+ })
 }

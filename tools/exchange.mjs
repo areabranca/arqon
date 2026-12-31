@@ -1,4 +1,4 @@
-import { sectionBuilder, assemblySheet, sectionDXF } from '../dist/sdk/sections.js'
+import { lightSections, sectionBuilder, assemblySheet, sectionDXF } from '../dist/sdk/sections.js'
 import { thermal, insulation } from '../dist/sdk/thermal.js'
 import { readFileSync, mkdirSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
@@ -19,7 +19,7 @@ const m = result.model,
   rows = await exchangeRows(m)
 const report = thermal(m, insulation(source)),
   cut = sectionBuilder(m, report)
-const sections = []
+const sections = report.skylights.flatMap(l=>lightSections(m,l)).map((s,i)=>({id:'S'+String(i+1).padStart(3,'0'),...s}))
 for (const a of report.findings) {
   const drawing = cut(a)
   if (!drawing?.profiles.length) continue
@@ -32,6 +32,7 @@ const ifc = await exportIFC(m)
 mkdirSync(out)
 const save = (name, data) => writeFileSync(join(out, name), data, { flag: 'wx' })
 save('model.ifc', ifc)
+if(report.skylights.length)save('K001.csv',['id,host,plan_m2,surface_m2,removed_m3,glass_m2,drainage_review',...report.skylights.map(l=>[l.spec.id,l.host,l.planM2,l.surfaceM2,l.removedM3,l.glassM2,l.drainage].join(','))].join('\n')+'\n')
 for (const [i, n] of report.stormwater.entries()) {
   const name = 'W' + String(i + 1).padStart(3, '0')
   const points = new Map(n.nodes.map((node) => [node.id, node.point]))
@@ -134,6 +135,7 @@ save(
       masonry: report.masonry,
       rainfall: report.rainfall,
       stormwater: report.stormwater,
+      skylights: report.skylights,
       catchments: report.catchments,
       sections,
       details,

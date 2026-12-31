@@ -22,7 +22,7 @@ export const modes: Record<BuildMode, string> = {
   masonry: t('Frame and masonry','Pórtico e alvenaria'),
   rainfall: t('Rainfall and capacity', 'Precipitação e capacidade'),
   stormwater: t('Stormwater network', 'Rede de águas pluviais'),
-  catchments: t('Catchments', 'Bacias pluviais'),
+  catchments: t('Catchments & skylights', 'Bacias pluviais e claraboias'),
   drainage: t('Roof drainage', 'Drenagem pluvial'),
   waterproofing: t('Waterproofing', 'Impermeabilização'),
   services: t('Services', 'Instalações'),

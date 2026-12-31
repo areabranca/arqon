@@ -1,3 +1,4 @@
+import {attachSkylights} from './skylights.js'
 import {attachPlacements,placement} from './placement.js'
 import { attachMembranes } from './membranes.js'
 import type { Model, Result, Wall } from './model.js'
@@ -216,11 +217,12 @@ export function withReturns(raw: (s: string) => Result) {
     const r = raw(s)
     if (
       !r.success ||
-      !/^\s*\/\/\s*@(?:return|membrane|drainage|catchment|stormwater|masonry|placement|rainfall)\b/m.test(s)
+      !/^\s*\/\/\s*@(?:return|membrane|drainage|catchment|stormwater|masonry|placement|skylight|rainfall)\b/m.test(s)
     )
       return r
     try {
       attachMembranes(r.model, s)
+      attachSkylights(r.model,s)
       attachPlacements(r.model,s)
       const pieces=resolveReturns(r.model,s)
       authored.set(r.model, pieces)
@@ -250,7 +252,7 @@ export function withReturns(raw: (s: string) => Result) {
         diagnostics: [
           {
             line: Number(message.match(/at line (\d+)/)?.[1] ?? 1),
-            code: message.includes('@placement') ? 'F055' : message.includes('@masonry') ? 'M053' : message.includes('@rainfall')
+            code: message.includes('@skylight') ? 'K058' : message.includes('@placement') ? 'F055' : message.includes('@masonry') ? 'M053' : message.includes('@rainfall')
               ? 'H052'
               : message.includes('@stormwater')
                 ? 'S051'

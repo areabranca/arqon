@@ -25,7 +25,7 @@ export function roofMeshes(c: Study, map: boolean) {
   for (const p of [...c.planes, ...c.terminals]) {
     const { vertices, faces } = p.mesh
     for (const [a, b, d] of faces) {
-      if (map && 'face' in p && [a, b, d].every((i) => i >= 3)) continue
+      if (map && 'face' in p && vertices.length===6 && [a, b, d].every((i) => i >= 3)) continue
       triangle('face' in p ? '#68828a' : '#102938', vertices[a]!, vertices[b]!, vertices[d]!)
     }
   }
@@ -48,6 +48,7 @@ export function roofMeshes(c: Study, map: boolean) {
       if (arrow) triangle(color, pt(0.72, 4 * width), pt(0.72, -4 * width), pt(1, 0))
     }
     for (const r of c.regions) {
+      if(c.planes[r.face]!.mesh.vertices.length>6)continue
       const points = r.polygon
       for (let i = 2; i < points.length; i++)
         triangle(basinColor(r.target), points[0]!, points[i - 1]!, points[i]!)
@@ -55,7 +56,7 @@ export function roofMeshes(c: Study, map: boolean) {
     for (const e of c.edges)
       if (e.kind !== 'transfer') stroke(pos(e.a), pos(e.b), extent * 0.0025, seamColor[e.kind])
     for (const p of c.planes) {
-      if (!p.slope) continue
+      if (!p.slope||p.mesh.vertices.length>6) continue
       const pts = c.spec.faces[p.face]!.map(pos)
       const mid = [0, 1, 2].map((i) => pts.reduce((s, v) => s + v[i]! / 3, 0)) as Point
       const dist = Math.min(

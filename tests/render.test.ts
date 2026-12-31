@@ -1489,3 +1489,42 @@ test('Insulated head section keeps the casing, hatch and front and rear liners d
   for(const role of ['BOXFRONT','BOXREAR','HATCH','HEADSHEET','SHUTTER']) assert.ok(head.profiles.some(p=>p.role===role),role)
   assert.deepEqual(head.overlaps,[])
 })
+
+import { skylights } from '../sdk/skylights.js'
+import { lightSections } from '../sdk/sections.js'
+const skyText=readFileSync('examples/skylights.arq','utf8')
+const flatText=skyText.replace(/^\/\/ @catchment .*$/m,'').replace('"Twin"','"Ground/Hall"')
+test('Skylight cuts both roof solids once while retaining gross rainfall area',()=>{
+ const m=model(skyText),l=skylights(m)[0]!
+ assert.equal(l.planM2,0.96)
+ assert.equal(l.removedM3,0.3072)
+ assert.equal(l.surfaceM2,0.966887294)
+ assert.equal(thermal(m,insulation(skyText)).catchments[0]!.planM2,48)
+ const rows=billOfQuantities(m)
+ assert.deepEqual(rows.filter(r=>r.item==='roof').map(r=>r.quantity).sort((a,b)=>a-b),[4.704,10.349])
+ assert.equal(rows.filter(r=>r.item==='window').length,1)
+ assert.equal(l.drainage,'diversion')
+})
+test('Flat roof opening needs no artificial drainage mesh',()=>{
+ const m=model(flatText),l=skylights(m)[0]!
+ assert.equal(l.removedM3,0.2112)
+ assert.equal(l.drainage,'flat')
+ assert.equal(l.glassM2,0.7344)
+ for(const s of lightSections(m,l)){
+  for(const role of ['FRAME','GLASS','ROOF','INS','CURB','APRON','UPSTAND'])assert.ok(s.profiles.some(p=>p.role===role),role)
+ }
+})
+test('Open roof void retains weathering but has no glazing or window quantity',()=>{
+ const m=model(skyText.replace('"curb":220','"open":true,"curb":220'))
+ const l=skylights(m)[0]!
+ assert.equal(l.glassM2,0)
+ assert.deepEqual(l.parts.map(p=>p.kind),['shaftWall','shaftInsulation','curb','insulation','upstand','apron'])
+ assert.ok(!billOfQuantities(m).some(r=>r.item==='window'))
+})
+test('Reject unsafe edge and seam crossings, duplicates, bad profiles and unknown fields',()=>{
+ for(const s of [skyText.replace('"y":500','"y":10'),skyText.replace('"y":500','"y":2700'),skyText.replace('1200','120'),skyText.replace('"curb":220','"curb":-2'),skyText.replace('"curb":220','"foo":1,"curb":220'),skyText+skyText.trim().split('\n').at(-1),skyText+skyText.trim().split('\n').at(-1)!.replace('Studio','TwinB'),flatText.replace('Ground/Hall','Ground/Other')]){
+ const r=compile(s)
+ assert.ok(!r.success)
+ assert.equal(r.diagnostics[0]!.code,'K058')
+ }
+})

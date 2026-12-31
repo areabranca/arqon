@@ -1,3 +1,4 @@
+import {skylights} from './skylights.js'
 import {frameJunctions} from './frame-junctions.js'
 import {masonry,infill} from './masonry.js'
 import {rainfall} from './rainfall.js'
@@ -285,6 +286,7 @@ export function thermal(m: Model, ids: string[] = [], geometry = connections(m))
     masonry:masonry(m),
     rainfall:rainfall(m),
     stormwater:stormwater(m),
+    skylights:skylights(m),
     catchments:catchments(m),
     drainage: drainage(m),
     building: m.building,

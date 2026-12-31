@@ -5,6 +5,7 @@ import frameExample from '../examples/frame-junctions.arq?raw'
 import masonryExample from '../examples/masonry.arq?raw'
 import rainExample from '../examples/rainfall.arq?raw'
 import stormExample from '../examples/stormwater.arq?raw'
+import skyExample from '../examples/skylights.arq?raw'
 import catchExample from '../examples/catchments.arq?raw'
 import drainExample from '../examples/drainage.arq?raw'
 import waterproofing from '../examples/waterproofing.arq?raw'
@@ -154,6 +155,7 @@ const examples: Record<string, string> = {
   'Masonry.arq':masonryExample,
   'Rainfall.arq':rainExample,
   'Stormwater.arq':stormExample,
+  'Skylights.arq':skyExample,
   'Catchments.arq':catchExample,
   'Drainage.arq':drainExample,
   'Waterproofing.arq': waterproofing,

@@ -1,3 +1,4 @@
+import {skylights,grossRoof} from './skylights.js'
 import {sillSolids} from './sill-drain.js'
 import {placement} from './placement.js'
 import {frameJunctions} from './frame-junctions.js'
@@ -392,12 +393,33 @@ export async function exportIFC(model: Model, options: IfcOptions = {}): Promise
         properties(id,part,{Host:n.spec.roof,Role:q.kind})
       }
     }
+    const lights=skylights(model).filter(l=>l.floor===f)
+    function addLight(l:typeof lights[number],host:string,slab=false){
+      const id='Skylight/'+l.spec.id
+      const hole=voidHost(host,id+(slab&&l.depth?'/shaft':'/void'),place(base),
+        slab?shape(solid(l.ring,l.slab+.02,floor.height-.01)):bodyMesh(l.voidMesh))
+      if(slab&&l.depth)return
+      if(!l.spec.open){
+        const panels=l.parts.filter(p=>p.kind==='frame'||p.kind==='glass')
+        const fill=product('WINDOW',id,place(base),bodyMesh(...panels.map(p=>p.mesh)),
+          real(l.spec.length/1000)+','+real(l.spec.width/1000)+',.SKYLIGHT.,.NOTDEFINED.,$')
+        root('RELFILLSELEMENT',id,null,hole+','+fill)
+        properties(id,fill,{Host:l.host,GlassArea:l.glassM2,OpeningArea:l.planM2})
+      }
+      for(const p of l.parts)if(p.kind!=='glass'&&p.kind!=='frame'){
+        const tag=id+'/'+p.kind
+        const part=product('BUILDINGELEMENTPROXY',tag,place(base),bodyMesh(p.mesh),'.USERDEFINED.',true,text(p.kind))
+        properties(tag,part,{Host:l.host,Role:p.kind})
+      }
+    }
     for(const c of catchments(model))if(c.spec.floor===f){
       const id='Catchment/'+c.spec.id
       for(const p of c.planes){
         const key=id+'/plane/'+p.face
-        const part=product('ROOF',key,place(base),bodyMesh(p.mesh),'.FREEFORM.')
-        properties(key,part,{Host:c.spec.id,PlanArea:p.planM2,SurfaceArea:p.surfaceM2,SlopePercent:p.slope})
+        const part=product('ROOF',key,place(base),bodyMesh(grossRoof.get(p)??p.mesh),'.FREEFORM.')
+        const cuts=lights.filter(l=>l.host===key)
+        for(const l of cuts)addLight(l,part)
+        properties(key,part,{Host:c.spec.id,PlanArea:p.planM2-cuts.reduce((a,l)=>a+l.planM2,0),SurfaceArea:p.surfaceM2-cuts.reduce((a,l)=>a+l.surfaceM2,0),SlopePercent:p.slope})
       }
       for(const p of c.terminals){
         const key=id+'/outlet/'+p.n
@@ -517,6 +539,7 @@ export async function exportIFC(model: Model, options: IfcOptions = {}): Promise
           '.ROOF.',
         )
         properties(key + '.roof', roof, { Thickness: t })
+        for(const l of lights)if(l.room===r.name)addLight(l,roof,true)
       }
     }
     aggregate('spaces:' + f, storey, spaces)

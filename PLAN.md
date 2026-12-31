@@ -2,13 +2,17 @@
 
 The [roadmap](ROADMAP.md) covers the longer term. This plan tracks one working milestone and its successor. At each handoff, record what passed, move incomplete work forward explicitly and update both files.
 
+## v1.0.0-rc.18.58 · Skylights and roof openings
+
+Replay the [skylight study](docs/skylights.md). Flat, sloped, paired, unfilled and single-layer cases passed IFC and DXF checks. Keep detailed flow diversion, coplanar face crossings and structural and supplier review open.
+
+### Next · RC.18.59 Stormwater chambers and gullies
+
+Extend the network with inspection chambers, grated inlets and silt traps. Check invert elevations, inlet catchments, slopes, outfalls and overflows against measured IFC geometry and plan sections. Follow with site walls and fences.
+
 ## v1.0.0-rc.18.57 · Insulated shutter boxes and façade continuity
 
 Replay the [box study](docs/insulated-box.md) and compare the unlined recess, reduced front insulation, obstructed panel and jamb interference. Ten IFC/DXF variants passed exchange checks. Keep supplier comparison, usable access and thermal review open.
-
-### Next · RC.18.58 Skylights and roof openings
-
-Start with rectangular hosted skylights on flat and pitched roof planes. Subtract openings from roof volumes once, coordinate curbs, insulation returns, glazing, flashing and drainage paths. Test edge, ridge and valley conflicts in Studio, sections and IFC. Follow with stormwater chambers and gullies, then site walls and fences.
 
 ## v1.0.0-rc.18.56 · Shutter boxes and sill drainage
 

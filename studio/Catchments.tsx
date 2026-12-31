@@ -1,3 +1,5 @@
+import { skylights } from '../sdk/skylights'
+import { assemblySheet, lightSections, sectionDXF } from '../sdk/sections'
 import { useState } from 'react'
 import { t } from '../web/locale'
 import { catchments } from '../sdk/catchments'
@@ -22,6 +24,7 @@ export function Catchments(props: Props) {
   const studies = catchments(props.model)
   const [id, select] = useState('')
   const c = studies.find((r) => r.spec.id === id) ?? studies[0]
+  if (!c && skylights(props.model).length) return <Lights {...props} />
   if (!c)
     return (
       <section>
@@ -41,6 +44,7 @@ export function Catchments(props: Props) {
           ))}
         </select>
       </label>
+      <Lights {...props} />
       <Editor {...props} c={c} key={c.spec.id + c.spec.points.length} />
     </section>
   )
@@ -197,5 +201,116 @@ function Editor({ source, compile, save, disabled, c }: Props & { c: Study }) {
         {t('Projected areas. Geometry only.', 'Áreas em projeção. Análise geométrica.')}
       </small>
     </>
+  )
+}
+function Lights(props: Props) {
+  return (
+    <>
+      {skylights(props.model).map((l) => (
+        <Light key={JSON.stringify(l.spec)} {...props} l={l} />
+      ))}
+    </>
+  )
+}
+function Light({
+  model,
+  compile,
+  source,
+  save,
+  disabled,
+  l,
+}: Props & { l: ReturnType<typeof skylights>[number] }) {
+  const [spec, set] = useState(l.spec),
+    [error, warn] = useState('')
+  const fields = {
+    x: 'X',
+    y: 'Y',
+    width: t('Width', 'Largura'),
+    length: t('Length', 'Comprimento'),
+    curb: t('Curb height', 'Altura do murete'),
+    insulation: t('Insulation', 'Isolamento'),
+    flashing: t('Apron', 'Rufo'),
+  }
+  function apply() {
+    const lines = source.split(/\r?\n/)
+    lines[l.line - 1] = '// @skylight ' + JSON.stringify(spec)
+    const next = lines.join(source.includes('\r\n') ? '\r\n' : '\n')
+    const r = compile(next)
+    if (!r.success) return warn(r.diagnostics[0]?.message ?? 'K058')
+    warn('')
+    if (next !== source) save(next)
+  }
+  return (
+    <details open className="membranes" data-sky={spec.id}>
+      <summary>
+        {t('Skylight', 'Claraboia')} · {spec.id}
+      </summary>
+      <p>
+        {l.host} · {l.planM2} m² · −{l.removedM3} m³
+      </p>
+      <p>
+        {t('Glazing', 'Vidro')} · {l.glassM2.toFixed(3)} m²
+      </p>
+      <p>
+        {l.drainage === 'diversion'
+          ? t('Review runoff around the curb', 'Rever desvio da água junto ao murete')
+          : t('Check ponding and falls', 'Rever empoçamento e pendentes')}{' '}
+        · {l.targets.join(', ')}
+      </p>
+      <fieldset disabled={disabled}>
+        {(Object.keys(fields) as (keyof typeof fields)[]).map((k) => (
+          <label key={k}>
+            {fields[k]} (mm)
+            <input
+              type="number"
+              data-sky-field={k}
+              value={spec[k]}
+              onChange={(e) => set({ ...spec, [k]: Number(e.target.value) })}
+            />
+          </label>
+        ))}
+        <label>
+          <input
+            type="checkbox"
+            checked={!!spec.open}
+            onChange={(e) => set({ ...spec, open: e.target.checked })}
+          />
+          {t('Unfilled opening', 'Vão sem caixilharia')}
+        </label>
+        <button data-sky-apply onClick={apply}>
+          {t('Apply opening', 'Aplicar vão')}
+        </button>
+        {error && <p role="alert">{error}</p>}
+      </fieldset>
+      {lightSections(model, l).map((s) => (
+        <details key={s.axis}>
+          <summary>
+            {t('Section', 'Corte')} {s.axis}
+          </summary>
+          <img
+            style={{ width: '100%' }}
+            alt={s.target}
+            src={'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(assemblySheet(s, 5))}
+          />
+          {([5, 10] as const).map((n) => (
+            <a
+              key={n}
+              download={spec.id + '-' + s.axis + '-1-' + n + '.svg'}
+              href={'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(assemblySheet(s, n))}
+            >
+              {' '}
+              SVG 1:{n}{' '}
+            </a>
+          ))}
+          <a
+            download={spec.id + '-' + s.axis + '.dxf'}
+            href={'data:application/dxf,' + encodeURIComponent(sectionDXF(s))}
+          >
+            {' '}
+            DXF{' '}
+          </a>
+        </details>
+      ))}
+    </details>
   )
 }
