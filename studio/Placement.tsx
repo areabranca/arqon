@@ -5,6 +5,8 @@ import type { Model, Result } from '../sdk/model'
 import { t } from '../web/locale'
 const warnings: Record<string, string> = {
   'guide-box': t('Guide outside box', 'Guia fora da caixa'),
+  access: t('Panel obstructed', 'Tampa obstruída'),
+  insulation: t('Insulation gap', 'Isolamento interrompido'),
   frame: t('Frame', 'Aro'),
   box: t('Box', 'Caixa'),
   tray: t('Tray', 'Rufo'),
@@ -16,6 +18,12 @@ const warnings: Record<string, string> = {
   threshold: t('Threshold', 'Soleira'),
 }
 const fields = {
+  boxFrontMm: t('Front insulation', 'Isolamento frontal'),
+  boxRearMm: t('Rear insulation', 'Isolamento traseiro'),
+  railMm: t('Guide profile', 'Perfil da guia'),
+  hatchMm: t('Access panel thickness', 'Espessura da tampa inferior'),
+  lapMm: t('Head membrane overlap', 'Sobreposição da membrana'),
+
   slopePct: t('Outward slope', 'Pendente exterior'),
   endDamMm: t('End dams', 'Remates laterais'),
   guideMm: t('Side clearance', 'Folga lateral'),
@@ -116,9 +124,19 @@ export function Placement({
                 {t('interrupted', 'interrompidos')}
               </div>
             ))}
+            {s.lining && (
+              <div style={{ color: s.lining.missingMm ? '#a03f20' : '#147261' }}>
+                {s.lining.material} · {s.lining.restoredMm} mm {t('restored', 'repostos')} ·{' '}
+                {s.lining.missingMm} mm {t('missing', 'em falta')}
+                <div>
+                  {t('Box core', 'Interior da caixa')} {s.coreDepthMm} mm ·{' '}
+                  {t('Panel depth', 'Profundidade da tampa')} {s.lining.accessDepthMm} mm
+                </div>
+              </div>
+            )}
             {s.review && (
               <b role="status">
-                {t('Check travel', 'Rever percurso')} ·{' '}
+                {t('Review detail', 'Rever pormenor')} ·{' '}
                 {s.issues.map((key) => warnings[key] ?? key).join(', ')}
               </b>
             )}
@@ -193,6 +211,41 @@ export function Placement({
                   ? t('Review interference', 'Rever interferência')
                   : t('Clear in projection', 'Livre em projeção')}{' '}
                 · {s.curtainClearanceMm} mm
+                {s.lining && (
+                  <div data-ref="continuity">
+                    <svg
+                      width="100%"
+                      viewBox={`0 0 ${width} 28`}
+                      aria-label={t('Box section', 'Corte da caixa')}
+                    >
+                      <rect width={s.boxDepthMm} height={24} fill="#516670" />
+                      <rect x={s.lining.skin} width={s.lining.front} height={24} fill="#efc153" />
+                      <rect
+                        x={s.boxDepthMm - s.lining.rear}
+                        width={s.lining.rear}
+                        height={24}
+                        fill="#efc153"
+                      />
+                      <rect
+                        x={s.startMm}
+                        width={s.endMm - s.startMm}
+                        y={12}
+                        height={16}
+                        fill="#a6dddf"
+                      />
+                      {s.lining.missingMm > 0 && (
+                        <rect
+                          x={s.lining.skin + s.lining.front}
+                          width={s.lining.missingMm}
+                          height={6}
+                          fill="#cd462b"
+                        />
+                      )}
+                    </svg>
+                    {t('Insulation gap', 'Falha de isolamento')} · {s.lining.missingMm} mm
+                    <div>{s.issues.map((key) => warnings[key] ?? key).join(' · ')}</div>
+                  </div>
+                )}
               </div>
             ))}
           </div>

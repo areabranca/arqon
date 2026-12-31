@@ -157,10 +157,23 @@ def validate(folder, office):
                     item = elements[floor+shade['id']]
                     mesh = geom.create_shape(settings, item)
                     points = shape.get_vertices(mesh.geometry)
-                    expected = shade['boxWidthMm'] * shade['boxDepthMm'] * shade['boxHeightMm']
+                    expected = shade['boxWidthMm'] * shade.get('coreDepthMm',shade['boxDepthMm']) * (shade['boxHeightMm']-(shade.get('lining') or {}).get('hatch',0))
                     expected += shade['widthMm'] * 20 * shade['dropMm']
                     check(equal(shape.get_volume(mesh.geometry), expected/1e9), tag+' shutter volume')
-                    check(equal(b[2]-points[:,2].min(),shade['dropMm']/1000),tag+' curtain travel')
+                    # With a fully retracted curtain the casing starts above the separate hatch.
+                    hatch = (shade.get('lining') or {}).get('hatch',0)
+                    bottom = -shade['dropMm'] if shade['dropMm'] else hatch
+                    check(equal(points[:,2].min()-b[2],bottom/1000),tag+' curtain travel')
+                    if shade.get('lining'):
+                        depths = high[k]-points[:,k] if side in ('north','east') else points[:,k]-low[k]
+                        for mask, start, span in [
+                            (points[:,2] > b[2]+1e-6, shade['lining']['skin']+shade['lining']['front'],shade['coreDepthMm']),
+                            (points[:,2] < b[2]-1e-6, shade['startMm'],20)
+                        ]:
+                            if not mask.any():
+                                check(not shade['dropMm'], tag+' missing curtain')
+                                continue
+                            check(equal(depths[mask].min(),start/1000) and equal(depths[mask].max(),(start+span)/1000),tag+' depth position')
                     check(equal(points[:,2].max()-b[2],shade['boxHeightMm']/1000),tag+' box height')
                 if placement.get('drainage'):
                     key = floor+sill['id']

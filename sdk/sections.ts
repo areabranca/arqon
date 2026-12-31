@@ -181,7 +181,7 @@ export function sectionBuilder(m: Model, report: Report) {
           const lo = axis - frame.depth / 2, hi = axis + frame.depth / 2
           for(const p of set?.pieces??[]){
             const a=outer+sign*p.y/1000,b=a+sign*p.depth/1000
-            block(start+p.x/1000,start+(p.x+p.width)/1000,Math.min(a,b),Math.max(a,b),o.sill+p.z/1000,o.sill+(p.z+p.height)/1000,p.kind.toUpperCase(),{subframe:'Pré-aro',seal:'Vedante',flashing:'Rufo',drip:'Pingadeira'}[p.kind])
+            block(start+p.x/1000,start+(p.x+p.width)/1000,Math.min(a,b),Math.max(a,b),o.sill+p.z/1000,o.sill+(p.z+p.height)/1000,p.kind.toUpperCase(),{boxFront:'Isolamento frontal',boxRear:'Isolamento traseiro',boxFinish:'Revestimento',rail:'Guia',hatch:'Tampa',headSheet:'Membrana',subframe:'Pré-aro',seal:'Vedante',flashing:'Rufo',drip:'Pingadeira'}[p.kind])
           }
           const bottom = o.kind === 'door' ? 0 : frame.width
           block(start, start + frame.width, lo, hi, o.sill, top, 'FRAME', 'Aro')
@@ -214,8 +214,8 @@ export function sectionBuilder(m: Model, report: Report) {
           const travel=placement(o)?.shutters.find(q=>q.id===s.id)
           const centre=w.start+o.offset+o.width/2,head=o.sill+o.height
           const offset=(v:number)=>w.axis+(w.alongX?1:-1)*v
-          const axis=offset(s.boxOffset),lane=offset(curtainOffset(s,w.thickness))
-          block(centre-s.width/2,centre+s.width/2,axis-s.boxDepth/2,axis+s.boxDepth/2,head,head+s.boxHeight,'SHUTTER','Caixa · '+s.id)
+          const axis=offset(travel?.coreOffset??s.boxOffset),lane=offset(travel?.laneOffset??curtainOffset(s,w.thickness)),core=travel?travel.coreDepthMm/1000:s.boxDepth
+          block(centre-s.width/2,centre+s.width/2,axis-core/2,axis+core/2,head+(travel?.lining?.hatch??0)/1000,head+s.boxHeight,'SHUTTER','Caixa · '+s.id)
           const span=travel?travel.widthMm/1000:s.width,drop=travel?travel.dropMm/1000:s.height*s.closed/100
           if(drop>0)block(centre-span/2,centre+span/2,lane-CURTAIN/2,lane+CURTAIN/2,head-drop,head,'CURTAIN','Estore · '+s.id)
         }
@@ -407,7 +407,7 @@ export function assemblySheet(s: Section, scale: 5 | 10) {
           ? '#2155aa'
           : role === 'RETURN'
             ? '#41b69e'
-            : role === 'INS' || label.includes('EPS')
+            : role === 'INS' || role === 'BOXFRONT' || role === 'BOXREAR' || label.includes('EPS')
               ? '#c3e6db'
               : role === 'FRAME'
                 ? '#425d68'
@@ -417,7 +417,7 @@ export function assemblySheet(s: Section, scale: 5 | 10) {
                     ? '#dce1df'
                     : fills[i % fills.length]
       const line =
-        role === 'INS' || role === 'RETURN' || label.includes('EPS')
+        role === 'INS' || role === 'BOXFRONT' || role === 'BOXREAR' || role === 'RETURN' || label.includes('EPS')
           ? 'M0 2L1 0L3 4L4 2'
           : role === 'SLAB' || role === 'ROOF'
             ? 'M1 1h1l-.5 1z M3 3h.4'

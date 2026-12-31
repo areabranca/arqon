@@ -1461,3 +1461,31 @@ test('Impossible falls, unsupported end dams and negative clearances fail closed
     false,
   )
 })
+
+const insulatedText = readFileSync('examples/insulated-box.arq','utf8')
+test('Box front restores the ETICS plane without counting rear insulation twice',()=>{
+  const p=placementOf(insulatedText)!,s=p.shutters[0]!
+  assert.equal(s.lining!.restoredMm,80)
+  assert.equal(s.lining!.missingMm,0)
+  assert.deepEqual(s.issues,[])
+  assert.deepEqual([s.coreDepthMm,s.startMm,s.endMm,s.lining!.accessDepthMm],[70,95,115,40])
+  assert.equal(p.pieces.filter(q=>q.kind==='rail').length,2)
+  const reduced=placementOf(insulatedText.replace('"boxFrontMm":80','"boxFrontMm":60'))!.shutters[0]!
+  assert.equal(reduced.lining!.missingMm,20)
+  assert.ok(reduced.issues.includes('insulation'))
+})
+test('Access, rails and curtain are checked even at zero drop',()=>{
+  const p=placementOf(insulatedText.replace('closed 45','closed 0').replace('"setbackMm":200','"setbackMm":150').replace('"railMm":5','"railMm":6'))!
+  assert.deepEqual(p.shutters[0]!.issues.sort(),['access','jamb-end','jamb-start'])
+  for(const [key,n] of [['boxFrontMm',150],['railMm',26],['hatchMm',200],['lapMm',900],['boxRearMm',-1]] as const){
+    const r=compile(insulatedText.replace(new RegExp('"'+key+'":[0-9]+'),'"'+key+'":'+n))
+    assert.ok(!r.success)
+    assert.equal(r.diagnostics[0]!.code,'F055')
+  }
+})
+test('Insulated head section keeps the casing, hatch and front and rear liners distinct',()=>{
+  const m=model(insulatedText),r=thermal(m,insulation(insulatedText))
+  const head=roofSection(m,r)(r.findings.find(a=>a.id.endsWith('/Light/head'))!)!
+  for(const role of ['BOXFRONT','BOXREAR','HATCH','HEADSHEET','SHUTTER']) assert.ok(head.profiles.some(p=>p.role===role),role)
+  assert.deepEqual(head.overlaps,[])
+})

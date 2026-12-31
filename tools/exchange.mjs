@@ -148,11 +148,11 @@ for(const [i,r] of report.frameJunctions.entries()){
   for(const f of r.faces)lines.push([r.host,f.member,'face-'+f.side,f.layer,f.actualMm,f.offsetMm,f.review?'review':'within'].join(','))
   for(const p of r.contacts) lines.push([r.host,p.member,'cover',p.layer,p.coverMm,p.nominalMm,p.status].join(','))
   const frames=['host,opening,face,exterior_mm,depth_mm,interior_mm,profile_mm,subframe_mm,seal_mm,perimeter_mm,flashing_mm,projection_mm,drip_mm,shutters_to_review']
-  const travel=['host,opening,shutter,box_depth_mm,guide_mm,closed_pct,drop_mm,travel_mm,curtain_width_mm,interrupted_mm,conflicts,slope_pct,stone_fall_mm,drip_fall_mm,end_dam_mm,stone_m3']
+  const travel=['host,opening,shutter,box_depth_mm,guide_mm,closed_pct,drop_mm,travel_mm,curtain_width_mm,interrupted_mm,conflicts,slope_pct,stone_fall_mm,drip_fall_mm,end_dam_mm,stone_m3,restored_mm,missing_mm,core_mm,access_depth_mm,rail_mm,lap_mm']
   for(const o of r.openings){
     const p=o.placement,d=p?.drainage
     if(p&&(d||p.shutters.length))for(const s of p.shutters.length?p.shutters:[null]){
-      travel.push([r.host,o.id,s?.id,s?.boxDepthMm,p.spec.guideMm??0,s?.closed,s?.dropMm,s?.travelMm,s?.widthMm,s?.insulation.reduce((a,l)=>a+l.cutMm,0),s?.issues.join('|'),d?.slopePct,d?.stoneFallMm,d?.projectedFallMm,d?.endDamMm,d?.stoneVolumeM3].join(','))
+      travel.push([r.host,o.id,s?.id,s?.boxDepthMm,p.spec.guideMm??0,s?.closed,s?.dropMm,s?.travelMm,s?.widthMm,s?.insulation.reduce((a,l)=>a+l.cutMm,0),s?.issues.join('|'),d?.slopePct,d?.stoneFallMm,d?.projectedFallMm,d?.endDamMm,d?.stoneVolumeM3,s?.lining?.restoredMm,s?.lining?.missingMm,s?.coreDepthMm,s?.lining?.accessDepthMm,s?.lining?.rail,s?.lining?.lap].join(','))
     }
     if(o.placement){
       const p=o.placement,s=p.spec

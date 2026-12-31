@@ -14,12 +14,27 @@ export type PlacementSpec = {
   dripMm?: number
   slopePct?: number
   endDamMm?: number
+  boxFrontMm?: number
+  boxRearMm?: number
+  railMm?: number
+  hatchMm?: number
+  lapMm?: number
   guideMm?: number
   stopGapMm?: number
 }
 // Local mm from the rough opening start, exterior face, and sill respectively.
 type Piece = {
-  kind: 'subframe' | 'seal' | 'flashing' | 'drip'
+  kind:
+    | 'boxFinish'
+    | 'boxFront'
+    | 'boxRear'
+    | 'rail'
+    | 'hatch'
+    | 'headSheet'
+    | 'subframe'
+    | 'seal'
+    | 'flashing'
+    | 'drip'
   x: number
   y: number
   z: number
@@ -41,6 +56,11 @@ const fields = [
   'dripMm',
   'slopePct',
   'endDamMm',
+  'boxFrontMm',
+  'boxRearMm',
+  'railMm',
+  'hatchMm',
+  'lapMm',
   'guideMm',
   'stopGapMm',
 ]
@@ -163,61 +183,162 @@ function resolve(m: Model, spec: PlacementSpec, line: number) {
     })
     pieces.push({ kind: 'drip', x: 0, y: -projection, z: -drop, width, depth: g, height: drop })
   }
-  const shutters = (f.shutters ?? [])
-    .filter((s) => s.host === o.id && s.wall === wall)
-    .map((s) => {
-      const start = thickness / 2 + sign * curtainOffset(s, w.thickness) * 1000 - CURTAIN * 500
-      const end = start + CURTAIN * 1000
-      const boxStart = thickness / 2 + sign * s.boxOffset * 1000 - s.boxDepth * 500
-      const boxEnd = boxStart + s.boxDepth * 1000
-      const clear = (lo: number, hi: number) =>
-        Math.round(Math.max(lo - outerMm - depth, stopMm - hi) * 1000) / 1000
-      let y = 0
-      const insulation = infill(w)!.report.layers.flatMap((layer) => {
-        const a = y
-        y += layer.mm
-        if (!['eps', 'xps'].includes(layer.kind)) return []
-        const cutMm = Math.max(0, Math.min(y, boxEnd) - Math.max(a, boxStart))
-        return [
-          {
-            material: layer.material,
-            layer: layer.index + 1,
-            cutMm,
-            remainingMm: layer.mm - cutMm,
-          },
-        ]
-      })
-      const issues: string[] = []
-      if (s.mount === 'wall' && (start < boxStart - 1e-6 || end > boxEnd + 1e-6))
-        issues.push('guide-box')
-      if (clear(start, end) < 0) issues.push('frame')
-      if (s.mount !== 'wall' && clear(boxStart, boxEnd) < 0) issues.push('box')
-      if (g && start < stopMm && end > -projection) {
-        const high = g - ((stopMm - Math.min(stopMm, end)) * slope) / 100
-        if (stop < high) issues.push('tray')
-        if (dam && guide < g && stop < high + dam) issues.push('end-dam')
-      }
-      return {
-        id: s.id,
-        mount: s.mount,
-        issues,
-        insulation,
-        boxDepthMm: mm(s.boxDepth),
-        boxWidthMm: mm(s.width),
-        startMm: start,
-        endMm: end,
-        boxStartMm: boxStart,
-        boxEndMm: boxEnd,
-        travelMm: height - stop,
-        dropMm: ((height - stop) * s.closed) / 100,
-        widthMm: width - 2 * guide,
-        boxHeightMm: mm(s.boxHeight),
-        boxClearanceMm: clear(boxStart, boxEnd),
-        curtainClearanceMm: clear(start, end),
-        closed: s.closed,
-        review: issues.length > 0,
-      }
+  const {
+    boxFrontMm: front = 0,
+    boxRearMm: rear = 0,
+    railMm: rail = 0,
+    hatchMm: hatch = 0,
+    lapMm: lap = 0,
+  } = spec
+  const detailed = !!(front || rear || rail || hatch || lap)
+  const hosts = f.shutters?.filter((s) => s.host === id && s.wall === wall) ?? []
+  if (
+    detailed &&
+    (hosts.length !== 1 || hosts[0]?.mount !== 'wall' || hosts[0]?.shutterType !== 'roller')
+  )
+    throw Error('Box details require one recessed roller shutter')
+  const shutters = hosts.map((s) => {
+    const original = thickness / 2 + sign * curtainOffset(s, w.thickness) * 1000 - CURTAIN * 500
+
+    const boxStart = thickness / 2 + sign * s.boxOffset * 1000 - s.boxDepth * 500
+    const boxEnd = boxStart + s.boxDepth * 1000
+    const clear = (lo: number, hi: number) =>
+      Math.round(Math.max(lo - outerMm - depth, stopMm - hi) * 1000) / 1000
+    let y = 0
+    const insulation = infill(w)!.report.layers.flatMap((layer) => {
+      const a = y
+      y += layer.mm
+      if (!['eps', 'xps'].includes(layer.kind)) return []
+      const cutMm = Math.max(0, Math.min(y, boxEnd) - Math.max(a, boxStart))
+      return [
+        {
+          material: layer.material,
+          layer: layer.index + 1,
+          cutMm,
+          remainingMm: layer.mm - cutMm,
+        },
+      ]
     })
+    const issues: string[] = []
+    const layer = infill(w)!.report.layers.findIndex((l) => l.kind === 'eps' || l.kind === 'xps')
+    const skin = front
+      ? infill(w)!
+          .report.layers.slice(0, layer)
+          .reduce((sum, l) => sum + l.mm, 0)
+      : 0
+    const coreStart = skin + front,
+      coreEnd = mm(s.boxDepth) - rear
+    const start = front ? coreStart + 5 : original,
+      end = start + CURTAIN * 1000
+    const h = mm(s.boxHeight)
+    if (detailed) {
+      if (
+        front &&
+        infill(w)!
+          .report.layers.slice(0, layer)
+          .some((l) => l.kind !== 'finish')
+      )
+        throw Error('Front lining requires exterior insulation behind finishes only')
+      if (
+        Math.abs(boxStart) > 1e-6 ||
+        ((front || rear) && layer < 0) ||
+        rail > guide ||
+        start < coreStart ||
+        end > coreEnd ||
+        hatch >= h ||
+        (hatch && coreEnd <= end + 5)
+      )
+        throw Error('Check insulation layer, roller space, guide clearance and underside panel')
+      if (
+        lap &&
+        (o.offset * 1000 < lap ||
+          (w.end - w.start - o.offset - o.width) * 1000 < lap ||
+          mm(f.height - (w.baseOffset ?? 0) - o.sill - o.height - s.boxHeight) < lap)
+      )
+        throw Error('Head membrane exceeds wall')
+      const panel = (kind: Piece['kind'], y: number, depth: number, z = height, t = h) => {
+        if (depth) pieces.push({ kind, x: 0, y, z, width, depth, height: t })
+      }
+      panel('boxFinish', 0, skin)
+      panel('boxFront', skin, front)
+      panel('boxRear', coreEnd, rear)
+      if (hatch) {
+        panel('hatch', end + 5, coreEnd - end - 5, height, hatch)
+        if (coreEnd > stopMm) issues.push('access')
+      }
+      if (rail)
+        for (const x of [guide - rail, width - guide])
+          pieces.push({
+            kind: 'rail',
+            x,
+            y: start,
+            z: stop,
+            width: rail,
+            depth: end - start,
+            height: height - stop,
+          })
+      if (lap)
+        pieces.push({
+          kind: 'headSheet',
+          x: -lap,
+          y: -1,
+          z: height,
+          width: width + 2 * lap,
+          depth: 1,
+          height: h + lap,
+        })
+    }
+    const restoredMm = front ? Math.min(front, insulation[0]!.cutMm) : 0
+    const missingMm = insulation.reduce((a, l) => a + l.cutMm, 0) - restoredMm
+    if (detailed && missingMm > 1e-6) issues.push('insulation')
+    const lining = detailed
+      ? {
+          front,
+          rear,
+          skin,
+          rail,
+          hatch,
+          lap,
+          restoredMm,
+          missingMm,
+          material: insulation[0]?.material,
+          accessDepthMm: hatch ? coreEnd - end - 5 : 0,
+        }
+      : null
+    if (s.mount === 'wall' && (start < boxStart - 1e-6 || end > boxEnd + 1e-6))
+      issues.push('guide-box')
+    if (clear(start, end) < 0) issues.push('frame')
+    if (s.mount !== 'wall' && clear(boxStart, boxEnd) < 0) issues.push('box')
+    if (g && start < stopMm && end > -projection) {
+      const high = g - ((stopMm - Math.min(stopMm, end)) * slope) / 100
+      if (stop < high) issues.push('tray')
+      if (dam && guide < g && stop < high + dam) issues.push('end-dam')
+    }
+    return {
+      id: s.id,
+      mount: s.mount,
+      lining,
+      coreDepthMm: detailed ? coreEnd - coreStart : mm(s.boxDepth),
+      coreOffset: detailed ? (sign * (coreStart + coreEnd - thickness)) / 2000 : s.boxOffset,
+      laneOffset: (sign * (start + end - thickness)) / 2000,
+      issues,
+      insulation,
+      boxDepthMm: mm(s.boxDepth),
+      boxWidthMm: mm(s.width),
+      startMm: start,
+      endMm: end,
+      boxStartMm: boxStart,
+      boxEndMm: boxEnd,
+      travelMm: height - stop,
+      dropMm: ((height - stop) * s.closed) / 100,
+      widthMm: width - 2 * guide,
+      boxHeightMm: mm(s.boxHeight),
+      boxClearanceMm: clear(boxStart, boxEnd),
+      curtainClearanceMm: clear(start, end),
+      closed: s.closed,
+      review: issues.length > 0,
+    }
+  })
   return {
     line,
     spec,

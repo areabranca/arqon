@@ -599,20 +599,22 @@ export async function exportIFC(model: Model, options: IfcOptions = {}): Promise
             place(at, 0, 0, s.height),
             shape(solid(mapped?rectangle(0,s.boxOffset-s.boxDepth/2,s.width,s.boxDepth):rectangle(0, -t / 2 - 0.01, s.width, t + 0.02), s.boxHeight)),
           )
+        const travel=placement(o)?.shutters.find(q=>q.id===s.id)
+        const core=travel?travel.coreDepthMm/1000:s.boxDepth, hatch=(travel?.lining?.hatch??0)/1000
         const parts = [
           solid(
-            rectangle(0, s.boxOffset - s.boxDepth / 2, s.width, s.boxDepth),
-            s.boxHeight,
-            s.height,
+            rectangle(0, (travel?.coreOffset??s.boxOffset) - core / 2, s.width, core),
+            s.boxHeight-hatch,
+            s.height+hatch,
           ),
         ]
-        const travel=placement(o)?.shutters.find(q=>q.id===s.id)
+
         const drop = travel?travel.dropMm/1000:(s.height * s.closed) / 100
         const curtainWidth=travel?travel.widthMm/1000:s.width
         if (drop > 1e-6)
           parts.push(
             solid(
-              rectangle((s.width-curtainWidth)/2, curtainOffset(s, t) - CURTAIN / 2, curtainWidth, CURTAIN),
+              rectangle((s.width-curtainWidth)/2, (travel?.laneOffset??curtainOffset(s, t)) - CURTAIN / 2, curtainWidth, CURTAIN),
               drop,
               s.height - drop,
             ),

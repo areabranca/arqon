@@ -2,13 +2,17 @@
 
 The [roadmap](ROADMAP.md) covers the longer term. This plan tracks one working milestone and its successor. At each handoff, record what passed, move incomplete work forward explicitly and update both files.
 
+## v1.0.0-rc.18.57 · Insulated shutter boxes and façade continuity
+
+Replay the [box study](docs/insulated-box.md) and compare the unlined recess, reduced front insulation, obstructed panel and jamb interference. Ten IFC/DXF variants passed exchange checks. Keep supplier comparison, usable access and thermal review open.
+
+### Next · RC.18.58 Skylights and roof openings
+
+Start with rectangular hosted skylights on flat and pitched roof planes. Subtract openings from roof volumes once, coordinate curbs, insulation returns, glazing, flashing and drainage paths. Test edge, ridge and valley conflicts in Studio, sections and IFC. Follow with stormwater chambers and gullies, then site walls and fences.
+
 ## v1.0.0-rc.18.56 · Shutter boxes and sill drainage
 
 Replay the [sill study](docs/sill-drainage.md). IFC and DXF checks passed for four orientations, open and closed curtains, a steeper slope, a deliberate clash and a single leaf. The double wall still loses 80 mm of EPS at the recess. Supplier and office comparison remain pending.
-
-### Next · RC.18.57 Insulated shutter boxes and façade continuity
-
-Compare insulation behind and around the box, guide profiles, maintenance access and membrane connections against a reviewed supplier section.
 
 ## v1.0.0-rc.18.55 · Façade openings and frame placement
 

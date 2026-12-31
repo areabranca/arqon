@@ -1189,14 +1189,14 @@ export function mount(
         const mesh=box(p.width,top-bottom,p.depth,p.x+p.width/2,(bottom+top)/2,-p.y-p.depth/2,colour,w)
         if(mesh&&mode!=='waterproofing')paint(mesh,r.material)
       }
-    if(mode==='drainage'||mode==='waterproofing'||mode==='structure'||(mode==='sequence'&&construction.phase<2))return
-    for(const p of additions){
+    if(mode==='drainage'||mode==='structure'||(mode==='sequence'&&construction.phase<2))return
+    if(mode!=='waterproofing')for(const p of additions){
       const base=p.z-floor.elevation-(w.baseOffset??0),top=Math.min(base+p.height,limit)
       if(top<=base||(plan&&top<limit))continue
       const mesh=box(p.width,top-base,p.depth,p.x+p.width/2,(base+top)/2,-p.y-p.depth/2,0x219e85,w)
       if(mesh&&mode!=='junctions')paint(mesh,p.material)
     }
-    if(mode==='insulation'||(mode==='sequence'&&construction.phase<3))return
+    if(mode==='sequence'&&construction.phase<3)return
     for (const o of w.openings) {
       const a = w.start + o.offset,
         b = a + o.width,
@@ -1204,9 +1204,12 @@ export function mount(
         hi = lo + o.height
       const set=placement(o)
       for(const p of set?.pieces??[]){
+        if(mode==='waterproofing'&&p.kind!=='headSheet')continue
+        if(mode==='insulation'&&p.kind!=='boxFront'&&p.kind!=='boxRear')continue
         openingShift=sign*((p.y+p.depth/2)/1000-w.thickness/2)
-        part(a+p.x/1000,a+(p.x+p.width)/1000,lo+p.z/1000,lo+(p.z+p.height)/1000,{subframe:0xb98b5f,seal:0x1b3433,flashing:0x8e9da8,drip:0x637b87}[p.kind],o,p.depth/1000)
+        part(a+p.x/1000,a+(p.x+p.width)/1000,lo+p.z/1000,lo+(p.z+p.height)/1000,{boxFront:0xf5c354,boxRear:0xf5c354,boxFinish:0xeee9dd,rail:0x415766,hatch:0x708796,headSheet:0x378994,subframe:0xb98b5f,seal:0x1b3433,flashing:0x8e9da8,drip:0x637b87}[p.kind],o,p.depth/1000)
       }
+      if(mode==='insulation'||mode==='waterproofing')continue
       openingShift=sign*(set?.centreMm??0)/1000
       const { frame: f, clearWidth, clearHeight } = openingDetail(o)
       const depth = mapped||additions.some(p=>p.target.startsWith(floor.name+'/'+w.id+'/'+o.id+'/'))?renderFrame(w,o).depth:w.thickness * 0.85
@@ -1594,14 +1597,14 @@ export function mount(
     }
     // A flush box is a hair wider than the wall, so its faces stay visible.
     if (head < cut)
-      piece(head, Math.min(head + s.boxHeight, cut), s.boxDepth + (travel?0:0.004), s.boxOffset, travel?.review?0xc9542e:0xd9dfe0)
+      piece(head+(travel?.lining?.hatch??0)/1000, Math.min(head + s.boxHeight, cut), travel?travel.coreDepthMm/1000:s.boxDepth+0.004, travel?.coreOffset??s.boxOffset, travel?.review?0xc9542e:0xd9dfe0)
     const percent=active&&construction.travel&&construction.travel.target===set?.spec.target?construction.travel.percent:s.closed
     const drop = (travel?travel.travelMm/1000:o.height)*percent/100
     const curtain = piece(
       head - drop,
       Math.min(head, cut),
       CURTAIN,
-      curtainOffset(s, w.thickness),
+      travel?.laneOffset??curtainOffset(s, w.thickness),
       travel?.review?0xc9542e:0x73999e,travel?travel.widthMm/1000:s.width,
     )
     if (curtain && s.materialId) paint(curtain, s.materialId)

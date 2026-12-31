@@ -237,7 +237,7 @@ export function withReturns(raw: (s: string) => Result) {
             const edge=piece.target.split('/').pop()!
             const base=f.elevation+(w.baseOffset??0)+o.sill
             if(piece.z+piece.height<=base+(set.spec.stopGapMm??0)/1000+1e-8)continue
-            if(!edge.startsWith('jamb')||(set.spec.guideMm??0)<piece.thickness*1000-1e-6)shutter.issues.push(edge)
+            if(!edge.startsWith('jamb')||(set.spec.guideMm??0)-(shutter.lining?.rail??0)<piece.thickness*1000-1e-6)shutter.issues.push(edge)
           }
           shutter.review=shutter.issues.length>0
         }

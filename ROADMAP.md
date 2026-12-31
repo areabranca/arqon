@@ -2,7 +2,7 @@
 
 Arqon aims to let architects, engineers and AI tools work on the same reviewable building description. The browser should show how a proposed change affects geometry, quantities and other disciplines before anyone accepts it.
 
-See the [implementation plan](PLAN.md) for the next tasks and checks. Versions after v1.0.0-rc.18.56 are proposals. Sequence depends on the evidence at each milestone.
+See the [implementation plan](PLAN.md) for the next tasks and checks. Versions after v1.0.0-rc.18.57 are proposals. Sequence depends on the evidence at each milestone.
 
 ## Implemented in the source tree
 
@@ -109,12 +109,15 @@ See the [implementation plan](PLAN.md) for the next tasks and checks. Versions a
 | 1.0.0-rc.18.54 | [Frame junctions and openings](docs/frame-junctions.md), face checks, lintels, sill beds and per-leaf review |
 | 1.0.0-rc.18.55 | [Façade openings and frame placement](docs/placement.md), setback references, seals, subframes and folded flashings |
 | 1.0.0-rc.18.56 | [Shutter boxes and sill drainage](docs/sill-drainage.md), partial recesses, curtain travel, sloped stone and folded end dams |
+| 1.0.0-rc.18.57 | [Insulated shutter boxes and façade continuity](docs/insulated-box.md), EPS/XPS alignment, guide and panel clearance, local membrane lap |
 
 ## Proposed milestones
 
 | Version | Outcome                 | Demonstration required                                                                                                                                  |
 | ------- | ----------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| 1.0.0-rc.18.57 | Insulated shutter boxes and façade continuity | Review insulation, guides, access and membrane connections against supplier sections |
+| 1.0.0-rc.18.58 | Skylights and roof openings (claraboias) | Host openings on flat and pitched roofs, model glazing, curbs, insulation and flashing, reconcile cut volumes and drainage paths |
+| 1.0.0-rc.18.59 | Stormwater chambers and gullies (caixas de águas pluviais e sumidouros) | Connect inspection chambers, grated inlets and silt traps to the stormwater network. Check invert levels, falls, catchments, outfalls and overflows |
+| 1.0.0-rc.18.60 | Site walls and fences (muros e vedações) | Trace boundaries over terrain, distinguish retaining and enclosure walls, place stepped panels, posts, gates and footings, compare lengths and quantities |
 | Later | Office field validation | Compare furniture, calibrated finishes and lighting with office reference views |
 | Pre-stable | Independent pilot | Replay external projects, measure browser performance and compare survey, official constraints and professional findings |
 | 1.0     | Stable public contracts | Publish compatibility guarantees for syntax, IDs, IR and SDK. Run migration fixtures and reproduce a reviewed project from a clean checkout             |
