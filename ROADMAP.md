@@ -2,7 +2,7 @@
 
 Arqon aims to let architects, engineers and AI tools work on the same reviewable building description. The browser should show how a proposed change affects geometry, quantities and other disciplines before anyone accepts it.
 
-See the [implementation plan](PLAN.md) for the next tasks and checks. Versions after v1.0.0-rc.18.76 are proposals. Sequence depends on the evidence at each milestone.
+See the [implementation plan](PLAN.md) for the next tasks and checks. Versions after v1.0.0-rc.18.78 are proposals. Sequence depends on the evidence at each milestone.
 
 ## Implemented in the source tree
 
@@ -129,6 +129,8 @@ See the [implementation plan](PLAN.md) for the next tasks and checks. Versions a
 | 1.0.0-rc.18.74 | [Native TIN terrain](docs/terrain.md), constrained survey surfaces, shared or grid proposals, triangle-based volumes, 3D and IFC4 linework |
 | 1.0.0-rc.18.75 | [Terrain grading and building pads](docs/terrain.md), slope and wall modelling, cut and fill previews and searchable construction views |
 | 1.0.0-rc.18.76 | [Advanced terrain grading](docs/terrain.md), inclined polygon pads, plan editing, vertex elevations and side slope controls |
+| 1.0.0-rc.18.77 | [Multi-slope terrain grading](docs/terrain.md), independent vertex elevations, triangulated pads and side slopes on concave outlines |
+| 1.0.0-rc.18.78 | [Advanced retaining walls](docs/terrain.md), re-entrant edges, variable height profiles and editable wall ends in Studio |
 
 ## Proposed milestones
 

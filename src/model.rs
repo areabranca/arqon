@@ -373,9 +373,18 @@ record!(PerimeterDrain{id:String,line:usize,diameter:i64,gravel:i64,fabric:bool,
 record!(Foundation{#[serde(skip_serializing_if="Option::is_none")] liners:Option<Vec<BaseLiner>>,#[serde(skip_serializing_if="Option::is_none")] perimeter:Option<Vec<PerimeterDrain>>,id:String,floor:String,members:Vec<FoundationMember>,openings:Vec<ServiceOpening>});
 record!(BuriedRun{id:String,kind:String,diameter:i64,path:Vec<[i64;3]>});
 record!(TerrainTin{points:Vec<[i64;2]>,faces:Vec<[usize;3]>,contours:Vec<Vec<usize>>,breaklines:Vec<Vec<usize>>});
-record!(PadWall{side:String,thickness:i64});
+choices!(WallFace{Inside=>"inside",Outside=>"outside"});
+record!(WallFooting{width:i64,depth:i64,inset:i64,embed:i64});
+record!(WallMembrane{face:WallFace,thickness:i64});
+record!(WallDrain{face:WallFace,diameter:i64,gravel:i64,fall:f64,fabric:bool});
+record!(PadWall{side:String,thickness:i64,
+    #[serde(skip_serializing_if="Option::is_none")] footing:Option<WallFooting>,
+    #[serde(skip_serializing_if="Option::is_none")] membrane:Option<WallMembrane>,
+    #[serde(skip_serializing_if="Option::is_none")] drain:Option<WallDrain>,
+    #[serde(skip_serializing_if="Option::is_none")] heights:Option<[i64;2]>});
 record!(PadSlope{edge:usize,cut:f64,fill:f64});
 record!(BuildingPad{
+    #[serde(skip_serializing_if="Option::is_none")] vertex_levels:Option<Vec<i64>>,
     #[serde(skip_serializing_if="Option::is_none")] boundary:Option<Vec<[i64;2]>>,
     #[serde(skip_serializing_if="Option::is_none")] slope:Option<[f64;2]>,
     #[serde(skip_serializing_if="Option::is_none")] edge_slopes:Option<Vec<PadSlope>>,

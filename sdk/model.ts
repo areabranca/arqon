@@ -115,6 +115,7 @@ export type OpeningAxis = 'x' | 'y' | 'z'
 export type FoundationKind = 'pad' | 'strip' | 'beam' | 'raft' | 'retaining'
 export type RainNodeKind = 'bend' | 'chamber' | 'gully' | 'trap' | 'overflow' | 'outfall'
 export type RouteMode = 'unspecified' | 'embedded' | 'shaft' | 'external' | 'buried'
+export type WallFace = 'inside' | 'outside'
 export type AirMount = 'ceiling' | 'embedded' | 'shaft' | 'external' | 'exposed'
 export type AirStream = 'supply' | 'extract'
 export type AirSystem = 'local' | 'single' | 'double'
@@ -771,6 +772,7 @@ export interface BuildingPad {
    * @maxItems 2
    */
   slope?: [number, number] | null
+  vertexLevels?: number[] | null
   walls: PadWall[]
 }
 export interface PadSlope {
@@ -779,7 +781,32 @@ export interface PadSlope {
   fill: number
 }
 export interface PadWall {
+  drain?: WallDrain | null
+  footing?: WallFooting | null
+  /**
+   * @minItems 2
+   * @maxItems 2
+   */
+  heights?: [number, number] | null
+  membrane?: WallMembrane | null
   side: string
+  thickness: number
+}
+export interface WallDrain {
+  diameter: number
+  fabric: boolean
+  face: WallFace
+  fall: number
+  gravel: number
+}
+export interface WallFooting {
+  depth: number
+  embed: number
+  inset: number
+  width: number
+}
+export interface WallMembrane {
+  face: WallFace
   thickness: number
 }
 export interface TerrainTin {

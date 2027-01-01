@@ -196,10 +196,14 @@ perimeterDrain = "perimeterDrain", id, "diameter", length, "gravel", length, [ "
                  "path", "[", xyzPoint, ",", xyzPoint, { ",", xyzPoint }, "]", "to", id, "/", id ;
 terrain = "terrain", id, "{", "floor", id, "datum", length, "cover", length, "separation", length,
           ( gridAxes, [ terrainTin ] | terrainTin ), "existing", gridValues, "proposed", gridValues, { buildingPad }, { buriedRun }, "}" ;
-buildingPad = "pad", id, ( "at", pair, "size", pair | polygon ), "level", length,
-              [ "slope", "(", [ "-" ], number, ",", [ "-" ], number, ")" ], padRatios,
-              { "retain", ("west" | "east" | "south" | "north" | "edge", vertexIndex), "thickness", length
+buildingPad = "pad", id, ( "at", pair, "size", pair, padPlane | polygon, (padPlane | "levels", gridValues) ), padRatios,
+              { "retain", ("west" | "east" | "south" | "north" | "edge", vertexIndex), "thickness", length, [ "heights", pair ],
+                [ "footing", pair, [ "inset", length ], [ "embed", length ] ],
+                [ "membrane", wallFace, "thickness", length ],
+                [ "drain", wallFace, "diameter", length, "gravel", length, "fall", [ "-" ], number, [ "geotextile" ] ]
                 | "edge", vertexIndex, padRatios } ;
+wallFace = "inside" | "outside" ;
+padPlane = "level", length, [ "slope", "(", [ "-" ], number, ",", [ "-" ], number, ")" ] ;
 padRatios = "cut", number, "fill", number ;
 gridAxes = "x", gridValues, "y", gridValues ;
 terrainTin = "tin", "{", "points", "[", pair, { ",", pair }, "]",

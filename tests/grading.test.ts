@@ -276,8 +276,8 @@ test('reject self intersections, out-of-range vertices, ambiguous slope and wall
     tri + ' edge 3 cut 1 fill 2',
     tri + ' edge 0 cut 0 fill 2',
     tri + retained + ' edge 1 cut 3 fill 1',
-    lShape + ' edge 1 cut 1 fill 2',
-    lShape + ' retain edge 2 thickness 200 mm',
+    lShape + ' edge 1 cut 1 fill 2 edge 1 cut 2 fill 3',
+    lShape + ' retain edge 2 thickness 200 mm heights (-10 mm,0 mm)',
     tri + '\n' + pad.replace('4 m,4 m', '3 m,3 m'),
   ])
     assert.equal(compile(flat(bad)).success, false, bad)
@@ -320,4 +320,245 @@ test('the specified side ratio is perpendicular to the edge, including on an inc
   close(grade(concave, 8200, 3000)!, grade(concave, 8000, 3000)! - 200)
   const r = compile(flat(pad.replace('cut 1', 'slope (50,0) cut 2')))
   assert.ok(!r.success && r.diagnostics[0]!.code === 'P073')
+})
+
+const multiExample = readFileSync('examples/terrain-multislope.arq', 'utf8')
+test('vertex levels give exact signed triangular volumes for every starting corner and winding', () => {
+  const ring = ['(2 m,2 m)', '(8 m,2 m)', '(8 m,8 m)', '(2 m,8 m)']
+  const levels = [0, 1000, 0, -500]
+  for (const order of [
+    [0, 1, 2, 3],
+    [1, 2, 3, 0],
+    [2, 1, 0, 3],
+    [3, 2, 1, 0],
+  ]) {
+    const src = flat(
+      'pad Patio boundary [' +
+        order.map((i) => ring[i]) +
+        '] levels [' +
+        order.map((i) => levels[i] + ' mm') +
+        '] cut 1 fill 1' +
+        retained +
+        ' retain edge 3 thickness 200 mm',
+    )
+    const g = terrain(src),
+      q = terrainReview(model(src))!
+    // The diagonal is (2,2) to (8,8). Each half has area 18 and two zero heights.
+    close(q.cutM3, 3)
+    close(q.fillM3, 6)
+    close(grade(g, 5000, 5000)!, 0)
+    close(grade(g, 6000, 4000)!, 1000 / 3)
+    close(grade(g, 4000, 6000)!, -500 / 3)
+    close(grade(g, 8000, 2000, 'existing')!, 0)
+    close(q.pads[0]!.changedM2, 36)
+    assert.equal(q.pads[0]!.slope, null)
+    assert.equal(q.pads[0]!.faces!.length, 2)
+    close(
+      q.pads[0]!.walls.reduce((s, w) => s + w.areaM2, 0),
+      9,
+    )
+    checkFaces(src)
+  }
+})
+test('re-entrant sides accept independent normal cut and fill slopes on planar and faceted pads', () => {
+  for (const level of [1, -1])
+    for (const kind of ['grid', 'tin', 'mixed'])
+      for (const single of [true, false]) {
+        const z = level + ' m'
+        const design = lShape.replace(
+          'level 1 m',
+          single ? 'level ' + z : 'levels [' + Array(6).fill(z) + ']',
+        )
+        const src = flat(design + ' edge 2 cut 3 fill 2 edge 3 cut 2 fill 0.5', kind)
+        const g = terrain(src)
+        close(grade(g, 7000, 4500)!, level > 0 ? 750 : -1000 + 500 / 3)
+        close(grade(g, 4250, 7000)!, level > 0 ? 500 : -875)
+        close(grade(g, 6000, 6000)!, level > 0 ? 0 : -1000 / 3)
+        close(grade(g, 3000, 3000)!, level * 1000)
+        checkFaces(src)
+      }
+})
+test('concave multi-slope pad preserves survey, all XYZ corners and the specified edge profile', () => {
+  const g = terrain(multiExample),
+    q = terrainReview(model(multiExample))!,
+    p = q.pads[0]!
+  assert.equal(p.faces!.length, 4)
+  assert.deepEqual(p.vertexLevels, [-100, -70, -130, -40, -110, -90])
+  for (const [x, y, z] of p.boundary) close(grade(g, x, y)!, z)
+  close(grade(g, 3000, -1500)!, -100)
+  close(grade(g, 2900, -1500)!, -60)
+  close(grade(g, 1500, -1100)!, 15)
+  close(q.cutM3, 13.855684372433343)
+  close(q.fillM3, 4.376673436498749)
+  close(p.footprintM2, 61)
+  assert.deepEqual(g.tin, terrain(polygonExample).tin)
+  checkFaces(multiExample)
+})
+test('reject missing, mixed, contradictory or extra pad levels before changing the model', () => {
+  for (const invalid of [
+    lShape.replace('level 1 m', 'levels [0 m,1 m]'),
+    tri.replace('level 100 mm', 'levels [0 m,1 m,2 m]'),
+    tri.replace('slope (10,0)', 'levels [0 m,1 m,2 m]'),
+    tri.replace('level 100 mm slope (10,0)', 'levels [0 m,1 m,2 m,3 m]'),
+    pad.replace('level 1 m', 'levels [0 m,0 m,0 m,0 m]'),
+    lShape.replace('level 1 m', 'levels [0 m,0 m,0 m,0 m,0 m,0 m] level 1 m'),
+    lShape.replace('level 1 m', 'levels [0 m,0 m,0 m,0 m,10 m,0 m]') + ' edge 2 cut 10 fill 10',
+  ])
+    assert.equal(compile(flat(invalid)).success, false, invalid)
+  const g = terrain(multiExample),
+    p = g.pads![0]!
+  assert.throws(
+    () => editPad(multiExample, g, p.id, { ...p, vertexLevels: [42] }),
+    /one local level/,
+  )
+})
+
+test('a change in level along a straight side keeps its own Z, side treatments and wall quantities', () => {
+  const shape =
+    'pad Court boundary [(2 m,2 m),(5 m,2 m),(8 m,2 m),(8 m,8 m),(2 m,8 m)] levels [0 m,0.6 m,0 m,0 m,0 m] cut 1 fill 1'
+  const slopes = flat(shape + ' edge 0 cut 1 fill 2 edge 1 cut 1 fill 0.5')
+  const g = terrain(slopes)
+  close(grade(g, 5000, 2000)!, 600)
+  close(grade(g, 3500, 1900)!, 250)
+  close(grade(g, 6500, 1900)!, 100)
+  checkFaces(slopes)
+  const one = shape + ' retain edge 0 thickness 200 mm'
+  checkFaces(flat(one))
+  const both = flat(one + ' retain edge 1 thickness 300 mm')
+  const walls = terrainReview(model(both))!.pads[0]!.walls
+  for (const w of walls) {
+    close(w.lengthM, 3)
+    close(w.areaM2, 0.9)
+  }
+  checkFaces(both)
+  for (const x of ['9 m', '2 m', '8 m'])
+    assert.equal(compile(flat(shape.replace('5 m', x))).success, false)
+  assert.equal(compile(flat(shape.replace(/levels \[.*?\]/, 'level 1 m'))).success, false)
+})
+
+const wallExample = readFileSync('examples/terrain-walls.arq', 'utf8')
+const inset = ' retain edge 2 thickness 200 mm'
+test('a finite retaining edge follows adjacent slopes in the notch and leaves the other arm intact', () => {
+  for (const kind of ['tin', 'grid', 'mixed'])
+    for (const sign of [1, -1]) {
+      const src = flat(lShape.replace('level 1 m', 'level ' + sign + ' m') + inset, kind)
+      const g = terrain(src),
+        q = terrainReview(model(src))!,
+        w = q.pads[0]!.walls[0]!
+      close(grade(g, 3000, 6000)!, 1000 * sign)
+      close(grade(g, 6000, 4000)!, 1000 * sign)
+      close(grade(g, 6000, 4001)!, 0)
+      close(grade(g, 4500, 4000, 'proposed', true)!, sign === 1 ? 500 : -1000)
+      close(grade(g, 6000, 4000, 'proposed', true)!, sign === 1 ? 0 : -1000)
+      close(w.lengthM, 4)
+      close(w.returnLengthM, 0)
+      close(w.areaM2, 3)
+      close(w.volumeM3, 0.6)
+      close(w.maxHeightM, 1)
+      close(q.fillM3, sign === 1 ? 32 : 0)
+      close(q.cutM3, sign === 1 ? 0 : 32)
+      checkFaces(src)
+    }
+})
+test('directed minimum heights cross the ground difference without changing the graded surface', () => {
+  const base = flat(lShape + inset)
+  const src = flat(lShape + inset + ' heights (500 mm,1500 mm)')
+  const q = terrainReview(model(src))!,
+    w = q.pads[0]!.walls[0]!
+  assert.deepEqual(terrainMesh(terrain(base), 'proposed'), terrainMesh(terrain(src), 'proposed'))
+  close(w.areaM2, 25 / 6)
+  close(w.volumeM3, 5 / 6)
+  close(w.maxHeightM, 1.5)
+  close(w.profile[0]!.topM, 1.5)
+  close(w.profile.at(-1)!.topM, 2.5)
+  assert.ok(w.profile.some((p) => Math.abs(p.distanceM - 2 / 3) < 1e-8))
+  const reversed = lShape.replace(
+    /\[.*\]/,
+    '[(2 m,8 m),(4 m,8 m),(4 m,4 m),(8 m,4 m),(8 m,2 m),(2 m,2 m)]',
+  )
+  const flipped = flat(reversed + inset + ' heights (1.5 m,0.5 m)')
+  const other = terrainReview(model(flipped))!
+  close(other.fillM3, q.fillM3)
+  close(other.pads[0]!.walls[0]!.volumeM3, w.volumeM3)
+  checkFaces(flipped)
+})
+test('automatic toe and crown switch across a cut/fill transition and a zero-height end stays closed', () => {
+  const design =
+    pad.replace('level 1 m', 'level -200 mm slope (20,0)') +
+    walls.replace('south thickness 200 mm', 'south thickness 200 mm heights (0 mm,100 mm)')
+  const w = terrainReview(model(flat(design)))!.pads[0]!.walls.find((w) => w.side === 'south')!
+  assert.ok(
+    w.profile.some((p) => Math.abs(p.distanceM - 1) < 1e-8 && Math.abs(p.topM - 0.05) < 1e-8),
+  )
+  const flatPad = pad.replace('level 1 m', 'level 0 m')
+  const level = flat(flatPad + ' retain north thickness 250 mm heights (0 m,1 m)')
+  const r = terrainReview(model(level))!,
+    wall = r.pads[0]!.walls[0]!
+  close(r.cutM3 + r.fillM3, 0)
+  close(wall.lengthM, 2)
+  close(wall.areaM2, 1)
+  close(wall.volumeM3, 0.25)
+  const none = terrainReview(model(flat(flatPad + ' retain north thickness 250 mm')))!
+  close(none.pads[0]!.walls[0]!.volumeM3, 0)
+  for (const h of ['(-1 mm,0 m)', '(1 m)', '(1 m,2 m,3 m)', '(1,2)', '(0 m,1 m) heights (0 m,2 m)'])
+    assert.equal(compile(flat(lShape + inset + ' heights ' + h)).success, false)
+})
+test('adjacent re-entrant walls have mitred closed solids and net quantities', async () => {
+  const all =
+    lShape + [0, 1, 2, 3, 4, 5].map((i) => ' retain edge ' + i + ' thickness 200 mm').join('')
+  const m = model(flat(all)),
+    q = terrainReview(m)!
+  close(q.fillM3, 20)
+  close(
+    q.pads[0]!.walls.reduce((sum, w) => sum + w.volumeM3, 0),
+    24 * 0.2 - 0.2 * 0.2,
+  )
+  close(
+    billOfQuantities(m)
+      .filter((r) => r.item === 'pad_wall')
+      .reduce((n, r) => n + r.quantity, 0),
+    4.76,
+  )
+  for (const src of [flat(all), wallExample, flat(lShape + inset)]) {
+    for (const w of grading(terrain(src))!.pads[0]!.walls) {
+      let volume = 0
+      for (const mesh of w.pieces) {
+        const open = new Set<string>()
+        for (const [i, j, k] of mesh.faces) {
+          for (const [a, b] of [
+            [i, j],
+            [j, k],
+            [k, i],
+          ]) {
+            assert.notEqual(a, b)
+            if (!open.delete(b + '/' + a)) open.add(a + '/' + b)
+          }
+          const [a, b, c] = mesh.vertices[i]!,
+            [d, e, f] = mesh.vertices[j]!,
+            [g, h, kz] = mesh.vertices[k]!
+          volume += (a * (e * kz - f * h) + b * (f * g - d * kz) + c * (d * h - e * g)) / 6
+        }
+        assert.equal(open.size, 0)
+      }
+      close(volume, w.volumeM3)
+    }
+    checkFaces(src)
+  }
+  const ifc = await exportIFC(model(wallExample))
+  assert.match(ifc, /Terrain\/Site\/Pad\/House\/edge0/)
+  assert.match(ifc, /MinHeightEnd/)
+})
+
+test('two separated walls on a common line do not join across an open courtyard', () => {
+  const shape =
+    'pad Court boundary [(2 m,2 m),(8 m,2 m),(8 m,8 m),(6 m,8 m),(6 m,4 m),(4 m,4 m),(4 m,8 m),(2 m,8 m)] level 1 m cut 1 fill 1'
+  const src = flat(shape + ' retain edge 2 thickness 200 mm retain edge 6 thickness 200 mm')
+  const g = terrain(src)
+  for (const w of terrainReview(model(src))!.pads[0]!.walls) {
+    close(w.returnLengthM, 0)
+    close(w.lengthM, 2)
+  }
+  close(grade(g, 4500, 8100)!, 500)
+  close(grade(g, 3000, 8001)!, 0)
+  checkFaces(src)
 })

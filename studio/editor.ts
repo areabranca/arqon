@@ -27,7 +27,7 @@ monaco.languages.setMonarchTokensProvider('arq', {
       [/\/\/.*$/, 'comment'],
       [/"[^"]*"/, 'string'],
       [
-        /\b(terrain|datum|pad|boundary|slope|edge|cut|retain|level|tin|contour|breakline|existing|proposed|cover|separation|buried|foundation|membrane|perimeterDrain|gravel|geotextile|lap|member|sleeve|sealed|waterproof|crawlspace|zone|vent|passage|ventilation|transfer|serviceShaft|roofSheet|drainage|stormwater|node|siteBoundary|skylight|catchment|siteWall|gate|beam|column|deck|duct|pipe|box|point|underfloor|installation|tiling|shutter|form|path|curve|trim|opening|join|fill|lintel|bearing|hip|cross|eaves|rise|overhang|gutter|downpipe|swing|arc|recess|shift|sweep|segments|building|component|floor|room|terrace|pool|wall|door|window|roof|stair|instance|material|assembly|let)\b/,
+        /\b(terrain|datum|pad|boundary|slope|edge|cut|retain|heights|embed|inside|outside|drain|levels|level|tin|contour|breakline|existing|proposed|cover|separation|buried|foundation|membrane|perimeterDrain|gravel|geotextile|lap|member|sleeve|sealed|waterproof|crawlspace|zone|vent|passage|ventilation|transfer|serviceShaft|roofSheet|drainage|stormwater|node|siteBoundary|skylight|catchment|siteWall|gate|beam|column|deck|duct|pipe|box|point|underfloor|installation|tiling|shutter|form|path|curve|trim|opening|join|fill|lintel|bearing|hip|cross|eaves|rise|overhang|gutter|downpipe|swing|arc|recess|shift|sweep|segments|building|component|floor|room|terrace|pool|wall|door|window|roof|stair|instance|material|assembly|let)\b/,
         'keyword',
       ],
       [

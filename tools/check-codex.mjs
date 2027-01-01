@@ -272,3 +272,21 @@ assert.equal(drawnPad.footprintM2,61)
 assert.deepEqual(drawnPad.slope,[1,-.5])
 assert.deepEqual(drawnPad.boundary[2],[3000,-2000,-65])
 console.log('Packaged polygon grading passed')
+const multiTerrain=JSON.parse(execFileSync(process.execPath, server.args, {
+  input:JSON.stringify({jsonrpc:'2.0',id:1,...call('read_project',{source:readFileSync('examples/terrain-multislope.arq','utf8')})})+'\n',cwd,encoding:'utf8'
+}))
+const multiPad=JSON.parse(multiTerrain.result.content[0].text).terrain.pads[0]
+assert.deepEqual(multiPad.vertexLevels,[-100,-70,-130,-40,-110,-90])
+assert.equal(multiPad.faces.length,4)
+assert.equal(multiPad.slope,null)
+assert.equal(multiPad.edgeSlopes[1].cut,2.5)
+console.log('Packaged multi-slope grading passed')
+const wallTerrain=JSON.parse(execFileSync(process.execPath, server.args, {
+  input:JSON.stringify({jsonrpc:'2.0',id:1,...call('read_project',{source:readFileSync('examples/terrain-walls.arq','utf8')})})+'\n',cwd,encoding:'utf8'
+}))
+const insetWall=JSON.parse(wallTerrain.result.content[0].text).terrain.pads[0].walls[0]
+assert.deepEqual(insetWall.heights,[450,950])
+assert.equal(insetWall.profile[0].topM,0.4)
+assert.equal(insetWall.returnLengthM,0)
+assert.ok(Math.abs(insetWall.volumeM3-0.5031441570881225)<1e-8)
+console.log('Packaged re-entrant retaining wall passed')

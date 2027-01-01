@@ -103,6 +103,9 @@ pub fn metrics(p: &[Point]) -> (Vec<[f64; 2]>, f64, [f64; 2]) {
 }
 impl Parser {
     pub(super) fn polygon(&mut self) -> Result<Vec<Point>> {
+        self.read_boundary(false)
+    }
+    pub(super) fn read_boundary(&mut self, pad: bool) -> Result<Vec<Point>> {
         self.take("boundary")?;
         self.take("[")?;
         let mut p = vec![self.pair()?];
@@ -114,15 +117,20 @@ impl Parser {
         if p.first() == p.last() {
             p.pop();
         }
-        self.valid_ring(p)
+        // A straight run can contain an intermediate change of elevation.
+        self.check_ring(p, pad && self.peek() == "levels")
     }
     pub(super) fn valid_ring(&self, p: Vec<Point>) -> Result<Vec<Point>> {
+        self.check_ring(p, false)
+    }
+    fn check_ring(&self, p: Vec<Point>, allow_straight: bool) -> Result<Vec<Point>> {
         let n = p.len();
         if !(3..=256).contains(&n) {
             return Err(self.error("P001", "Expected 3 to 256 vertices"));
         }
         for (i, (a, b)) in edges(&p).enumerate() {
-            if cross(a, b, p[(i + 2) % n]) == 0 {
+            let c = p[(i + 2) % n];
+            if cross(a, b, c) == 0 && !(allow_straight && a != b && b != c && on(a, c, b)) {
                 return Err(self.error("P002", "Remove duplicate or collinear vertices"));
             }
             for (j, (c, d)) in edges(&p).enumerate().skip(i + 2) {

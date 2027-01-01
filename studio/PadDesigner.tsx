@@ -3,7 +3,7 @@ import { createPortal } from 'react-dom'
 import { Undo2, Redo2, X, Trash2, Check, PenLine } from 'lucide-react'
 import { t } from '../web/locale'
 import { editPad } from '../sdk/grading-edit'
-import { signedArea, supportingEdges } from '../sdk/pad-geometry'
+import { signedArea, rectSides, type XY } from '../sdk/pad-geometry'
 import { terrainReview } from '../sdk/terrain'
 import type { BuildingPad, Result, Room, TerrainGrid } from '../sdk/model'
 import {
@@ -11,11 +11,13 @@ import {
   draftFrom,
   movePoint,
   removePoint,
+  setLevelMode,
   setZ,
   zAt,
   type Draft,
   type Edge,
 } from './pad-draft'
+import { WallProfile } from './WallProfile'
 import { PadMap } from './PadMap'
 import './pad-designer.css'
 
@@ -106,7 +108,8 @@ export function PadDesigner({
     edge = d.edges[i],
     n = d.points.length
   const next = (i + 1) % n
-  const supports = supportingEdges(d.points)
+  const to = d.points[next]
+  const span = point && to ? Math.hypot(to[0] - point[0], to[1] - point[1]) : 0
   function change(draft: Draft, index = i) {
     past.current = [...past.current.slice(-79), state]
     future.current = []
@@ -123,6 +126,12 @@ export function PadDesigner({
   }
   function setEdge(e: Edge) {
     change({ ...d, edges: d.edges.map((a, j) => (j === i ? e : a)) })
+  }
+  function setHeights(heights: XY) {
+    if(edge?.kind==='wall'){
+      const {heights:_previous,...spec}=edge
+      setEdge({...spec,...(heights.some(Boolean)?{heights}:{})})
+    }
   }
   function select(index: number) {
     set({ ...state, index })
@@ -162,6 +171,11 @@ export function PadDesigner({
   }, [d, source, invalid])
   const current = preview?.draft === d && preview.base === source && !invalid ? preview : undefined
   const info = current?.report.pads.find((p) => p.id === d.id)
+  const wall = info?.walls.find(
+    (w) =>
+      w.side ===
+      (current?.grid.pads?.find((p) => p.id === d.id)?.boundary ? 'edge' + i : rectSides[i]),
+  )
   const message = invalid
     ? t('Review the highlighted values.', 'Reveja os campos assinalados.')
     : error ||
@@ -281,8 +295,17 @@ export function PadDesigner({
               <span>{t('Cut', 'Escavação')}</span>
               <span>{t('Fill', 'Aterro')}</span>
               <span>{t('Rooms', 'Compartimentos')}</span>
+              {d.edges.some((e) => e.kind === 'slope') && (
+                <span>{t('Custom slopes', 'Taludes próprios')}</span>
+              )}
+              {d.edges.some((e) => e.kind === 'wall') && (
+                <span className="pd-wall-key">{t('Walls', 'Muros')}</span>
+              )}
               <small>{t('Relative to base proposal', 'Face à proposta de base')}</small>
             </div>
+            {d.closed && edge?.kind === 'wall' && (
+              <WallProfile key={i} wall={wall} start={i + 1} end={next + 1} change={setHeights} />
+            )}
           </section>
           <div
             className="pd-controls"
@@ -308,6 +331,17 @@ export function PadDesigner({
               <h3>
                 {t('Boundary', 'Limite')} · {n} {t('vertices', 'vértices')}
               </h3>
+              <label>
+                {t('Surface', 'Superfície')}
+                <select
+                  name="levelMode"
+                  value={d.levels ? 'vertices' : 'plane'}
+                  onChange={(e) => change(setLevelMode(d, e.target.value === 'vertices'))}
+                >
+                  <option value="plane">{t('Single plane', 'Plano único')}</option>
+                  <option value="vertices">{t('Vertex levels', 'Cotas por vértice')}</option>
+                </select>
+              </label>
               {point ? (
                 <div key={i}>
                   <div className="pd-point">
@@ -360,12 +394,14 @@ export function PadDesigner({
                       value={Math.round(zAt(d, point)) / 1000}
                       update={(v) => change(setZ(d, i, Math.round(v * 1000), lock))}
                     />
-                    <label>
-                      {t('Absolute Z', 'Cota absoluta')}
-                      <b>{fmt((grid.datum + zAt(d, point)) / 1000)} m</b>
-                    </label>
+                    <Numeric
+                      name="vzAbsolute"
+                      label={t('Absolute Z (m)', 'Cota absoluta (m)')}
+                      value={(grid.datum + Math.round(zAt(d, point))) / 1000}
+                      update={(v) => change(setZ(d, i, Math.round(v * 1000) - grid.datum, lock))}
+                    />
                   </div>
-                  {i !== 0 && (
+                  {!d.levels && i !== 0 && (
                     <label className="pd-check">
                       <input
                         type="checkbox"
@@ -376,12 +412,17 @@ export function PadDesigner({
                     </label>
                   )}
                   <small>
-                    {lock && i !== 0
-                      ? t('Adjusts the plane through V1.', 'Ajusta a pendente a partir de V1.')
-                      : t(
-                          'Editing Z moves the whole plane.',
-                          'Alterar a cota desloca todo o plano.',
-                        )}
+                    {d.levels
+                      ? t(
+                          'Only V' + (i + 1) + ' changes. Dashed lines show the triangles.',
+                          'Só muda V' + (i + 1) + '. O tracejado mostra a triangulação.',
+                        )
+                      : lock && i !== 0
+                        ? t('Adjusts the plane through V1.', 'Ajusta a pendente a partir de V1.')
+                        : t(
+                            'Editing Z moves the whole plane.',
+                            'Alterar a cota desloca todo o plano.',
+                          )}
                   </small>
                 </div>
               ) : (
@@ -393,29 +434,38 @@ export function PadDesigner({
                 </small>
               )}
             </section>
-            <section>
-              <h3>{t('Platform gradient', 'Pendente da plataforma')}</h3>
-              <div className="pd-pair">
-                {([0, 1] as const).map((k) => (
-                  <Numeric
-                    key={k}
-                    name={k ? 'sy' : 'sx'}
-                    label={k ? 'Y (%)' : 'X (%)'}
-                    min={-100}
-                    max={100}
-                    step={1e-8}
-                    value={d.slope[k]}
-                    update={(v) => change({ ...d, slope: k ? [d.slope[0], v] : [v, d.slope[1]] })}
-                  />
-                ))}
-              </div>
+            {d.levels ? (
               <small>
                 {t(
-                  'Positive values rise along the axis. V1 stays fixed.',
-                  'Valores positivos sobem no sentido do eixo. V1 mantém a cota.',
+                  'Switching to one plane recalculates levels from V1.',
+                  'Voltar ao plano único recalcula as cotas a partir de V1.',
                 )}
               </small>
-            </section>
+            ) : (
+              <section>
+                <h3>{t('Platform gradient', 'Pendente da plataforma')}</h3>
+                <div className="pd-pair">
+                  {([0, 1] as const).map((k) => (
+                    <Numeric
+                      key={k}
+                      name={k ? 'sy' : 'sx'}
+                      label={k ? 'Y (%)' : 'X (%)'}
+                      min={-100}
+                      max={100}
+                      step={1e-8}
+                      value={d.slope[k]}
+                      update={(v) => change({ ...d, slope: k ? [d.slope[0], v] : [v, d.slope[1]] })}
+                    />
+                  ))}
+                </div>
+                <small>
+                  {t(
+                    'Positive values rise along the axis. V1 stays fixed.',
+                    'Valores positivos sobem no sentido do eixo. V1 mantém a cota.',
+                  )}
+                </small>
+              </section>
+            )}
             <section>
               <h3>{t('Side slopes · H per 1 V', 'Taludes · H por 1 V')}</h3>
               {ratios({ cut: d.cut, fill: d.fill }, (r) => change({ ...d, ...r }))}
@@ -423,6 +473,13 @@ export function PadDesigner({
                 <div className="pd-side" key={i}>
                   <label>
                     {t('Side', 'Lado')} V{i + 1} → V{next + 1}
+                    {span > 0 && d.levels && (
+                      <>
+                        {' '}
+                        · {fmt(span / 1000)} m ·{' '}
+                        {fmt(((d.levels[next]! - d.levels[i]!) * 100) / span)} %
+                      </>
+                    )}
                     <select
                       name="edgeMode"
                       value={edge.kind}
@@ -437,12 +494,8 @@ export function PadDesigner({
                       }
                     >
                       <option value="default">{t('Common slopes', 'Taludes gerais')}</option>
-                      <option value="slope" disabled={!supports.every(Boolean)}>
-                        {t('Custom slopes', 'Taludes próprios')}
-                      </option>
-                      <option value="wall" disabled={!supports[i]}>
-                        {t('Retaining wall', 'Muro de suporte')}
-                      </option>
+                      <option value="slope">{t('Custom slopes', 'Taludes próprios')}</option>
+                      <option value="wall">{t('Retaining wall', 'Muro de suporte')}</option>
                     </select>
                   </label>
                   {edge.kind === 'slope' &&
@@ -452,22 +505,61 @@ export function PadDesigner({
                       'edge-',
                     )}
                   {edge.kind === 'wall' && (
-                    <Numeric
-                      name="thickness"
-                      value={edge.thickness}
-                      step={1}
-                      min={1}
-                      label={t('Thickness (mm)', 'Espessura (mm)')}
-                      update={(thickness) => setEdge({ kind: 'wall', thickness })}
-                    />
-                  )}
-                  {!supports.every(Boolean) && (
-                    <small>
-                      {t(
-                        'Concave boundaries use common slopes. Walls require a supporting edge.',
-                        'Limites côncavos usam taludes gerais. Os muros exigem um lado exterior de apoio.',
+                    <>
+                      <Numeric
+                        name="thickness"
+                        value={edge.thickness}
+                        step={1}
+                        min={1}
+                        label={t('Thickness (mm)', 'Espessura (mm)')}
+                        update={(thickness) => setEdge({ ...edge, thickness })}
+                      />
+                      <div className="pd-height-mode">
+                        <b>{t('Min. height (m)', 'Altura mínima (m)')}</b>
+                        <button
+                          type="button"
+                          data-wall-auto
+                          disabled={!edge.heights}
+                          onClick={() => setHeights([0, 0])}
+                        >
+                          {t('Auto', 'Automática')}
+                        </button>
+                      </div>
+                      <div className="pd-pair">
+                        {([0, 1] as const).map((k) => (
+                          <Numeric
+                            key={k}
+                            name={k ? 'wallEnd' : 'wallStart'}
+                            min={0}
+                            value={(edge.heights?.[k] ?? 0) / 1000}
+                            label={'V' + ((k ? next : i) + 1)}
+                            update={(v) => {
+                              const pair: XY = edge.heights ? [...edge.heights] : [0, 0]
+                              pair[k] = Math.round(v * 1000)
+                              setHeights(pair)
+                            }}
+                          />
+                        ))}
+                      </div>
+                      <small>
+                        {t(
+                          'Drag the profile handles or enter minimum heights from the lower ground. Zero follows the ground difference.',
+                          'Arraste os pontos do perfil ou indique alturas mínimas a partir do terreno mais baixo. Zero acompanha o desnível.',
+                        )}
+                      </small>
+                      {wall && (
+                        <small data-wall-quantities>
+                          {fmt(wall.lengthM)} m · {fmt(wall.areaM2)} m² · {fmt(wall.volumeM3)} m³
+                          {wall.returnLengthM > 0 && (
+                            <>
+                              {' '}
+                              · {t('Includes returns of ', 'Inclui retornos de ')}
+                              {fmt(wall.returnLengthM)} m
+                            </>
+                          )}
+                        </small>
                       )}
-                    </small>
+                    </>
                   )}
                 </div>
               )}

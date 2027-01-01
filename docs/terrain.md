@@ -1,6 +1,55 @@
-# Terreno e redes enterradas · RC.18.76
+# Terreno e redes enterradas · RC.18.78
 
 Abra [Terrain.arq](../examples/terrain.arq) no Studio. O exemplo usa cotas fictícias e objetivos de coordenação escolhidos para o ensaio. Há uma colisão entre o abastecimento Supply e o dreno Ring, dois conflitos independentes na rede pluvial e um respiro abaixo do terreno proposto.
+
+## Muros de suporte com altura variável
+
+Abra [Terrain-Walls.arq](../examples/terrain-walls.arq) no Studio e escolha **Plataformas → Editar em planta**. A plataforma em L usa os mesmos seis vértices do exercício seguinte. Dois muros encontram-se na reentrância em V2. O terceiro fica a poente. As cotas são fictícias.
+
+1. Clique num lado na planta ou selecione o seu vértice inicial na lista. O painel indica o sentido do lado, por exemplo **V1 → V2**. Em **Muro de suporte**, escolha a espessura em milímetros.
+2. Deixe as alturas mínimas a zero para o muro acompanhar o desnível entre a plataforma e o exterior. Para elevar o coroamento, arraste os pontos verdes no **Perfil do muro** em passos de 1 cm ou escreva as alturas mínimas dos extremos em metros, com precisão de 1 mm. **Automática** repõe os dois valores a zero.
+3. No perfil, a linha verde acompanha a plataforma e a linha castanha tracejada acompanha o terreno exterior já modelado. As alturas dos extremos indicam a altura efetiva. Confira a espessura na planta, a área da face, o volume e eventuais retornos. O perfil é um esquema com escala vertical adaptada ao desnível.
+4. Para mudar de altura a meio, insira um vértice com **+**. O Studio interpola a altura mínima nesse ponto. Pode passar um dos segmentos a talude, mesmo num alinhamento reto. Para manter um ponto intermédio alinhado use **Cotas por vértice**.
+5. Reveja os resultados e escolha **Aplicar plataforma** para atualizar o rascunho e o 3D. Aumentar só o coroamento ou a espessura conserva o movimento de terras. Trocar um talude por um muro altera a superfície exterior e pode alterar a escavação e o aterro.
+
+```arq
+retain edge 0 thickness 250 mm heights (450 mm,950 mm)
+retain edge 1 thickness 200 mm heights (950 mm,300 mm)
+retain edge 5 thickness 250 mm
+```
+
+As cláusulas seguem os taludes da plataforma. `heights` é opcional. O primeiro termo corresponde ao início do lado e o segundo ao fim. Os valores medem-se na vertical a partir da mais baixa das duas superfícies. A altura efetiva é o maior valor entre o desnível e a altura mínima interpolada. Em V1, por exemplo, os 450 mm indicados dão uma altura efetiva de 500 mm. A base do muro muda de lado onde o aterro passa a escavação. Um troço de altura nula em toda a extensão fica sem sólido.
+
+| Lado | Altura mínima inicial → final | Altura máxima | Volume do muro |
+| --- | ---: | ---: | ---: |
+| V1 → V2 | 0,450 → 0,950 m | 0,950 m | 0,503 m³ |
+| V2 → V3 | 0,950 → 0,300 m | 0,950 m | 0,103 m³ |
+| V6 → V1 | Automática | 0,500 m | 0,896 m³ |
+
+O exemplo dá 13,331 m³ de escavação e 4,377 m³ de aterro. Os muros nas reentrâncias terminam nos vértices e deixam os outros braços da plataforma intactos. Em cada canto reentrante comum, o cálculo divide a espessura de encontro entre os dois muros e mede cada sólido uma vez. Em lados exteriores de apoio contínuo, os taludes adjacentes podem exigir retornos automáticos além dos extremos. O perfil desenhado cobre o lado entre vértices. Os totais incluem os retornos.
+
+O relatório `terrain.pads[].walls[]` indica as alturas mínimas declaradas em milímetros, o comprimento, os retornos, a altura máxima, a área e o volume. Em `profile`, `distanceM` mede a distância ao vértice inicial. As cotas locais `insideM`, `outsideM`, `bottomM` e `topM` estão em metros. Verifique a continuidade dos coroamentos entre lados, a drenagem, a fundação e o dimensionamento do muro com os responsáveis do projeto.
+
+## Cotas por vértice e taludes por lado
+
+Abra [Terrain-MultiSlope.arq](../examples/terrain-multislope.arq) no Studio e escolha **Plataformas → Editar em planta**. A plataforma em L tem 61 m². As seis cotas variam entre 124,870 e 124,960 m. A proposta sobre esta TIN fictícia dá **13,856 m³ de escavação** e **4,377 m³ de aterro**.
+
+1. Em **Superfície**, escolha **Cotas por vértice**. Ao converter um plano, o Studio conserva a cota de cada vértice arredondada ao milímetro. Cada ponto novo durante o desenho começa à cota do anterior.
+2. Selecione V2 na planta ou na lista. Experimente alterar a **Cota absoluta** de 124,930 m para 124,885 m. A **Cota local** passa de −0,070 m para −0,115 m, face ao piso Ground a 125,000 m. V1 e V3 mantêm as suas cotas. Arrastar V2 em planta conserva a sua nova cota.
+3. Selecione V2 → V3 na reentrância. Em **Taludes próprios**, ajuste a escavação e o aterro desse lado. Os valores medem o avanço horizontal por metro vertical num corte perpendicular ao lado. A percentagem ao lado do comprimento indica a pendente longitudinal de V2 para V3. O laranja identifica o lado selecionado e o azul identifica os restantes lados com taludes próprios.
+4. Use **+** para inserir um vértice. A cota inicial resulta da interpolação entre as duas extremidades. Os dois segmentos herdam o tratamento do lado. Pode alterar a cota do novo ponto mesmo mantendo os três vértices alinhados. Pode atribuir um muro ou taludes a cada segmento de forma independente.
+5. Confira as diagonais a tracejado e os volumes antes de **Aplicar plataforma**. Voltar a **Plano único** recalcula as cotas a partir de V1 e das pendentes do plano, inicialmente nulas numa plataforma aberta com cotas por vértice. Pode desfazer esta operação no editor.
+
+```arq
+pad House boundary [(0 m,-1 m),(3 m,-1 m),(3 m,-2 m),(8 m,-2 m),(8 m,6 m),(0 m,6 m)]
+  levels [-100 mm,-70 mm,-130 mm,-40 mm,-110 mm,-90 mm]
+  cut 1.5 fill 1.5 edge 0 cut 1 fill 2 edge 1 cut 2.5 fill 1 edge 4 cut 1 fill 1.25
+  retain edge 5 thickness 250 mm
+```
+
+A lista `levels` dá uma cota local por vértice, pela ordem de `boundary`. Use esta lista ou o par `level` e `slope`. O interior é formado por triângulos planos. A triangulação começa no menor par X, Y e usa sempre o mesmo sentido. Inverter a ordem do contorno ou mudar o primeiro vértice conserva a superfície se as cotas e os lados forem reordenados em conjunto. Mover ou inserir vértices pode mudar as diagonais. O relatório `terrain.pads` indica as cotas em `vertexLevels`, as faces em `faces` com índices a partir de zero e `slope` nulo.
+
+Em cada lado, a cota varia linearmente entre os extremos. Os taludes prolongam o perfil para o exterior até ao encontro com a proposta de base ou outro talude. Nos cantos o cálculo combina os planos dos lados com planos de transição nas extremidades. Se um talude contrariar uma cota do contorno ou houver conflito entre escavação e aterro, o Studio impede a aplicação. Reveja os desníveis e as relações H/V nessa zona. A vista 3D, os volumes e o IFC4 usam a mesma malha recortada. Reveja a drenagem e a estabilidade dos taludes e muros com a equipa responsável.
 
 ## Desenhar uma plataforma poligonal e inclinada
 
@@ -8,9 +57,9 @@ No Studio abra [Terrain-Polygon.arq](../examples/terrain-polygon.arq) e escolha 
 
 1. Dê um nome à nova plataforma. Marque os vértices pela ordem do contorno e termine no primeiro ou escolha **Fechar limite**. Pode percorrer o limite em qualquer sentido. Use **Passo** para ajustar as coordenadas do cursor entre 1 mm e 1 m. O passo inicial é de 100 mm. A mão permite deslocar a planta. Volte a clicar na mão para retomar o desenho.
 2. Arraste um vértice, corrija X e Y em metros ou arraste o **+** de um lado para inserir um ponto. O novo segmento herda a definição do lado dividido. O caixote remove o vértice selecionado e o lado que começa nele. As setas no topo permitem desfazer e refazer alterações.
-3. Indique as pendentes em percentagem. Uma pendente X de 1 % sobe 10 mm por metro no sentido positivo de X. Uma pendente Y de −0,5 % desce 5 mm por metro no sentido positivo de Y. V1 mantém a cota ao alterar as pendentes.
-4. Selecione um vértice para ver a cota local e a absoluta. Ao editar a cota local desloca o plano inteiro. Para inclinar o plano até à nova cota, selecione outro vértice e marque **Fixar V1 ao editar a cota**. O Studio altera as componentes da pendente na direção entre V1 e o vértice selecionado. Uma plataforma tem sempre um único plano. As cotas dos restantes vértices acompanham essa alteração.
-5. Ajuste os taludes gerais em metros horizontais por metro vertical. Selecione um lado na planta para lhe atribuir **Taludes próprios** ou **Muro de suporte**. Num polígono côncavo os taludes são gerais. Para colocar um muro, o resto do polígono tem de ficar todo do mesmo lado da reta de apoio. Escolha um novo valor de espessura para o estudo ou mantenha a hipótese inicial de 200 mm.
+3. Em **Plano único**, indique as pendentes em percentagem. Uma pendente X de 1 % sobe 10 mm por metro no sentido positivo de X. Uma pendente Y de −0,5 % desce 5 mm por metro no sentido positivo de Y. V1 mantém a cota ao alterar as pendentes.
+4. Selecione um vértice para ver a cota local e a absoluta. Neste modo, editar uma das cotas desloca o plano inteiro. Para inclinar o plano até à nova cota, selecione outro vértice e marque **Fixar V1 ao editar a cota**. O Studio altera as componentes da pendente na direção entre V1 e o vértice selecionado. As cotas dos restantes vértices acompanham essa alteração.
+5. Ajuste os taludes gerais em metros horizontais por metro vertical. Selecione um lado na planta para lhe atribuir **Taludes próprios** ou **Muro de suporte**. Pode personalizar os taludes também nos lados reentrantes. Pode colocar um muro em qualquer lado. Escolha um novo valor de espessura para o estudo ou mantenha a hipótese inicial de 200 mm.
 6. Confira a área em planta, as cotas e os totais de escavação e aterro. A mancha colorida mostra a modelação face à proposta de base. Os totais comparam o resultado com o levantamento. **Aplicar plataforma** atualiza o rascunho e a vista 3D. **Cancelar** ou **Esc** mantém a fonte anterior. O editor em planta converte um retângulo editado em polígono, preservando o nome e os muros correspondentes.
 
 ### Exemplo em L
@@ -22,9 +71,9 @@ pad House boundary [(0 m,-1 m),(3 m,-1 m),(3 m,-2 m),(8 m,-2 m),(8 m,6 m),(0 m,6
   level -100 mm slope (1,-0.5) cut 2 fill 2 retain edge 5 thickness 250 mm
 ```
 
-- A lista `boundary` contém 3 a 64 vértices de um contorno simples, sem furos, cruzamentos, contactos consigo próprio ou três vértices consecutivos alinhados. A ordem define os lados. O Studio numera os vértices a partir de 1. O código numera os lados a partir de 0. Assim, `edge 5` liga V6 a V1 neste exemplo.
+- A lista `boundary` contém 3 a 64 vértices de um contorno simples, sem furos, cruzamentos, contactos consigo próprio ou vértices repetidos. Em **Plano único**, evite três vértices consecutivos alinhados. A ordem define os lados. O Studio numera os vértices a partir de 1. O código numera os lados a partir de 0. Assim, `edge 5` liga V6 a V1 neste exemplo.
 - `level` é a cota local de V1. Sem `slope`, a plataforma é horizontal. Cada componente da pendente pode variar entre −100 e 100 %. A cota ao longo do plano é calculada a partir das distâncias em X e Y a V1. O Studio apresenta as cotas arredondadas ao milímetro.
-- Num polígono convexo, `edge 0 cut 1.5 fill 2` substitui os taludes gerais entre V1 e V2. A relação H/V mede-se num corte vertical perpendicular ao lado. Se o plano for demasiado inclinado para os taludes escolhidos, reveja as pendentes ou reduza H/V. Um lado com muro não aceita taludes próprios.
+- Em qualquer polígono, `edge 0 cut 1.5 fill 2` substitui os taludes gerais entre V1 e V2. A relação H/V mede-se num corte vertical perpendicular ao lado. Se o plano for demasiado inclinado para os taludes escolhidos, reveja as pendentes ou reduza H/V. Um lado com muro não aceita taludes próprios.
 - O cálculo recorta as faces da superfície onde muda o plano ativo. Para limites côncavos combina as zonas de influência dos triângulos do polígono e integra cada parcela uma vez. O relatório `terrain.pads` inclui o contorno XYZ local em milímetros, `footprintM2`, as pendentes, os taludes e os avisos de limite. A TIN original fica preservada. A vista 3D, os perfis e o IFC4 usam a superfície proposta resultante.
 
 ## Plataformas retangulares e taludes
@@ -62,7 +111,7 @@ O levantamento em `existing` conserva os pontos, triângulos, curvas e linhas de
 ### Como interpretar os cálculos
 
 - O programa recorta as faces onde mudam o plano da plataforma, os planos dos taludes ou a superfície de base. Em cada ponto limita a cota de base ao intervalo entre os taludes de aterro e escavação. Nos cantos usa a maior distância perpendicular aos lados, o que dá arestas diagonais. Este método pode afetar áreas afastadas em relevo muito irregular. Reveja a mancha na planta.
-- Cada muro interrompe o talude nesse lado e acompanha a diferença entre as duas cotas, incluindo os retornos nos extremos. A espessura desenvolve-se para o exterior. Um troço sem desnível não gera sólido. O perfil das redes considera a cota mais baixa na descontinuidade.
+- Cada muro interrompe o talude no lado escolhido. A altura acompanha o desnível e respeita os mínimos indicados. A espessura desenvolve-se para o exterior. O perfil das redes considera a cota mais baixa na descontinuidade.
 - São admitidas até 16 plataformas com nomes distintos dentro da superfície. O SDK e o Studio rejeitam a interseção de áreas modeladas e a invasão de plataformas vizinhas. Uma proposta com mais de 100 000 faces requer simplificação.
 - Os totais do projeto resultam da integração da diferença entre a superfície final e a existente. Cada triângulo é separado pela linha onde a diferença muda de sinal. O relatório `terrain.pads` em `read_project` mede a intervenção de cada plataforma sobre a proposta de base. Se já havia movimentos de terra, estes valores não se somam diretamente aos totais. `edge` identifica uma intervenção que chega ao limite com desnível.
 - O mapa de quantidades separa escavação, aterro e volume exposto dos muros. O IFC4 inclui a superfície proposta triangulada e cada lado com muro como IfcWall. Os volumes de terras não descontam o sólido dos muros nem incluem fundações, decapagem, empolamento ou compactação. As alturas são geométricas. A solução exige revisão geotécnica, estrutural e de drenagem.

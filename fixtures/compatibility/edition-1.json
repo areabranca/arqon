@@ -337,18 +337,18 @@
   },
   "schemas": {
     "./changes.schema.json": "8ac3c5fb8badb927c026154fbdd9cf77dfa2207af790a7260ea219e4adbc2590",
-    "./model.schema.json": "07a61d778b719d82f7fc0f6d3f7813d9a66ef7bc5d87ce6c3b4faed26de1f7e0",
-    "./result.schema.json": "b8cc27b036a84eb5c0ec90966d63ae9dddb7d08dca1fc6f1e26feeea89dc93cf"
+    "./model.schema.json": "1539b1b2a566a0b5cb653ecfcb66f7a7ce0a5abca472e41dd2360a87738ff16b",
+    "./result.schema.json": "8db65fc6001be5f01c4b5b12bcfd5e00b88f7180c0031e4956b65643524ab1c3"
   },
   "declarations": {
     "dist/sdk/index.d.ts": "8db12257e3d9bb27be004a4c851af2a609d72af9b54793ab11baef72360ebd8a",
     "dist/sdk/survey-dxf.d.ts": "993fc75ba8a8a9ae13f4124c6e29606f4526c0f12de2ca4cac2ce70a1b453e15",
     "dist/sdk/survey-points.d.ts": "9292e464b73b444d70a60b23d0d89a42030b282aa169d65af801281d3fb31ff9",
-    "dist/sdk/terrain-grid.d.ts": "451f00fe3e4667afbbbccab7227d9c6f023e5ff51accd0ddb1ca9e3f2a36b9ee",
-    "dist/sdk/model.d.ts": "b7d1a90ddf063c09d183ca67d3f218c5bc01dae67072d7ff9819fedc1f3e0f45",
-    "dist/sdk/grading.d.ts": "afbc7a89fab67e4c1be87662e43bcc7d820a4ab77af7b99419fb508b4d82b962",
+    "dist/sdk/terrain-grid.d.ts": "859f59e662d75334d2c9b92ffb2fdcbda44f3a30d296d9e93b53da378d70c835",
+    "dist/sdk/model.d.ts": "4529d889d104f98616f09d8c2d02c09a3682e3f90d82b2eeaf3fd69f8c7f42a7",
+    "dist/sdk/grading.d.ts": "e313d2384f0c25f4a5c116f03ccba8ef2dc402ec709e5b1ace491c5cc5ff3e5d",
     "dist/sdk/survey-import.d.ts": "0162227586cd2b18b7431c11320049109d37fbc93bce15847d991c05f9ac0c89",
-    "dist/sdk/terrain.d.ts": "1e6d2f87cad13b269e50e0d3e047401743c4891a5bcad6795a5a9c84c0b9efba",
+    "dist/sdk/terrain.d.ts": "f92980446feac9151ba3b8a0f5c0e165d8f4e9112af41f13def0d76ca6735ffc",
     "dist/sdk/perimeter.d.ts": "3a9aac5ed8e2b46ed39096f1d9062c8fdb377e2dfed0b3ea05267343401f10c6",
     "dist/sdk/foundation-geometry.d.ts": "20ff9759348afe146b20ce07a9c571c157888d00d473fae910ff250167829685",
     "dist/sdk/studies.d.ts": "3e5071375d4eff3954fcca58275a1e772b81b8698dfad30a422df552d767bebf",
@@ -403,5 +403,5 @@
     "dist/sdk/vite.d.ts": "4bca8b411515b00255b389733a741a68a74edc71983aadba5820050cc8f9a127",
     "dist/sdk/arq.d.ts": "b8d0bb1f9ae3eb877095ab4b177232d5f23d9105b7a71e30de27d29180757051"
   },
-  "grammar": "3bedfcf0e6c4e3fceaa1c772032474b06eb9c5ee722ae58c28071f689deeda42"
+  "grammar": "7916bc4645702094bcfebd3c32ff882e819f7d483cee9e05a0b91f92915e3d4d"
 }

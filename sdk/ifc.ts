@@ -436,7 +436,7 @@ export async function exportIFC(model: Model, options: IfcOptions = {}): Promise
       for(const study of grading(grid)?.pads??[]) for(const w of study.walls)if(w.pieces.length){
         const id='Terrain/'+grid.id+'/Pad/'+study.pad.id+'/'+w.side
         const part=product('WALL',id,place(base),bodyMesh(...w.pieces),'.USERDEFINED.',true,text('Retaining wall'))
-        properties(id,part,{Host:study.pad.id,Side:w.side,Thickness:w.thickness/1000,MaxHeight:w.maxHeightM,NetArea:w.areaM2,NetVolume:w.areaM2*w.thickness/1000})
+        properties(id,part,{Host:study.pad.id,Side:w.side,Thickness:w.thickness/1000,MaxHeight:w.maxHeightM,NetArea:w.areaM2,NetVolume:w.volumeM3,ReturnLength:w.returnLengthM,...(w.heights?{MinHeightStart:w.heights[0]/1000,MinHeightEnd:w.heights[1]/1000}:{})})
       }
       for(const d of grid.buried)for(const [i,p] of d.path.slice(1).entries()){
         const id='Buried/'+d.id+'/'+i

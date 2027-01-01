@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState, type PointerEvent } from 'react'
 import { grading, terrainMesh } from '../sdk/terrain-grid'
-import { padRing, type XY } from '../sdk/pad-geometry'
+import { padRing, padDiagonals, type XY } from '../sdk/pad-geometry'
 import type { Room, TerrainGrid } from '../sdk/model'
 import { insertPoint, movePoint, zAt, type Draft } from './pad-draft'
 import { t } from '../web/locale'
@@ -32,7 +32,7 @@ function surveyDrawing(grid: TerrainGrid) {
 export function ChangePaths({ grid }: { grid: TerrainGrid }) {
   const paths = useMemo(() => {
     const study = grading(grid)
-    const paths = { cut: '', fill: '' }
+    const paths = { cut: '', fill: '', walls: '' }
     if (study)
       study.mesh.faces.forEach((face, i) => {
         const type = study.changes[i]
@@ -41,12 +41,24 @@ export function ChangePaths({ grid }: { grid: TerrainGrid }) {
             face.map((k) => study.mesh.vertices[k]!.slice(0, 2).map((n) => n * 1000)),
           )
       })
+    for (const pad of study?.pads ?? [])
+      for (const w of pad.walls)
+        for (const piece of w.pieces)
+          for (const face of piece.faces) {
+            const pts = face.map((k) => piece.vertices[k]!)
+            const a = pts[0]!,
+              b = pts[1]!,
+              c = pts[2]!
+            if ((b[0] - a[0]) * (c[1] - a[1]) - (b[1] - a[1]) * (c[0] - a[0]) > 0)
+              paths.walls += path(pts.map(([x, y]) => [x * 1000, y * 1000]))
+          }
     return paths
   }, [grid])
   return (
     <g opacity={0.62}>
       <path d={paths.cut} fill="#e79950" />
       <path d={paths.fill} fill="#58bfaa" />
+      <path data-wall-footprints d={paths.walls} fill="#503c36" />
     </g>
   )
 }
@@ -101,6 +113,7 @@ export function PadMap({
   const step = tile * ([1, 2, 5, 10].find((n) => n * tile >= u * 48) ?? 10)
   const active = drag?.draft ?? draft
   const { points, closed } = active
+  const diagonals = active.levels && closed && points.length >= 3 ? padDiagonals(points) : []
   const current = points[index]
   function position(e: PointerEvent): XY {
     const p = new DOMPoint(e.clientX, e.clientY).matrixTransform(
@@ -265,6 +278,16 @@ export function PadMap({
               />
             ))}
           {closed && <path d={path(points)} fill="#008872" fillOpacity={0.09} />}
+          {diagonals.map(([a, b]) => (
+            <path
+              key={a + '-' + b}
+              data-pad-diagonal
+              d={'M' + coords(points[a]!) + 'L' + coords(points[b]!)}
+              stroke="#326565"
+              strokeWidth={u * 1.6}
+              strokeDasharray={u * 5 + ' ' + u * 4}
+            />
+          ))}
           {!closed && points.length > 0 && cursor && (
             <polyline
               points={[points.at(-1)!, cursor, ...(points.length >= 2 ? [points[0]!] : [])]
@@ -294,7 +317,13 @@ export function PadMap({
               <line
                 {...line}
                 stroke={
-                  i === index ? '#d95d13' : active.edges[i]?.kind === 'wall' ? '#503c36' : '#005e56'
+                  i === index
+                    ? '#d95d13'
+                    : active.edges[i]?.kind === 'wall'
+                      ? '#503c36'
+                      : active.edges[i]?.kind === 'slope'
+                        ? '#375fba'
+                        : '#005e56'
                 }
                 strokeWidth={u * (active.edges[i]?.kind === 'wall' ? 6 : i === index ? 4 : 2.5)}
               />
@@ -349,10 +378,13 @@ export function PadMap({
                 fontSize="12"
                 fontWeight="600"
               >
-                {((grid.datum + zAt(active, [a, b])) / 1000).toLocaleString(t('en-GB', 'pt-PT'), {
-                  minimumFractionDigits: 3,
-                  maximumFractionDigits: 3,
-                })}
+                {((grid.datum + zAt(active, points[i]!)) / 1000).toLocaleString(
+                  t('en-GB', 'pt-PT'),
+                  {
+                    minimumFractionDigits: 3,
+                    maximumFractionDigits: 3,
+                  },
+                )}
               </text>
             )}
           </g>

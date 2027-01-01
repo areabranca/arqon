@@ -3,12 +3,20 @@
 //! one simple boundary, the winding number is exactly the coverage count.
 use super::{
     geometry::{cross, on, Point},
-    model::{BuildingPad, PadSlope, PadWall, TerrainTin},
+    model::{
+        BuildingPad, PadSlope, PadWall, TerrainTin, WallDrain, WallFace, WallFooting, WallMembrane,
+    },
     Parser, Result,
 };
 use std::collections::{BTreeMap, BTreeSet};
 
 impl Parser {
+    fn wall_face(&mut self) -> Result<WallFace> {
+        let face = WallFace::from_token(self.peek())
+            .ok_or_else(|| self.error("P073", "Choose inside or outside relative to the pad"))?;
+        self.pos += 1;
+        Ok(face)
+    }
     fn pad_ratios(&mut self) -> Result<(f64, f64)> {
         self.take("cut")?;
         let cut = self.number()?;
@@ -55,7 +63,7 @@ impl Parser {
             }
             let polygon = self.peek() == "boundary";
             let footprint = if polygon {
-                let poly = self.polygon()?;
+                let poly = self.read_boundary(true)?;
                 if poly.len() > 64 {
                     return Err(self.error("P073", "Use up to 64 pad vertices"));
                 }
@@ -78,7 +86,26 @@ impl Parser {
                 footprint.iter().map(|p| p.0).max().unwrap() - at[0],
                 footprint.iter().map(|p| p.1).max().unwrap() - at[1],
             ];
-            let level = self.dim("level")?;
+            let vertex_levels = if self.peek() == "levels" {
+                self.take("levels")?;
+                let heights = self.physical_list(64, Self::length)?;
+                if !polygon || heights.len() != footprint.len() {
+                    return Err(self.error(
+                        "P073",
+                        "Use a polygon boundary and one local level per pad vertex",
+                    ));
+                }
+                if matches!(self.peek(), "slope" | "level") {
+                    return Err(self.error("P073", "Use either vertex levels or one plane"));
+                }
+                Some(heights)
+            } else {
+                None
+            };
+            let level = match &vertex_levels {
+                Some(v) => v[0],
+                None => self.dim("level")?,
+            };
             let slope = if self.peek() == "slope" {
                 self.take("slope")?;
                 self.take("(")?;
@@ -111,10 +138,6 @@ impl Parser {
                 }
             }
             let n = footprint.len();
-            let sign = super::geometry::twice(&footprint).signum();
-            let convex = (0..n).all(|i| {
-                cross(footprint[i], footprint[(i + 1) % n], footprint[(i + 2) % n]).signum() == sign
-            });
             let mut walls = Vec::new();
             let mut overrides = Vec::new();
             let mut seen = BTreeSet::new();
@@ -130,24 +153,12 @@ impl Parser {
                         return Err(self.error("P073", "Pad edge index outside boundary"));
                     }
                     if !retain {
-                        if !convex {
-                            return Err(
-                                self.error("P073", "Use common cut and fill on a concave pad")
-                            );
-                        }
                         if !seen.insert(format!("edge{edge}")) {
                             return Err(self.error("P073", "Duplicate pad edge"));
                         }
                         let (cut, fill) = self.pad_ratios()?;
                         overrides.push(PadSlope { edge, cut, fill });
                         continue;
-                    }
-                    if footprint
-                        .iter()
-                        .any(|&p| cross(footprint[edge], footprint[(edge + 1) % n], p) * sign < 0)
-                    {
-                        return Err(self
-                            .error("P073", "Place a retaining wall on an outer supporting edge"));
                     }
                     format!("edge{edge}")
                 } else {
@@ -167,11 +178,89 @@ impl Parser {
                         "Use a distinct pad side and positive retaining wall thickness",
                     ));
                 }
-                walls.push(PadWall { side, thickness });
+                let heights = if self.peek() == "heights" {
+                    self.take("heights")?;
+                    let h = self.xy()?;
+                    if h.iter().any(|&v| v < 0) {
+                        return Err(self.error("P073", "Use non-negative retaining wall heights"));
+                    }
+                    Some(h)
+                } else {
+                    None
+                };
+                let footing = if self.peek() == "footing" {
+                    self.take("footing")?;
+                    let [width, depth] = self.xy()?;
+                    let inset = if self.peek() == "inset" {
+                        self.dim("inset")?
+                    } else {
+                        (width - thickness) / 2
+                    };
+                    let embed = if self.peek() == "embed" {
+                        self.dim("embed")?
+                    } else {
+                        0
+                    };
+                    if depth <= 0 || inset < 0 || embed < 0 || width < thickness + inset {
+                        return Err(self.error("P073", "Footing must carry the full wall with positive depth and non-negative inset and embed"));
+                    }
+                    Some(WallFooting {
+                        width,
+                        depth,
+                        inset,
+                        embed,
+                    })
+                } else {
+                    None
+                };
+                let membrane = if self.peek() == "membrane" {
+                    self.take("membrane")?;
+                    let face = self.wall_face()?;
+                    let thickness = self.dim("thickness")?;
+                    if thickness <= 0 {
+                        return Err(self.error("P073", "Use positive wall membrane thickness"));
+                    }
+                    Some(WallMembrane { face, thickness })
+                } else {
+                    None
+                };
+                let drain = if self.peek() == "drain" {
+                    self.take("drain")?;
+                    let face = self.wall_face()?;
+                    let diameter = self.dim("diameter")?;
+                    let gravel = self.dim("gravel")?;
+                    self.take("fall")?;
+                    let fall = self.pad_percent()?;
+                    let fabric = self.peek() == "geotextile";
+                    if fabric {
+                        self.take("geotextile")?;
+                    }
+                    if diameter <= 0 || gravel < 0 || (fabric && gravel == 0) {
+                        return Err(self.error("P073", "Use positive drain diameter and non-negative gravel cover, positive with geotextile"));
+                    }
+                    Some(WallDrain {
+                        face,
+                        diameter,
+                        gravel,
+                        fall,
+                        fabric,
+                    })
+                } else {
+                    None
+                };
+                walls.push(PadWall {
+                    side,
+                    thickness,
+                    heights,
+                    footing,
+                    membrane,
+                    drain,
+                });
             }
             let boundary = polygon.then(|| footprint.iter().map(|&(x, y)| [x, y]).collect());
             footprints.push(footprint);
             pads.push(BuildingPad {
+                vertex_levels,
                 boundary,
                 slope,
                 edge_slopes: (!overrides.is_empty()).then_some(overrides),

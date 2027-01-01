@@ -342,6 +342,15 @@
             "null"
           ]
         },
+        "vertexLevels": {
+          "items": {
+            "type": "integer"
+          },
+          "type": [
+            "array",
+            "null"
+          ]
+        },
         "walls": {
           "items": {
             "$ref": "#/definitions/PadWall"
@@ -1680,6 +1689,47 @@
     "PadWall": {
       "additionalProperties": false,
       "properties": {
+        "drain": {
+          "anyOf": [
+            {
+              "$ref": "#/definitions/WallDrain"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "footing": {
+          "anyOf": [
+            {
+              "$ref": "#/definitions/WallFooting"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "heights": {
+          "items": {
+            "type": "integer"
+          },
+          "maxItems": 2,
+          "minItems": 2,
+          "type": [
+            "array",
+            "null"
+          ]
+        },
+        "membrane": {
+          "anyOf": [
+            {
+              "$ref": "#/definitions/WallMembrane"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
         "side": {
           "type": "string"
         },
@@ -3539,6 +3589,81 @@
         "stations",
         "thickness",
         "volume"
+      ],
+      "type": "object"
+    },
+    "WallDrain": {
+      "additionalProperties": false,
+      "properties": {
+        "diameter": {
+          "type": "integer"
+        },
+        "fabric": {
+          "type": "boolean"
+        },
+        "face": {
+          "$ref": "#/definitions/WallFace"
+        },
+        "fall": {
+          "type": "number"
+        },
+        "gravel": {
+          "type": "integer"
+        }
+      },
+      "required": [
+        "diameter",
+        "fabric",
+        "face",
+        "fall",
+        "gravel"
+      ],
+      "type": "object"
+    },
+    "WallFace": {
+      "enum": [
+        "inside",
+        "outside"
+      ],
+      "type": "string"
+    },
+    "WallFooting": {
+      "additionalProperties": false,
+      "properties": {
+        "depth": {
+          "type": "integer"
+        },
+        "embed": {
+          "type": "integer"
+        },
+        "inset": {
+          "type": "integer"
+        },
+        "width": {
+          "type": "integer"
+        }
+      },
+      "required": [
+        "depth",
+        "embed",
+        "inset",
+        "width"
+      ],
+      "type": "object"
+    },
+    "WallMembrane": {
+      "additionalProperties": false,
+      "properties": {
+        "face": {
+          "$ref": "#/definitions/WallFace"
+        },
+        "thickness": {
+          "type": "integer"
+        }
+      },
+      "required": [
+        "face",
+        "thickness"
       ],
       "type": "object"
     }

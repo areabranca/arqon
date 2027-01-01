@@ -61,7 +61,7 @@ export function nativeEntries(text: string, model: Model, spans: Span[]) {
   const grid=model.routingMm?.terrain
   if(grid){
     add(grid.floor,'terrain',grid.id,grid.id,'terrain',{Datum:grid.datum/1000+' m',...(grid.tin?{TIN:grid.tin.points.length+' / '+grid.tin.faces.length,Contours:String(grid.tin.contours.length),Breaklines:String(grid.tin.breaklines.length)}:{Grid:grid.xs.length+' × '+grid.ys.length})})
-    for(const p of grid.pads??[])add(grid.floor,'terrain',grid.id,p.id,'pad',{...(p.boundary?{Vertices:String(p.boundary.length)}:{Size:p.size.map(v=>v/1000).join(' × ')+' m'}),...(p.slope?{Slope:p.slope.join(' / ')+' %'}:{}),Level:p.level/1000+' m',Cut:p.cut+'H:1V',Fill:p.fill+'H:1V'},'pad')
+    for(const p of grid.pads??[])add(grid.floor,'terrain',grid.id,p.id,'pad',{...(p.boundary?{Vertices:String(p.boundary.length)}:{Size:p.size.map(v=>v/1000).join(' × ')+' m'}),...(p.vertexLevels?{Levels:p.vertexLevels.map(z=>z/1000).join(' / ')+' m'}:{...(p.slope?{Slope:p.slope.join(' / ')+' %'}:{}),Level:p.level/1000+' m'}),Cut:p.cut+'H:1V',Fill:p.fill+'H:1V'},'pad')
     for(const d of grid.buried)add(grid.floor,'terrain',grid.id,d.id,'buried',{Service:d.kind,Diameter:d.diameter+' mm',Cover:grid.cover+' mm'},'buried')
   }
   for(const s of perimeterReview(model)){

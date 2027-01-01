@@ -14,6 +14,8 @@ const resources = [
     'terrain-tin',
     'terrain-grading',
     'terrain-polygon',
+    'terrain-multislope',
+    'terrain-walls',
     'perimeter',
     'foundations',
     'crawlspace',

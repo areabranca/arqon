@@ -88,8 +88,13 @@ function Findings({ report }: { report: Report }) {
       {report.pads.map((p) => (
         <div key={p.id}>
           <small>
-            {p.id} · {fmt((report.datum + p.level) / 1000)} m · {fmt(p.changedM2)} m²{' '}
-            {t('changed', 'alterados')}
+            {p.id} ·{' '}
+            {p.vertexLevels
+              ? fmt((report.datum + Math.min(...p.vertexLevels)) / 1000) +
+                ' – ' +
+                fmt((report.datum + Math.max(...p.vertexLevels)) / 1000)
+              : fmt((report.datum + p.level) / 1000)}{' '}
+            m · {fmt(p.changedM2)} m² {t('changed', 'alterados')}
           </small>
           {report.pads.length > 1 && (
             <small>
@@ -102,6 +107,13 @@ function Findings({ report }: { report: Report }) {
               {sides[w.side] ?? t('Side', 'Lado') + ' ' + (1 + Number(w.side.slice(4)))} ·{' '}
               {fmt(w.lengthM)} m · {t('Max height', 'Alt. máx.')} {fmt(w.maxHeightM)} m ·{' '}
               {fmt(w.volumeM3)} m³
+              {w.heights && (
+                <>
+                  {' '}
+                  · {t('Min. heights', 'Alt. mínimas')} {fmt(w.heights[0] / 1000)} →{' '}
+                  {fmt(w.heights[1] / 1000)} m
+                </>
+              )}
             </small>
           ))}
           {p.edge && (
@@ -123,10 +135,11 @@ function feedback(e: unknown) {
     'Boundary crosses or touches itself': 'O limite cruza-se ou toca em si próprio.',
     'Remove duplicate or collinear vertices':
       'Remova os vértices repetidos ou alinhados ou desloque-os.',
-    'Use common cut and fill':
-      'Num limite côncavo, selecione Taludes gerais para todos os lados com taludes próprios.',
-    'Place a retaining wall':
-      'O muro tem de ficar num lado exterior com toda a plataforma do mesmo lado.',
+    'Conflicting grading slopes':
+      'Os taludes entram em conflito com as cotas. Reveja os desníveis ou reduza a relação H/V.',
+    'Use non-negative retaining wall heights':
+      'Indique alturas mínimas iguais ou superiores a zero.',
+    'Use a polygon boundary': 'Indique uma cota por vértice do polígono.',
     'Use an ASCII pad name':
       'O nome deve começar por uma letra e usar letras sem acentos, números e sublinhado.',
     'Incompatible grading slopes':
@@ -214,7 +227,10 @@ export function Grading({
               fill: n('fill'),
               walls: Object.keys(sides)
                 .filter((side) => data.get(side))
-                .map((side) => ({ side, thickness: n(side) })),
+                .map((side) => {
+                  const old=pad?.walls.find(w=>w.side===side)
+                  return {...old,side,thickness:n(side)}
+                }),
             }
           : null,
       )
@@ -324,8 +340,17 @@ export function Grading({
           <PadPlan grid={grid} />
           <small>
             {pad.boundary.length} {t('vertices', 'vértices')} ·{' '}
-            {fmt(report.pads.find((p) => p.id === pad.id)!.footprintM2)} m² · X{' '}
-            {fmt(pad.slope?.[0] ?? 0)} % · Y {fmt(pad.slope?.[1] ?? 0)} %
+            {fmt(report.pads.find((p) => p.id === pad.id)!.footprintM2)} m² ·{' '}
+            {pad.vertexLevels ? (
+              <>
+                Z {fmt((grid.datum + Math.min(...pad.vertexLevels)) / 1000)} –{' '}
+                {fmt((grid.datum + Math.max(...pad.vertexLevels)) / 1000)} m
+              </>
+            ) : (
+              <>
+                X {fmt(pad.slope?.[0] ?? 0)} % · Y {fmt(pad.slope?.[1] ?? 0)} %
+              </>
+            )}
           </small>
           <button type="button" disabled={disabled} onClick={() => review()}>
             {t('Review removal', 'Rever remoção')}

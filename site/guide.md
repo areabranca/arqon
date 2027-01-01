@@ -388,6 +388,10 @@ Choose **Load demo DXF** on Terrain.arq. Assign COTAS to spot heights, CURVAS to
 
 ### Draw a sloping building pad
 
+[Open Terrain-Walls.arq](./models/terrain-walls.arq) to try two retaining walls in a recess. In **Building pads → Edit in plan** select a wall and drag its profile handles. Compare the effective height with the minimum at each end and review the volume before applying.
+
+[Open Terrain-MultiSlope.arq](./models/terrain-multislope.arq) to try **Building pads → Edit in plan → Vertex levels**. Select V2 and edit its absolute elevation. Check V1 and V3, follow the dashed diagonals and adjust cut and fill separately along the two sides of the recess.
+
 [Open Terrain-Polygon.arq](./models/terrain-polygon.arq) and choose **Building pads → Edit in plan**. The L-shaped example has 61 m², rises 1% in X and falls 0.5% in Y. Try dragging a vertex or adjusting the elevation with V1 fixed. Review the cut, fill and boundary warning before applying. See the [walkthrough](./terrain.md) for edge rules and units.
 
 ### Terrain grading and building pads

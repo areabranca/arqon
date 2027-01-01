@@ -184,6 +184,7 @@ function compute(t: TerrainGrid) {
       )
     else integrate(a, b, c)
   }
+  study?.finish()
   const proposedAreaM2 = mixed
     ? ((t.xs.at(-1)! - t.xs[0]!) * (t.ys.at(-1)! - t.ys[0]!)) / 1e6
     : existingAreaM2

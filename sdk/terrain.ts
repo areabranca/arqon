@@ -1,4 +1,4 @@
-import { padRing, padZ, signedArea } from './pad-geometry.js'
+import { padRing, padZ, signedArea, padTriangles } from './pad-geometry.js'
 import type { Model, TerrainGrid } from './model.js'
 import {
   along,
@@ -150,7 +150,10 @@ export function terrainReview(m: Model) {
       size: pad.size,
       level: pad.level,
       boundary: padRing(pad).map(([x, y]): Point => [x, y, padZ(pad, [x, y])]),
-      slope: pad.slope ?? [0, 0],
+      slope: pad.vertexLevels ? null : (pad.slope ?? [0, 0]),
+      ...(pad.vertexLevels
+        ? { vertexLevels: pad.vertexLevels, faces: padTriangles(padRing(pad)) }
+        : {}),
       edgeSlopes: pad.edgeSlopes ?? [],
       footprintM2: Math.abs(signedArea(padRing(pad))) / 1e6,
       cut: pad.cut,
@@ -159,14 +162,7 @@ export function terrainReview(m: Model) {
       cutM3,
       fillM3,
       edge,
-      walls: walls.map(({ side, thickness, lengthM, maxHeightM, areaM2 }) => ({
-        side,
-        thickness,
-        lengthM,
-        maxHeightM,
-        areaM2,
-        volumeM3: (areaM2 * thickness) / 1000,
-      })),
+      walls: walls.map(({ pieces: _pieces, layers:_layers, construction, ...wall }) => ({...wall,...(construction?{construction}:{})})),
     })) ?? []
   const members = (m.routingMm?.foundations ?? []).flatMap((s) =>
     s.members.map((h) => {

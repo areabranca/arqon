@@ -2,13 +2,21 @@
 
 The [roadmap](ROADMAP.md) covers the longer term. This plan tracks one working milestone and its successor. At each handoff, record what passed, move incomplete work forward explicitly and update both files.
 
-## v1.0.0-rc.18.76 · Advanced terrain grading
+## v1.0.0-rc.18.78 · Advanced retaining walls
 
-Replay the [L-shaped platform](docs/terrain.md). Verify the anchor, edge direction and signed slopes in Studio. Move a vertex, compare cut and fill, undo the move and reopen the IFC4 surface. Review the warning at the survey boundary.
+The [retaining wall exercise](docs/terrain.md) uses two walls at a recessed corner and a third wall with a return. Check the exposed height and both end minima, edit the profile in Studio and compare the net solids with IFC4 and quantities. A local wall must leave the opposite arm of the pad intact.
 
 ### Next · Field validation and Studio trial
 
 Check first-use navigation with an architect. Compare a real ZWCAD survey with independent field controls. Review datum, omitted entities, grid resolution and departures at retaining walls with the project team.
+
+## v1.0.0-rc.18.77 · Multi-slope terrain grading
+
+The [six-vertex exercise](docs/terrain.md) covers local and absolute elevations, a recess with two slope ratios and a retaining wall. Checks cover interpolation, reversing the boundary, cut and fill across zero, Studio edits and reopening the IFC4 triangles. The fixture uses synthetic survey data.
+
+## v1.0.0-rc.18.76 · Advanced terrain grading
+
+Replay the [L-shaped platform](docs/terrain.md). Verify the anchor, edge direction and signed slopes in Studio. Move a vertex, compare cut and fill, undo the move and reopen the IFC4 surface. Review the warning at the survey boundary.
 
 ## v1.0.0-rc.18.75 · Terrain grading and building pads
 

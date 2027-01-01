@@ -193,7 +193,7 @@ test('IFC4 reopens the native surveyed faces, contour and breakline paths in met
   } finally { api.CloseModel(file) }
 })
 
-for(const [sample,side] of [['terrain-grading','west'],['terrain-polygon','edge5']])
+for(const [sample,side] of [['terrain-grading','west'],['terrain-polygon','edge5'],['terrain-multislope','edge5'],['terrain-walls','edge0']])
 test('IFC4 reopens '+sample+' and a separate closed retaining wall',async()=>{
  const W=await import('web-ifc')
  const {terrainMesh}=await import('../dist/sdk/terrain-grid.js')

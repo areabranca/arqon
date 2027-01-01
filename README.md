@@ -59,7 +59,9 @@ Try [roof slopes and drainage](https://github.com/areabranca/arqon/blob/main/doc
 
 Explore [building envelope and waterproofing](https://github.com/areabranca/arqon/blob/main/docs/waterproofing.md) in Studio with the [six-path example](https://github.com/areabranca/arqon/blob/main/examples/waterproofing.arq). Review a gap, edit the overlap and compare quantities with IFC and DXF.
 
-Open [Terrain-Polygon.arq](examples/terrain-polygon.arq) in Studio and choose **Building pads → Edit in plan**. Drag vertices, change elevations and adjust slopes over the survey. Check the [inclined platform exercise](docs/terrain.md) before applying a change.
+Open [Terrain-Walls.arq](examples/terrain-walls.arq) to edit retaining walls in a recess. In **Building pads → Edit in plan**, select a side, set its thickness and drag either end of the wall profile to adjust its minimum height.
+
+Open [Terrain-MultiSlope.arq](examples/terrain-multislope.arq) in Studio and choose **Building pads → Edit in plan**. Set a local or absolute elevation for each vertex and adjust the cut and fill ratios along individual sides of the L-shaped pad. Compare the [single plane](examples/terrain-polygon.arq) and [triangulated surface](docs/terrain.md) before applying changes.
 
 Open [Terrain-Grading.arq](examples/terrain-grading.arq) and choose **Building pads** or press **Alt+K** and search for **slopes**. Preview the change from −0.10 to −0.20 m and check the cut, fill and retaining wall in the [grading exercise](docs/terrain.md).
 
@@ -175,7 +177,7 @@ It also connects to design tools. IFC4 carries the approved model to Archicad, S
 Once both packages are public, install the matching pair. The viewer consumes a compiled model from Vite or your server.
 
 ```sh
-npm install --save-exact @areabranca/arqon@1.0.0-rc.18.76 @areabranca/arqon-viewer@1.0.0-rc.18.76
+npm install --save-exact @areabranca/arqon@1.0.0-rc.18.79 @areabranca/arqon-viewer@1.0.0-rc.18.79
 ```
 
 ## An AI-oriented language
@@ -385,7 +387,7 @@ Install Node 22.12+ and run `npm run setup`. The checked-in WASM binary supports
 - `npm test` builds TypeScript and runs the regression suite.
 - `npm start` serves the classic playground.
 - `npm run standalone` writes `Arqon.html`.
-- `npm pack` builds the package. Then run `node dist/tools/check-package.js areabranca-arqon-1.0.0-rc.18.76.tgz`.
+- `npm pack` builds the package. Then run `node dist/tools/check-package.js areabranca-arqon-1.0.0-rc.18.79.tgz`.
 
 For public model changes, edit `src/model.rs`, run `npm run generate`, and commit the generated contracts with the rebuilt WASM. Rust changes need Rust 1.85.0 and the `wasm32-unknown-unknown` target.
 

@@ -1,4 +1,13 @@
-import { padCells, padSides, padZ } from './pad-geometry.js'
+import {
+  padCells,
+  padSides,
+  padZ,
+  facets,
+  edgeEnvelopes,
+  supportingEdges,
+  padRing,
+} from './pad-geometry.js'
+import { retainingWall } from './retaining.js'
 import type { BuildingPad, PadWall, TerrainGrid } from './model.js'
 import type { Point } from './terrain-grid.js'
 
@@ -6,7 +15,7 @@ import type { Point } from './terrain-grid.js'
 // Each patch belongs to one source triangle on each surface.
 type V = [number, number, number, number]
 type Plane = (p: V) => number
-type Patch = { poly: V[]; height: Plane; owner?: BuildingPad }
+type Patch = { poly: V[]; height: Plane; owner?: BuildingPad; inside?: boolean; direction?: number }
 export type Mesh = { vertices: Point[]; faces: Point[] }
 const eps = 1e-7
 const area = (a: V, b: V, c: V) =>
@@ -25,20 +34,16 @@ export function designLevel(t: TerrainGrid, x: number, y: number, z: number, low
   let level = z
   const xy = [x, y]
   for (const pad of t.pads ?? []) {
-    const { bounds, cells } = prepared(pad)
-    if (bounds.some((s) => s.wall && s.distance(xy) > eps)) continue
-    const plane = padZ(pad, xy)
-    const cut = z > plane
-    let d = Infinity
-    for (const cell of cells) {
-      let outward = 0
-      for (const s of cell)
-        if (!s.vertical) outward = Math.max(outward, s.distance(xy) / (cut ? s.cut : s.fill))
-      d = Math.min(d, outward)
-    }
-    const target = cut ? Math.min(plane + d, z) : Math.max(plane - d, z)
-    const boundary = lower && bounds.some((s) => s.wall && Math.abs(s.distance(xy)) <= eps)
-    if (Math.abs(target - z) > eps) level = boundary ? Math.min(level, target) : target
+    const { bounds, sample, outside } = prepared(pad)
+    if (bounds.some((s) => s.continuous && s.distance(xy) > eps)) continue
+    let target = sample(xy, z)
+    if (lower)
+      for (const s of bounds) {
+        if (!s.wall || Math.abs(s.distance(xy)) > eps) continue
+        if (s.continuous) target = Math.min(z, target)
+        else if (s.beyond(x, y) <= eps) target = Math.min(target, outside(xy, z))
+      }
+    if (Math.abs(target - z) > eps) level = target
   }
   return level
 }
@@ -68,99 +73,148 @@ function valid(poly: V[]) {
   )
 }
 
-// A cell's cut/fill surface is the envelope of its inclined platform
-// plane and all its outward slope planes. Clip against the previous
-// envelope so overlapping cells of a concave pad are integrated once.
-function shape(pad: BuildingPad) {
-  const bounds = padSides(pad),
-    cells = padCells(pad, bounds)
-  const walls: Plane[] = bounds.filter((s) => s.wall).map((s) => (p) => -s.distance(p))
-  const level: Plane = (p) => padZ(pad, p)
-  const passes = cells.flatMap((cell) =>
-    [true, false].map((cut) => {
-      const sign = cut ? 1 : -1
-      const ramps: Plane[] = [
-        () => 0,
-        ...cell
-          .filter((s) => !s.vertical)
-          .map((s) => (p: V) => s.distance(p) / (cut ? s.cut : s.fill)),
-      ]
-      return function apply(patch: Patch): Patch[] {
-        const previous = patch.owner === pad ? patch.height : base
-        const tests: Plane[] = [
-          ...walls,
-          ...ramps.map((r) => (p: V) => sign * (previous(p) - level(p)) - r(p)),
-        ]
-        const rest: Patch[] = []
-        let poly = patch.poly
-        for (const test of tests) {
-          if (!poly.some((p) => test(p) > eps)) return [patch]
-          if (poly.every((p) => test(p) >= -eps)) continue
-          const [a, b] = split(poly, test)
-          if (!valid(a)) return [patch]
-          if (valid(b)) rest.push({ ...patch, poly: b })
-          poly = a
+// Keep each fragment convex so survey, original proposal and design are
+// affine on every final triangle. Do not retain cuts for a missed region.
+function intersect(patch: Patch, tests: Plane[]) {
+  const rest: Patch[] = []
+  let poly = patch.poly
+  for (const test of tests) {
+    if (!poly.some((p) => test(p) > eps)) return null
+    if (poly.every((p) => test(p) >= -eps)) continue
+    const [a, b] = split(poly, test)
+    if (!valid(a)) return null
+    if (valid(b)) rest.push({ ...patch, poly: b })
+    poly = a
+  }
+  return { poly, rest }
+}
+function checkOwner(patch: Patch, pad: BuildingPad) {
+  if (patch.owner && patch.owner !== pad)
+    throw Error(
+      'Overlapping grading zones ' + patch.owner.id + ' / ' + pad.id + ' at line ' + pad.line,
+    )
+}
+function envelope(pad: BuildingPad, walls: Plane[], sign: number, planes: Plane[]) {
+  return (patch: Patch): Patch[] => {
+    if (patch.owner === pad && patch.inside) return [patch]
+    const previous = patch.owner === pad ? patch.height : base
+    const hit = intersect(patch, [
+      ...walls,
+      ...planes.map((f) => (p: V) => sign * previous(p) - f(p)),
+    ])
+    if (!hit) return [patch]
+    checkOwner(patch, pad)
+    if (patch.direction === -sign) throw Error('Conflicting grading slopes at line ' + pad.line)
+    const { poly, rest } = hit
+    for (const ramp of planes) {
+      let region = poly
+      for (const other of planes)
+        if (other !== ramp) {
+          region = split(region, (p) => ramp(p) - other(p))[0]
+          if (!valid(region)) break
         }
-        if (patch.owner && patch.owner !== pad)
-          throw Error(
-            'Overlapping grading zones ' + patch.owner.id + ' / ' + pad.id + ' at line ' + pad.line,
-          )
-        for (const ramp of ramps) {
-          let region = poly
-          for (const other of ramps)
-            if (other !== ramp) {
-              region = split(region, (p) => ramp(p) - other(p))[0]
-              if (!valid(region)) break
-            }
-          if (valid(region))
-            rest.push({ poly: region, owner: pad, height: (p) => level(p) + sign * ramp(p) })
-        }
-        return rest
-      }
-    }),
-  )
-  return { pad, bounds, cells, passes }
+      if (valid(region))
+        rest.push({ poly: region, owner: pad, height: (p) => sign * ramp(p), direction: sign })
+    }
+    return rest
+  }
+}
+// Independent vertex levels need explicit interior triangles. Side slopes
+// may only affect the exterior, including the recesses of concave outlines.
+function multiSlope(pad: BuildingPad, bounds: ReturnType<typeof padSides>, walls: Plane[]) {
+  const pieces = facets(pad)
+  const runs = edgeEnvelopes(pad, bounds)
+  const passes = pieces.map(({ cell, height }) => {
+    const tests = cell.map((s) => (v: V) => -s.distance(v))
+    return (patch: Patch): Patch[] => {
+      if (patch.inside && patch.owner === pad) return [patch]
+      const hit = intersect(patch, tests)
+      if (!hit) return [patch]
+      checkOwner(patch, pad)
+      const { poly, rest } = hit
+      const delta = (p: V) => height(p) - base(p)
+      const cut = poly.some((p) => delta(p) < -eps),
+        fill = poly.some((p) => delta(p) > eps)
+      // Split along Z = base for separate cut/fill totals and wall profiles.
+      const regions = cut && fill ? split(poly, delta) : [poly]
+      for (const fragment of regions)
+        if (valid(fragment))
+          rest.push({
+            poly: fragment,
+            owner: pad,
+            height,
+            inside: true,
+            direction: cut || fill ? 1 : 0,
+          })
+      return rest
+    }
+  })
+  for (const { sign, planes } of runs) passes.push(envelope(pad, walls, sign, planes))
+  function sample(xy: number[], z: number) {
+    const face = pieces.find((f) => f.cell.every((s) => s.distance(xy) <= eps))
+    return face ? face.height(xy) : outside(xy, z)
+  }
+  function outside(xy: number[], z: number) {
+    for (const { sign, planes } of runs) {
+      const bound = Math.max(...planes.map((f) => f(xy)))
+      if (sign * z > bound) z = sign * bound
+    }
+    return z
+  }
+  return { pad, bounds, cells: pieces.map((f) => f.cell), passes, sample, outside }
 }
 
-function wallPiece(a: V, b: V, h: Plane, dx: number, dy: number, w: PadWall) {
-  // Extrude the exposed profile away from the pad. At daylight the
-  // upper and lower vertices coincide and the end face is triangular.
-  const profile: Point[] = []
-  for (const p of [a, b]) profile.push([p[0], p[1], Math.min(h(p), base(p))])
-  for (const p of [b, a])
-    if (Math.abs(h(p) - base(p)) > eps) profile.push([p[0], p[1], Math.max(h(p), base(p))])
-  if ((b[1] - a[1]) * dx - (b[0] - a[0]) * dy < 0) profile.reverse()
-  const n = profile.length
-  const vertices: Point[] = [],
-    faces: Point[] = []
-  for (const offset of [0, w.thickness])
-    for (const [x, y, z] of profile)
-      vertices.push([(x + offset * dx) / 1000, (y + offset * dy) / 1000, z / 1000])
-  for (let i = 2; i < n; i++) faces.push([0, i, i - 1], [n, n + i - 1, n + i])
-  for (let i = 0; i < n; i++) {
-    const j = (i + 1) % n
-    faces.push([i, j, j + n], [i, j + n, i + n])
+function shape(pad: BuildingPad) {
+  const bounds = padSides(pad)
+  const walls: Plane[] = bounds.filter((s) => s.continuous).map((s) => (p) => -s.distance(p))
+  if (
+    pad.vertexLevels ||
+    bounds.some((s) => s.wall && !s.continuous) ||
+    (pad.edgeSlopes?.length && !supportingEdges(padRing(pad)).every(Boolean))
+  )
+    return multiSlope(pad, bounds, walls)
+  const cells = padCells(pad, bounds)
+  const passes = cells.flatMap((cell) =>
+    [1, -1].map((sign) => {
+      const level: Plane = (p) => sign * padZ(pad, p)
+      const planes: Plane[] = [
+        level,
+        ...cell
+          .filter((s) => !s.vertical)
+          .map((s) => (p: V) => level(p) + s.distance(p) / (sign === 1 ? s.cut : s.fill)),
+      ]
+      return envelope(pad, walls, sign, planes)
+    }),
+  )
+  function sample(xy: number[], z: number) {
+    const plane = padZ(pad, xy)
+    const cut = z > plane
+    let d = Infinity
+    for (const cell of cells) {
+      let outward = 0
+      for (const s of cell)
+        if (!s.vertical) outward = Math.max(outward, s.distance(xy) / (cut ? s.cut : s.fill))
+      d = Math.min(d, outward)
+    }
+    return cut ? Math.min(plane + d, z) : Math.max(plane - d, z)
   }
-  return { vertices, faces }
+  return { pad, bounds, cells, passes, sample, outside: (_xy: number[], z: number) => z }
 }
+
 export function gradingBuilder(t: TerrainGrid) {
   const mesh: Mesh = { vertices: [], faces: [] }
   const changes: ('cut' | 'fill' | 'base')[] = []
   const byPoint = new Map<string, number>()
-  const pads = t.pads!.map((pad) => ({
-    ...prepared(pad),
-    changedM2: 0,
-    cutM3: 0,
-    fillM3: 0,
-    edge: false,
-    walls: pad.walls.map((w) => ({
-      ...w,
-      pieces: [] as Mesh[],
-      lengthM: 0,
-      maxHeightM: 0,
-      areaM2: 0,
-    })),
-  }))
+  const sections = new Map<PadWall, ReturnType<typeof retainingWall>>()
+  const pads = t.pads!.map((pad) => {
+    const shape = prepared(pad)
+    const walls = pad.walls.map((w) => {
+      const section = retainingWall(pad, w, shape.bounds, shape.outside)
+      sections.set(w, section)
+      return section.wall
+    })
+    return { ...shape, changedM2: 0, cutM3: 0, fillM3: 0, edge: false, walls }
+  })
   const first = t.pads![0]!
   const boundary: [number[], number[]][] = []
   if (t.xs.length) {
@@ -216,6 +270,7 @@ export function gradingBuilder(t: TerrainGrid) {
   }
   function process(poly: V[], integrate: (a: Point, b: Point, c: Point) => void) {
     if (!valid(poly)) return
+    for (const section of sections.values()) section.source(poly)
     let patches: Patch[] = [{ poly, height: base }]
     for (const p of pads) {
       for (const pass of p.passes) {
@@ -223,8 +278,9 @@ export function gradingBuilder(t: TerrainGrid) {
         if (patches.length > 4096) throw Error('Reduce grading complexity at line ' + p.pad.line)
       }
     }
-    for (const { poly, owner, height } of patches) {
-      const study = owner && pads.find((p) => p.pad === owner)
+    for (const { poly, owner, height, direction } of patches) {
+      for (const section of sections.values()) section.trace(poly)
+      const study = direction !== 0 && owner && pads.find((p) => p.pad === owner)
       if (study) {
         // A pad already at design level has no changed patches of its own.
         // Keep its footprint clear of every neighbouring slope nonetheless.
@@ -255,16 +311,15 @@ export function gradingBuilder(t: TerrainGrid) {
             hb = Math.abs(height(b) - base(b))
           if (!study.edge && ha > eps && atBoundary(a)) study.edge = true
           if (ha + hb <= eps) continue
-          for (const s of study.bounds) {
-            if (!s.wall || Math.abs(s.distance(a)) > eps || Math.abs(s.distance(b)) > eps) continue
-            const length = Math.hypot(a[0] - b[0], a[1] - b[1])
-            if (length < eps) continue
-            const wall = study.walls.find((w) => w.side === s.side)!
-            wall.pieces.push(wallPiece(a, b, height, s.dx, s.dy, s.wall))
-            wall.lengthM += length / 1000
-            wall.maxHeightM = Math.max(wall.maxHeightM, ha / 1000, hb / 1000)
-            wall.areaM2 += (length * (ha + hb)) / 2e6
-          }
+          const x = (a[0] + b[0]) / 2,
+            y = (a[1] + b[1]) / 2
+          const s = study.bounds
+            .filter(
+              (s) =>
+                s.continuous && Math.abs(s.distance(a)) <= eps && Math.abs(s.distance(b)) <= eps,
+            )
+            .sort((u, v) => u.beyond(x, y) - v.beyond(x, y))[0]
+          if (s?.wall) sections.get(s.wall)!.returns(a, b, height)
         }
       }
       for (let k = 2; k < poly.length; k++) {
@@ -294,5 +349,14 @@ export function gradingBuilder(t: TerrainGrid) {
       }
     }
   }
-  return { process, mesh, pads, changes }
+  return {
+    process,
+    mesh,
+    pads,
+    changes,
+    finish() {
+      for (const section of sections.values()) section.finish()
+      sections.clear()
+    },
+  }
 }
