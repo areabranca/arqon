@@ -320,6 +320,21 @@ In **Construction → Ventilated crawl spaces**, the two zones under the slab sh
 
 The graph tests whether a path exists. Verify actual air exchange, ground levels, water protection and structural penetrations separately. Unblock the openings before saving the original design.
 
+## Review a foundation crossing
+
+[Download Foundations.arq](./models/foundations.arq) · [Guia em português](./foundations.md)
+
+Open **Construction → Foundations and service openings**. Select EastWall and EastBore in the Explorer. The section compares the Stack vent with the free space inside its sleeve. A 10 mm sleeve takes up 20 mm of the diameter.
+
+| Bore | Clear diameter | Radial clearance for Stack | Reachable from both zones |
+| --- | --- | --- | --- |
+| 160 mm | 140 mm | −10 mm | Grille |
+| 220 mm | 200 mm | +20 mm | Grille and Stack |
+
+Try a 900 mm bore. The host is only 800 mm high, so Studio rejects the edit. Apply 220 mm instead and check both outlets in **Ventilated crawl spaces**. Move the bore centre from 4 m to 4.05 m in the source to see how misalignment blocks Stack again.
+
+Keep sealing separate from geometric fit. Mark it only when documented. The checks use axis-aligned members, circular holes and conservative route envelopes. Review reinforcement, moisture protection and air flow separately.
+
 ## Balance occupied rooms
 
 [Local WC fan](./models/wc-extraction.arq) · [Single flow](./models/single-flow.arq) · [Double flow](./models/ventilation.arq) · [Guia em português](./ventilation.md)
@@ -340,4 +355,4 @@ Select **Studio** in the skylight example to inspect its host roof. In the site 
 
 ## Hand a review to an assistant
 
-Ask Codex to read the saved file through read_project. Request the revision, the affected element IDs, the findings and any assumptions. Compare the crawlspaces, ventilation and routeReview fields separately. An IFC snapshot carries selected geometry and properties. Keep the .arq file for editing, decisions and reproducible review.
+Ask Codex to read the saved file through read_project. Request the revision, the affected element IDs, the findings and any assumptions. Compare the foundations, crawlspaces, ventilation and routeReview fields separately. An IFC snapshot carries selected geometry and properties. Keep the .arq file for editing, decisions and reproducible review.

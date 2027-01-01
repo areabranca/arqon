@@ -1,3 +1,4 @@
+import {foundations} from "./foundations.js"
 import {crawlspaces} from "./crawlspace.js"
 import {ventilation} from './ventilation.js'
 import {siteWalls} from './site-walls.js'
@@ -51,6 +52,7 @@ export const billChapters = [
 export type BillChapter = (typeof billChapters)[number]
 /** Items that are not a point, a box or a system. */
 export type BillItem =
+  | 'foundation' | 'service_opening' | 'sleeve'
   | PointType
   | `box_${BoxType}`
   | `system_${ServiceSystem}`
@@ -386,6 +388,14 @@ export function billOfQuantities(model: Model): BillRow[] {
     for(const [role,volume] of [['wall',w.wallM3],['cap',w.capM3],['footing',w.footingM3],['post',w.postM3],['panel',w.panelM3]] as const)
       add(role==='footing'||role==='post'?'structure':'walls',role==='footing'?'slab':role==='post'?'column':'profile_wall',w.spec.floor,'m3',volume,id,{detail:id+' · '+role+' · '+w.spec.kind})
     for(const g of w.spec.gates??[])add('openings','door',w.spec.floor,'un',1,id+'/'+g.at,{detail:g.type+' · '+g.width+' mm'})
+  }
+  for(const s of foundations(model))for(const h of s.members){
+    const id="Foundation/"+s.id+"/"+h.id
+    add("structure","foundation",s.floor,"m3",h.netM3,id,{detail:h.kind})
+    for(const o of h.holes){
+      add("structure","service_opening",s.floor,"un",1,id+"/"+o.id,{detail:"Ø "+o.diameter+" mm"})
+      if(o.sleeve)add("structure","sleeve",s.floor,"m",o.lengthM,id+"/"+o.id,{detail:"Ø "+o.diameter+" × "+o.sleeve+" mm"})
+    }
   }
   for(const s of crawlspaces(model))for(const d of s.vents)add("ducts","duct",s.floor,"m",d.lengthM,"Crawlspace/"+s.id+"/"+d.id,{detail:"Ø "+d.diameter+" mm · "+d.mode})
   for(const s of ventilation(model))for(const d of s.runs){

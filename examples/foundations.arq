@@ -1,0 +1,30 @@
+// @arqon 1
+// Illustrative coordination study. Dimensions are not construction instructions.
+building BaseStudy {
+  material Block { color "#cec8bc" }
+  assembly Shell { layers { Block 300 mm } }
+  floor Ground {
+    height 3 m slab 200 mm exterior Shell
+    room Hall { at (0 m,0 m) size (8 m,6 m) }
+    roof flat thickness 200 mm
+  }
+  foundation Base {
+    floor Ground
+    member WestWall retaining at (-100 mm,0 m,-1 m) size (200 mm,6 m,800 mm) axis x waterproof
+    member EastWall retaining at (7.9 m,0 m,-1 m) size (200 mm,6 m,800 mm) axis x waterproof
+    member Divider beam at (3.85 m,0 m,-1 m) size (300 mm,6 m,800 mm) axis x
+    member Ribbon strip at (-350 mm,0 m,-1.3 m) size (700 mm,6 m,300 mm) axis z
+    member Pier pad at (3.4 m,200 mm,-1.4 m) size (1.2 m,1.2 m,400 mm) axis z
+    member Mat raft at (4.6 m,0 m,-1.25 m) size (3.5 m,6 m,250 mm) axis z waterproof
+    opening WestBore host WestWall at (2 m,-600 mm) diameter 220 mm sleeve 10 mm sealed
+    opening LinkBore host Divider at (3 m,-600 mm) diameter 300 mm sleeve 10 mm
+    opening EastBore host EastWall at (4 m,-600 mm) diameter 160 mm sleeve 10 mm
+  }
+  crawlspace Void {
+    floor Ground ground -1 m grade -800 mm
+    split West East at (0 m,0 m) size (8 m,6 m) by Base/Divider
+    passage Link from West side east offset 3 m diameter 240 mm to East
+    vent Grille from West side west offset 2 m diameter 160 mm mount direct grade -750 mm
+    vent Stack from East side east offset 4 m diameter 160 mm mount external top 3.6 m
+  }
+}

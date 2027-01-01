@@ -33,6 +33,7 @@ impl Parser {
             return Ok(None);
         }
         let mut data = RoutingMm {
+            foundations: None,
             crawlspaces: None,
             ventilation: None,
             shafts: vec![],
@@ -50,8 +51,18 @@ impl Parser {
             }
             self.take("{")?;
             match tag.as_str() {
+                "foundation" => {
+                    let structure = self.foundation(id, floors)?;
+                    data.foundations
+                        .get_or_insert_with(Vec::new)
+                        .push(structure);
+                }
                 "crawlspace" => {
-                    let space = self.crawlspace(id, floors)?;
+                    let space = self.crawlspace(
+                        id,
+                        floors,
+                        data.foundations.as_deref().unwrap_or_default(),
+                    )?;
                     data.crawlspaces.get_or_insert_with(Vec::new).push(space);
                 }
                 "ventilation" => {
@@ -192,7 +203,126 @@ impl Parser {
         }
         Ok(id)
     }
-    fn crawlspace(&mut self, id: String, floors: &[Floor]) -> Result<Crawlspace> {
+    fn foundation(&mut self, id: String, floors: &[Floor]) -> Result<Foundation> {
+        self.take("floor")?;
+        let floor = self.name()?;
+        if !floors.iter().any(|f| f.name == floor) {
+            return Err(self.error("P069", "Unknown foundation floor"));
+        }
+        let mut keys = BTreeSet::new();
+        let mut members = Vec::new();
+        let mut openings = Vec::<ServiceOpening>::new();
+        while self.peek() == "member" {
+            self.take("member")?;
+            let key = self.name()?;
+            if !keys.insert(key.clone()) || members.len() >= 256 {
+                return Err(self.error("P069", "Repeated foundation member or limit exceeded"));
+            }
+            let kind = FoundationKind::from_token(&self.name()?).ok_or_else(|| {
+                self.error("P069", "Expected pad, strip, beam, raft or retaining")
+            })?;
+            self.take("at")?;
+            let at = self.routing_xyz()?;
+            self.take("size")?;
+            let size = self.routing_xyz()?;
+            if size.iter().any(|n| *n <= 0) {
+                return Err(self.error("P069", "Foundation dimensions must be positive"));
+            }
+            self.take("axis")?;
+            let axis = OpeningAxis::from_token(&self.name()?)
+                .ok_or_else(|| self.error("P069", "Opening axis must be x, y or z"))?;
+            let waterproof = self.peek() == "waterproof";
+            if waterproof {
+                self.take("waterproof")?
+            }
+            members.push(FoundationMember {
+                id: key,
+                kind,
+                at,
+                size,
+                axis,
+                waterproof,
+            });
+        }
+        if members.is_empty() {
+            return Err(self.error("P069", "Expected at least one foundation member"));
+        }
+        while self.peek() == "opening" {
+            let line = self.tokens[self.pos].0;
+            self.take("opening")?;
+            let name = self.name()?;
+            if !keys.insert(name.clone()) || openings.len() >= 512 {
+                return Err(self.error("P069", "Repeated opening or limit exceeded"));
+            }
+            self.take("host")?;
+            let host = self.name()?;
+            let h = members
+                .iter()
+                .find(|q| q.id == host)
+                .ok_or_else(|| self.error("P069", "Missing opening host in this foundation"))?;
+            self.take("at")?;
+            let at = self.xy()?;
+            let diameter = self.dim("diameter")?;
+            let sleeve = if self.peek() == "sleeve" {
+                let t = self.dim("sleeve")?;
+                if t <= 0 {
+                    return Err(self.error("P069", "Expected positive sleeve thickness"));
+                }
+                t
+            } else {
+                0
+            };
+            let sealed = self.peek() == "sealed";
+            if sealed {
+                self.take("sealed")?
+            }
+            let indices = match h.axis {
+                OpeningAxis::X => [1, 2],
+                OpeningAxis::Y => [0, 2],
+                OpeningAxis::Z => [0, 1],
+            };
+            if diameter <= 2 * sleeve
+                || indices.iter().enumerate().any(|(i, &j)| {
+                    let d = at[i] - h.at[j];
+                    2 * d <= diameter || 2 * (h.size[j] - d) <= diameter
+                })
+            {
+                return Err(self.error(
+                    "P069",
+                    "Bore must fit inside the host and leave a positive clear diameter",
+                ));
+            }
+            if openings.iter().any(|o| {
+                o.host == host
+                    && ((o.at[0] - at[0]) as f64).hypot((o.at[1] - at[1]) as f64) * 2.0
+                        <= (diameter + o.diameter) as f64
+            }) {
+                return Err(self.error("P069", "Overlapping or tangent openings"));
+            }
+            openings.push(ServiceOpening {
+                id: name,
+                line,
+                host,
+                at,
+                diameter,
+                sleeve,
+                sealed,
+            });
+        }
+        self.take("}")?;
+        Ok(Foundation {
+            id,
+            floor,
+            members,
+            openings,
+        })
+    }
+    fn crawlspace(
+        &mut self,
+        id: String,
+        floors: &[Floor],
+        foundations: &[Foundation],
+    ) -> Result<Crawlspace> {
         self.take("floor")?;
         let floor = self.name()?;
         let f = floors
@@ -208,9 +338,10 @@ impl Parser {
         let mut keys = BTreeSet::new();
         let mut zones = Vec::<CrawlZone>::new();
         let mut vents = Vec::new();
-        while self.peek() == "zone" {
-            self.take("zone")?;
+        while matches!(self.peek(), "zone" | "split") {
+            let split = self.name()? == "split";
             let name = self.name()?;
+            let second = if split { Some(self.name()?) } else { None };
             self.take("at")?;
             let at = self.xy()?;
             self.take("size")?;
@@ -227,7 +358,62 @@ impl Parser {
                     "Expected distinct, non-overlapping rectangular zones",
                 ));
             }
-            zones.push(CrawlZone { id: name, at, size });
+            if let Some(second) = second {
+                if !keys.insert(second.clone()) || zones.len() > 126 {
+                    return Err(self.error("P069", "Duplicate zone or limit exceeded"));
+                }
+                self.take("by")?;
+                let group = self.name()?;
+                self.take("/")?;
+                let member = self.name()?;
+                let h = foundations
+                    .iter()
+                    .find(|q| q.id == group && q.floor == floor)
+                    .and_then(|q| q.members.iter().find(|h| h.id == member))
+                    .ok_or_else(|| {
+                        self.error("P069", "Declare the foundation divider first on this floor")
+                    })?;
+                let j = match h.axis {
+                    OpeningAxis::X => 0,
+                    OpeningAxis::Y => 1,
+                    _ => return Err(self.error("P069", "Divider needs a horizontal opening axis")),
+                };
+                let k = 1 - j;
+                if !matches!(
+                    h.kind,
+                    FoundationKind::Beam | FoundationKind::Retaining | FoundationKind::Strip
+                ) || h.at[k] > at[k]
+                    || h.at[k] + h.size[k] < at[k] + size[k]
+                    || h.at[2] > ground
+                    || h.at[2] + h.size[2] < ground + depth
+                    || h.at[j] <= at[j]
+                    || h.at[j] + h.size[j] >= at[j] + size[j]
+                    || h.size[j] % 2 != 0
+                {
+                    return Err(self.error(
+                        "P069",
+                        "Divider must span the full void, with its centre on a whole millimetre",
+                    ));
+                }
+                let mut first = size;
+                first[j] = h.at[j] + h.size[j] / 2 - at[j];
+                let mut other = at;
+                other[j] += first[j];
+                let mut remaining = size;
+                remaining[j] -= first[j];
+                zones.push(CrawlZone {
+                    id: name,
+                    at,
+                    size: first,
+                });
+                zones.push(CrawlZone {
+                    id: second,
+                    at: other,
+                    size: remaining,
+                });
+            } else {
+                zones.push(CrawlZone { id: name, at, size });
+            }
         }
         if zones.is_empty() {
             return Err(self.error("P068", "Expected at least one crawlspace zone"));
@@ -307,11 +493,17 @@ impl Parser {
             if passage && !linked {
                 return Err(self.error("P068", "Passage must join adjacent zones"));
             }
+            let local_grade = if !passage && self.peek() == "grade" {
+                Some(self.dim("grade")?)
+            } else {
+                None
+            };
             let blocked = self.peek() == "blocked";
             if blocked {
                 self.take("blocked")?;
             }
             vents.push(CrawlVent {
+                local_grade,
                 id: name,
                 line,
                 from,

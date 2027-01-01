@@ -5,6 +5,7 @@
 ## Documentation
 
 - [Studio field guide](https://arqon.areabranca.pt/#systems)
+- [Foundations and service openings](./foundations.md) · [Example](./models/foundations.arq)
 - [Ventilated crawl spaces](./crawlspace.md)
 - [WC and VMC](./ventilation.md)
 - [Rainwater](./routing.md)

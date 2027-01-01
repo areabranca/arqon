@@ -18,7 +18,7 @@ No painel, use **Simular obstrução** e depois **Desobstruir**. A simulação a
 
 O bloco crawlspace surge após os pisos, dentro do edifício. Use uma declaração por linha para editar o bloqueio no painel.
 
-- floor referencia o piso com laje. ground é a cota do fundo do desvão e grade é a cota do terreno exterior. Ambas são locais ao piso e uniformes por desvão.
+- floor referencia o piso com laje. ground é a cota do fundo do desvão e grade é a cota do terreno exterior. Ambas são locais ao piso. Cada respiro pode substituir grade depois de mount e antes de blocked. Veja [fundações e atravessamentos](./foundations.md) para dividir o espaço por um elemento físico.
 - zone descreve um retângulo em planta. Represente explicitamente os compartimentos separados pelas fundações. O compilador recusa sobreposições no mesmo desvão. Os limites não geram muros estruturais.
 - passage atravessa uma face comum entre zonas contíguas. vent comunica com o exterior. offset mede-se a partir do menor X nas faces norte e sul ou do menor Y nas faces nascente e poente. O eixo horizontal fica a meia altura do desvão.
 - mount direct termina na fachada. mount external top prolonga a conduta no exterior. mount embedded Ground/Front top referencia a parede explícita e sobe pelo eixo da face. top indica a cota local do terminal. Verifique a posição real em relação à cobertura.

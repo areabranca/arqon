@@ -1,3 +1,4 @@
+import { foundations } from '../sdk/foundations.js'
 import type { Entry, Span } from './navigation.js'
 import type { Model } from '../sdk/model.js'
 import { crawlspaces } from '../sdk/crawlspace.js'
@@ -21,7 +22,18 @@ export function nativeEntries(text: string, model: Model, spans: Span[]) {
         .slice(parent.start, parent.end)
         .replace(/\/\/[^\n]*/g, (m) => ' '.repeat(m.length))
       for (const token of block.matchAll(
-        /\b(node|pipe|duct|vent|zone|passage)\s+([A-Za-z][A-Za-z0-9_]*)\b/g,
+        /\bsplit\s+([A-Za-z][A-Za-z0-9_]*)\s+([A-Za-z][A-Za-z0-9_]*)/g,
+      )) {
+        for (const name of token.slice(1)) {
+          const start =
+            parent.start +
+            token.index +
+            (name === token[2] ? token[0].lastIndexOf(name) : token[0].indexOf(name, 5))
+          index.set('zone/' + name, { start, end: start + name.length, kind: 'zone', name, parent })
+        }
+      }
+      for (const token of block.matchAll(
+        /\b(node|pipe|duct|vent|zone|passage|member|opening)\s+([A-Za-z][A-Za-z0-9_]*)\b/g,
       )) {
         const start = parent.start + token.index
         const kind = token[1]!,
@@ -45,6 +57,37 @@ export function nativeEntries(text: string, model: Model, spans: Span[]) {
     const key = floor + '.@' + group + '/' + id + (child ? '/' + child + '/' + name : '')
     rows.push({ floor, kind, name, key, source, facts })
   }
+  for (const s of foundations(model))
+    for (const h of s.members) {
+      add(
+        s.floor,
+        'foundation',
+        s.id,
+        h.id,
+        h.kind,
+        {
+          Size: h.size.join(' × ') + ' mm',
+          Volume: h.netM3.toFixed(3) + ' m³',
+          Voids: String(h.holes.length),
+        },
+        'member',
+      )
+      for (const o of h.holes)
+        add(
+          s.floor,
+          'foundation',
+          s.id,
+          o.id,
+          'opening',
+          {
+            Host: h.id,
+            Diameter: o.diameter + ' mm',
+            Thickness: o.sleeve + ' mm',
+            Network: o.routes.join(', ') || '—',
+          },
+          'opening',
+        )
+    }
   for (const s of crawlspaces(model)) {
     for (const z of s.zones)
       add(

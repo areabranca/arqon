@@ -205,3 +205,9 @@ const crawl=JSON.parse(crawlResult.result.content[0].text).crawlspaces[0]
 assert.equal(crawl.zones[0].exits.length,3)
 assert.equal(crawl.volumeM3,38.4)
 console.log('Packaged crawlspace passed')
+const baseResult=JSON.parse(execFileSync(process.execPath, server.args, {
+  input:JSON.stringify({jsonrpc:'2.0',id:1,...call('read_project',{source:readFileSync('examples/foundations.arq','utf8')})})+'\n',cwd,encoding:'utf8'
+}))
+const crossingReport=JSON.parse(baseResult.result.content[0].text).foundations[0]
+assert.equal(crossingReport.members[1].crossings[0].status,'undersized')
+assert.equal(crossingReport.members[1].crossings[0].clearMm,-10)

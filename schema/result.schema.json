@@ -433,6 +433,12 @@
           "minimum": 0,
           "type": "integer"
         },
+        "localGrade": {
+          "type": [
+            "integer",
+            "null"
+          ]
+        },
         "mode": {
           "$ref": "#/definitions/VentMount"
         },
@@ -862,6 +868,88 @@
         "role",
         "shift",
         "volume"
+      ],
+      "type": "object"
+    },
+    "Foundation": {
+      "additionalProperties": false,
+      "properties": {
+        "floor": {
+          "type": "string"
+        },
+        "id": {
+          "type": "string"
+        },
+        "members": {
+          "items": {
+            "$ref": "#/definitions/FoundationMember"
+          },
+          "type": "array"
+        },
+        "openings": {
+          "items": {
+            "$ref": "#/definitions/ServiceOpening"
+          },
+          "type": "array"
+        }
+      },
+      "required": [
+        "floor",
+        "id",
+        "members",
+        "openings"
+      ],
+      "type": "object"
+    },
+    "FoundationKind": {
+      "enum": [
+        "pad",
+        "strip",
+        "beam",
+        "raft",
+        "retaining"
+      ],
+      "type": "string"
+    },
+    "FoundationMember": {
+      "additionalProperties": false,
+      "properties": {
+        "at": {
+          "items": {
+            "type": "integer"
+          },
+          "maxItems": 3,
+          "minItems": 3,
+          "type": "array"
+        },
+        "axis": {
+          "$ref": "#/definitions/OpeningAxis"
+        },
+        "id": {
+          "type": "string"
+        },
+        "kind": {
+          "$ref": "#/definitions/FoundationKind"
+        },
+        "size": {
+          "items": {
+            "type": "integer"
+          },
+          "maxItems": 3,
+          "minItems": 3,
+          "type": "array"
+        },
+        "waterproof": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "at",
+        "axis",
+        "id",
+        "kind",
+        "size",
+        "waterproof"
       ],
       "type": "object"
     },
@@ -1500,6 +1588,14 @@
       ],
       "type": "object"
     },
+    "OpeningAxis": {
+      "enum": [
+        "x",
+        "y",
+        "z"
+      ],
+      "type": "string"
+    },
     "OpeningFamily": {
       "enum": [
         "single",
@@ -2118,6 +2214,15 @@
           },
           "type": "array"
         },
+        "foundations": {
+          "items": {
+            "$ref": "#/definitions/Foundation"
+          },
+          "type": [
+            "array",
+            "null"
+          ]
+        },
         "networks": {
           "items": {
             "$ref": "#/definitions/RainNetwork"
@@ -2151,6 +2256,48 @@
         "networks",
         "shafts",
         "sheets"
+      ],
+      "type": "object"
+    },
+    "ServiceOpening": {
+      "additionalProperties": false,
+      "properties": {
+        "at": {
+          "items": {
+            "type": "integer"
+          },
+          "maxItems": 2,
+          "minItems": 2,
+          "type": "array"
+        },
+        "diameter": {
+          "type": "integer"
+        },
+        "host": {
+          "type": "string"
+        },
+        "id": {
+          "type": "string"
+        },
+        "line": {
+          "minimum": 0,
+          "type": "integer"
+        },
+        "sealed": {
+          "type": "boolean"
+        },
+        "sleeve": {
+          "type": "integer"
+        }
+      },
+      "required": [
+        "at",
+        "diameter",
+        "host",
+        "id",
+        "line",
+        "sealed",
+        "sleeve"
       ],
       "type": "object"
     },

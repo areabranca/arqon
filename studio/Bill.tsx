@@ -37,6 +37,7 @@ export function itemLabel(item: BillItem) {
   if (item.startsWith('box_')) return boxLabel(item.slice(4) as BoxType)
   if (item.startsWith('system_')) return systemLabel(item.slice(7) as ServiceSystem)
   const labels: Partial<Record<BillItem, string>> = {
+    foundation:t('Foundation','Fundação'),service_opening:t('Service opening','Abertura técnica'),sleeve:t('Sleeve','Manga'),
     duct: t('Duct', 'Conduta'),
     mixer_tap: t('Mixer tap', 'Torneira misturadora'),
     circuit_breaker: t('Circuit breaker', 'Disjuntor'),

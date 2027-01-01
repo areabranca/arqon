@@ -8,6 +8,7 @@ const labels: Record<string, string> = {
   multiple: t('Different façades', 'Fachadas distintas'),
   sameSide: t('Same façade', 'Mesma fachada'),
   blocked: t('Blocked', 'Obstruído'),
+  foundation: t('Foundation conflict', 'Conflito com fundação'),
   grade: t('At or below grade', 'À cota do terreno ou abaixo'),
   waterproofing: t('Review waterproofing', 'Rever impermeabilização'),
   rain: t('Check stormwater proximity', 'Verificar proximidade à rede pluvial'),
@@ -71,8 +72,9 @@ export function Crawlspace({
     warn('')
     save(text)
   }
-  const low = Math.min(s.ground, s.grade) - 100,
-    high = Math.max(0, s.grade, v?.top ?? 0) + 100
+  const grade = v?.localGrade ?? s.grade
+  const low = Math.min(s.ground, grade) - 100,
+    high = Math.max(0, grade, v?.top ?? 0) + 100
   const Y = (z: number) => 124 - (110 * (z - low)) / (high - low)
   return (
     <div className="routeReview" data-air={s.id} data-crawl={s.id}>
@@ -170,9 +172,9 @@ export function Crawlspace({
             <rect x="4" y={Y(0)} width="125" height={Y(s.underside) - Y(0)} fill="#687979" />
             {!v.to && (
               <>
-                <path d={'M130 ' + Y(s.grade) + 'H300'} stroke="#916444" strokeDasharray="4 2" />
-                <text x="192" y={Y(s.grade) - 4} fontSize="10">
-                  {t('Grade', 'Terreno')} {s.grade}
+                <path d={'M130 ' + Y(grade) + 'H300'} stroke="#916444" strokeDasharray="4 2" />
+                <text x="192" y={Y(grade) - 4} fontSize="10">
+                  {t('Grade', 'Terreno')} {grade}
                 </text>
               </>
             )}

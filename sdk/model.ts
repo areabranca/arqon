@@ -111,6 +111,8 @@ export type SiteKind = 'masonry' | 'concrete' | 'stone' | 'metal' | 'wood' | 'me
 export type Usage = 'wall' | 'finish' | 'ceiling'
 export type VentMount = 'direct' | 'embedded' | 'external' | 'passage'
 export type VentSide = 'west' | 'east' | 'north' | 'south'
+export type OpeningAxis = 'x' | 'y' | 'z'
+export type FoundationKind = 'pad' | 'strip' | 'beam' | 'raft' | 'retaining'
 export type RainNodeKind = 'bend' | 'chamber' | 'gully' | 'trap' | 'overflow' | 'outfall'
 export type RouteMode = 'unspecified' | 'embedded' | 'shaft' | 'external' | 'buried'
 export type AirMount = 'ceiling' | 'embedded' | 'shaft' | 'external' | 'exposed'
@@ -539,6 +541,7 @@ export interface Takeoff {
 export interface RoutingMm {
   crawlspaces?: Crawlspace[] | null
   drains: RoofDrain[]
+  foundations?: Foundation[] | null
   networks: RainNetwork[]
   shafts: ServiceShaft[]
   sheets: RoofSheet[]
@@ -559,6 +562,7 @@ export interface CrawlVent {
   host: string | null
   id: string
   line: number
+  localGrade?: number | null
   mode: VentMount
   offset: number
   side: VentSide
@@ -589,6 +593,41 @@ export interface RoofDrain {
   roof: string
   slope: number
   width: number
+}
+export interface Foundation {
+  floor: string
+  id: string
+  members: FoundationMember[]
+  openings: ServiceOpening[]
+}
+export interface FoundationMember {
+  /**
+   * @minItems 3
+   * @maxItems 3
+   */
+  at: [number, number, number]
+  axis: OpeningAxis
+  id: string
+  kind: FoundationKind
+  /**
+   * @minItems 3
+   * @maxItems 3
+   */
+  size: [number, number, number]
+  waterproof: boolean
+}
+export interface ServiceOpening {
+  /**
+   * @minItems 2
+   * @maxItems 2
+   */
+  at: [number, number]
+  diameter: number
+  host: string
+  id: string
+  line: number
+  sealed: boolean
+  sleeve: number
 }
 export interface RainNetwork {
   blocked: string[]

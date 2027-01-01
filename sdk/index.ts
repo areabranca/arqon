@@ -104,3 +104,4 @@ export function restorePhysical(model: import('./model.js').Model, source = ''):
 }
 export { ventilation } from './ventilation.js'
 export { crawlspaces } from './crawlspace.js'
+export {foundations} from './foundations.js'

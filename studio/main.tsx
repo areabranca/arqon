@@ -1,3 +1,4 @@
+import foundationExample from '../examples/foundations.arq?raw'
 import crawlExample from '../examples/crawlspace.arq?raw'
 import singleExample from '../examples/single-flow.arq?raw'
 import airExample from '../examples/ventilation.arq?raw'
@@ -168,6 +169,7 @@ const examples: Record<string, string> = {
   'DecisionImpact.arq':decisionExample,
   'Gullies.arq':boxStudy,
   'SingleFlow.arq':singleExample,
+  'Foundations.arq':foundationExample,
   'Crawlspace.arq':crawlExample,
   'Ventilation.arq':airExample,
   'WC.arq':fanExample,
@@ -266,6 +268,7 @@ function Explorer({
   }, [selected])
   const groups = new Map<string, Entry[]>()
   const category = (e: Entry) =>
+    e.key.includes(".@foundation/")? t("Foundations","Fundações"):
     e.key.includes(".@crawlspace/")? t("Crawl spaces","Desvãos sanitários"):
     e.key.includes(".@ventilation/")? t("Ventilation","Ventilação e VMC"):
     e.kind==="shaft"? t("Shafts","Courettes"):
@@ -607,7 +610,7 @@ function Studio() {
     const id = e?.key ?? ''
     if(e&&(mode==='tree'||mode==='source')){
       const family=id.split('.@')[1]?.split('/')[0]??''
-      const views:Record<string,BuildView['mode']>={crawlspace:'crawlspace',ventilation:'ventilation',serviceShaft:'ventilation',siteWall:'siteWalls',skylight:'catchments',catchment:'catchments',stormwater:'stormwater',roofSheet:'drainage',drainage:'drainage'}
+      const views:Record<string,BuildView['mode']>={foundation:'foundation',crawlspace:'crawlspace',ventilation:'ventilation',serviceShaft:'ventilation',siteWall:'siteWalls',skylight:'catchments',catchment:'catchments',stormwater:'stormwater',roofSheet:'drainage',drainage:'drainage'}
       const active=currentView.current.mode
       const next=family==='serviceShaft'&&active==='stormwater'?active:views[family]??(Object.values(views).includes(active)?'architecture':active)
       if(active!==next)changeBuild({...standardView,mode:next})

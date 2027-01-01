@@ -67,6 +67,7 @@ import {crawlspaces,exportIFC} from '../sdk/index.js'
 const voidSource=readFileSync('examples/crawlspace.arq','utf8')
 test('native Explorer keys are unique and resolve to the declaration even with duplicate local names',()=>{
  for(const [file,name,kind] of [
+ ['foundations','EastBore','opening'],['foundations','Divider','member'],
  ['crawlspace','Link','passage'],['ventilation','Branch','duct'],['native-site-walls','Garden','siteWall'],
  ['native-skylights','Studio','skylight'],['route-installation','Drop','pipe'],['native-drainage','downpipe','drainage'],
  ['route-installation','Core','serviceShaft'],['native-gullies','Yard','node']
@@ -95,4 +96,46 @@ test('crawlspace reports connected exits and volume independently of room ventil
 test('reject invalid crawlspace geometry, adjacency, references and diameters',()=>{
  for(const [a,b] of [['-1 m','-100 mm'],['to East','to West'],['Ground/Front','Ground/Gone'],['at (4 m','at (3 m'],['at (4 m','at (5 m'],['diameter 240','diameter 810'],['offset 3 m','offset 0 m'],['vent Grille','vent Link']] as const)
  assert.equal(compile(voidSource.replace(a,b)).success,false,a)
+})
+
+import { foundations } from '../sdk/index.js'
+import { crossings } from '../sdk/foundation-geometry.js'
+const baseSource=readFileSync('examples/foundations.arq','utf8')
+const revised=baseSource.replace('160 mm sleeve 10 mm','220 mm sleeve 10 mm sealed')
+test('foundation net volumes, sleeve fit, local grade and outlet graph',async()=>{
+ const model=parse(baseSource)
+ const f=foundations(model)[0]!
+ assert.equal(f.members.length,6)
+ assert.equal(f.grossM3,10.446)
+ assert.ok(Math.abs(f.netM3-10.41317)<1e-5)
+ const east=f.members[1]!
+ assert.equal(east.holes[0]!.clearDiameter,140)
+ assert.equal(east.crossings[0]!.clearMm,-10)
+ assert.ok(east.crossings[0]!.issues.includes('sealReview'))
+ const states=(s:string)=>crawlspaces(parse(s))[0]!.zones.map(z=>z.status)
+ assert.deepEqual(states(baseSource),['single','single'])
+ assert.deepEqual(states(revised),['multiple','multiple'])
+ assert.deepEqual(states(baseSource.replace('grade -750','grade -650')),['isolated','isolated'])
+ const ifc=await exportIFC(model)
+ for(const re of [/IFCRELVOIDSELEMENT\(/g,/IFCRELFILLSELEMENT\(/g])assert.equal(ifc.match(re)?.length,3)
+})
+test('missing, displaced, undersized, unsleeved and partial crossings remain distinct',()=>{
+ const hit=(s:string)=>foundations(parse(s))[0]!.members[1]!.crossings[0]!
+ assert.equal(hit(baseSource).status,'undersized')
+ assert.equal(hit(revised).clearMm,20)
+ assert.equal(hit(revised.replace(/opening EastBore[^\n]*/,'')).status,'missing')
+ assert.equal(hit(revised.replace('(4 m,-600','(4.05 m,-600')).status,'misaligned')
+ assert.ok(hit(revised.replace(/ sleeve 10 mm/g,'')).issues.includes('missingSleeve'))
+ const model=parse(baseSource.replace('  }\n  crawlspace','    opening MatBore host Mat at (6 m,3 m) diameter 150 mm sleeve 5 mm sealed\n  }\n  crawlspace'))
+ const vertical=(z:number)=>crossings(model,'Ground','test',[6000,3000,-1500],[6000,3000,z],50)[0]!
+ assert.equal(vertical(0).status,'fits')
+ assert.equal(vertical(-1100).status,'partial')
+})
+test('divider movement updates zones and invalid foundation geometry is rejected',()=>{
+ const thick=parse(baseSource.replace('3.85 m','3.7 m').replace('300 mm,6 m,800','600 mm,6 m,800'))
+ assert.equal(foundations(thick)[0]!.members[2]!.crossings[0]!.status,'fits')
+ const moved=parse(baseSource.replace('3.85 m','3.65 m'))
+ assert.equal(crawlspaces(moved)[0]!.zones[0]!.size[0],3800)
+ for(const [a,b] of [['Base/Divider','Base/Pier'],['host EastWall','host Unknown'],['160 mm sleeve','900 mm sleeve'],['160 mm sleeve','20 mm sleeve'],['200 mm,6 m,800','0 mm,6 m,800']] as const)
+ assert.equal(compile(baseSource.replace(a,b)).success,false,a)
 })

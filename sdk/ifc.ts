@@ -1,3 +1,5 @@
+import {foundations} from './foundations.js'
+import {foundationMesh} from './foundation-geometry.js'
 import {crawlspaces,crawlDucts} from "./crawlspace.js"
 import {ventilation,airGeometry} from "./ventilation.js"
 import {siteWalls} from './site-walls.js'
@@ -185,6 +187,7 @@ export interface IfcOptions {
 
 /** IFC4 STEP, local coordinates in metres, all storeys. */
 export async function exportIFC(model: Model, options: IfcOptions = {}): Promise<string> {
+  const foundationStudies=foundations(model)
   if (model.version !== 4 || !model.floors.length)
     throw Error('Expected an Arqon IR 4 building with storeys.')
   if (!globalThis.crypto?.subtle)
@@ -389,6 +392,23 @@ export async function exportIFC(model: Model, options: IfcOptions = {}): Promise
         p.role==='footing'?['FOOTING','.STRIP_FOOTING.']:p.role==='post'?['COLUMN','.COLUMN.']:p.role==='wall'?['WALL','.SOLIDWALL.']:p.role==='panel'?['RAILING','.GUARDRAIL.']:['BUILDINGELEMENTPROXY','.USERDEFINED.']
         const part=product(type!,id,place(base),bodyMesh(p.mesh),tag!,true,text(p.role))
         properties(id,part,{Host:w.spec.id,Role:p.role,Construction:w.spec.kind,Operation:p.gate?.type,RetainedHeight:(w.spec.retained??0)/1000,NetVolume:p.volume})
+      }
+    }
+    for(const s of foundationStudies)if(s.floor===f)for(const h of s.members){
+      const id='Foundation/'+s.id+'/'+h.id
+      const type={pad:'FOOTING',strip:'FOOTING',beam:'BEAM',raft:'SLAB',retaining:'WALL'}[h.kind]
+      const tag={pad:'.PAD_FOOTING.',strip:'.STRIP_FOOTING.',beam:'.BEAM.',raft:'.BASESLAB.',retaining:'.NOTDEFINED.'}[h.kind]
+      const part=product(type,id,place(base),bodyMesh(foundationMesh(h,[])),tag)
+      properties(id,part,{Role:h.kind,GrossVolume:h.grossM3,NetVolume:h.netM3,Waterproofing:h.waterproof?'declared':'unspecified'})
+      for(const o of h.holes){
+        const name=id+'/'+o.id
+        const bore=voidHost(part,name,place(base),bodyMesh(foundationMesh(h,[o],'bore')))
+        properties(name,bore,{Diameter:o.diameter/1000,ClearDiameter:o.clearDiameter/1000,Seal:o.sealed?'declared':'unconfirmed',Routes:o.routes.join(', ')||'none'})
+        if(o.sleeve){
+          const sleeve=product('PIPESEGMENT',name+'/sleeve',place(base),bodyMesh(foundationMesh(h,[o],'sleeve')),'.RIGIDSEGMENT.',true,text('Sleeve'))
+          properties(name+'/sleeve',sleeve,{Host:id,Thickness:o.sleeve/1000,Length:o.lengthM})
+          root('RELFILLSELEMENT',name+'/fill',null,bore+','+sleeve)
+        }
       }
     }
     for(const s of crawlspaces(model))if(s.floor===f)for(const {vent:v,index,mesh} of crawlDucts(s)){

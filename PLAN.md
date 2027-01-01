@@ -2,13 +2,17 @@
 
 The [roadmap](ROADMAP.md) covers the longer term. This plan tracks one working milestone and its successor. At each handoff, record what passed, move incomplete work forward explicitly and update both files.
 
+## v1.0.0-rc.18.69 · Foundation and service openings
+
+Replay [the EastBore exercise](docs/foundations.md) in Studio. Compare connectivity, net volumes, IFC voids and the MCP report. Keep office validation pending.
+
+### Proposed next · RC.18.70 Foundation waterproofing and perimeter drainage
+
+Trace continuity between wall, footing, membrane, service seal and drain. Report missing evidence and unresolved outlets.
+
 ## v1.0.0-rc.18.68 · Ventilated crawl spaces
 
 Replay the [blocked passage and outlet](docs/crawlspace.md). Check source links, Explorer selection, IFC segments and the website examples.
-
-### Proposed next · RC.18.69 Foundation and service openings
-
-Link zone boundaries to actual foundation faces, check sleeves and junctions against water protection and review the terrain at each outlet.
 
 ## v1.0.0-rc.18.67 · WC extraction and mechanical ventilation
 

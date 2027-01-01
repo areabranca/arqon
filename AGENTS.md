@@ -39,6 +39,7 @@ Point MCP at one complete compilable `.arq` file. For team analysis pass the exp
 
 ## Language rules
 
+- Compare foundations and crawlspaces in read_project. Report host, bore, sleeve, radial clearance and unresolved structural or sealing reviews. Never infer approval from a geometric fit.
 - Review crawlspaces separately from occupied-room ventilation. Verify declared zones, shared passages and blocked outlets. Connectivity does not establish moisture performance. See docs/crawlspace.md.
 
 - For ventilation, preserve author-declared airflow and room transfer paths. Read docs/ventilation.md. Separate topology, balance and access findings from physical coordination. Never infer equipment capacity from a balanced model.

@@ -1,3 +1,4 @@
+import { crossings, type Crossing } from './foundation-geometry.js'
 import type { Model } from './model.js'
 import { pipe, stormwater } from './stormwater.js'
 import { reviewRoute } from './route-review.js'
@@ -28,12 +29,26 @@ export function crawlspaces(m: Model) {
           axis >= w.start * 1000 &&
           axis <= w.end * 1000,
       )
-      const reach = Math.max(200, (wall?.thickness ?? 0) * 500 + radius + 30)
+      let reach = Math.max(200, (wall?.thickness ?? 0) * 500 + radius + 30)
+      // Cross both faces even when the divider is thicker than the schematic stub.
+      for (const system of m.routingMm?.foundations ?? []) {
+        if (system.floor !== floor) continue
+        for (const h of system.members) {
+          const u = j === 0 ? 1 : 0
+          if (h.axis !== (j === 0 ? 'x' : 'y') ||
+              edge < h.at[j] || edge > h.at[j] + h.size[j] ||
+              axis < h.at[u] || axis > h.at[u] + h.size[u] ||
+              mid < h.at[2] || mid > h.at[2] + h.size[2]) continue
+          reach = Math.max(reach, Math.max(edge - h.at[j], h.at[j] + h.size[j] - edge) + radius + 30)
+        }
+      }
       const start = at(-reach),
         end = at(v.mode === 'embedded' ? 0 : reach)
       const path: Point[] = [start, end]
       if (v.top !== null) path.push([end[0], end[1], v.top])
-      const buried = !v.to && (v.top ?? mid) - radius <= grade
+      const localGrade = v.localGrade ?? grade
+      const buried = !v.to && (v.top ?? mid) - radius <= localGrade
+      const contacts: Crossing[] = []
       const checks = new Set<string>()
       if (v.blocked) checks.add('blocked')
       if (buried) checks.add('grade')
@@ -44,6 +59,10 @@ export function crawlspaces(m: Model) {
       for (let i = 1; i < path.length; i++) {
         const a = path[i - 1]!,
           b = path[i]!
+        for (const hit of crossings(m, floor, 'Crawlspace/' + id + '/' + v.id, a, b, radius)) {
+          contacts.push(hit)
+          if (hit.status !== 'fits') checks.add('foundation · ' + hit.host + ' · ' + hit.status)
+        }
         lengthM += Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]) / 1000
         const mode = i === 2 ? (v.mode === 'embedded' ? 'embedded' : 'external') : 'unspecified'
         const run = reviewRoute(
@@ -68,7 +87,9 @@ export function crawlspaces(m: Model) {
         path,
         lengthM,
         checks: [...checks],
-        open: !buried && !v.blocked,
+        localGrade,
+        crossings: contacts,
+        open: !buried && !v.blocked && contacts.every((c) => c.status === 'fits'),
         areaCm2: (Math.PI * radius ** 2) / 100,
       }
     })

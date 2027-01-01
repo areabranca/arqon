@@ -1,3 +1,5 @@
+import {foundations} from '../sdk/foundations.js'
+import {foundationMesh} from '../sdk/foundation-geometry.js'
 import {crawlspaces,crawlDucts} from '../sdk/crawlspace.js'
 import {airGeometry,ventilation} from '../sdk/ventilation.js'
 import {siteWalls} from '../sdk/site-walls.js'
@@ -1066,7 +1068,7 @@ export function mount(
   const reviewMembers=new Set<string>()
   let activeHost='', activeLeaf=0, leafStart=0
   function drawWall(w: Wall, floor: Floor) {
-    if(construction.mode==='crawlspace'||construction.mode==='ventilation'||construction.mode==='siteWalls'||construction.mode==='rainfall'||construction.mode==='stormwater'||construction.mode==='catchments')return
+    if(construction.mode==='foundation'||construction.mode==='crawlspace'||construction.mode==='ventilation'||construction.mode==='siteWalls'||construction.mode==='rainfall'||construction.mode==='stormwater'||construction.mode==='catchments')return
     const limit =
       (plan
         ? Math.min(1.2, floor.height * 0.7)
@@ -1851,7 +1853,7 @@ export function mount(
     remaining=3000
     fallback=0
     const mode=construction.mode
-    const isolated=mode==='crawlspace'||mode==='ventilation'||mode==='siteWalls'||mode==='rainfall'||mode==='stormwater'||mode==='catchments'||mode==='drainage'||mode==='insulation'||mode==='waterproofing'
+    const isolated=mode==='foundation'||mode==='crawlspace'||mode==='ventilation'||mode==='siteWalls'||mode==='rainfall'||mode==='stormwater'||mode==='catchments'||mode==='drainage'||mode==='insulation'||mode==='waterproofing'
     const mappedWalls=masonry(model)
     const active=mappedWalls.find(r=>r.spec.host===construction.junctionHost)??mappedWalls[0]
     activeHost=active?.spec.host??''
@@ -1902,6 +1904,7 @@ export function mount(
     let slabArea = 0,
       area = 0,
       count = 0
+    const footings=foundations(model)
     const clashes = findClashes(model)
     model.floors.forEach((floor, index) => {
       if (!all && index !== focus) return
@@ -1937,10 +1940,30 @@ export function mount(
           native(mesh,floor.name+'.@siteWall/'+r.spec.id)
         }
       }
-        if(mode==='crawlspace'||(mode==='architecture'&&layers.architecture&&!plan)){
+        if(mode==='foundation'||mode==='structure'||mode==='crawlspace'||(mode==='architecture'&&layers.structure&&!plan)){
+          for(const s of footings)if(s.floor===floor.name)for(const h of s.members){
+            const prefix=floor.name+'.@foundation/'+s.id+'/'
+            function solid(key:string,m:ReturnType<typeof formMesh>,color:number,opacity=1){
+              const g=new T.BufferGeometry()
+              g.setAttribute('position',new T.Float32BufferAttribute(m.faces.flatMap(f=>f.flatMap(i=>{const [x,y,z]=m.vertices[i]!;return [x,z,-y]})),3))
+              g.computeVertexNormals()
+              const mesh=new T.Mesh(g,new T.MeshStandardMaterial({color,side:T.DoubleSide,transparent:opacity<1,opacity,depthWrite:opacity===1}))
+              native(mesh,prefix+key)
+            }
+            const conflict=h.crossings.some(c=>c.status!=='fits')
+            const color={retaining:0x98b1b2,pad:0x847983,strip:0x948977,beam:0x647e91,raft:0xc2b7a5}[h.kind]
+            solid('member/'+h.id,foundationMesh(h,h.holes),mode==='foundation'&&conflict?0xcb7056:color,mode==='crawlspace'?.27:1)
+            for(const o of h.holes){
+              const bad=h.crossings.some(c=>c.opening===o.id&&c.status!=='fits')
+              if(o.sleeve)solid('opening/'+o.id,foundationMesh(h,[o],'sleeve'),bad?0xe43820:o.issues.length?0xe29837:0x007665)
+              if(mode==='foundation')solid('opening/'+o.id,foundationMesh(h,[o],'bore'),bad?0xff3f19:0x00a89a,.24)
+            }
+          }
+        }
+        if(mode==='foundation'||mode==='crawlspace'||(mode==='architecture'&&layers.architecture&&!plan)){
           for(const s of crawlspaces(model))if(s.floor===floor.name){
             const prefix=floor.name+'.@crawlspace/'+s.id+'/'
-            for(const z of s.zones){
+            if(mode!=='foundation')for(const z of s.zones){
               const [w,d]=z.size
               const color=z.status==='isolated'?0xbf4030:z.status==='multiple'?0x128980:0xd99131
               const volume=new T.Mesh(new T.BoxGeometry(w/1000,s.height/1000,d/1000),new T.MeshStandardMaterial({color,transparent:true,opacity:.18,depthWrite:false}))

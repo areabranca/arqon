@@ -147,7 +147,7 @@ siteWall = "siteWall", id, "{", "floor", id,
            "footing", pair, "cap", length, [ "retained", length ], { siteGate }, "}" ;
 siteGate = "gate", ( "pedestrian" | "swing" | "sliding" ), "at", length, "width", length ;
 
-routingDeclaration = serviceShaft | roofSheet | roofDrain | stormwater | ventilation | crawlspace ;
+routingDeclaration = serviceShaft | roofSheet | roofDrain | stormwater | ventilation | crawlspace | foundation ;
 serviceShaft = "serviceShaft", id, "{", "at", xyzPoint, "size", xyzPoint, [ "access" ], "}" ;
 roofSheet = "roofSheet", id, "{", "host", id, "/", id, "material", id,
             "thickness", length, "path", "[", pair, ",", pair, "]",
@@ -179,9 +179,14 @@ airTransfer = "transfer", ( "outside" | id ), "to", id, airFlow ;
 
 crawlspace = "crawlspace", id, "{", "floor", id, "ground", length, "grade", length,
              crawlZone, { crawlZone }, { crawlOpening }, "}" ;
-crawlZone = "zone", id, "at", pair, "size", pair ;
+crawlZone = "zone", id, "at", pair, "size", pair | "split", id, id, "at", pair, "size", pair, "by", id, "/", id ;
 crawlFace = "from", id, "side", ("north" | "south" | "east" | "west"),
             "offset", length, "diameter", length ;
 crawlOpening = ( "passage", id, crawlFace, "to", id
                | "vent", id, crawlFace, "mount", ( "direct" | "external", "top", length
-               | "embedded", id, "/", id, "top", length ) ), [ "blocked" ] ;
+               | "embedded", id, "/", id, "top", length ), [ "grade", length ] ), [ "blocked" ] ;
+
+foundation = "foundation", id, "{", "floor", id, foundationMember, { foundationMember }, { serviceOpening }, "}" ;
+foundationMember = "member", id, ("pad" | "strip" | "beam" | "raft" | "retaining"),
+                   "at", xyzPoint, "size", xyzPoint, "axis", ("x" | "y" | "z"), [ "waterproof" ] ;
+serviceOpening = "opening", id, "host", id, "at", pair, "diameter", length, [ "sleeve", length ], [ "sealed" ] ;

@@ -362,9 +362,14 @@ record!(Ventilation {id:String,floor:String,kind:AirSystem,nodes:Vec<AirNode>,du
 choices!(VentSide{West=>"west",East=>"east",North=>"north",South=>"south"});
 choices!(VentMount{Direct=>"direct",Embedded=>"embedded",External=>"external",Passage=>"passage"});
 record!(CrawlZone{id:String,at:[i64;2],size:[i64;2]});
-record!(CrawlVent{id:String,line:usize,from:String,side:VentSide,offset:i64,diameter:i64,mode:VentMount,to:Option<String>,host:Option<String>,top:Option<i64>,blocked:bool});
+record!(CrawlVent{#[serde(skip_serializing_if="Option::is_none")] local_grade:Option<i64>,id:String,line:usize,from:String,side:VentSide,offset:i64,diameter:i64,mode:VentMount,to:Option<String>,host:Option<String>,top:Option<i64>,blocked:bool});
 record!(Crawlspace{id:String,floor:String,ground:i64,grade:i64,zones:Vec<CrawlZone>,vents:Vec<CrawlVent>});
-record!(RoutingMm {#[serde(skip_serializing_if="Option::is_none")] crawlspaces:Option<Vec<Crawlspace>>,#[serde(skip_serializing_if="Option::is_none")] ventilation:Option<Vec<Ventilation>>,shafts:Vec<ServiceShaft>,networks:Vec<RainNetwork>,sheets:Vec<RoofSheet>,drains:Vec<RoofDrain>});
+choices!(FoundationKind{Pad=>"pad",Strip=>"strip",Beam=>"beam",Raft=>"raft",Retaining=>"retaining"});
+choices!(OpeningAxis{X=>"x",Y=>"y",Z=>"z"});
+record!(FoundationMember{id:String,kind:FoundationKind,at:[i64;3],size:[i64;3],axis:OpeningAxis,waterproof:bool});
+record!(ServiceOpening{id:String,line:usize,host:String,at:[i64;2],diameter:i64,sleeve:i64,sealed:bool});
+record!(Foundation{id:String,floor:String,members:Vec<FoundationMember>,openings:Vec<ServiceOpening>});
+record!(RoutingMm {#[serde(skip_serializing_if="Option::is_none")] foundations:Option<Vec<Foundation>>,#[serde(skip_serializing_if="Option::is_none")] crawlspaces:Option<Vec<Crawlspace>>,#[serde(skip_serializing_if="Option::is_none")] ventilation:Option<Vec<Ventilation>>,shafts:Vec<ServiceShaft>,networks:Vec<RainNetwork>,sheets:Vec<RoofSheet>,drains:Vec<RoofDrain>});
 record!(Model {
     #[serde(skip_serializing_if="Option::is_none")] routing_mm:Option<RoutingMm>,
     #[serde(skip_serializing_if="Option::is_none")] physical_mm:Option<PhysicalMm>,
