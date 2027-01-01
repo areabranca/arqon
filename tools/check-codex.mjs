@@ -225,3 +225,13 @@ const groundStudy=JSON.parse(terrainResult.result.content[0].text).terrain
 assert.deepEqual([groundStudy.cutM3,groundStudy.fillM3,groundStudy.runs[0].worst.cover],[21,21,185])
 assert.equal(groundStudy.clashes.results.length,3)
 console.log('Packaged terrain review passed')
+const surveyPreview=JSON.parse(execFileSync(process.execPath, server.args, {
+  input:JSON.stringify({jsonrpc:'2.0',id:1,...call('read_project',{source:readFileSync('examples/terrain.arq','utf8'),terrainSurvey:{
+    text:readFileSync('examples/topography-2026-12-10.csv','utf8'),date:'2026-12-10',origin:[50000,150000],vertical:'absolute',radiusM:8
+  }})})+'\n',cwd,encoding:'utf8'
+}))
+const fieldPreview=JSON.parse(surveyPreview.result.content[0].text).terrainSurvey
+assert.equal(fieldPreview.measured,8)
+assert.equal(fieldPreview.deltaMinMm,100)
+assert.equal(fieldPreview.missing,0)
+console.log('Packaged survey preview passed')

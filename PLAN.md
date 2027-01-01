@@ -2,13 +2,17 @@
 
 The [roadmap](ROADMAP.md) covers the longer term. This plan tracks one working milestone and its successor. At each handoff, record what passed, move incomplete work forward explicitly and update both files.
 
+## v1.0.0-rc.18.72 · Survey import and terrain reconciliation
+
+Replay [the two-epoch example](docs/topography.md). Verify gaps, preview revisions, proposed levels and buried services. A surveyed field case with independent controls is pending.
+
+### Proposed next · RC.18.73 DXF terrain contours and breaklines
+
+Select CAD layers and inspect contour elevations. Preserve breaklines and compare a triangulated surface with independent checkpoints before resampling.
+
 ## v1.0.0-rc.18.71 · Terrain and buried service coordination
 
 Replay [the Supply and Grille edits](docs/terrain.md). Confirm the two remaining conflicts, open IFC meshes and separate earthwork quantities. A surveyed field case is still pending.
-
-### Proposed next · RC.18.72 Survey import and terrain reconciliation
-
-Read local XYZ and CSV survey points. Preview unit changes, coordinate alignment, sampling bounds, gaps and residuals before generating a terrain grid.
 
 ## v1.0.0-rc.18.70 · Foundation waterproofing and perimeter drainage
 

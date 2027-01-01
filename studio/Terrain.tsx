@@ -1,3 +1,4 @@
+import {SurveyImport} from './SurveyImport'
 import { useEffect, useState } from 'react'
 import { terrainReview } from '../sdk/terrain'
 import type { Model, Result } from '../sdk/model'
@@ -32,7 +33,8 @@ export function Terrain({
     if (id && 'Buried/' + id !== view.route) change({ ...view, route: 'Buried/' + id })
     warn('')
   }, [selected])
-  if (!grid || !s) return <p>{t('Open Terrain.arq', 'Abra Terrain.arq')}</p>
+  const survey=<SurveyImport model={model} source={source} save={save} compile={compile} disabled={disabled}/>
+  if (!grid || !s) return survey
   const d = s.runs.find((a) => a.id === view.route) ?? s.runs[0]
   const pts = d?.segments.flatMap((v) => v.samples) ?? []
   const levels = pts
@@ -58,6 +60,7 @@ export function Terrain({
   const flat = idx >= 0 && run?.path.every((p) => p[2] === z)
   return (
     <div className="routeReview" data-air={s.id} data-terrain={s.id}>
+      {survey}
       <strong>
         {s.id} · {n(s.areaM2)} m² · {s.floor} = {n(s.datum / 1000)} m
       </strong>

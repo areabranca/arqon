@@ -39,6 +39,7 @@ Point MCP at one complete compilable `.arq` file. For team analysis pass the exp
 
 ## Language rules
 
+- For elevation points use read_project with terrainSurvey and explicit inline data. Confirm units, dates and the local frame. Keep the report with the input revision. Never infer survey accuracy from reconstruction residuals.
 - Use terrain in read_project to compare cut and fill, outside-grid samples, vent levels and buried services. Distinguish project targets from regulations. Report remaining and truncated conflicts.
 - Check perimeter in read_project for membrane seams and downstream issues. A nominal outfall can still be blocked. Never assume a discharge is approved or adequately sized.
 - Compare foundations and crawlspaces in read_project. Report host, bore, sleeve, radial clearance and unresolved structural or sealing reviews. Never infer approval from a geometric fit.

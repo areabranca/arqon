@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+import {previewTerrainSurvey,type TerrainSurvey} from './index.js'
 import {terrainReview} from "./terrain.js"
 import {perimeterReview} from "./perimeter.js"
 import {foundations} from "./foundations.js"
@@ -68,6 +69,14 @@ const tools = [
     inputSchema: inline(
       object(
         {
+          terrainSurvey: object({
+            text:{type:'string',maxLength:1048576,description:'Inline XYZ or CSV points, never a path. Preview on existing grid only.'},
+            date:{type:'string',description:'YYYY-MM-DD'},
+            unit:{enum:['m','cm','mm']},vertical:{enum:['absolute','relative']},
+            origin:{type:'array',items:{type:'number'},minItems:2,maxItems:2,description:'Grid origin in metres'},
+            rotationDeg:{type:'number'},offsetM:{type:'number'},radiusM:{type:'number',exclusiveMinimum:0},
+            previous:object({text:{type:'string',maxLength:1048576},date:{type:'string'},unit:{enum:['m','cm','mm']}},['text','date']),
+          },['text','date','vertical','radiusM']),
           quality: { type: 'boolean', description: 'Room and door adjacency and exterior window ratios. For named routes and zones use compare_alternatives.' },
           thermal: {
             type: 'boolean',
@@ -257,6 +266,16 @@ async function call(name: string, args: ChangeRequest) {
     }
   }
   if (name === 'read_project') {
+    if('terrainSurvey' in args){
+      const o=args.terrainSurvey
+      if(Object.keys(args).length!==1||!o||typeof o!=='object'||Array.isArray(o)||
+        Object.keys(o).some(k=>!['text','date','unit','vertical','origin','rotationDeg','offsetM','radiusM','previous'].includes(k)))
+        throw Error('Use terrainSurvey alone with inline point data')
+      if('previous' in o&&(!o.previous||typeof o.previous!=='object'||Array.isArray(o.previous)||Object.keys(o.previous).some(k=>!['text','date','unit'].includes(k))))
+        throw Error('Invalid previous survey')
+      const {report}=await previewTerrainSurvey(source,o as TerrainSurvey)
+      return {revision:report.sourceRevision,terrainSurvey:report}
+    }
     const options = args as { supports?: unknown; thermal?: unknown; quality?: unknown }
     if (
       Object.keys(args).some((k) => k !== 'supports' && k !== 'thermal' && k !== 'quality') ||
@@ -377,7 +396,7 @@ for await (const line of createInterface({ input: process.stdin, crlfDelay: Infi
       result: {
         protocolVersion: versions.mcp,
         capabilities: { tools: {} },
-        serverInfo: { name: 'arqon', version: '1.0.0-rc.18.71' },
+        serverInfo: { name: 'arqon', version: '1.0.0-rc.18.72' },
       },
     })
   else if (method === 'ping') send(id, { result: {} })

@@ -1,3 +1,8 @@
+import {inspectSurvey, type TerrainSurvey} from './survey-import.js'
+export type {TerrainSurvey} from './survey-import.js'
+export {readSurveyPoints,sampleContourLines} from './survey-points.js'
+export type {SurveyUnit,SurveyFrame} from './survey-points.js'
+export function previewTerrainSurvey(source:string,options:TerrainSurvey){return inspectSurvey(source,options,compile)}
 export {terrainReview} from './terrain.js'
 export {perimeterReview} from './perimeter.js'
 export * from './studies.js'

@@ -153,3 +153,77 @@ test('narrow neck splits setback envelope into two islands', async () => {
   assert.ok(r.checks.coveragePct.actual)
   assert.ok(r.edges.every((e) => e.within))
 })
+
+import {previewTerrainSurvey,readSurveyPoints,sampleContourLines,type TerrainSurvey} from '../sdk/index.js'
+import {interpolate} from '../sdk/survey-points.js'
+const terrain=read('terrain.arq')
+const series:TerrainSurvey={
+ text:read('topography-2026-12-10.csv'),date:'2026-12-10',vertical:'absolute',origin:[50000,150000],radiusM:8,
+ previous:{text:read('topography-2026-09-10.xyz'),date:'2026-09-10',unit:'m'}
+}
+test('topography comparison normalizes reordered PT headers and previews quantities before applying',async()=>{
+ const v=await previewTerrainSurvey(terrain,series)
+ const r=v.report
+ assert.deepEqual([r.measured,r.interpolated,r.missing,r.compared,r.deltaMinMm,r.deltaMaxMm],[8,1,0,9,100,100])
+ assert.equal(r.fit?.maxMm,0)
+ assert.equal(r.before?.fillM3,21)
+ assert.ok(Math.abs(r.after!.cutM3-30.24)<1e-8)
+ assert.ok(Math.abs(r.after!.fillM3-13.44)<1e-8)
+ assert.throws(()=>v.apply(terrain+'\n'),/Stale/)
+ const edited=v.apply(terrain)
+ assert.equal(edited.split('proposed [')[1],terrain.split('proposed [')[1])
+ assert.equal((await previewTerrainSurvey(edited,series)).apply(edited),edited)
+})
+test('outside coverage or sparse support never fills missing levels with zero',async()=>{
+ const v=await previewTerrainSurvey(terrain,{...series,radiusM:2})
+ assert.equal(v.report.missing,1)
+ assert.equal(v.report.after,null)
+ assert.throws(()=>v.apply(terrain),/coverage/)
+ assert.equal(interpolate([[1,0,40],[1,1,80],[0,2,130]],0,0,10),null)
+ assert.equal(interpolate([[-1,0,0],[1,0,100],[0,2,130]],0,0,10)?.z,50)
+ assert.equal(interpolate([[1,0,10],[0,1,20],[-1,-1,30]],0,0,10)?.z,20)
+})
+test('new terrain initializes proposal on the chosen floor and retains trailing comments',async()=>{
+ const plain=terrain.slice(0,terrain.indexOf('  terrain Site'))+'}\n// keep }'
+ const v=await previewTerrainSurvey(plain,{...series,create:{floor:'Ground',datumM:125,columns:3,rows:3,coverMm:200,separationMm:100}})
+ const output=v.apply(plain),result=compile(output)
+ assert.ok(result.success)
+ assert.ok(output.endsWith('// keep }'))
+ const t=result.model.routingMm!.terrain!
+ assert.deepEqual(t.xs,[-2000,4000,10000])
+ assert.deepEqual(t.ys,[-7000,0,7000])
+ assert.deepEqual(t.existing,t.proposed)
+ assert.equal(v.report.after!.cutM3,0)
+})
+test('survey import preserves comments and line endings around existing levels',async()=>{
+ const raw=terrain.replace('existing [400 mm','// existing [0 mm]\n    existing [400 mm').replace('400 mm,-100 mm','400 mm, // first\n -100 mm').replaceAll('\n','\r\n')
+ const out=(await previewTerrainSurvey(raw,series)).apply(raw)
+ assert.ok(out.includes('// existing [0 mm]\r\n    existing [500 mm, // first\r\n 0 mm'))
+})
+test('align centimetres, rotate, apply vertical offset and reject inconsistent observations',async()=>{
+ const f={vertical:'relative',unit:'cm',origin:[10,20],rotationDeg:90,offsetM:0.1} as const
+ const frame={...f,origin:[10,20] as [number,number]}
+ const text='1000 2000 0\n1000 2100 10\n900 2000 20\n1000 2100 10'
+ const result=readSurveyPoints(text,frame,50000)
+ assert.equal(result.duplicates,1)
+ assert.ok(result.points.some(([x,y,z])=>x===1000&&y===0&&z===200))
+ assert.throws(()=>readSurveyPoints(text+'\n1000 2100 11',frame,0),/Conflicting/)
+ assert.throws(()=>readSurveyPoints(text,{vertical:'relative'},0),/units/)
+ assert.throws(()=>readSurveyPoints(series.text,frame,0),/units/)
+ assert.throws(()=>readSurveyPoints('0 0 0\n1 1 1\n2 2 2',frame,0),/collinear/)
+ await assert.rejects(previewTerrainSurvey(terrain,{...series,date:'2026-02-31'}),/dates/)
+ await assert.rejects(previewTerrainSurvey(terrain,{...series,date:'2026-08-01'}),/dates/)
+})
+test('contour adapter samples each segment once at constant elevation',()=>{
+ const points=sampleContourLines([{elevationM:12,vertices:[[0,0],[4,0],[4,2]]}],2)
+ assert.deepEqual(points,[[0,0,12],[2,0,12],[4,0,12],[4,2,12]])
+})
+test('units belong to individual dates and whitespace XYZ accepts decimal commas',async()=>{
+ const previous={text:'0,0 0,0 0,0\n0,0 1,0 0,0\n1,0 0,0 0,0',date:'2026-01-01'}
+ assert.equal(readSurveyPoints(previous.text,{unit:'m',vertical:'relative'},0).points.length,3)
+ await assert.rejects(previewTerrainSurvey(terrain,{...series,unit:'m',previous}),/units/)
+ const earlier=series.previous!
+ const points=earlier.text.split('\n').filter(l=>l&&!l.startsWith('#')).map(l=>l.split(' ').map(n=>Math.round(Number(n)*1000)).join(' ')).join('\n')
+ const result=await previewTerrainSurvey(terrain,{...series,unit:'m',previous:{...earlier,text:points,unit:'mm'}})
+ assert.equal(result.report.deltaMinMm,100)
+})

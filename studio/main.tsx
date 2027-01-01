@@ -1108,7 +1108,7 @@ function Studio() {
                 <p>{t('Resolve source errors or finish the proposal to inspect the site.', 'Corrija os erros da fonte ou conclua a proposta para inspecionar o terreno.')}</p>
               ) : (
                 <>
-                {data.model.routingMm?.terrain&&<button className="primary" data-open-terrain onClick={()=>{
+                {<button className="primary" data-open-terrain onClick={()=>{
                   changeBuild({...standardView,mode:'terrain'})
                   setTab('Construction')
                 }}>{t('Terrain and buried services','Terreno e redes enterradas')}</button>}

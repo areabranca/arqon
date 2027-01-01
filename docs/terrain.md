@@ -56,4 +56,4 @@ As verificações incluem redes buried, [drenos periféricos](./perimeter.md) e 
 
 Use terrainReview(model) no SDK ou peça ao Codex «Consulta terrain em read_project e indica os troços com recobrimento insuficiente, colisões, áreas sem levantamento e respiros enterrados. Distingue os problemas corrigidos dos que exigem revisão». O relatório usa milímetros nas coordenadas e explicita os volumes em m³. O IFC4 inclui duas superfícies abertas IfcGeographicElement e troços de tubo ou conduta. Confirme a visibilidade das duas fases no programa de destino.
 
-A grelha é introduzida no ficheiro. Não há importação automática de levantamentos, validação cadastral ou dimensionamento hidráulico e geotécnico nesta análise.
+A grelha pode ser introduzida no ficheiro ou criada com [a importação XYZ e CSV](./topography.md). A análise não inclui validação cadastral ou dimensionamento hidráulico e geotécnico.

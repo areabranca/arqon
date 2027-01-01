@@ -2,7 +2,7 @@
 
 Arqon aims to let architects, engineers and AI tools work on the same reviewable building description. The browser should show how a proposed change affects geometry, quantities and other disciplines before anyone accepts it.
 
-See the [implementation plan](PLAN.md) for the next tasks and checks. Versions after v1.0.0-rc.18.71 are proposals. Sequence depends on the evidence at each milestone.
+See the [implementation plan](PLAN.md) for the next tasks and checks. Versions after v1.0.0-rc.18.72 are proposals. Sequence depends on the evidence at each milestone.
 
 ## Implemented in the source tree
 
@@ -124,6 +124,7 @@ See the [implementation plan](PLAN.md) for the next tasks and checks. Versions a
 | 1.0.0-rc.18.69 | [Foundation and service openings](docs/foundations.md), linked zones, Studio editing, IFC voids and net volumes |
 | 1.0.0-rc.18.70 | [Foundation waterproofing and perimeter drainage](docs/perimeter.md), membrane joints, chamber ports and downstream route review |
 | 1.0.0-rc.18.71 | [Terrain and buried services](docs/terrain.md), profiles, cut and fill, foundation depths, vent levels and conflicts |
+| 1.0.0-rc.18.72 | [Survey import and terrain reconciliation](docs/topography.md), XYZ, CSV, alignment, coverage, dated comparison and reviewed edits |
 
 ## Proposed milestones
 
@@ -131,7 +132,7 @@ See the [Areabranca decision workflow](docs/architectural-intelligence.md) for p
 
 | Version | Outcome                 | Demonstration required                                                                                                                                  |
 | ------- | ----------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| 1.0.0-rc.18.72 | Survey import and terrain reconciliation | Preview XYZ and CSV points, coordinate alignment, gaps and residuals before generating a grid |
+| 1.0.0-rc.18.73 | DXF terrain contours and breaklines | Select layers, verify elevations, preserve discontinuities and check residuals against independent control points |
 | Later | Native construction details | Migrate masonry, frame placement, membranes, returns and insulation roles with quantity reconciliation |
 | Later | Typed modules and project metadata | Separate module parameters, model context, calculations and revision-bound evidence as described in the directive audit |
 | Later | Rehabilitation | Record survey confidence, intervention states, phased drawings and quantities |

@@ -365,6 +365,21 @@ Find **Supply** in the Explorer. In **Construction → Terrain and buried servic
 
 Enter heights relative to the named floor, with X varying fastest in each Y row. The proposed grid determines vent levels inside its boundary. Values beyond it are unknown. Check survey limits and project targets before using the results. Cut and fill exclude separate foundation and trench excavation.
 
+## Import a topographic survey
+
+[Open Terrain.arq](./models/terrain.arq) · [Earlier XYZ](./models/topography-2026-09-10.xyz) · [Current CSV](./models/topography-2026-12-10.csv) · [Guia em português](./topography.md)
+
+Open **Site → Terrain and buried services → Import survey**. Choose **Load demo** to preview two synthetic surveys. The project keeps its original levels until you apply the update. Download the JSON report first.
+
+| Search radius | Coverage | Review |
+| --- | --- | --- |
+| 2 m | Eight measured vertices and a missing centre | Application blocked |
+| 8 m | Eight measured vertices and one interpolated centre | All nine levels rise by 100 mm |
+
+The sample origin is X 50000 m, Y 150000 m. Use absolute levels with the floor at 125 m. Select metres for the headerless XYZ. The CSV identifies its own units. Confirm origin, rotation, units and survey coverage before applying your own data. Increasing the radius can bridge real discontinuities.
+
+With the proposal unchanged, cut rises from 21 to 30.24 m³ and fill falls from 21 to 13.44 m³. A new grid starts with identical existing and proposed levels. The SDK exposes previewTerrainSurvey. The read_project tool accepts terrainSurvey for read-only comparisons on an existing grid.
+
 ## Balance occupied rooms
 
 [Local WC fan](./models/wc-extraction.arq) · [Single flow](./models/single-flow.arq) · [Double flow](./models/ventilation.arq) · [Guia em português](./ventilation.md)
