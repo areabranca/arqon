@@ -264,3 +264,11 @@ assert.equal(gradingStudy.pads[0].id,'House')
 assert.equal(gradingStudy.pads[0].walls[0].volumeM3,0.875)
 assert.ok(Math.abs(gradingStudy.fillM3-3.41625)<1e-8)
 console.log('Packaged terrain grading passed')
+const polygonTerrain=JSON.parse(execFileSync(process.execPath, server.args, {
+  input:JSON.stringify({jsonrpc:'2.0',id:1,...call('read_project',{source:readFileSync('examples/terrain-polygon.arq','utf8')})})+'\n',cwd,encoding:'utf8'
+}))
+const drawnPad=JSON.parse(polygonTerrain.result.content[0].text).terrain.pads[0]
+assert.equal(drawnPad.footprintM2,61)
+assert.deepEqual(drawnPad.slope,[1,-.5])
+assert.deepEqual(drawnPad.boundary[2],[3000,-2000,-65])
+console.log('Packaged polygon grading passed')

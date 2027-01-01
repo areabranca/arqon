@@ -1,9 +1,11 @@
+import { PadDesigner } from './PadDesigner'
+import { padRing, padSides } from '../sdk/pad-geometry'
 import { useEffect, useRef, useState } from 'react'
 import { t } from '../web/locale'
 import { terrainReview } from '../sdk/terrain'
 import { grading, terrainMesh } from '../sdk/terrain-grid'
 import { editPad } from '../sdk/grading-edit'
-import type { TerrainGrid, Result } from '../sdk/model'
+import type { TerrainGrid, Result, Room } from '../sdk/model'
 
 type Report = NonNullable<ReturnType<typeof terrainReview>>
 type Preview = { base: string; source: string; grid: TerrainGrid; report: Report; id: string }
@@ -56,23 +58,27 @@ function PadPlan({ grid }: { grid: TerrainGrid }) {
           strokeWidth={scale / 4}
         />
       ))}
-      {grid.pads?.map(({ at: [x, y], size: [w, h], id, walls }) => (
-        <g key={id} stroke="#243e48">
-          <rect x={x} y={-y - h} width={w} height={h} fill="none" strokeWidth={scale}>
-            <title>{id}</title>
-          </rect>
-          {walls.map(({ side }) => (
-            <line
-              key={side}
-              x1={side === 'east' ? x + w : x}
-              x2={side === 'west' ? x : x + w}
-              y1={side === 'north' ? -y - h : -y}
-              y2={side === 'south' ? -y : -y - h}
-              strokeWidth={3 * scale}
-            />
-          ))}
-        </g>
-      ))}
+      {grid.pads?.map((p) => {
+        const pts = padRing(p)
+        return (
+          <g key={p.id} stroke="#243e48">
+            <polygon
+              points={pts.map(([x, y]) => x + ',' + -y).join(' ')}
+              fill="none"
+              strokeWidth={scale}
+            >
+              <title>{p.id}</title>
+            </polygon>
+            {padSides(p).map(({ side, wall }, i) => {
+              const [x, y] = pts[i]!,
+                [a, b] = pts[(i + 1) % pts.length]!
+              return wall ? (
+                <line key={side} x1={x} y1={-y} x2={a} y2={-b} strokeWidth={3 * scale} />
+              ) : null
+            })}
+          </g>
+        )
+      })}
     </svg>
   )
 }
@@ -93,8 +99,9 @@ function Findings({ report }: { report: Report }) {
           )}
           {p.walls.map((w) => (
             <small key={w.side}>
-              {sides[w.side]} · {fmt(w.lengthM)} m · {t('Max height', 'Alt. máx.')}{' '}
-              {fmt(w.maxHeightM)} m · {fmt(w.volumeM3)} m³
+              {sides[w.side] ?? t('Side', 'Lado') + ' ' + (1 + Number(w.side.slice(4)))} ·{' '}
+              {fmt(w.lengthM)} m · {t('Max height', 'Alt. máx.')} {fmt(w.maxHeightM)} m ·{' '}
+              {fmt(w.volumeM3)} m³
             </small>
           ))}
           {p.edge && (
@@ -113,6 +120,20 @@ function Findings({ report }: { report: Report }) {
 function feedback(e: unknown) {
   const text = e instanceof Error ? e.message : String(e)
   const labels: Record<string, string> = {
+    'Boundary crosses or touches itself': 'O limite cruza-se ou toca em si próprio.',
+    'Remove duplicate or collinear vertices':
+      'Remova os vértices repetidos ou alinhados ou desloque-os.',
+    'Use common cut and fill':
+      'Num limite côncavo, selecione Taludes gerais para todos os lados com taludes próprios.',
+    'Place a retaining wall':
+      'O muro tem de ficar num lado exterior com toda a plataforma do mesmo lado.',
+    'Use an ASCII pad name':
+      'O nome deve começar por uma letra e usar letras sem acentos, números e sublinhado.',
+    'Incompatible grading slopes':
+      'A pendente da plataforma é excessiva para estes taludes. Reduza a pendente ou a relação H/V.',
+    'Degenerate grading angles': 'Reveja os ângulos do limite.',
+    'Pad slope must be': 'A pendente deve estar entre −100 e 100 %.',
+    'Reduce grading complexity': 'Simplifique o limite ou reduza o número de plataformas.',
     'Overlapping grading zones': 'Há taludes ou plataformas sobrepostos.',
     'Pad outside proposed grid': 'A plataforma sai da grelha proposta.',
     'Pad outside surveyed TIN': 'A plataforma sai da TIN existente.',
@@ -125,6 +146,7 @@ function feedback(e: unknown) {
   return key ? t(text, labels[key]!) : text
 }
 export function Grading({
+  rooms,
   grid,
   selected,
   report,
@@ -134,6 +156,7 @@ export function Grading({
   disabled,
 }: {
   grid: TerrainGrid
+  rooms: Room[]
   selected: string
   report: Report
   source: string
@@ -141,6 +164,7 @@ export function Grading({
   compile: (s: string) => Result
   disabled: boolean
 }) {
+  const [drawing, draw] = useState<{ base: string; id: string }>()
   const [id, choose] = useState(grid.pads?.[0]?.id ?? '')
   const [preview, setPreview] = useState<Preview>()
   const [error, warn] = useState('')
@@ -155,6 +179,7 @@ export function Grading({
   }
   useEffect(() => {
     reset()
+    draw(undefined)
   }, [source, disabled])
   useEffect(() => {
     setLevel(undefined)
@@ -184,6 +209,7 @@ export function Grading({
               at: [mm('px'), mm('py')],
               size: [mm('width'), mm('depth')],
               level: mm('level'),
+              ...(n('sx') || n('sy') ? { slope: [n('sx'), n('sy')] as [number, number] } : {}),
               cut: n('cut'),
               fill: n('fill'),
               walls: Object.keys(sides)
@@ -248,82 +274,159 @@ export function Grading({
         <option value="">{t('+ New pad', '+ Nova plataforma')}</option>
         {grid.pads?.map((p) => <option key={p.id}>{p.id}</option>)}
       </select>
-      <small>
-        {t('SW corner and level relative to', 'Canto SO e cota relativos a')} {grid.floor} (
-        {fmt(grid.datum / 1000)} m)
-      </small>
-      <form
-        key={JSON.stringify(pad) ?? 'new'}
-        onChange={reset}
-        onSubmit={(e) => {
-          e.preventDefault()
-          review(e.currentTarget)
-        }}
-      >
-        {!pad && (
-          <label className="wide">
-            {t('Name', 'Nome')}
-            <input
-              name="id"
-              required
-              pattern="[A-Za-z][A-Za-z0-9_]*"
-              placeholder={t('Letters, digits, underscore', 'Letras, números, sublinhado')}
-            />
-          </label>
-        )}
-        {metre('px', 'X', pad?.at[0] ?? x + w / 4)}
-        {metre('py', 'Y', pad?.at[1] ?? y + h / 4)}
-        {metre('width', t('Width', 'Largura'), pad?.size[0] ?? w / 2, true)}
-        {metre('depth', t('Depth', 'Profundidade'), pad?.size[1] ?? h / 2, true)}
-        {metre('level', t('Level', 'Cota'), pad?.level ?? 0)}
-        <small>
-          {t('Absolute level', 'Cota absoluta')}
-          <br />
-          <strong>
-            {Number.isNaN(level)
-              ? '—'
-              : fmt(grid.datum / 1000 + (level ?? (pad?.level ?? 0) / 1000)) + ' m'}
-          </strong>
-        </small>
-        <small className="wide">
-          {t(
-            'Slopes · horizontal metres per vertical metre',
-            'Taludes · metros horizontais por metro vertical',
-          )}
-        </small>
-        {input('cut', t('Cut', 'Escavação'), pad?.cut ?? 2, 0.001, 0.01, 100)}
-        {input('fill', t('Fill', 'Aterro'), pad?.fill ?? 2, 0.001, 0.01, 100)}
-        <details className="wide" open={!!pad?.walls.length}>
-          <summary>{t('Retaining walls', 'Muros de suporte')} (mm)</summary>
-          <small>
-            {t(
-              'Enter thickness or leave empty for a slope.',
-              'Indique a espessura ou deixe em branco para talude.',
-            )}
-          </small>
-          <div className="settings">
-            {Object.entries(sides).map(([side, label]) =>
-              input(
-                side,
-                label,
-                pad?.walls.find((w) => w.side === side)?.thickness,
-                1,
-                1,
-                undefined,
-                false,
-              ),
-            )}
-          </div>
-        </details>
-        <button className={pad ? '' : 'wide'} type="submit" disabled={disabled}>
-          {t('Preview', 'Pré-visualizar')}
-        </button>
+      <div className="pd-start">
         {pad && (
+          <button
+            type="button"
+            className="primary"
+            data-edit-polygon
+            disabled={disabled}
+            onClick={() => {
+              reset()
+              draw({ base: source, id: pad.id })
+            }}
+          >
+            {t('Edit in plan', 'Editar em planta')}
+          </button>
+        )}
+        <button
+          type="button"
+          data-new-polygon
+          disabled={disabled}
+          onClick={() => {
+            reset()
+            draw({ base: source, id: '' })
+          }}
+        >
+          {t('Draw polygon', 'Desenhar polígono')}
+        </button>
+      </div>
+      {drawing && drawing.base === source && !disabled && (
+        <PadDesigner
+          rooms={rooms}
+          grid={grid}
+          report={report}
+          source={source}
+          pad={grid.pads?.find((p) => p.id === drawing.id)}
+          compile={compile}
+          close={() => draw(undefined)}
+          apply={(s, id) => {
+            save(s)
+            choose(id)
+            reset()
+            draw(undefined)
+          }}
+          feedback={feedback}
+        />
+      )}
+      {pad?.boundary ? (
+        <div className="report">
+          <PadPlan grid={grid} />
+          <small>
+            {pad.boundary.length} {t('vertices', 'vértices')} ·{' '}
+            {fmt(report.pads.find((p) => p.id === pad.id)!.footprintM2)} m² · X{' '}
+            {fmt(pad.slope?.[0] ?? 0)} % · Y {fmt(pad.slope?.[1] ?? 0)} %
+          </small>
           <button type="button" disabled={disabled} onClick={() => review()}>
             {t('Review removal', 'Rever remoção')}
           </button>
-        )}
-      </form>
+        </div>
+      ) : (
+        <>
+          <small>
+            {t('SW corner and level relative to', 'Canto SO e cota relativos a')} {grid.floor} (
+            {fmt(grid.datum / 1000)} m)
+          </small>
+          <form
+            key={JSON.stringify(pad) ?? 'new'}
+            onChange={reset}
+            onSubmit={(e) => {
+              e.preventDefault()
+              review(e.currentTarget)
+            }}
+          >
+            {!pad && (
+              <label className="wide">
+                {t('Name', 'Nome')}
+                <input
+                  name="id"
+                  required
+                  pattern="[A-Za-z][A-Za-z0-9_]*"
+                  placeholder={t('Letters, digits, underscore', 'Letras, números, sublinhado')}
+                />
+              </label>
+            )}
+            {metre('px', 'X', pad?.at[0] ?? x + w / 4)}
+            {metre('py', 'Y', pad?.at[1] ?? y + h / 4)}
+            {metre('width', t('Width', 'Largura'), pad?.size[0] ?? w / 2, true)}
+            {metre('depth', t('Depth', 'Profundidade'), pad?.size[1] ?? h / 2, true)}
+            {metre('level', t('Level', 'Cota'), pad?.level ?? 0)}
+            <small>
+              {t('Absolute level', 'Cota absoluta')}
+              <br />
+              <strong>
+                {Number.isNaN(level)
+                  ? '—'
+                  : fmt(grid.datum / 1000 + (level ?? (pad?.level ?? 0) / 1000)) + ' m'}
+              </strong>
+            </small>
+            {input(
+              'sx',
+              t('Grade X', 'Pendente X') + ' (%)',
+              pad?.slope?.[0] ?? 0,
+              0.00000001,
+              -100,
+              100,
+            )}
+            {input(
+              'sy',
+              t('Grade Y', 'Pendente Y') + ' (%)',
+              pad?.slope?.[1] ?? 0,
+              0.00000001,
+              -100,
+              100,
+            )}
+            <small className="wide">
+              {t(
+                'Slopes · horizontal metres per vertical metre',
+                'Taludes · metros horizontais por metro vertical',
+              )}
+            </small>
+            {input('cut', t('Cut', 'Escavação'), pad?.cut ?? 2, 0.001, 0.01, 100)}
+            {input('fill', t('Fill', 'Aterro'), pad?.fill ?? 2, 0.001, 0.01, 100)}
+            <details className="wide" open={!!pad?.walls.length}>
+              <summary>{t('Retaining walls', 'Muros de suporte')} (mm)</summary>
+              <small>
+                {t(
+                  'Enter thickness or leave empty for a slope.',
+                  'Indique a espessura ou deixe em branco para talude.',
+                )}
+              </small>
+              <div className="settings">
+                {Object.entries(sides).map(([side, label]) =>
+                  input(
+                    side,
+                    label,
+                    pad?.walls.find((w) => w.side === side)?.thickness,
+                    1,
+                    1,
+                    undefined,
+                    false,
+                  ),
+                )}
+              </div>
+            </details>
+            <button className={pad ? '' : 'wide'} type="submit" disabled={disabled}>
+              {t('Preview', 'Pré-visualizar')}
+            </button>
+            {pad && (
+              <button type="button" disabled={disabled} onClick={() => review()}>
+                {t('Review removal', 'Rever remoção')}
+              </button>
+            )}
+          </form>
+        </>
+      )}
       <div ref={output} aria-live="polite">
         {error && <p role="alert">{error}</p>}
         {applicable ? (

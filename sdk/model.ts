@@ -753,7 +753,9 @@ export interface BuildingPad {
    * @maxItems 2
    */
   at: [number, number]
+  boundary?: [number, number][] | null
   cut: number
+  edgeSlopes?: PadSlope[] | null
   endLine: number
   fill: number
   id: string
@@ -764,7 +766,17 @@ export interface BuildingPad {
    * @maxItems 2
    */
   size: [number, number]
+  /**
+   * @minItems 2
+   * @maxItems 2
+   */
+  slope?: [number, number] | null
   walls: PadWall[]
+}
+export interface PadSlope {
+  cut: number
+  edge: number
+  fill: number
 }
 export interface PadWall {
   side: string

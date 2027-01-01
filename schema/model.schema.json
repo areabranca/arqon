@@ -280,8 +280,31 @@
           "minItems": 2,
           "type": "array"
         },
+        "boundary": {
+          "items": {
+            "items": {
+              "type": "integer"
+            },
+            "maxItems": 2,
+            "minItems": 2,
+            "type": "array"
+          },
+          "type": [
+            "array",
+            "null"
+          ]
+        },
         "cut": {
           "type": "number"
+        },
+        "edgeSlopes": {
+          "items": {
+            "$ref": "#/definitions/PadSlope"
+          },
+          "type": [
+            "array",
+            "null"
+          ]
         },
         "endLine": {
           "minimum": 0,
@@ -307,6 +330,17 @@
           "maxItems": 2,
           "minItems": 2,
           "type": "array"
+        },
+        "slope": {
+          "items": {
+            "type": "number"
+          },
+          "maxItems": 2,
+          "minItems": 2,
+          "type": [
+            "array",
+            "null"
+          ]
         },
         "walls": {
           "items": {
@@ -1621,6 +1655,27 @@
         "door"
       ],
       "type": "string"
+    },
+    "PadSlope": {
+      "additionalProperties": false,
+      "properties": {
+        "cut": {
+          "type": "number"
+        },
+        "edge": {
+          "minimum": 0,
+          "type": "integer"
+        },
+        "fill": {
+          "type": "number"
+        }
+      },
+      "required": [
+        "cut",
+        "edge",
+        "fill"
+      ],
+      "type": "object"
     },
     "PadWall": {
       "additionalProperties": false,

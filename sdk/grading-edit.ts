@@ -4,29 +4,36 @@ import { declarations } from './source.js'
 export type PadInput = Omit<BuildingPad, 'line' | 'endLine'>
 function statement(p: PadInput) {
   if (!/^[A-Za-z][A-Za-z0-9_]*$/.test(p.id)) throw Error('Use an ASCII pad name')
+  const overrides = p.edgeSlopes ?? []
+  const xy = p.boundary?.flat() ?? [...p.at, ...p.size]
   if (
-    ![...p.at, ...p.size, p.level, ...p.walls.map((w) => w.thickness)].every(
+    ![...xy, p.level, ...p.walls.map((w) => w.thickness), ...overrides.map((e) => e.edge)].every(
       Number.isSafeInteger,
     ) ||
-    ![p.cut, p.fill].every(Number.isFinite) ||
-    p.walls.some((w) => !['west', 'east', 'south', 'north'].includes(w.side))
+    ![p.cut, p.fill, ...(p.slope ?? []), ...overrides.flatMap((e) => [e.cut, e.fill])].every(
+      Number.isFinite,
+    ) ||
+    p.walls.some((w) =>
+      p.boundary ? !/^edge\d+$/.test(w.side) : !['west', 'east', 'south', 'north'].includes(w.side),
+    )
   )
     throw Error('Review pad dimensions')
   const pair = ([x, y]: number[]) => '(' + x + ' mm,' + y + ' mm)'
+  const shape = p.boundary
+    ? 'boundary [' + p.boundary.map(pair).join(', ') + ']'
+    : 'at ' + pair(p.at) + ' size ' + pair(p.size)
+  const slope = p.slope
+    ? ' slope (' +
+      p.slope.map((n) => (Math.abs(n) < 1e-7 && n !== 0 ? n.toFixed(12) : String(n))).join(',') +
+      ')'
+    : ''
+  const ratios = (r: { cut: number; fill: number }) => ' cut ' + r.cut + ' fill ' + r.fill
+  const edges = overrides.map((e) => ' edge ' + e.edge + ratios(e)).join('')
+  const walls = p.walls
+    .map((w) => ' retain ' + w.side.replace(/^edge/, 'edge ') + ' thickness ' + w.thickness + ' mm')
+    .join('')
   return (
-    'pad ' +
-    p.id +
-    ' at ' +
-    pair(p.at) +
-    ' size ' +
-    pair(p.size) +
-    ' level ' +
-    p.level +
-    ' mm cut ' +
-    p.cut +
-    ' fill ' +
-    p.fill +
-    p.walls.map((w) => ' retain ' + w.side + ' thickness ' + w.thickness + ' mm').join('')
+    'pad ' + p.id + ' ' + shape + ' level ' + p.level + ' mm' + slope + ratios(p) + edges + walls
   )
 }
 // Only edit standalone pad declarations. Leave survey and proposed lists byte-identical.
@@ -44,7 +51,7 @@ export function editPad(source: string, terrain: TerrainGrid, id: string, next: 
     const body = comment ? old.slice(0, -comment.length) : old
     if (
       prefix?.[2] !== id ||
-      /\/\/|[{}]|\b(?:pad|buried)\s+\w+\s+(?:at|water|sewer|power|gas|data|other)\b/.test(
+      /\/\/|[{}]|\b(?:pad|buried)\s+\w+\s+(?:at|boundary|water|sewer|power|gas|data|other)\b/.test(
         body.slice(prefix[0].length),
       )
     )

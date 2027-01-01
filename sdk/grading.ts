@@ -1,3 +1,4 @@
+import { padCells, padSides, padZ } from './pad-geometry.js'
 import type { BuildingPad, PadWall, TerrainGrid } from './model.js'
 import type { Point } from './terrain-grid.js'
 
@@ -11,36 +12,33 @@ const eps = 1e-7
 const area = (a: V, b: V, c: V) =>
   ((b[0] - a[0]) * (c[1] - a[1]) - (c[0] - a[0]) * (b[1] - a[1])) / 2e6
 const base: Plane = (p) => p[3]
-function sides(p: BuildingPad) {
-  const [x, y] = p.at,
-    [w, h] = p.size
-  return [
-    { side: 'west', dx: -1, dy: 0, c: x },
-    { side: 'east', dx: 1, dy: 0, c: -x - w },
-    { side: 'south', dx: 0, dy: -1, c: y },
-    { side: 'north', dx: 0, dy: 1, c: -y - h },
-  ].map((s) => ({
-    ...s,
-    wall: p.walls.find((w) => w.side === s.side),
-    distance: ([u, v]: number[]) => s.dx * u! + s.dy * v! + s.c,
-  }))
+const cached = new WeakMap<BuildingPad, { key: string; value: ReturnType<typeof shape> }>()
+function prepared(p: BuildingPad) {
+  const key = JSON.stringify(p)
+  const prev = cached.get(p)
+  if (prev?.key === key) return prev.value
+  const value = shape(p)
+  cached.set(p, { key, value })
+  return value
 }
 export function designLevel(t: TerrainGrid, x: number, y: number, z: number, lower = false) {
   let level = z
+  const xy = [x, y]
   for (const pad of t.pads ?? []) {
-    let d = 0,
-      skip = false,
-      boundary = false
-    for (const s of sides(pad)) {
-      const a = s.distance([x, y])
-      if (s.wall) {
-        if (a > eps) skip = true
-        if (Math.abs(a) <= eps) boundary = true
-      } else d = Math.max(d, a)
+    const { bounds, cells } = prepared(pad)
+    if (bounds.some((s) => s.wall && s.distance(xy) > eps)) continue
+    const plane = padZ(pad, xy)
+    const cut = z > plane
+    let d = Infinity
+    for (const cell of cells) {
+      let outward = 0
+      for (const s of cell)
+        if (!s.vertical) outward = Math.max(outward, s.distance(xy) / (cut ? s.cut : s.fill))
+      d = Math.min(d, outward)
     }
-    if (skip) continue
-    const target = Math.min(pad.level + d / pad.cut, Math.max(pad.level - d / pad.fill, z))
-    if (Math.abs(target - z) > eps) level = lower && boundary ? Math.min(z, target) : target
+    const target = cut ? Math.min(plane + d, z) : Math.max(plane - d, z)
+    const boundary = lower && bounds.some((s) => s.wall && Math.abs(s.distance(xy)) <= eps)
+    if (Math.abs(target - z) > eps) level = boundary ? Math.min(level, target) : target
   }
   return level
 }
@@ -70,48 +68,58 @@ function valid(poly: V[]) {
   )
 }
 
-// The active cut/fill region is the intersection of five half-planes:
-// beyond any one slope plane the unmodified design takes over.
+// A cell's cut/fill surface is the envelope of its inclined platform
+// plane and all its outward slope planes. Clip against the previous
+// envelope so overlapping cells of a concave pad are integrated once.
 function shape(pad: BuildingPad) {
-  const bounds = sides(pad)
-  const ramps: Plane[] = [() => 0, ...bounds.filter((s) => !s.wall).map((s) => s.distance)]
-  function apply(patch: Patch, cut: boolean): Patch[] {
-    const sign = cut ? 1 : -1,
-      ratio = cut ? pad.cut : pad.fill
-    const limit: Plane = (p) => sign * (base(p) - pad.level) * ratio
-    const tests: Plane[] = [
-      limit,
-      ...bounds.map((s) =>
-        s.wall ? (p: V) => -s.distance(p) : (p: V) => limit(p) - s.distance(p),
-      ),
-    ]
-    const rest: Patch[] = []
-    let poly = patch.poly
-    for (const test of tests) {
-      if (!poly.some((p) => test(p) > eps)) return [patch]
-      const [a, b] = split(poly, test)
-      if (!valid(a)) return [patch]
-      if (valid(b)) rest.push({ ...patch, poly: b })
-      poly = a
-    }
-    if (patch.owner)
-      throw Error(
-        'Overlapping grading zones ' + patch.owner.id + ' / ' + pad.id + ' at line ' + pad.line,
-      )
-    // Square corners: the greatest outward distance determines the face.
-    for (const ramp of ramps) {
-      let region = poly
-      for (const other of ramps)
-        if (other !== ramp) {
-          region = split(region, (p) => ramp(p) - other(p))[0]
-          if (!valid(region)) break
+  const bounds = padSides(pad),
+    cells = padCells(pad, bounds)
+  const walls: Plane[] = bounds.filter((s) => s.wall).map((s) => (p) => -s.distance(p))
+  const level: Plane = (p) => padZ(pad, p)
+  const passes = cells.flatMap((cell) =>
+    [true, false].map((cut) => {
+      const sign = cut ? 1 : -1
+      const ramps: Plane[] = [
+        () => 0,
+        ...cell
+          .filter((s) => !s.vertical)
+          .map((s) => (p: V) => s.distance(p) / (cut ? s.cut : s.fill)),
+      ]
+      return function apply(patch: Patch): Patch[] {
+        const previous = patch.owner === pad ? patch.height : base
+        const tests: Plane[] = [
+          ...walls,
+          ...ramps.map((r) => (p: V) => sign * (previous(p) - level(p)) - r(p)),
+        ]
+        const rest: Patch[] = []
+        let poly = patch.poly
+        for (const test of tests) {
+          if (!poly.some((p) => test(p) > eps)) return [patch]
+          if (poly.every((p) => test(p) >= -eps)) continue
+          const [a, b] = split(poly, test)
+          if (!valid(a)) return [patch]
+          if (valid(b)) rest.push({ ...patch, poly: b })
+          poly = a
         }
-      if (valid(region))
-        rest.push({ poly: region, owner: pad, height: (p) => pad.level + (sign * ramp(p)) / ratio })
-    }
-    return rest
-  }
-  return { pad, bounds, apply }
+        if (patch.owner && patch.owner !== pad)
+          throw Error(
+            'Overlapping grading zones ' + patch.owner.id + ' / ' + pad.id + ' at line ' + pad.line,
+          )
+        for (const ramp of ramps) {
+          let region = poly
+          for (const other of ramps)
+            if (other !== ramp) {
+              region = split(region, (p) => ramp(p) - other(p))[0]
+              if (!valid(region)) break
+            }
+          if (valid(region))
+            rest.push({ poly: region, owner: pad, height: (p) => level(p) + sign * ramp(p) })
+        }
+        return rest
+      }
+    }),
+  )
+  return { pad, bounds, cells, passes }
 }
 
 function wallPiece(a: V, b: V, h: Plane, dx: number, dy: number, w: PadWall) {
@@ -140,7 +148,7 @@ export function gradingBuilder(t: TerrainGrid) {
   const changes: ('cut' | 'fill' | 'base')[] = []
   const byPoint = new Map<string, number>()
   const pads = t.pads!.map((pad) => ({
-    ...shape(pad),
+    ...prepared(pad),
     changedM2: 0,
     cutM3: 0,
     fillM3: 0,
@@ -210,8 +218,8 @@ export function gradingBuilder(t: TerrainGrid) {
     if (!valid(poly)) return
     let patches: Patch[] = [{ poly, height: base }]
     for (const p of pads) {
-      for (const cut of [true, false]) {
-        patches = patches.flatMap((piece) => p.apply(piece, cut))
+      for (const pass of p.passes) {
+        patches = patches.flatMap(pass)
         if (patches.length > 4096) throw Error('Reduce grading complexity at line ' + p.pad.line)
       }
     }
@@ -222,12 +230,16 @@ export function gradingBuilder(t: TerrainGrid) {
         // Keep its footprint clear of every neighbouring slope nonetheless.
         for (const other of pads) {
           if (other === study) continue
-          let overlap = poly
-          for (const side of other.bounds) {
-            overlap = split(overlap, (p) => -side.distance(p))[0]
-            if (!valid(overlap)) break
-          }
-          if (valid(overlap))
+          if (
+            other.cells.some((cell) => {
+              let overlap = poly
+              for (const side of cell) {
+                overlap = split(overlap, (p) => -side.distance(p))[0]
+                if (!valid(overlap)) return false
+              }
+              return true
+            })
+          )
             throw Error(
               'Overlapping grading zones ' +
                 study.pad.id +

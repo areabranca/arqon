@@ -1,3 +1,4 @@
+import polygonExample from '../examples/terrain-polygon.arq?raw'
 import gradingExample from '../examples/terrain-grading.arq?raw'
 import terrainTinExample from '../examples/terrain-tin.arq?raw'
 import terrainExample from '../examples/terrain.arq?raw'
@@ -176,6 +177,7 @@ const examples: Record<string, string> = {
   'Terrain.arq':terrainExample,
   'Terrain-TIN.arq':terrainTinExample,
   'Terrain-Grading.arq':gradingExample,
+  'Terrain-Polygon.arq':polygonExample,
   'Perimeter.arq':perimeterExample,
   'Foundations.arq':foundationExample,
   'Crawlspace.arq':crawlExample,
@@ -954,7 +956,7 @@ function Studio() {
         <Workspace layout={layout} change={change} actions={[
           ...(!issue&&!previewing?[['CAD 2D · DXF · Drawings',()=>setCad(true)] as [string,()=>void]]:[]),
           [t('Terrain · Import survey DXF / XYZ / CSV','Terreno · Importar levantamento DXF / XYZ / CSV'),()=>openMode('terrain','survey')],
-          ...(activeModel.routingMm?.terrain?[[t('Terrain · Building pads, slopes and retaining walls','Terreno · Plataformas, taludes e muros de suporte'),()=>openMode('terrain','grading'),'cut fill grading pad TIN cota escavação aterro implantação'] as [string,()=>void,string]]:[]),
+          ...(activeModel.routingMm?.terrain?[[t('Terrain · Building pads, slopes and retaining walls','Terreno · Plataformas, taludes e muros de suporte'),()=>openMode('terrain','grading'),'cut fill grading pad TIN cota escavação aterro implantação desenhar polígono poligonal inclinada pendente polygon draw slope'] as [string,()=>void,string]]:[]),
           [t('Fit model','Enquadrar modelo'),()=>{setPane('View');host.current?.querySelector<HTMLButtonElement>('#fit')?.click()}],
           [t('Toggle floor plan / 3D','Alternar planta / 3D'),()=>{setPane('View');host.current?.querySelector<HTMLButtonElement>('#plan')?.click()}],
           [t('Source code','Código fonte'),()=>setPane('Code')],

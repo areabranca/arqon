@@ -1,3 +1,4 @@
+import {padRing,padZ} from '../sdk/pad-geometry.js'
 import {foundations} from '../sdk/foundations.js'
 import {foundationMesh} from '../sdk/foundation-geometry.js'
 import {crawlspaces,crawlDucts} from '../sdk/crawlspace.js'
@@ -1962,8 +1963,7 @@ export function mount(
                 const id=key+'/pad/'+pad.id
                 if(hidden.has(id))continue
                 for(const wall of walls)for(const piece of wall.pieces)drawSitePart(piece,id,0x92745b)
-                const [x,y]=pad.at,[w,h]=pad.size
-                const geom=new T.BufferGeometry().setFromPoints([[x,y],[x+w,y],[x+w,y+h],[x,y+h]].map(([u,v])=>new T.Vector3(u!/1000,pad.level/1000+.003,-v!/1000)))
+                const geom=new T.BufferGeometry().setFromPoints(padRing(pad).map(([u,v])=>new T.Vector3(u/1000,padZ(pad,[u,v])/1000+.003,-v/1000)))
                 const line=new T.LineLoop(geom,new T.LineBasicMaterial({color:0xe37c17}))
                 line.position.y=base
                 group.add(line)

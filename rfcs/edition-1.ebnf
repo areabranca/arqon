@@ -196,8 +196,11 @@ perimeterDrain = "perimeterDrain", id, "diameter", length, "gravel", length, [ "
                  "path", "[", xyzPoint, ",", xyzPoint, { ",", xyzPoint }, "]", "to", id, "/", id ;
 terrain = "terrain", id, "{", "floor", id, "datum", length, "cover", length, "separation", length,
           ( gridAxes, [ terrainTin ] | terrainTin ), "existing", gridValues, "proposed", gridValues, { buildingPad }, { buriedRun }, "}" ;
-buildingPad = "pad", id, "at", pair, "size", pair, "level", length, "cut", number, "fill", number,
-              { "retain", ("west" | "east" | "south" | "north"), "thickness", length } ;
+buildingPad = "pad", id, ( "at", pair, "size", pair | polygon ), "level", length,
+              [ "slope", "(", [ "-" ], number, ",", [ "-" ], number, ")" ], padRatios,
+              { "retain", ("west" | "east" | "south" | "north" | "edge", vertexIndex), "thickness", length
+                | "edge", vertexIndex, padRatios } ;
+padRatios = "cut", number, "fill", number ;
 gridAxes = "x", gridValues, "y", gridValues ;
 terrainTin = "tin", "{", "points", "[", pair, { ",", pair }, "]",
              "faces", "[", triangle, { ",", triangle }, "]",

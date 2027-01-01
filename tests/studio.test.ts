@@ -222,3 +222,33 @@ test('reject invalid terrain axes, cardinality, references and service dimension
  for(const [a,b] of [['-2 m,4 m','4 m,4 m'],['400 mm,-100 mm,-600 mm,','400 mm,-100 mm,'],['floor Ground datum','floor Unknown datum'],['cover 200','cover -1'],['Supply water diameter 90','Supply water diameter 0'],['Supply water','Supply unknown'],['-2.5 m,-330','-200 mm,-330']] as const)
  assert.equal(compile(terrainText.replace(a,b)).success,false,a)
 })
+
+test('terrain drawing preserves directed edges, anchor levels and named pad navigation', async () => {
+  const { draftFrom, asInput, movePoint, setZ, zAt, insertPoint, removePoint } = await import(
+    '../studio/pad-draft.js'
+  )
+  const { editPad } = await import('../sdk/grading-edit.js')
+  const source = readFileSync('examples/terrain-polygon.arq', 'utf8')
+  const m = parse(source),
+    t = m.routingMm!.terrain!
+  const draft = draftFrom(t.pads![0]!)
+  assert.equal(draft.edges[5]!.kind, 'wall')
+  const pinned = setZ(draft, 2, -50, true)
+  assert.equal(pinned.level, -100)
+  assert.ok(Math.abs(zAt(pinned, draft.points[2]!) + 50) < 0.001)
+  const shifted = setZ(draft, 2, -50, false)
+  assert.equal(shifted.level, -85)
+  assert.deepEqual(shifted.slope, draft.slope)
+  const moved = movePoint(draft, 0, [100, -1000])
+  assert.equal(moved.level, -99)
+  const extra = insertPoint(moved, 4, [8500, 2000])
+  assert.equal(extra.edges[6]!.kind, 'wall')
+  assert.deepEqual(removePoint(extra, 4), moved)
+  const text = editPad(source, t, 'House', asInput(extra))
+  const after = parse(text)
+  assert.equal(after.routingMm!.terrain!.pads![0]!.walls[0]!.side, 'edge6')
+  const e = indexProject(text, after).entries.find(
+    (e) => e.key === 'Ground.@terrain/Site/pad/House',
+  )
+  assert.equal(e?.source?.start, text.indexOf('pad House'))
+})

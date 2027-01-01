@@ -185,3 +185,139 @@ test('a slope cannot override a neighbouring pad that already lies at the ungrad
     assert.ok(!r.success && r.diagnostics[0]!.code === 'P073')
   }
 })
+
+const polygonExample = readFileSync('examples/terrain-polygon.arq', 'utf8')
+const lShape =
+  'pad Garden boundary [(2 m,2 m),(8 m,2 m),(8 m,4 m),(4 m,4 m),(4 m,8 m),(2 m,8 m)] level 1 m cut 1 fill 1'
+const tri =
+  'pad Apron boundary [(2 m,2 m),(8 m,2 m),(2 m,8 m)] level 100 mm slope (10,0) cut 1 fill 1'
+const retained = [0, 1, 2].map((n) => ' retain edge ' + n + ' thickness 200 mm').join('')
+function checkFaces(src: string) {
+  const t = terrain(src),
+    mesh = terrainMesh(t, 'proposed')
+  let area = 0
+  for (const face of mesh.faces) {
+    const a = mesh.vertices[face[0]]!,
+      b = mesh.vertices[face[1]]!,
+      c = mesh.vertices[face[2]]!
+    const signed = ((b[0]! - a[0]!) * (c[1]! - a[1]!) - (c[0]! - a[0]!) * (b[1]! - a[1]!)) / 2
+    assert.ok(signed > 0)
+    area += signed
+    const [x, y, z] = [0, 1, 2].map((k) =>
+      face.reduce((s, j) => s + (mesh.vertices[j]![k]! * 1000) / 3, 0),
+    ) as [number, number, number]
+    close(grade(t, x, y)!, z)
+  }
+  close(area, earthworks(t).existingAreaM2)
+}
+test('inclined triangular pad has the analytic prism volume in either winding', () => {
+  for (const boundary of [tri, tri.replace('(8 m,2 m),(2 m,8 m)', '(2 m,8 m),(8 m,2 m)')]) {
+    const src = flat(boundary + retained)
+    const g = terrain(src),
+      s = terrainReview(model(src))!
+    close(s.pads[0]!.footprintM2, 18)
+    close(s.fillM3, 5.4)
+    close(s.cutM3, 0)
+    close(grade(g, 4000, 3000)!, 300)
+    close(grade(g, 7000, 7000)!, 0)
+    close(s.pads[0]!.walls[1]!.lengthM, Math.sqrt(72))
+    checkFaces(src)
+  }
+})
+test('on a slope, separate cut and fill at the zero line even inside the footprint', () => {
+  const src = flat(pad.replace('level 1 m', 'level -100 mm slope (10,0)') + walls)
+  const t = terrain(src)
+  close(earthworks(t).cutM3, 0.1)
+  close(earthworks(t).fillM3, 0.1)
+  close(grade(t, 5700, 5100)!, 70)
+  checkFaces(src)
+})
+test('concave offset uses the L-shaped footprint, including its reentrant corner', () => {
+  for (const shape of [
+    lShape,
+    lShape.replace(/\[.*\]/, '[(4 m,4 m),(8 m,4 m),(8 m,2 m),(2 m,2 m),(2 m,8 m),(4 m,8 m)]'),
+  ]) {
+    const src = flat(shape)
+    const t = terrain(src),
+      s = terrainReview(model(src))!
+    close(s.pads[0]!.footprintM2, 20)
+    close(grade(t, 7000, 7000)!, 0)
+    close(grade(t, 4500, 4500)!, 500)
+    close(grade(t, 7000, 3000)!, 1000)
+    close(s.pads[0]!.changedM2, 48)
+    close(s.fillM3, 20 + 12 + 4 / 3)
+    checkFaces(src)
+  }
+  const insideNotch = 'pad Other at (6 m,6 m) size (1 m,1 m) level 100 mm cut 1 fill 1'
+  assert.equal(terrain(flat(lShape + '\n' + insideNotch)).pads!.length, 2)
+  assert.equal(
+    compile(flat(lShape + '\n' + insideNotch.replace('(6 m,6 m)', '(4.5 m,6 m)'))).success,
+    false,
+  )
+})
+test('numbered edge slopes and walls are local to the directed boundary', () => {
+  const square =
+    'pad Home boundary [(4 m,4 m),(6 m,4 m),(6 m,6 m),(4 m,6 m)] level 1 m cut 1 fill 1 edge 0 cut 3 fill 2'
+  const src = flat(square),
+    g = terrain(src)
+  close(earthworks(g).fillM3, 11)
+  close(grade(g, 5000, 3000)!, 500)
+  close(grade(g, 5000, 7000)!, 0)
+  close(grade(terrain(flat(square.replace('level 1', 'level -1'))), 5000, 2500)!, -500)
+  const w = terrain(flat(square + ' retain edge 3 thickness 150 mm'))
+  close(grade(w, 3900, 5000)!, 0)
+  checkFaces(src)
+})
+test('reject self intersections, out-of-range vertices, ambiguous slope and wall rules', () => {
+  for (const bad of [
+    tri.replace('10,0', '101,0'),
+    tri.replace('2 m,2 m', '-1 m,2 m'),
+    tri.replace('(8 m,2 m)', '(8 m,8 m),(8 m,2 m)'),
+    tri + ' edge 3 cut 1 fill 2',
+    tri + ' edge 0 cut 0 fill 2',
+    tri + retained + ' edge 1 cut 3 fill 1',
+    lShape + ' edge 1 cut 1 fill 2',
+    lShape + ' retain edge 2 thickness 200 mm',
+    tri + '\n' + pad.replace('4 m,4 m', '3 m,3 m'),
+  ])
+    assert.equal(compile(flat(bad)).success, false, bad)
+})
+test('polygon source edits preserve multi-line surveys and services; inclination reaches the TIN and IFC', async () => {
+  const original = terrain(polygonExample)
+  const input = { ...original.pads![0]!, level: -150 }
+  const edited = editPad(polygonExample, original, 'House', input)
+  const g = terrain(edited)
+  assert.deepEqual(g.tin, original.tin)
+  assert.deepEqual(g.proposed, original.proposed)
+  assert.deepEqual(g.buried, original.buried)
+  assert.deepEqual(g.pads![0]!.boundary, input.boundary)
+  assert.deepEqual(g.pads![0]!.slope, [1, -0.5])
+  close(grade(g, 3000, 4000)!, -145)
+  const q = terrainReview(model(polygonExample))!
+  close(q.pads[0]!.footprintM2, 61)
+  close(q.cutM3, 14.06945956911954)
+  close(q.fillM3, 5.903535909981998)
+  assert.equal(q.pads[0]!.edge, true)
+  checkFaces(polygonExample)
+  const ifc = await exportIFC(model(edited))
+  assert.match(ifc, /Terrain\/Site\/Pad\/House\/edge5/)
+  assert.match(ifc, /Graded TIN/)
+  const invalid = polygonExample.replace('250 mm\n    buried', '250 mm buried')
+  assert.throws(() => editPad(invalid, terrain(invalid), 'House', null), /Isolate/)
+})
+test('the specified side ratio is perpendicular to the edge, including on an inclined plane', () => {
+  for (const level of [1, -1]) {
+    const src = flat(
+      pad.replace('level 1 m cut 1 fill 1', 'level ' + level + ' m slope (5,-2) cut 2 fill 2'),
+    )
+    const t = terrain(src)
+    close(grade(t, 6500, 5000)!, grade(t, 6000, 5000)! - level * 250)
+    close(grade(t, 3500, 5000)!, grade(t, 4000, 5000)! - level * 250)
+    close(grade(t, 5000, 3500)!, grade(t, 5000, 4000)! - level * 250)
+    checkFaces(src)
+  }
+  const concave = terrain(flat(lShape.replace('cut 1', 'slope (5,-2) cut 1')))
+  close(grade(concave, 8200, 3000)!, grade(concave, 8000, 3000)! - 200)
+  const r = compile(flat(pad.replace('cut 1', 'slope (50,0) cut 2')))
+  assert.ok(!r.success && r.diagnostics[0]!.code === 'P073')
+})

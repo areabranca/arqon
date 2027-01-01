@@ -86,7 +86,7 @@ export function Terrain({
         {t('Cut', 'Escavação')} <b>{n(s.cutM3)} m³</b> · {t('Fill', 'Aterro')}{' '}
         <b>{n(s.fillM3)} m³</b>
       </div>
-      <Grading grid={grid} selected={selected} report={s} source={source} compile={compile} disabled={disabled} save={next=>{save(next);change({...view,surface:'proposed'})}}/>
+      <Grading rooms={model.floors.find(f=>f.name===grid.floor)?.rooms??[]} grid={grid} selected={selected} report={s} source={source} compile={compile} disabled={disabled} save={next=>{save(next);change({...view,surface:'proposed'})}}/>
       {d && (
         <>
           <select

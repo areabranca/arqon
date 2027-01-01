@@ -10,6 +10,8 @@ This document specifies that studio use. It separates the intended operating mod
 
 Use **Search** or **Alt+K** to open any of the 20 construction views, import a terrain survey or edit building pads directly. Search accepts words in any order and ignores accents. For a project with terrain, **Building pads** above the 3D view opens the proposed surface and the editor in one action. Follow the [grading exercise](terrain.md) to compare a level change before applying it.
 
+Choose **Draw polygon** or **Edit in plan** to work over the survey and room outlines. Drag a vertex to move it or drag the plus sign to split a side. Select a side to edit the slope or wall. Editing a vertex elevation translates the plane unless **Keep V1 fixed when editing Z** is selected. Verify the absolute levels, the updated volumes and any boundary warning before applying. Use **Esc** to discard the drawing.
+
 Previously, a user looking for a pad or a drain had to know which inspector and mode contained the tool. A permanent button for every mode would obscure the model. Studio keeps the contextual pad button and makes the full set searchable. The survey importer remains separate from the CAD preview. The narrow layout keeps file actions and navigation on separate rows.
 
 For the office trial, ask a first-time user to find survey import, compare two pad levels, cancel an edit and locate a buried pipe. Record time to first preview, wrong panels opened, whether they distinguish relative and absolute levels and whether they notice a truncated slope. Compare these tasks with the previous build before drawing conclusions about time saved.

@@ -1,0 +1,36 @@
+// @arqon 1
+// Illustrative TIN and platform. Levels and wall geometry are for study only.
+building TerrainStudy {
+  material Render { color "#f2eee5" }
+  material Cork { color "#c5a57a" }
+  material Block { color "#b5846f" }
+  material EPDM { color "#246498" price 12 EUR/m2 }
+  material Zinc { color "#857967" }
+  material VapourFilm { color "#8866ab" }
+  assembly Shell { layers { Render 15 mm Cork 80 mm Block 190 mm Render 15 mm } }
+  floor Ground {
+    height 3 m slab 200 mm exterior Shell
+    room Hall { at (0 m,0 m) size (8 m,6 m) }
+    wall Front { side Hall south }
+    wall East { side Hall east }
+    wall Back { side Hall north }
+    wall West { side Hall west }
+    roof flat thickness 220 mm
+  }
+
+  terrain Site {
+    floor Ground datum 125 m cover 200 mm separation 100 mm
+    tin {
+      points [(-2000 mm,-7000 mm),(-2000 mm,0 mm),(-2000 mm,7000 mm),(10000 mm,-7000 mm),(10000 mm,0 mm),(10000 mm,7000 mm),(0 mm,-7000 mm),(0 mm,0 mm),(0 mm,7000 mm),(8000 mm,-7000 mm),(8000 mm,0 mm),(8000 mm,7000 mm),(3000 mm,-7000 mm),(3000 mm,0 mm),(3000 mm,7000 mm)]
+      faces [(13,7,6),(13,6,12),(6,7,0),(0,7,1),(13,12,9),(13,9,10),(10,9,3),(10,3,4),(1,7,8),(7,13,8),(13,10,14),(10,4,11),(8,13,14),(1,8,2),(14,10,11),(11,4,5)]
+      contour [6,7,8]
+      contour [9,10,11]
+      breakline [12,13,14]
+    }
+    existing [600 mm, 600 mm, 600 mm, -600 mm, -600 mm, -600 mm, 400 mm, 400 mm, 400 mm, -400 mm, -400 mm, -400 mm, 100 mm, 350 mm, 100 mm]
+    proposed [600 mm, 600 mm, 600 mm, -600 mm, -600 mm, -600 mm, 400 mm, 400 mm, 400 mm, -400 mm, -400 mm, -400 mm, 100 mm, 350 mm, 100 mm]
+    pad House boundary [(0 m,-1 m),(3 m,-1 m),(3 m,-2 m),(8 m,-2 m),(8 m,6 m),(0 m,6 m)]
+      level -100 mm slope (1,-0.5) cut 2 fill 2 retain edge 5 thickness 250 mm
+    buried Supply water diameter 90 mm path [(-900 mm,-2.5 m,-330 mm),(-900 mm,-200 mm,-330 mm)]
+  }
+}

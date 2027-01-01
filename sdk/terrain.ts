@@ -1,3 +1,4 @@
+import { padRing, padZ, signedArea } from './pad-geometry.js'
 import type { Model, TerrainGrid } from './model.js'
 import {
   along,
@@ -148,6 +149,10 @@ export function terrainReview(m: Model) {
       at: pad.at,
       size: pad.size,
       level: pad.level,
+      boundary: padRing(pad).map(([x, y]): Point => [x, y, padZ(pad, [x, y])]),
+      slope: pad.slope ?? [0, 0],
+      edgeSlopes: pad.edgeSlopes ?? [],
+      footprintM2: Math.abs(signedArea(padRing(pad))) / 1e6,
       cut: pad.cut,
       fill: pad.fill,
       changedM2,

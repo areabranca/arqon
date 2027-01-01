@@ -193,10 +193,11 @@ test('IFC4 reopens the native surveyed faces, contour and breakline paths in met
   } finally { api.CloseModel(file) }
 })
 
-test('IFC4 reopens graded terrain and a separate closed retaining wall',async()=>{
+for(const [sample,side] of [['terrain-grading','west'],['terrain-polygon','edge5']])
+test('IFC4 reopens '+sample+' and a separate closed retaining wall',async()=>{
  const W=await import('web-ifc')
  const {terrainMesh}=await import('../dist/sdk/terrain-grid.js')
- const r=compile(readFileSync('examples/terrain-grading.arq','utf8'))
+ const r=compile(readFileSync('examples/'+sample+'.arq','utf8'))
  assert.ok(r.success)
  const mesh=terrainMesh(r.model.routingMm.terrain,'proposed')
  const api=new W.IfcAPI()
@@ -215,7 +216,7 @@ test('IFC4 reopens graded terrain and a separate closed retaining wall',async()=
    assert.deepEqual(design.CoordIndex.map(f=>f.map(i=>i.value-1)),mesh.faces)
    for(const [i,p] of design.Coordinates.CoordList.entries())
      for(const [j,z] of p.entries())assert.ok(Math.abs(z.value-mesh.vertices[i][j])<1e-8)
-   const wall=parts(W.IFCWALL,'Terrain/Site/Pad/House/west')
+   const wall=parts(W.IFCWALL,'Terrain/Site/Pad/House/'+side)
    assert.ok(wall.length>0)
    for(const piece of wall)assert.ok(piece.Closed.value===true||piece.Closed.value==='T')
  }finally{api.CloseModel(file)}

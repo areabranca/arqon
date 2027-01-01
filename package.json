@@ -1,6 +1,6 @@
 {
   "name": "@areabranca/arqon",
-  "version": "1.0.0-rc.18.75",
+  "version": "1.0.0-rc.18.76",
   "description": "Arqon by Areabranca: language for architecture projects, oriented toward AI. Compile, query and review .arq buildings, and export IFC4.",
   "homepage": "https://arqon.areabranca.pt/",
   "bugs": "https://github.com/areabranca/arqon/issues",
@@ -166,6 +166,7 @@
     "examples/terrain.arq",
     "examples/terrain-tin.arq",
     "examples/terrain-grading.arq",
+    "examples/terrain-polygon.arq",
     "examples/topography.dxf",
     "examples/topography-controls.csv",
     "examples/topography-2026-09-10.xyz",

@@ -386,6 +386,10 @@ With the proposal unchanged, cut rises from 21 to 30.24 m³ and fill falls from 
 
 Choose **Load demo DXF** on Terrain.arq. Assign COTAS to spot heights, CURVAS to contours and TALUDE to breaklines. Check the 16 constrained triangles against the control file. Two checkpoints fall inside the network and one lies outside. The synthetic example gives a 14.14 mm RMS on the TIN and 30.60 mm on the sampled grid. Studio defaults to **Native TIN** for DXF. Select **Sampled grid** before applying to reproduce the grid comparison. Keep the report and DXF separately.
 
+### Draw a sloping building pad
+
+[Open Terrain-Polygon.arq](./models/terrain-polygon.arq) and choose **Building pads → Edit in plan**. The L-shaped example has 61 m², rises 1% in X and falls 0.5% in Y. Try dragging a vertex or adjusting the elevation with V1 fixed. Review the cut, fill and boundary warning before applying. See the [walkthrough](./terrain.md) for edge rules and units.
+
 ### Terrain grading and building pads
 
 [Open Terrain-Grading.arq](./models/terrain-grading.arq). Click **Building pads** above the model, or use **Alt+K** and search for **slopes**. Change the local level from −0.10 to −0.20 m and preview. Cut rises from 11.784 to 16.015 m³ and fill falls from 3.416 to 1.512 m³. Check the boundary warning before applying a change. The [terrain guide](./terrain.md) explains the slope ratios, wall geometry and limits of the estimates.

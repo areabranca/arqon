@@ -3,12 +3,36 @@
 //! one simple boundary, the winding number is exactly the coverage count.
 use super::{
     geometry::{cross, on, Point},
-    model::{BuildingPad, PadWall, TerrainTin},
+    model::{BuildingPad, PadSlope, PadWall, TerrainTin},
     Parser, Result,
 };
 use std::collections::{BTreeMap, BTreeSet};
 
 impl Parser {
+    fn pad_ratios(&mut self) -> Result<(f64, f64)> {
+        self.take("cut")?;
+        let cut = self.number()?;
+        self.take("fill")?;
+        let fill = self.number()?;
+        if ![cut, fill].iter().all(|v| (0.01..=100.0).contains(v)) {
+            return Err(self.error(
+                "P073",
+                "Use cut/fill ratios from 0.01 to 100 horizontal per vertical",
+            ));
+        }
+        Ok((cut, fill))
+    }
+    fn pad_percent(&mut self) -> Result<f64> {
+        let negative = self.peek() == "-";
+        if negative {
+            self.take("-")?;
+        }
+        let n = self.number()?;
+        if n > 100. {
+            return Err(self.error("P073", "Pad slope must be within -100 to 100 percent"));
+        }
+        Ok(if negative { -n } else { n })
+    }
     pub(super) fn building_pads(
         &mut self,
         tin: Option<&TerrainTin>,
@@ -20,6 +44,7 @@ impl Parser {
         }
         let mut pads: Vec<BuildingPad> = Vec::new();
         let ring = tin.map(outline);
+        let mut footprints: Vec<Vec<Point>> = Vec::new();
         let mut ids = BTreeSet::new();
         while self.peek() == "pad" {
             let line = self.tokens[self.pos].0;
@@ -28,23 +53,47 @@ impl Parser {
             if !ids.insert(id.clone()) || pads.len() >= 16 {
                 return Err(self.error("P073", "Use up to 16 distinct pad names"));
             }
-            self.take("at")?;
-            let at = self.xy()?;
-            self.take("size")?;
-            let size = self.xy()?;
+            let polygon = self.peek() == "boundary";
+            let footprint = if polygon {
+                let poly = self.polygon()?;
+                if poly.len() > 64 {
+                    return Err(self.error("P073", "Use up to 64 pad vertices"));
+                }
+                poly
+            } else {
+                self.take("at")?;
+                let [x, y] = self.xy()?;
+                self.take("size")?;
+                let [w, d] = self.xy()?;
+                if w <= 0 || d <= 0 {
+                    return Err(self.error("P073", "Use positive pad dimensions"));
+                }
+                vec![(x, y), (x + w, y), (x + w, y + d), (x, y + d)]
+            };
+            let at = [
+                footprint.iter().map(|p| p.0).min().unwrap(),
+                footprint.iter().map(|p| p.1).min().unwrap(),
+            ];
+            let size = [
+                footprint.iter().map(|p| p.0).max().unwrap() - at[0],
+                footprint.iter().map(|p| p.1).max().unwrap() - at[1],
+            ];
             let level = self.dim("level")?;
-            self.take("cut")?;
-            let cut = self.number()?;
-            self.take("fill")?;
-            let fill = self.number()?;
-            if size.iter().any(|&v| v <= 0)
-                || ![cut, fill].iter().all(|v| (0.01..=100.0).contains(v))
-            {
-                return Err(self.error("P073","Use positive pad dimensions and cut/fill ratios from 0.01 to 100 horizontal per vertical"));
-            }
-            if pads
+            let slope = if self.peek() == "slope" {
+                self.take("slope")?;
+                self.take("(")?;
+                let x = self.pad_percent()?;
+                self.take(",")?;
+                let y = self.pad_percent()?;
+                self.take(")")?;
+                Some([x, y])
+            } else {
+                None
+            };
+            let (cut, fill) = self.pad_ratios()?;
+            if footprints
                 .iter()
-                .any(|p| (0..2).all(|k| at[k] < p.at[k] + p.size[k] && p.at[k] < at[k] + size[k]))
+                .any(|other| super::geometry::overlap(&footprint, other))
             {
                 return Err(self.error("P073", "Overlapping building pads"));
             }
@@ -57,23 +106,62 @@ impl Parser {
                 return Err(self.error("P073", "Pad outside proposed grid"));
             }
             if let Some(ring) = &ring {
-                let [x, y] = at;
-                let [w, d] = size;
-                let footprint = [(x, y), (x + w, y), (x + w, y + d), (x, y + d)];
                 if !super::geometry::contains(ring, &footprint) {
                     return Err(self.error("P073", "Pad outside surveyed TIN"));
                 }
             }
+            let n = footprint.len();
+            let sign = super::geometry::twice(&footprint).signum();
+            let convex = (0..n).all(|i| {
+                cross(footprint[i], footprint[(i + 1) % n], footprint[(i + 2) % n]).signum() == sign
+            });
             let mut walls = Vec::new();
+            let mut overrides = Vec::new();
             let mut seen = BTreeSet::new();
-            while self.peek() == "retain" {
-                self.take("retain")?;
-                let side = self.name()?;
+            while self.peek() == "edge" || self.peek() == "retain" {
+                let retain = self.peek() == "retain";
+                if retain {
+                    self.take("retain")?;
+                }
+                let side = if polygon {
+                    self.take("edge")?;
+                    let edge = self.physical_index()?;
+                    if edge >= n {
+                        return Err(self.error("P073", "Pad edge index outside boundary"));
+                    }
+                    if !retain {
+                        if !convex {
+                            return Err(
+                                self.error("P073", "Use common cut and fill on a concave pad")
+                            );
+                        }
+                        if !seen.insert(format!("edge{edge}")) {
+                            return Err(self.error("P073", "Duplicate pad edge"));
+                        }
+                        let (cut, fill) = self.pad_ratios()?;
+                        overrides.push(PadSlope { edge, cut, fill });
+                        continue;
+                    }
+                    if footprint
+                        .iter()
+                        .any(|&p| cross(footprint[edge], footprint[(edge + 1) % n], p) * sign < 0)
+                    {
+                        return Err(self
+                            .error("P073", "Place a retaining wall on an outer supporting edge"));
+                    }
+                    format!("edge{edge}")
+                } else {
+                    if !retain {
+                        return Err(self.error("P073", "Use boundary for numbered pad edges"));
+                    }
+                    let side = self.name()?;
+                    if !matches!(side.as_str(), "west" | "east" | "south" | "north") {
+                        return Err(self.error("P073", "Unknown pad side"));
+                    }
+                    side
+                };
                 let thickness = self.dim("thickness")?;
-                if !matches!(side.as_str(), "west" | "east" | "south" | "north")
-                    || !seen.insert(side.clone())
-                    || thickness <= 0
-                {
+                if !seen.insert(side.clone()) || thickness <= 0 {
                     return Err(self.error(
                         "P073",
                         "Use a distinct pad side and positive retaining wall thickness",
@@ -81,7 +169,12 @@ impl Parser {
                 }
                 walls.push(PadWall { side, thickness });
             }
+            let boundary = polygon.then(|| footprint.iter().map(|&(x, y)| [x, y]).collect());
+            footprints.push(footprint);
             pads.push(BuildingPad {
+                boundary,
+                slope,
+                edge_slopes: (!overrides.is_empty()).then_some(overrides),
                 id,
                 line,
                 end_line: self.tokens[self.pos - 1].0,

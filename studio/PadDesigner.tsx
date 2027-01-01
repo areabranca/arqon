@@ -1,0 +1,511 @@
+import { useEffect, useRef, useState } from 'react'
+import { createPortal } from 'react-dom'
+import { Undo2, Redo2, X, Trash2, Check, PenLine } from 'lucide-react'
+import { t } from '../web/locale'
+import { editPad } from '../sdk/grading-edit'
+import { signedArea, supportingEdges } from '../sdk/pad-geometry'
+import { terrainReview } from '../sdk/terrain'
+import type { BuildingPad, Result, Room, TerrainGrid } from '../sdk/model'
+import {
+  asInput,
+  draftFrom,
+  movePoint,
+  removePoint,
+  setZ,
+  zAt,
+  type Draft,
+  type Edge,
+} from './pad-draft'
+import { PadMap } from './PadMap'
+import './pad-designer.css'
+
+type Report = NonNullable<ReturnType<typeof terrainReview>>
+type State = { draft: Draft; index: number }
+type Preview = { draft: Draft; base: string; next: string; grid: TerrainGrid; report: Report }
+const fmt = (n: number) => n.toLocaleString(t('en-GB', 'pt-PT'), { maximumFractionDigits: 3 })
+function Numeric({
+  name,
+  label,
+  value,
+  update,
+  step = 0.001,
+  min,
+  max,
+}: {
+  name: string
+  label: string
+  value: number
+  update: (x: number) => void
+  step?: number
+  min?: number
+  max?: number
+}) {
+  // Keep intermediate strings (a minus sign or decimal point) while the field has focus.
+  const ref = useRef<HTMLInputElement>(null)
+  useEffect(() => {
+    const input = ref.current!
+    if (input !== document.activeElement) input.value = String(value)
+  }, [value])
+  return (
+    <label>
+      {label}
+      <input
+        ref={ref}
+        type="number"
+        name={name}
+        defaultValue={value}
+        required
+        step={step}
+        min={min}
+        max={max}
+        onChange={(e) => {
+          const n = e.target.valueAsNumber
+          if (Number.isFinite(n)) update(n)
+        }}
+        onBlur={(e) => {
+          if (e.target.validity.valid) e.target.value = String(value)
+        }}
+      />
+    </label>
+  )
+}
+export function PadDesigner({
+  pad,
+  rooms,
+  source,
+  grid,
+  report,
+  compile,
+  close,
+  apply,
+  feedback,
+}: {
+  pad: BuildingPad | undefined
+  rooms: Room[]
+  source: string
+  grid: TerrainGrid
+  report: Report
+  compile: (s: string) => Result
+  close: () => void
+  apply: (next: string, id: string) => void
+  feedback: (e: unknown) => string
+}) {
+  const dialog = useRef<HTMLDialogElement>(null),
+    controls = useRef<HTMLDivElement>(null)
+  const [state, set] = useState<State>(() => ({ draft: draftFrom(pad), index: 0 }))
+  const initial = useRef(JSON.stringify(state.draft))
+  const unchanged = JSON.stringify(state.draft) === initial.current
+  const past = useRef<State[]>([]),
+    future = useRef<State[]>([])
+  const { draft: d, index: i } = state
+  const [lock, pin] = useState(false)
+  const [preview, setPreview] = useState<Preview>()
+  const [error, warn] = useState('')
+  const [invalid, block] = useState(false)
+  const point = d.points[i],
+    edge = d.edges[i],
+    n = d.points.length
+  const next = (i + 1) % n
+  const supports = supportingEdges(d.points)
+  function change(draft: Draft, index = i) {
+    past.current = [...past.current.slice(-79), state]
+    future.current = []
+    set({ draft, index })
+  }
+  function undo(back: boolean) {
+    const from = back ? past : future,
+      to = back ? future : past
+    const dest = from.current.pop()
+    if (dest) {
+      to.current.push(state)
+      set(dest)
+    }
+  }
+  function setEdge(e: Edge) {
+    change({ ...d, edges: d.edges.map((a, j) => (j === i ? e : a)) })
+  }
+  function select(index: number) {
+    set({ ...state, index })
+  }
+  useEffect(() => {
+    const el = dialog.current!
+    el.showModal()
+    return () => el.close()
+  }, [])
+  useEffect(() => {
+    block(!!controls.current?.querySelector(':invalid'))
+  }, [state])
+  useEffect(() => {
+    warn('')
+    if (pad && unchanged) {
+      setPreview({ base: source, draft: d, next: source, grid, report })
+      return
+    }
+    if (!d.closed || !d.id || invalid) return
+    const tmr = setTimeout(() => {
+      try {
+        const next = editPad(source, grid, pad?.id ?? '', asInput(d))
+        const result = compile(next)
+        if (!result.success) throw Error(result.diagnostics[0]?.message)
+        setPreview({
+          base: source,
+          draft: d,
+          next,
+          grid: result.model.routingMm!.terrain!,
+          report: terrainReview(result.model)!,
+        })
+      } catch (e) {
+        warn(feedback(e))
+      }
+    }, 180)
+    return () => clearTimeout(tmr)
+  }, [d, source, invalid])
+  const current = preview?.draft === d && preview.base === source && !invalid ? preview : undefined
+  const info = current?.report.pads.find((p) => p.id === d.id)
+  const message = invalid
+    ? t('Review the highlighted values.', 'Reveja os campos assinalados.')
+    : error ||
+      (!d.closed
+        ? t(
+            'Select the first vertex to close the boundary.',
+            'Selecione o primeiro vértice para fechar o limite.',
+          )
+        : !d.id
+          ? t('Name the pad to calculate volumes.', 'Indique o nome para calcular os volumes.')
+          : !current
+            ? t('Calculating…', 'A calcular…')
+            : info?.edge
+              ? t('Grading reaches the survey boundary.', 'A modelação atinge o limite do terreno.')
+              : '')
+  const ratios = (
+    r: { cut: number; fill: number },
+    update: (v: { cut: number; fill: number }) => void,
+    prefix = '',
+  ) => (
+    <div className="pd-pair">
+      {(['cut', 'fill'] as const).map((key) => (
+        <Numeric
+          key={key}
+          name={prefix + key}
+          label={key === 'cut' ? t('Cut', 'Escavação') : t('Fill', 'Aterro')}
+          min={0.01}
+          max={100}
+          value={r[key]}
+          update={(v) => update({ ...r, [key]: v })}
+        />
+      ))}
+    </div>
+  )
+  return createPortal(
+    <dialog
+      className="pad-designer"
+      ref={dialog}
+      onCancel={(e) => {
+        e.preventDefault()
+        close()
+      }}
+      aria-label={t('Edit pad in plan', 'Editar plataforma em planta')}
+      onKeyDown={(e) => {
+        if (
+          (e.metaKey || e.ctrlKey) &&
+          e.key.toLowerCase() === 'z' &&
+          !(e.target instanceof HTMLInputElement)
+        ) {
+          e.preventDefault()
+          undo(!e.shiftKey)
+        }
+      }}
+    >
+      <div className="pd-wrap">
+        <header>
+          <PenLine />
+          <h2>{pad ? t('Edit pad', 'Editar plataforma') : t('Draw pad', 'Desenhar plataforma')}</h2>
+          <span>
+            {grid.id} · {grid.floor}
+          </span>
+          <button
+            type="button"
+            aria-label={t('Undo', 'Desfazer')}
+            disabled={!past.current.length}
+            onClick={() => undo(true)}
+          >
+            <Undo2 />
+          </button>
+          <button
+            type="button"
+            aria-label={t('Redo', 'Refazer')}
+            disabled={!future.current.length}
+            onClick={() => undo(false)}
+          >
+            <Redo2 />
+          </button>
+          <button type="button" onClick={close} aria-label={t('Cancel', 'Cancelar')}>
+            <X />
+          </button>
+        </header>
+        <div className="pd-work">
+          <section className="pd-left">
+            <div className="pd-strip">
+              <span>
+                {d.closed
+                  ? t(
+                      'Drag a vertex to move it or drag + to insert one. Select a side to edit it.',
+                      'Arraste um vértice para o mover ou o + para inserir outro. Selecione um lado para o editar.',
+                    )
+                  : t('Click to mark each vertex.', 'Clique para marcar cada vértice.')}
+              </span>
+              {!d.closed ? (
+                <button
+                  type="button"
+                  disabled={n < 3}
+                  data-close-ring
+                  onClick={() => change({ ...d, closed: true }, 0)}
+                >
+                  {t('Close boundary', 'Fechar limite')}
+                </button>
+              ) : (
+                <strong>{fmt(Math.abs(signedArea(d.points)) / 1e6)} m²</strong>
+              )}
+            </div>
+            <PadMap
+              grid={grid}
+              rooms={rooms}
+              original={pad?.id ?? ''}
+              draft={d}
+              index={i}
+              select={select}
+              change={change}
+              preview={current?.grid}
+            />
+            <div className="pd-legend">
+              <span>{t('Cut', 'Escavação')}</span>
+              <span>{t('Fill', 'Aterro')}</span>
+              <span>{t('Rooms', 'Compartimentos')}</span>
+              <small>{t('Relative to base proposal', 'Face à proposta de base')}</small>
+            </div>
+          </section>
+          <div
+            className="pd-controls"
+            ref={controls}
+            onInput={() => block(!!controls.current?.querySelector(':invalid'))}
+          >
+            {pad ? (
+              <h3>{pad.id}</h3>
+            ) : (
+              <label>
+                {t('Pad name', 'Nome da plataforma')}
+                <input
+                  data-pad-name
+                  name="padName"
+                  placeholder={t('Letter first, no spaces', 'Comece por uma letra, sem espaços')}
+                  pattern="[A-Za-z][A-Za-z0-9_]*"
+                  value={d.id}
+                  onChange={(e) => change({ ...d, id: e.target.value })}
+                />
+              </label>
+            )}
+            <section>
+              <h3>
+                {t('Boundary', 'Limite')} · {n} {t('vertices', 'vértices')}
+              </h3>
+              {point ? (
+                <div key={i}>
+                  <div className="pd-point">
+                    <select
+                      aria-label={t('Vertex', 'Vértice')}
+                      value={i}
+                      onChange={(e) => select(+e.target.value)}
+                    >
+                      {d.points.map((p, j) => (
+                        <option key={j} value={j}>
+                          V{j + 1} · {fmt((grid.datum + zAt(d, p)) / 1000)} m
+                        </option>
+                      ))}
+                    </select>
+                    <button
+                      type="button"
+                      data-delete-point
+                      disabled={d.closed && n <= 3}
+                      aria-label={t('Remove vertex', 'Remover vértice')}
+                      onClick={() => change(removePoint(d, i), Math.max(0, i - 1))}
+                    >
+                      <Trash2 />
+                    </button>
+                  </div>
+                  <div className="pd-pair">
+                    {([0, 1] as const).map((k) => (
+                      <Numeric
+                        key={k}
+                        name={k ? 'vy' : 'vx'}
+                        label={k ? 'Y (m)' : 'X (m)'}
+                        value={point[k] / 1000}
+                        update={(v) =>
+                          change(
+                            movePoint(
+                              d,
+                              i,
+                              k
+                                ? [point[0], Math.round(v * 1000)]
+                                : [Math.round(v * 1000), point[1]],
+                            ),
+                          )
+                        }
+                      />
+                    ))}
+                  </div>
+                  <div className="pd-pair">
+                    <Numeric
+                      name="vz"
+                      label={t('Local Z (m)', 'Cota local (m)')}
+                      value={Math.round(zAt(d, point)) / 1000}
+                      update={(v) => change(setZ(d, i, Math.round(v * 1000), lock))}
+                    />
+                    <label>
+                      {t('Absolute Z', 'Cota absoluta')}
+                      <b>{fmt((grid.datum + zAt(d, point)) / 1000)} m</b>
+                    </label>
+                  </div>
+                  {i !== 0 && (
+                    <label className="pd-check">
+                      <input
+                        type="checkbox"
+                        checked={lock}
+                        onChange={(e) => pin(e.target.checked)}
+                      />
+                      {t('Keep V1 fixed when editing Z', 'Fixar V1 ao editar a cota')}
+                    </label>
+                  )}
+                  <small>
+                    {lock && i !== 0
+                      ? t('Adjusts the plane through V1.', 'Ajusta a pendente a partir de V1.')
+                      : t(
+                          'Editing Z moves the whole plane.',
+                          'Alterar a cota desloca todo o plano.',
+                        )}
+                  </small>
+                </div>
+              ) : (
+                <small>
+                  {t(
+                    'Place the first vertex on the survey.',
+                    'Marque o primeiro vértice sobre o levantamento.',
+                  )}
+                </small>
+              )}
+            </section>
+            <section>
+              <h3>{t('Platform gradient', 'Pendente da plataforma')}</h3>
+              <div className="pd-pair">
+                {([0, 1] as const).map((k) => (
+                  <Numeric
+                    key={k}
+                    name={k ? 'sy' : 'sx'}
+                    label={k ? 'Y (%)' : 'X (%)'}
+                    min={-100}
+                    max={100}
+                    step={1e-8}
+                    value={d.slope[k]}
+                    update={(v) => change({ ...d, slope: k ? [d.slope[0], v] : [v, d.slope[1]] })}
+                  />
+                ))}
+              </div>
+              <small>
+                {t(
+                  'Positive values rise along the axis. V1 stays fixed.',
+                  'Valores positivos sobem no sentido do eixo. V1 mantém a cota.',
+                )}
+              </small>
+            </section>
+            <section>
+              <h3>{t('Side slopes · H per 1 V', 'Taludes · H por 1 V')}</h3>
+              {ratios({ cut: d.cut, fill: d.fill }, (r) => change({ ...d, ...r }))}
+              {edge && d.closed && (
+                <div className="pd-side" key={i}>
+                  <label>
+                    {t('Side', 'Lado')} V{i + 1} → V{next + 1}
+                    <select
+                      name="edgeMode"
+                      value={edge.kind}
+                      onChange={(e) =>
+                        setEdge(
+                          e.target.value === 'wall'
+                            ? { kind: 'wall', thickness: 200 }
+                            : e.target.value === 'slope'
+                              ? { kind: 'slope', cut: d.cut, fill: d.fill }
+                              : { kind: 'default' },
+                        )
+                      }
+                    >
+                      <option value="default">{t('Common slopes', 'Taludes gerais')}</option>
+                      <option value="slope" disabled={!supports.every(Boolean)}>
+                        {t('Custom slopes', 'Taludes próprios')}
+                      </option>
+                      <option value="wall" disabled={!supports[i]}>
+                        {t('Retaining wall', 'Muro de suporte')}
+                      </option>
+                    </select>
+                  </label>
+                  {edge.kind === 'slope' &&
+                    ratios(
+                      { cut: edge.cut, fill: edge.fill },
+                      (r) => setEdge({ kind: 'slope', ...r }),
+                      'edge-',
+                    )}
+                  {edge.kind === 'wall' && (
+                    <Numeric
+                      name="thickness"
+                      value={edge.thickness}
+                      step={1}
+                      min={1}
+                      label={t('Thickness (mm)', 'Espessura (mm)')}
+                      update={(thickness) => setEdge({ kind: 'wall', thickness })}
+                    />
+                  )}
+                  {!supports.every(Boolean) && (
+                    <small>
+                      {t(
+                        'Concave boundaries use common slopes. Walls require a supporting edge.',
+                        'Limites côncavos usam taludes gerais. Os muros exigem um lado exterior de apoio.',
+                      )}
+                    </small>
+                  )}
+                </div>
+              )}
+            </section>
+          </div>
+        </div>
+        <footer>
+          <div className="pd-totals" data-pad-totals aria-live="polite">
+            <div>
+              <small>{t('Total cut', 'Escavação total')}</small>
+              {fmt(report.cutM3)} → <b>{current ? fmt(current.report.cutM3) : '…'} m³</b>
+            </div>
+            <div>
+              <small>{t('Total fill', 'Aterro total')}</small>
+              {fmt(report.fillM3)} → <b>{current ? fmt(current.report.fillM3) : '…'} m³</b>
+            </div>
+          </div>
+          <div className="pd-message" role={invalid || error ? 'alert' : 'status'}>
+            {message}
+          </div>
+          <button type="button" onClick={close}>
+            {t('Cancel', 'Cancelar')}
+          </button>
+          <button
+            type="button"
+            className="pd-save"
+            data-apply-drawing
+            disabled={!current || current.next === source || unchanged}
+            onClick={() => {
+              if (current) apply(current.next, d.id)
+            }}
+          >
+            <Check />
+            {t('Apply pad', 'Aplicar plataforma')}
+          </button>
+        </footer>
+      </div>
+    </dialog>,
+    document.body,
+  )
+}

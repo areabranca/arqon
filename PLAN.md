@@ -2,13 +2,17 @@
 
 The [roadmap](ROADMAP.md) covers the longer term. This plan tracks one working milestone and its successor. At each handoff, record what passed, move incomplete work forward explicitly and update both files.
 
-## v1.0.0-rc.18.75 · Terrain grading and building pads
+## v1.0.0-rc.18.76 · Advanced terrain grading
 
-Run the [grading exercise](docs/terrain.md) and check the proposed TIN, wall profiles and separate volumes. Use [Studio search](docs/studio.md) to open the inspector directly. Compare the warning at the second level with the survey boundary.
+Replay the [L-shaped platform](docs/terrain.md). Verify the anchor, edge direction and signed slopes in Studio. Move a vertex, compare cut and fill, undo the move and reopen the IFC4 surface. Review the warning at the survey boundary.
 
 ### Next · Field validation and Studio trial
 
 Check first-use navigation with an architect. Compare a real ZWCAD survey with independent field controls. Review datum, omitted entities, grid resolution and departures at retaining walls with the project team.
+
+## v1.0.0-rc.18.75 · Terrain grading and building pads
+
+Run the [grading exercise](docs/terrain.md) and check the proposed TIN, wall profiles and separate volumes. Use [Studio search](docs/studio.md) to open the inspector directly. Compare the warning at the second level with the survey boundary.
 
 ## v1.0.0-rc.18.74 · Native TIN terrain
 
