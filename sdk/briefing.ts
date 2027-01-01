@@ -1,3 +1,4 @@
+import { quality, type Study } from './quality.js'
 import { revision } from './review.js'
 import type { Model, Result } from './model.js'
 
@@ -43,6 +44,7 @@ export type Briefing = {
   options: Option[]
   legup: Archive
   history: Event[]
+  quality?: Study
 }
 function check(v: unknown, msg: string): asserts v {
   if (!v) throw Error(msg)
@@ -224,6 +226,8 @@ export async function assess(b: Briefing, compile: Compiler, bound?: string) {
       revision: await revision(row.source),
       subject: await digest({ brief, option: o }),
       ...measure(r.model, b.requirements),
+      qualityRevision: await digest({ source: o.sha256, study: b.quality ?? {} }),
+      quality: quality(r.model, b.quality),
     })
   }
   if (bound !== undefined) {

@@ -37,6 +37,8 @@ Manter uma base aprovada imutável. Criar três alternativas com a mesma origem.
 
 ## 2 · Qualidade arquitetónica
 
+Ver o [estudo comparativo](quality.md) e a [proposta de elementos físicos e redes](native-elements.md).
+
 Comparar três plantas com os mesmos pressupostos. Começar pelo percurso entrada–cozinha, separação social, privada e de serviço, acessibilidade, folgas do mobiliário e ligação sala–jardim. Mostrar percursos, distâncias e pontos de conflito em planta. Avaliar privacidade, orientação, luz natural, implantação e terreno quando houver informação sobre vizinhos, cotas e obstruções. Distinguir exposição solar de uma simulação de iluminação natural.
 
 Para estudar menos 20 m², quantificar reduções por espaço, citar a exigência que cada alternativa preserva ou compromete e voltar a testar circulação e mobiliário. Comparar quantidades e preços datados. Se nenhuma opção cumprir o briefing, explicar o impedimento.

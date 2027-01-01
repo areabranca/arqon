@@ -2,13 +2,17 @@
 
 The [roadmap](ROADMAP.md) covers the longer term. This plan tracks one working milestone and its successor. At each handoff, record what passed, move incomplete work forward explicitly and update both files.
 
+## v1.0.0-rc.18.64 · Architectural quality intelligence
+
+Replay the [three options](docs/quality.md) in Studio and MCP. Check that C has the shortest entrance to kitchen route and still crosses the living room. Missing garage evidence must remain unknown. Preserve approval A. Site privacy, actual daylight, accessible paths and desktop Archicad validation remain open.
+
+### Next · RC.18.65 Native physical elements
+
+Follow the [migration and services plan](docs/native-elements.md). Start with skylights and site walls and compare geometry after serialization before adding new service routes.
+
 ## v1.0.0-rc.18.63 · Briefing, design alternatives and approvals
 
 Replay [the briefing case](docs/briefing.md). Check that A stays approved while C is latest. Verify the small office in B, the 20 m² reduction in C and the unresolved privacy check. Compare the same case through the packaged MCP and Studio. A local decision record requires a presentation. Live LegUp authentication and desktop Archicad checks remain pending.
-
-### Next · RC.18.64 Architectural quality
-
-Build a room and door adjacency graph. Check entrance-to-kitchen routes, social and private zones, disconnected spaces and furniture clearances. Distinguish measured geometry from assumptions and items requiring site evidence.
 
 ## v1.0.0-rc.18.62 · Decision impact and LegUp
 

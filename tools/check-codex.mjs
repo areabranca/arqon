@@ -74,6 +74,7 @@ const response=JSON.parse(execFileSync(process.execPath, server.args, {
 const comparison=JSON.parse(response.result.content[0].text)
 assert.deepEqual(comparison.candidates,['C'])
 assert.equal(comparison.approved,'A')
+assert.equal(comparison.options[2].quality.routes[0].distanceM,13.07)
 console.log('Packaged briefing comparison passed')
 const [head, body] = source.split('floor Ground')
 assert.ok(body)

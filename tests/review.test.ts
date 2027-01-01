@@ -424,3 +424,50 @@ test('offline LegUp import pins options without inventing approvals or overwriti
     rmSync(dir, { recursive: true, force: true })
   }
 })
+
+import { quality } from '../sdk/quality.js'
+test('quality compares the same route, floor area and use envelope without changing decisions', async () => {
+  const b = briefCase()
+  const { report: r } = await assess(b, compile)
+  const [a, small, c] = r.options.map((x) => x.quality)
+  assert.deepEqual(
+    r.options.map(
+      (x) => x.quality.routes.map((r) => (r.status === 'connected' ? r.distanceM : null))[0],
+    ),
+    [14.31, 13.649, 13.07],
+  )
+  assert.equal(a!.circulationPercent, 13.636)
+  assert.equal(c!.circulationPercent, 15)
+  assert.equal(small!.furniture[0]?.fits, false)
+  assert.equal(c!.furniture[0]?.clear, true)
+  assert.ok(c!.routes[2]?.status === 'connected' && c!.routes[0]?.status === 'connected')
+  assert.deepEqual(c!.routes[2]?.conflicts, ['Desk'])
+  assert.equal(c!.routes[3]?.status, 'unknown')
+  assert.deepEqual(c!.routes[0]?.doors, ['Ground.Entrada', 'Ground.D1', 'Ground.D2'])
+  b.quality!.north = 90
+  const next = (await assess(b, compile)).report
+  assert.equal(next.approved, 'A')
+  assert.equal(next.options[0]?.subject, r.options[0]?.subject)
+  assert.notEqual(next.options[0]?.qualityRevision, r.options[0]?.qualityRevision)
+  assert.equal(next.options[0]?.quality.spaces[0]?.windows[0]?.azimuth, 90)
+  b.quality!.north = -1
+  await assert.rejects(assess(b, compile), /Invalid quality/)
+})
+test('a shared wall cannot substitute for a door, and missing evidence remains unknown', () => {
+  const source = readFileSync('examples/briefing-c.arq', 'utf8')
+  const r = compile(source.replace(/door D2 [^\n]*/, ''))
+  assert.ok(r.success)
+  const q = quality(r.model, briefCase().quality)
+  assert.equal(q.routes[0]?.status, 'disconnected')
+  assert.equal(q.spaces.find((s) => s.id === 'Ground.Cozinha')?.reachable, false)
+  assert.deepEqual(q.adjacency.find((w) => w.wall === 'Ground.Copa')?.doors, [])
+  const bare = quality(r.model)
+  assert.equal(bare.circulationPercent, null)
+  assert.equal(bare.spaces[0]?.reachable, null)
+  assert.equal(bare.spaces[0]?.windows[0]?.azimuth, null)
+  const aligned = compile(source.replace('host Interior offset 1 m', 'host Interior offset 500 mm'))
+  assert.ok(aligned.success)
+  assert.ok(
+    quality(aligned.model, briefCase().quality).sightlines.some((x) => x.room === 'Ground.Quarto1'),
+  )
+})

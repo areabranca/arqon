@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+import { quality } from './quality.js'
 import { assess } from './briefing.js'
 import { impact } from './impact.js'
 import { thermal, insulation } from './thermal.js'
@@ -61,6 +62,7 @@ const tools = [
     inputSchema: inline(
       object(
         {
+          quality: { type: 'boolean', description: 'Room and door adjacency and exterior window ratios. For named routes and zones use compare_alternatives.' },
           thermal: {
             type: 'boolean',
             description:
@@ -85,7 +87,7 @@ const tools = [
   ...reports,
   {
     name: 'compare_alternatives',
-    description: 'Read an explicit arqon.briefing.v1 JSON case, including LegUp versions. Report measured requirements, missing evidence, net room area deltas, partial costs and client history. No decisions or writes.',
+    description: 'Read an explicit arqon.briefing.v1 JSON case, including LegUp versions. Report routes, furniture clearances, zone transitions, window ratios, measured requirements, missing evidence, net room area deltas, partial costs and client history. No decisions or writes.',
     inputSchema: object({caseJson:{type:'string',minLength:1,maxLength:4194304}}),
     annotations:{readOnlyHint:true},
   },
@@ -249,17 +251,18 @@ async function call(name: string, args: ChangeRequest) {
     }
   }
   if (name === 'read_project') {
-    const options = args as { supports?: unknown; thermal?: unknown }
+    const options = args as { supports?: unknown; thermal?: unknown; quality?: unknown }
     if (
-      Object.keys(args).some((k) => k !== 'supports' && k !== 'thermal') ||
+      Object.keys(args).some((k) => k !== 'supports' && k !== 'thermal' && k !== 'quality') ||
       ('thermal' in options && typeof options.thermal !== 'boolean') ||
-      (options.supports && options.thermal) ||
+      ('quality' in options && typeof options.quality !== 'boolean') || [options.supports,options.thermal,options.quality].filter(Boolean).length>1 ||
       ('supports' in options && typeof options.supports !== 'boolean')
     )
-      throw Error('Expected one optional report flag (thermal or supports).')
+      throw Error('Expected one optional report flag (thermal, quality or supports).')
     const r = compile(source)
     if (!r.success) return r
     const { model } = r
+    if (options.quality) return {revision:await revision(source),quality:quality(model)}
     if (options.thermal)
       return { revision: await revision(source), thermal: thermal(model, insulation(source)) }
     if (options.supports)
@@ -354,7 +357,7 @@ for await (const line of createInterface({ input: process.stdin, crlfDelay: Infi
       result: {
         protocolVersion: versions.mcp,
         capabilities: { tools: {} },
-        serverInfo: { name: 'arqon', version: '1.0.0-rc.18.63' },
+        serverInfo: { name: 'arqon', version: '1.0.0-rc.18.64' },
       },
     })
   else if (method === 'ping') send(id, { result: {} })

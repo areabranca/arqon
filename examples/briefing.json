@@ -183,5 +183,51 @@
         }
       }
     ]
+  },
+  "quality": {
+    "entry": "Ground.Entrada",
+    "north": 0,
+    "zones": {
+      "Ground.Sala": "social",
+      "Ground.Hall": "circulation",
+      "Ground.Cozinha": "service",
+      "Ground.Quarto1": "private",
+      "Ground.Quarto2": "private",
+      "Ground.Escritorio": "private",
+      "Ground.Banho": "service"
+    },
+    "routes": [
+      {
+        "id": "Compras",
+        "from": "Ground.Entrada",
+        "to": "Ground.Cozinha"
+      },
+      {
+        "id": "Noite",
+        "from": "Ground.Quarto1",
+        "to": "Ground.Banho"
+      },
+      {
+        "id": "Trabalho",
+        "from": "Ground.Entrada",
+        "to": "Ground.Escritorio"
+      },
+      {
+        "id": "Garagem",
+        "from": "Ground.Garagem",
+        "to": "Ground.Cozinha"
+      }
+    ],
+    "furniture": [
+      {
+        "id": "Desk",
+        "room": "Ground.Escritorio",
+        "x": 0.3,
+        "y": 2.4,
+        "width": 1.4,
+        "depth": 0.7,
+        "clearance": 0.25
+      }
+    ]
   }
 }

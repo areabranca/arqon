@@ -1,3 +1,4 @@
+import { Quality } from './Quality'
 import { useState, useLayoutEffect, useRef } from 'react'
 import { assess, record, type Action, type Briefing } from '../sdk/briefing.js'
 import type { Model, Result } from '../sdk/model.js'
@@ -174,6 +175,7 @@ export function Alternatives({ compile, show, close, sample }: Props) {
               'Custo parcial. A pré-visualização mantém a fonte original.',
             )}
           </p>
+          <Quality q={option.quality} />
           {!!option.roomChanges.length && (
             <details open>
               <summary>{t('Room changes', 'Diferenças por compartimento')} · m²</summary>

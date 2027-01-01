@@ -1654,3 +1654,9 @@ dialog button {
 .alternatives [data-result=unknown] b {color:#8f5708}
 .alternatives [data-result=pass] b {color:#087960}
 .alternatives .actions {margin-top:8px;flex-wrap:wrap}
+.alternatives .quality{margin:12px 0;padding:12px;border:1px solid #ccdcd7;border-radius:10px;font-size:12px;line-height:1.55;overflow-wrap:anywhere}
+.alternatives .quality h4{margin:0 0 6px}
+.alternatives .quality svg{display:block;width:100%;max-height:270px;margin:6px auto}
+.alternatives .quality select{max-width:100%;min-width:0;width:100%;font-size:12px}
+.alternatives .quality b{color:#a34123}
+.alternatives .quality details{margin-top:8px}
