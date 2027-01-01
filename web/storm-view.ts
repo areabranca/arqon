@@ -81,6 +81,7 @@ export function stormMeshes(
         new T.MeshStandardMaterial({ color: study ? color : 0x476575, side: T.DoubleSide }),
       ),
     )
+    result.at(-1)!.userData.routeKey='from' in p?'pipe/'+(p.installation?.id??p.from+'_'+p.to):'node/'+p.id
   }
   if (study)
     for (const {
@@ -96,6 +97,7 @@ export function stormMeshes(
         }),
       )
       dot.position.set(x / 1000, z / 1000, -y / 1000)
+      dot.userData.routeKey='node/'+id
       result.push(dot)
     }
   return result

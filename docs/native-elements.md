@@ -53,4 +53,4 @@ Distinguir extração local das instalações sanitárias e ventilação mecâni
 
 ## RC.18.68 · Desvão sanitário ventilado
 
-Representar a caixa de ar sob a laje, compartimentação por fundações, cotas do terreno e aberturas de comunicação. Comparar respiros diretos na fachada com condutas embutidas ou exteriores prolongadas até à cobertura. Distinguir ventilação do desvão da ventilação dos espaços habitados. Identificar zonas sem ligação, interferências e terminais obstruídos. Documentar hipóteses sobre humidade e exigir avaliação técnica antes de concluir desempenho ou dimensionamento.
+O [guia de desvãos](crawlspace.md) inclui um ensaio de isolamento. No Explorador, selecione a passagem Link ou um dos respiros. Em Construção escolha Desvãos sanitários e simule uma obstrução. A fundação e os furos continuam sujeitos a confirmação.

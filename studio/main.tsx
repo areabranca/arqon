@@ -1,3 +1,4 @@
+import crawlExample from '../examples/crawlspace.arq?raw'
 import singleExample from '../examples/single-flow.arq?raw'
 import airExample from '../examples/ventilation.arq?raw'
 import fanExample from '../examples/wc-extraction.arq?raw'
@@ -167,6 +168,7 @@ const examples: Record<string, string> = {
   'DecisionImpact.arq':decisionExample,
   'Gullies.arq':boxStudy,
   'SingleFlow.arq':singleExample,
+  'Crawlspace.arq':crawlExample,
   'Ventilation.arq':airExample,
   'WC.arq':fanExample,
   'Downpipes.arq':routingExample,
@@ -264,6 +266,12 @@ function Explorer({
   }, [selected])
   const groups = new Map<string, Entry[]>()
   const category = (e: Entry) =>
+    e.key.includes(".@crawlspace/")? t("Crawl spaces","Desvãos sanitários"):
+    e.key.includes(".@ventilation/")? t("Ventilation","Ventilação e VMC"):
+    e.kind==="shaft"? t("Shafts","Courettes"):
+    e.kind==="siteWall"?t("Site walls and fences","Muros e vedações"):
+    ["skylight","catchment","roofSheet"].includes(e.kind)?t("Roof elements","Coberturas e claraboias"):
+    /\.@(drainage|stormwater)\//.test(e.key)?t("Stormwater","Águas pluviais"):
     ['beam', 'column', 'deck'].includes(e.kind)
       ? t('Structure', 'Estrutura')
       : e.kind === 'slab' ? t('Slabs', 'Lajes')
@@ -281,7 +289,7 @@ function Explorer({
   for (const e of entries) {
     if (
       !e.key.toLowerCase().includes(filter.toLowerCase()) &&
-      !e.kind.includes(filter.toLowerCase())
+      !category(e).toLowerCase().includes(filter.toLowerCase()) && !e.kind.toLowerCase().includes(filter.toLowerCase())
     )
       continue
     const key = e.floor + ' / ' + category(e)
@@ -421,7 +429,8 @@ function Studio() {
     [redo, setRedo] = useState(false)
   const [message, setMessage] = useState('')
   const [buildView,setBuildView]=useState(standardView)
-  function changeBuild(view:BuildView){setBuildView(view);viewer.current?.construction?.(view)}
+  const currentView=useRef(standardView)
+  function changeBuild(view:BuildView){currentView.current=view;setBuildView(view);viewer.current?.construction?.(view)}
   const [layers, setLayers] = useState(allLayers)
   function updateLayers(value: Layers) {
     setLayers(value)
@@ -596,6 +605,13 @@ function Studio() {
   function select(e: Entry | undefined, mode: 'model' | 'source' | 'tree' | 'restore') {
     if (invalid.current) return
     const id = e?.key ?? ''
+    if(e&&(mode==='tree'||mode==='source')){
+      const family=id.split('.@')[1]?.split('/')[0]??''
+      const views:Record<string,BuildView['mode']>={crawlspace:'crawlspace',ventilation:'ventilation',serviceShaft:'ventilation',siteWall:'siteWalls',skylight:'catchments',catchment:'catchments',stormwater:'stormwater',roofSheet:'drainage',drainage:'drainage'}
+      const active=currentView.current.mode
+      const next=family==='serviceShaft'&&active==='stormwater'?active:views[family]??(Object.values(views).includes(active)?'architecture':active)
+      if(active!==next)changeBuild({...standardView,mode:next})
+    }
     activeKey.current = id
     setKey(id)
     if (mode !== 'model')
@@ -1199,7 +1215,7 @@ function Studio() {
                       .filter(([k]) => !target || !['Width', 'Depth'].includes(k))
                       .map(([k, v]) => (
                         <div key={k}>
-                          <dt>{({Family:t('Family','Família'),'Rough area':t('Rough area','Área bruta do vão'),'Clear area':t('Clear area','Área livre'),Volume:t('Volume','Volume'),Voids:t('Voids','Aberturas'),Thickness:t('Thickness','Espessura'),'Net area':t('Net area','Área líquida'),System:t('System','Sistema'),Type:t('Type','Tipo'),Material:'Material',Diameter:t('Diameter','Diâmetro'),Insulation:t('Insulation','Isolamento'),Fall:t('Fall','Desnível'),Slope:t('Slope','Pendente'),Start:t('Start','Início'),End:t('End','Fim'),Circuit:t('Circuit','Circuito'),Panel:t('Panel','Quadro'),Controls:t('Controls','Comanda'),Room:t('Room','Compartimento'),Void:t('Void above','Vazio acima'),Manifold:t('Manifold','Coletor'),Spacing:t('Spacing','Espaçamento'),Mount:t('Mount','Montagem'),Host:t('Host','Vão ou parede'),Width:t('Width','Largura'),Depth:t('Depth','Profundidade'),Height:t('Height','Altura'),Top:t('Top','Cota superior'),Box:t('Box','Caixa'),Closed:t('Closed','Fechado'),Motor:'Motor'} as Record<string,string>)[k] ?? k}</dt>
+                          <dt>{({Exits:t('Exits','Saídas'),From:t('From','Origem'),To:t('To','Destino'),Flow:t('Flow','Caudal'),Length:t('Length','Comprimento'),Status:t('Status','Estado'),Network:t('Network','Rede'),Access:t('Access','Acesso'),Size:t('Size','Dimensões'),Gates:t('Gates','Portões'),Area:t('Area','Área'),Position:t('Position','Posição'),Family:t('Family','Família'),'Rough area':t('Rough area','Área bruta do vão'),'Clear area':t('Clear area','Área livre'),Volume:t('Volume','Volume'),Voids:t('Voids','Aberturas'),Thickness:t('Thickness','Espessura'),'Net area':t('Net area','Área líquida'),System:t('System','Sistema'),Type:t('Type','Tipo'),Material:'Material',Diameter:t('Diameter','Diâmetro'),Insulation:t('Insulation','Isolamento'),Fall:t('Fall','Desnível'),Slope:t('Slope','Pendente'),Start:t('Start','Início'),End:t('End','Fim'),Circuit:t('Circuit','Circuito'),Panel:t('Panel','Quadro'),Controls:t('Controls','Comanda'),Room:t('Room','Compartimento'),Void:t('Void above','Vazio acima'),Manifold:t('Manifold','Coletor'),Spacing:t('Spacing','Espaçamento'),Mount:t('Mount','Montagem'),Host:t('Host','Vão ou parede'),Width:t('Width','Largura'),Depth:t('Depth','Profundidade'),Height:t('Height','Altura'),Top:t('Top','Cota superior'),Box:t('Box','Caixa'),Closed:t('Closed','Fechado'),Motor:'Motor'} as Record<string,string>)[k] ?? k}</dt>
                           <dd>{v}</dd>
                         </div>
                       ))}

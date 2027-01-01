@@ -62,3 +62,37 @@ test('library insertion preserves existing rooms and generates distinct names', 
     }
   }
 })
+
+import {crawlspaces,exportIFC} from '../sdk/index.js'
+const voidSource=readFileSync('examples/crawlspace.arq','utf8')
+test('native Explorer keys are unique and resolve to the declaration even with duplicate local names',()=>{
+ for(const [file,name,kind] of [
+ ['crawlspace','Link','passage'],['ventilation','Branch','duct'],['native-site-walls','Garden','siteWall'],
+ ['native-skylights','Studio','skylight'],['route-installation','Drop','pipe'],['native-drainage','downpipe','drainage'],
+ ['route-installation','Core','serviceShaft'],['native-gullies','Yard','node']
+ ] as const){
+ const text='// '+kind+' '+name+'\r\n'+readFileSync('examples/'+file+'.arq','utf8').replaceAll('\n','\r\n')
+ const {entries}=indexProject(text,parse(text))
+ const e=entries.find(e=>e.name===name&&e.key.includes('.@'))
+ assert.equal(e?.source?.kind,kind,file)
+ assert.ok(e!.source!.start>10)
+ assert.equal(atOffset(entries,e!.source!.start,e!.key)?.key,e!.key)
+ assert.equal(new Set(entries.map(v=>v.key)).size,entries.length)
+ }
+})
+test('crawlspace reports connected exits and volume independently of room ventilation',async()=>{
+ const model=parse(voidSource)
+ const space=crawlspaces(model)[0]!
+ assert.equal(space.volumeM3,38.4)
+ assert.deepEqual(space.zones.map(z=>z.exits.length),[3,3])
+ assert.equal(space.vents[3]!.path.at(-1)![2],3600)
+ assert.equal((await exportIFC(model)).match(/IFCDUCTSEGMENT\(/g)?.length,6)
+ const closed=voidSource.replace('to East','to East blocked')
+ assert.deepEqual(crawlspaces(parse(closed))[0]!.zones.map(z=>z.status),['single','multiple'])
+ for(const text of [closed.replace('mount direct','mount direct blocked'),closed.replace('grade -800','grade -650')])
+ assert.deepEqual(crawlspaces(parse(text))[0]!.zones.map(z=>z.status),['isolated','multiple'])
+})
+test('reject invalid crawlspace geometry, adjacency, references and diameters',()=>{
+ for(const [a,b] of [['-1 m','-100 mm'],['to East','to West'],['Ground/Front','Ground/Gone'],['at (4 m','at (3 m'],['at (4 m','at (5 m'],['diameter 240','diameter 810'],['offset 3 m','offset 0 m'],['vent Grille','vent Link']] as const)
+ assert.equal(compile(voidSource.replace(a,b)).success,false,a)
+})

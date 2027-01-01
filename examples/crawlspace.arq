@@ -1,0 +1,21 @@
+// @arqon 1
+// Close Link to isolate West from the two risers. The dimensions are illustrative.
+building Courtyard {
+  material Block { color "#cec8bc" }
+  assembly Shell { layers { Block 300 mm } }
+  floor Ground {
+    height 3 m slab 200 mm exterior Shell
+    room Hall { at (0 m,0 m) size (8 m,6 m) }
+    wall Front { side Hall south }
+    roof flat thickness 200 mm
+  }
+  crawlspace Void {
+    floor Ground ground -1 m grade -800 mm
+    zone West at (0 m,0 m) size (4 m,6 m)
+    zone East at (4 m,0 m) size (4 m,6 m)
+    passage Link from West side east offset 3 m diameter 240 mm to East
+    vent Grille from West side west offset 2 m diameter 160 mm mount direct
+    vent Stack from East side east offset 4 m diameter 160 mm mount external top 3.6 m
+    vent Inner from East side south offset 2 m diameter 120 mm mount embedded Ground/Front top 3.6 m
+  }
+}

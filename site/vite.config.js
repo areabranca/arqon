@@ -1,12 +1,38 @@
 import { readFileSync } from 'node:fs'
 import { notices } from './notices.mjs'
 import { defineConfig } from 'vite'
+const resources = [
+  ...['crawlspace', 'ventilation', 'routing', 'native-elements', 'directives'].map((id) => [
+    id + '.md',
+    readFileSync('../docs/' + id + '.md', 'utf8')
+      .replaceAll('../examples/', './models/')
+      .replaceAll('../rfcs/', 'https://github.com/areabranca/arqon/blob/main/rfcs/'),
+  ]),
+  ...[
+    'crawlspace',
+    'wc-extraction',
+    'single-flow',
+    'ventilation',
+    'route-installation',
+    'native-gullies',
+    'native-skylights',
+    'native-site-walls',
+    'native-drainage',
+    'native-stormwater',
+    'native-rainfall',
+  ].map((id) => ['models/' + id + '.arq', readFileSync('../examples/' + id + '.arq')]),
+]
 export default defineConfig(({ mode }) => ({
   base: './',
   plugins: [
     {
       name: 'arqon-documents',
       configureServer(server) {
+        for (const [path, data] of resources)
+          server.middlewares.use('/' + path, (_, res) => {
+            res.setHeader('Content-Type', 'text/plain; charset=utf-8')
+            res.end(data)
+          })
         server.middlewares.use('/notices.txt', (_, res) => {
           res.setHeader('Content-Type', 'text/plain')
           res.end(notices())
@@ -15,6 +41,7 @@ export default defineConfig(({ mode }) => ({
       generateBundle() {
         for (const [fileName, source] of [
           ['guide.md', readFileSync('guide.md')],
+          ...resources,
           ['notices.txt', notices()],
         ])
           this.emitFile({ type: 'asset', fileName, source })

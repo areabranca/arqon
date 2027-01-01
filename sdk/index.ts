@@ -103,3 +103,4 @@ export function restorePhysical(model: import('./model.js').Model, source = ''):
   return withReturns(() => ({ success: true, model: structuredClone(model), diagnostics: [] }))(source)
 }
 export { ventilation } from './ventilation.js'
+export { crawlspaces } from './crawlspace.js'

@@ -1,3 +1,4 @@
+import {crawlspaces,crawlDucts} from '../sdk/crawlspace.js'
 import {airGeometry,ventilation} from '../sdk/ventilation.js'
 import {siteWalls} from '../sdk/site-walls.js'
 import {sillSolids} from '../sdk/sill-drain.js'
@@ -69,7 +70,7 @@ import type {
 type Roof =
   | { kind: 'roof'; area: number; thickness: number }
   | { kind: 'slab'; area: number; thickness: number }
-type Entity = Form | Member | Sill | Slats | Shutter | Ceiling | Tiling | Underfloor | Roof | Room | Wall | Opening | Stair
+type Entity = {nativeKey:string} | Form | Member | Sill | Slats | Shutter | Ceiling | Tiling | Underfloor | Roof | Room | Wall | Opening | Stair
 type Mesh = T.Mesh<T.BufferGeometry, T.MeshStandardMaterial>
 type Label = HTMLDivElement & { point: T.Vector3; span: number }
 interface Elements {
@@ -304,6 +305,13 @@ export function mount(
   const references = new WeakMap<T.Object3D, ReferenceGroup>()
   const meshes: Mesh[] = []
   const owners = new WeakMap<T.Object3D, Entity>()
+  const nativeOwners=new Map<string,{nativeKey:string}>()
+  function native(mesh:Mesh,key:string){
+    let owner=nativeOwners.get(key)
+    if(!owner){owner={nativeKey:key};nativeOwners.set(key,owner)}
+    mesh.userData.buildWall=true
+    register(mesh,owner)
+  }
   function register(mesh: Mesh, item: Entity) {
     owners.set(mesh, item)
     meshes.push(mesh)
@@ -837,6 +845,7 @@ export function mount(
 
   let selected: string | null = null
   function keyOf(item: Entity | undefined | null) {
+    if(item&&"nativeKey" in item)return item.nativeKey
     if (item)
       for (const f of model.floors) {
         for (const [key, p] of plates) if (p === item) return key
@@ -882,7 +891,7 @@ export function mount(
         if (switchFloor) fit()
       }
     }
-    const item = local.startsWith('@slab')
+    const item = nativeOwners.get(id) ?? (local.startsWith('@slab')
       ? plates.get(floor.name + '.' + local)
       : local === '@roof'
         ? roofs.get(floor)
@@ -896,7 +905,7 @@ export function mount(
           floor.forms?.find(g=>g.id===local)??floor.shutters?.find((s) => s.id === local) ??
           floor.sills?.find((s) => s.id === local) ??
           floor.slats?.find((s) => s.id === local) ??
-          (floor.stair?.id === local ? floor.stair : null))
+          (floor.stair?.id === local ? floor.stair : null)))
     select(item, false)
   }
   function select(item: Entity | null | undefined, notify = true) {
@@ -913,7 +922,7 @@ export function mount(
     const fmt = (n: number) => +n.toFixed(3)
     $('#info').textContent = !item
       ? ''
-      : 'role' in item?item.id+' · '+fmt(item.volume)+' m³': 'kind' in item && (item.kind === 'roof' || item.kind === 'slab')
+      : 'nativeKey' in item ? item.nativeKey.split('/').at(-1)! : 'role' in item?item.id+' · '+fmt(item.volume)+' m³': 'kind' in item && (item.kind === 'roof' || item.kind === 'slab')
         ? (item.kind === 'slab' ? t('Slab', 'Laje') : t('Flat roof', 'Cobertura plana')) +
           ' · ' +
           fmt(item.area) +
@@ -1057,7 +1066,7 @@ export function mount(
   const reviewMembers=new Set<string>()
   let activeHost='', activeLeaf=0, leafStart=0
   function drawWall(w: Wall, floor: Floor) {
-    if(construction.mode==='ventilation'||construction.mode==='siteWalls'||construction.mode==='rainfall'||construction.mode==='stormwater'||construction.mode==='catchments')return
+    if(construction.mode==='crawlspace'||construction.mode==='ventilation'||construction.mode==='siteWalls'||construction.mode==='rainfall'||construction.mode==='stormwater'||construction.mode==='catchments')return
     const limit =
       (plan
         ? Math.min(1.2, floor.height * 0.7)
@@ -1842,7 +1851,7 @@ export function mount(
     remaining=3000
     fallback=0
     const mode=construction.mode
-    const isolated=mode==='ventilation'||mode==='siteWalls'||mode==='rainfall'||mode==='stormwater'||mode==='catchments'||mode==='drainage'||mode==='insulation'||mode==='waterproofing'
+    const isolated=mode==='crawlspace'||mode==='ventilation'||mode==='siteWalls'||mode==='rainfall'||mode==='stormwater'||mode==='catchments'||mode==='drainage'||mode==='insulation'||mode==='waterproofing'
     const mappedWalls=masonry(model)
     const active=mappedWalls.find(r=>r.spec.host===construction.junctionHost)??mappedWalls[0]
     activeHost=active?.spec.host??''
@@ -1868,6 +1877,7 @@ export function mount(
     clearSections()
     group.clear()
     refreshFurniture()
+    nativeOwners.clear()
     meshes.length = 0
     labels.replaceChildren()
     $('footer').replaceChildren()
@@ -1924,10 +1934,30 @@ export function mount(
           const alert=mode==='siteWalls'&&p.role==='footing'&&r.issues.some(i=>i.includes(':'))
           const mesh=new T.Mesh(flat,new T.MeshStandardMaterial({color:alert?'#c44226':p.color,transparent:wire,opacity:wire?.4:1,side:T.DoubleSide}))
           mesh.userData.buildWall=true
-          mesh.raycast=()=>{}
-          meshes.push(mesh);group.add(mesh)
+          native(mesh,floor.name+'.@siteWall/'+r.spec.id)
         }
       }
+        if(mode==='crawlspace'||(mode==='architecture'&&layers.architecture&&!plan)){
+          for(const s of crawlspaces(model))if(s.floor===floor.name){
+            const prefix=floor.name+'.@crawlspace/'+s.id+'/'
+            for(const z of s.zones){
+              const [w,d]=z.size
+              const color=z.status==='isolated'?0xbf4030:z.status==='multiple'?0x128980:0xd99131
+              const volume=new T.Mesh(new T.BoxGeometry(w/1000,s.height/1000,d/1000),new T.MeshStandardMaterial({color,transparent:true,opacity:.18,depthWrite:false}))
+              volume.position.set((z.at[0]+w/2)/1000,(s.ground+s.underside)/2000,-(z.at[1]+d/2)/1000)
+              native(volume,prefix+'zone/'+z.id)
+              const frame=new T.LineSegments(new T.EdgesGeometry(volume.geometry),new T.LineBasicMaterial({color}))
+              frame.position.copy(volume.position);group.add(frame);sections.push(frame)
+            }
+            for(const {vent:v,mesh:m} of crawlDucts(s)){
+              const g=new T.BufferGeometry()
+              g.setAttribute('position',new T.Float32BufferAttribute(m.faces.flatMap(f=>f.flatMap(i=>{const [x,y,z]=m.vertices[i]!;return [x,z,-y]})),3))
+              g.computeVertexNormals()
+              const mesh=new T.Mesh(g,new T.MeshStandardMaterial({color:!v.open?0xd33c28:v.to?0x2964ce:v.mode==='embedded'?0x815bba:0x007767,side:T.DoubleSide}))
+              native(mesh,prefix+(v.to?'passage/':'vent/')+v.id)
+            }
+          }
+        }
         if(mode==='ventilation'){
           for(const room of floor.rooms){
             const outline=new T.Shape(room.boundary.map(([x,y])=>new T.Vector2(x,y)))
@@ -1953,8 +1983,7 @@ export function mount(
             const color=p.role==='unit'?0x39435d:p.role==='junction'?0x8699a2:['intake','supply'].includes(p.role)?0x009d9f:0xe37839
             const mesh=new T.Mesh(g,new T.MeshStandardMaterial({color,side:T.DoubleSide}))
             mesh.userData.buildWall=true
-            mesh.raycast=()=>{}
-            meshes.push(mesh);group.add(mesh)
+            native(mesh,floor.name+'.@ventilation/'+s.id+(p.duct?'/duct/':'/node/')+p.id)
           }
         }
         if((mode==='ventilation'||mode==='stormwater')&&index===(all?0:focus)){
@@ -1963,16 +1992,15 @@ export function mount(
             const mesh=new T.Mesh(new T.BoxGeometry(w/1000,h/1000,d/1000),new T.MeshStandardMaterial({color:0x008878,transparent:true,opacity:.18,depthWrite:false,side:T.DoubleSide}))
             mesh.position.set((x+w/2)/1000,(z+h/2)/1000-floor.elevation,-(y+d/2)/1000)
             mesh.userData.buildWall=true
-            meshes.push(mesh);group.add(mesh)
+            native(mesh,model.floors[0]!.name+'.@serviceShaft/'+s.id)
           }
         }
         if(mode==='siteWalls'||mode==='rainfall'||mode==='stormwater'||mode==='services' ||(mode==='architecture'&&requested.services&&!plan&&!$('#cut').checked))
           for(const n of stormwater(model))if(n.floor===floor.name){
             const c=catchments(model).find(c=>c.spec.id===n.spec.roof)!
-            const owner:Roof={kind:'roof',area:c.surfaceM2,thickness:c.spec.mm/1000}
             for(const mesh of stormMeshes(n,c,mode==='stormwater'||mode==='rainfall',mode==='rainfall'?rainfall(model).find(r=>r.spec.roof===n.spec.roof)?.pipes??[]:undefined)){
               mesh.userData.buildWall=true
-              register(mesh,owner)
+              native(mesh,mesh.userData.routeKey?floor.name+'.@stormwater/'+n.spec.roof+'/'+mesh.userData.routeKey:floor.name+'.@catchment/'+c.spec.id)
             }
           }
       if (layers.architecture) {
@@ -1986,22 +2014,21 @@ export function mount(
             const glass=p.kind==='glass'
             const mesh=new T.Mesh(g,new T.MeshStandardMaterial({color:p.color,side:T.DoubleSide,transparent:glass,opacity:glass?.44:1,roughness:glass?.12:.76}))
             mesh.userData.buildWall=true
-            register(mesh,{kind:'roof',area:l.surfaceM2,thickness:l.spec.curb/1000})
+            native(mesh,floor.name+'.@skylight/'+l.spec.id)
           }
         if(mode==='catchments'||(mode==='architecture'&&$('#roof').checked&&!plan&&!$('#cut').checked))
           for(const c of catchments(model))if(c.spec.floor===floor.name){
-            const owner:Roof={kind:'roof',area:c.surfaceM2,thickness:c.spec.mm/1000}
             for(const mesh of roofMeshes(c,mode==='catchments')){
               mesh.userData.buildWall=true
-              register(mesh,owner)
+              native(mesh,floor.name+'.@catchment/'+c.spec.id)
             }
           }
         if(mode!=='rainfall'&&mode!=='stormwater'&&mode!=='catchments'&&(mode==='drainage'||(!plan&&!$('#cut').checked))&&mode!=='structure'&&mode!=='insulation'&&(mode!=='sequence'||construction.phase>=2))
         for(const d of drainage(model))if(d.floor===floor.name){
-          const wall=floor.walls.find(w=>w.id===d.wall)!
+          let partKey=floor.name+".@roofSheet/"+d.roof
           function show(mesh:Mesh){
             mesh.userData.buildWall=true
-            register(mesh,wall)
+            native(mesh,partKey)
           }
           function surface(m:ReturnType<typeof formMesh>,color:number){
             const g=new T.BufferGeometry()
@@ -2010,7 +2037,7 @@ export function mount(
             show(new T.Mesh(g,new T.MeshStandardMaterial({color,side:T.DoubleSide})))
           }
           for(const p of runs(model).find(r=>r.id===d.roof)!.pieces)surface(p.mesh!,mode==='architecture'?0x56646c:0x327da0)
-          for(const p of d.parts)surface(p.mesh,p.kind==='outlet'?0xf0af45:0x28465a)
+          for(const p of d.parts){partKey=floor.name+'.@drainage/'+d.roof+'/part/'+p.kind;surface(p.mesh,p.kind==='outlet'?0xf0af45:0x28465a)}
           if(mode!=='drainage')continue
           const pt=(p:number[],lift:number)=>new T.Vector3(p[0]!,p[2]!+lift,-p[1]!)
           const signal=d.issues.length?0xff6126:0x23db98
@@ -2424,7 +2451,10 @@ export function mount(
       ),
       camera,
     )
-    for (const hit of ray.intersectObjects(meshes)) {
+    // Let ducts inside translucent shafts and zones win over their container.
+    const hits=ray.intersectObjects(meshes).filter(hit=>hit.object.visible)
+    const container=(obj:T.Object3D)=>{const owner=owners.get(obj);return owner&&'nativeKey' in owner&&(/\.@serviceShaft\/|\/zone\//.test(owner.nativeKey))}
+    for (const hit of hits.sort((a,b)=>Number(!!container(a.object))-Number(!!container(b.object)))) {
       if(renderer.clippingPlanes.some(p=>p.distanceToPoint(hit.point)<0))continue
       const g = references.get(hit.object)
       if (!g) {

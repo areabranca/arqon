@@ -363,6 +363,136 @@
       ],
       "type": "object"
     },
+    "CrawlVent": {
+      "additionalProperties": false,
+      "properties": {
+        "blocked": {
+          "type": "boolean"
+        },
+        "diameter": {
+          "type": "integer"
+        },
+        "from": {
+          "type": "string"
+        },
+        "host": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "id": {
+          "type": "string"
+        },
+        "line": {
+          "minimum": 0,
+          "type": "integer"
+        },
+        "mode": {
+          "$ref": "#/definitions/VentMount"
+        },
+        "offset": {
+          "type": "integer"
+        },
+        "side": {
+          "$ref": "#/definitions/VentSide"
+        },
+        "to": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "top": {
+          "type": [
+            "integer",
+            "null"
+          ]
+        }
+      },
+      "required": [
+        "blocked",
+        "diameter",
+        "from",
+        "host",
+        "id",
+        "line",
+        "mode",
+        "offset",
+        "side",
+        "to",
+        "top"
+      ],
+      "type": "object"
+    },
+    "CrawlZone": {
+      "additionalProperties": false,
+      "properties": {
+        "at": {
+          "items": {
+            "type": "integer"
+          },
+          "maxItems": 2,
+          "minItems": 2,
+          "type": "array"
+        },
+        "id": {
+          "type": "string"
+        },
+        "size": {
+          "items": {
+            "type": "integer"
+          },
+          "maxItems": 2,
+          "minItems": 2,
+          "type": "array"
+        }
+      },
+      "required": [
+        "at",
+        "id",
+        "size"
+      ],
+      "type": "object"
+    },
+    "Crawlspace": {
+      "additionalProperties": false,
+      "properties": {
+        "floor": {
+          "type": "string"
+        },
+        "grade": {
+          "type": "integer"
+        },
+        "ground": {
+          "type": "integer"
+        },
+        "id": {
+          "type": "string"
+        },
+        "vents": {
+          "items": {
+            "$ref": "#/definitions/CrawlVent"
+          },
+          "type": "array"
+        },
+        "zones": {
+          "items": {
+            "$ref": "#/definitions/CrawlZone"
+          },
+          "type": "array"
+        }
+      },
+      "required": [
+        "floor",
+        "grade",
+        "ground",
+        "id",
+        "vents",
+        "zones"
+      ],
+      "type": "object"
+    },
     "Detailing": {
       "additionalProperties": false,
       "properties": {
@@ -1832,6 +1962,15 @@
     "RoutingMm": {
       "additionalProperties": false,
       "properties": {
+        "crawlspaces": {
+          "items": {
+            "$ref": "#/definitions/Crawlspace"
+          },
+          "type": [
+            "array",
+            "null"
+          ]
+        },
         "drains": {
           "items": {
             "$ref": "#/definitions/RoofDrain"
@@ -2596,6 +2735,24 @@
         "wall",
         "finish",
         "ceiling"
+      ],
+      "type": "string"
+    },
+    "VentMount": {
+      "enum": [
+        "direct",
+        "embedded",
+        "external",
+        "passage"
+      ],
+      "type": "string"
+    },
+    "VentSide": {
+      "enum": [
+        "west",
+        "east",
+        "north",
+        "south"
       ],
       "type": "string"
     },

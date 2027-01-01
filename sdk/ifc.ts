@@ -1,3 +1,4 @@
+import {crawlspaces,crawlDucts} from "./crawlspace.js"
 import {ventilation,airGeometry} from "./ventilation.js"
 import {siteWalls} from './site-walls.js'
 import {skylights,grossRoof} from './skylights.js'
@@ -389,6 +390,11 @@ export async function exportIFC(model: Model, options: IfcOptions = {}): Promise
         const part=product(type!,id,place(base),bodyMesh(p.mesh),tag!,true,text(p.role))
         properties(id,part,{Host:w.spec.id,Role:p.role,Construction:w.spec.kind,Operation:p.gate?.type,RetainedHeight:(w.spec.retained??0)/1000,NetVolume:p.volume})
       }
+    }
+    for(const s of crawlspaces(model))if(s.floor===f)for(const {vent:v,index,mesh} of crawlDucts(s)){
+      const id="Crawlspace/"+s.id+"/"+v.id+"/"+index
+      const part=product("DUCTSEGMENT",id,place(base),bodyMesh(mesh),".RIGIDSEGMENT.")
+      properties(id,part,{Zone:v.from,To:v.to??"outside",Mount:v.mode,Diameter:v.diameter/1000,Status:v.open?"open":"obstructed"})
     }
     for(const s of ventilation(model))if(s.floor===f){
       for(const p of airGeometry(s)){

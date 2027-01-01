@@ -1,3 +1,4 @@
+import {crawlspaces} from "./crawlspace.js"
 import {ventilation} from './ventilation.js'
 import {siteWalls} from './site-walls.js'
 import {skylights} from './skylights.js'
@@ -386,6 +387,7 @@ export function billOfQuantities(model: Model): BillRow[] {
       add(role==='footing'||role==='post'?'structure':'walls',role==='footing'?'slab':role==='post'?'column':'profile_wall',w.spec.floor,'m3',volume,id,{detail:id+' · '+role+' · '+w.spec.kind})
     for(const g of w.spec.gates??[])add('openings','door',w.spec.floor,'un',1,id+'/'+g.at,{detail:g.type+' · '+g.width+' mm'})
   }
+  for(const s of crawlspaces(model))for(const d of s.vents)add("ducts","duct",s.floor,"m",d.lengthM,"Crawlspace/"+s.id+"/"+d.id,{detail:"Ø "+d.diameter+" mm · "+d.mode})
   for(const s of ventilation(model))for(const d of s.runs){
     add('ducts','duct',s.floor,'m',d.lengthM,'Ventilation/'+s.id+'/'+d.id,{detail:(d.height?d.width+' × '+d.height:'Ø '+d.width)+' mm · '+d.stream+' · '+d.mode})
   }

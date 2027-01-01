@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+import {crawlspaces} from "./crawlspace.js"
 import {ventilation} from "./ventilation.js"
 import { stormwater } from './stormwater.js'
 import { quality } from './quality.js'
@@ -301,6 +302,7 @@ async function call(name: string, args: ChangeRequest) {
       ...(model.routingMm ? {
         routingMm:model.routingMm,
         ventilation:ventilation(model),
+        crawlspaces:crawlspaces(model),
         routeReview:stormwater(model).map(n=>({
           roof:n.spec.roof,transitions:n.transitions,
           pipes:n.pipes.map(p=>({from:p.from,to:p.to,lengthM:p.lengthM,installation:p.installation})),
@@ -369,7 +371,7 @@ for await (const line of createInterface({ input: process.stdin, crlfDelay: Infi
       result: {
         protocolVersion: versions.mcp,
         capabilities: { tools: {} },
-        serverInfo: { name: 'arqon', version: '1.0.0-rc.18.67' },
+        serverInfo: { name: 'arqon', version: '1.0.0-rc.18.68' },
       },
     })
   else if (method === 'ping') send(id, { result: {} })

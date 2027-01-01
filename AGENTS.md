@@ -39,6 +39,8 @@ Point MCP at one complete compilable `.arq` file. For team analysis pass the exp
 
 ## Language rules
 
+- Review crawlspaces separately from occupied-room ventilation. Verify declared zones, shared passages and blocked outlets. Connectivity does not establish moisture performance. See docs/crawlspace.md.
+
 - For ventilation, preserve author-declared airflow and room transfer paths. Read docs/ventilation.md. Separate topology, balance and access findings from physical coordination. Never infer equipment capacity from a balanced model.
 
 - Declare serviceShaft before stormwater, after floors and native geometry. Use explicit installation modes only when supported by the project. Preserve unresolved runs as unspecified. See docs/routing.md.

@@ -4,7 +4,7 @@ import { compile, project, exportIFC, reviewChanges, revision } from '@areabranc
 const read = (p) => file(p, 'utf8')
 const samples = JSON.parse(read('examples.json'))
 const guide = read('guide.md')
-assert.equal(guide.split(/\n---\n/).length, 5)
+assert.equal(guide.split(/\n---\n/).length, 7)
 assert.ok(read('public/llms.txt').includes('./guide.md'))
 for (const [, id] of guide.matchAll(/\(#play\/([a-z]+)\)/g))
   assert.ok(samples.some((x) => x[0] === id))

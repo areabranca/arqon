@@ -1,16 +1,13 @@
 # Get started
 
-Arqon by Areabranca is a language for architecture projects, oriented toward AI, and a bridge between the software a studio already uses. Today it is hard for an assistant to work across Archicad, Revit, SketchUp, ZWCAD and other BIM or CAD tools, and hard to carry a checked model from one of those tools to another. Arqon gives people and assistants one named `.arq` source. The compiler checks it. Studio is where a person reviews plan, 3D, quantities and proposals. After approval, snapshots go to the tools that document or visualise the building.
+Arqon turns a text file into a building model. Edit a dimension, inspect the result in 3D and keep the source alongside your design decisions. Architects and assistants can review the same named elements.
 
-A project starts with a building, one or more floors and the spaces or construction elements on each floor. The compiler turns those declarations into a typed model.
+## Choose a starting point
 
-## The problem
-
-A studio needs one description that people, AI assistants, quantities and downstream tools can all trust. Drawings, BIM files and meshes mix design intent with geometry. Each application keeps its own copy. An assistant that opens a native architecture file has to interpret that tool's object model, then do it again in the next tool. Bridging those applications is fragile: exports lose names, and later edits do not return cleanly.
-
-Arqon answers with a small language. Stable names, explicit units and compiler diagnostics let an assistant draft and correct a building. A person approves the source. IFC4, drawings, DXF and the desktop extensions carry a checked snapshot. Incoming IFC or DXF stays a reference until selected hosts are converted.
-
-Secondary problems follow from that: safe AI authoring, human approval, coordination across disciplines, quantities from the compiled model, licensing evidence, reviewed exchange, and Studio review. The full map is in [what Arqon is for](https://github.com/areabranca/arqon/blob/main/docs/overview.md).
+- **Try a layout** in the [Playground](#play). Change a dimension and compare plan and 3D.
+- **Review a building system** with the [Studio field guide](#systems). Download working files for ventilation, rainwater, skylights and site walls.
+- **Connect design software** using [desktop workflows](#exchange). Check which operations are available before exchanging files.
+- **Build an integration** with the [TypeScript API](#api) or [connect an AI assistant](#agents).
 
 ## Draw a room
 
@@ -156,6 +153,8 @@ Follow [Get started](#docs) for a standalone source file and the [TypeScript API
 
 ## Vite
 
+The install below pins the older npm pair used for the basic viewer. The current Studio examples require the compiler shipped with the matching Studio build. The source release and published npm tags can differ.
+
 Use the same release of both packages. These examples target the published pair used to validate the website.
 
 ```sh
@@ -223,6 +222,12 @@ Compilation does not certify structural safety, licensing or code compliance. A 
 
 [Machine-readable index](./llms.txt) · [Full guide](./guide.md) · [MCP configuration](https://github.com/areabranca/arqon/blob/main/docs/codex.md)
 
+---
+
+# Desktop workflows
+
+Use the [extension downloads](#extensions) for version and installation details. Keep a copy of the source and verify units, storeys and element IDs before accepting an exchange.
+
 ## ZWCAD 2024 Standard
 
 Download the [experimental LISP kit](https://arqon.areabranca.pt/#extensions/zwcad). Use APPLOAD and ARQONIMPORT with demo.aqp in a clean drawing. Check selected linework before exporting. Node.js converts the selection to DXF or a reviewed Bridge candidate. Windows acceptance is pending. ARQONLIVE publishes a bounded selection to a private local file. The read-only MCP tools compare revisions and preview proposed classifications. Use ARQONREFRESH after edits and ARQONSTOP before closing the drawing.
@@ -284,3 +289,55 @@ Run `node legup.mjs legup-export.example.json DEMO legup-map.json normalized.jso
 Use render_project for 1024 × 768 axonometric or overhead PNG previews. See [supported geometry and limits](https://github.com/areabranca/arqon/blob/main/docs/codex.md#render-a-single-arq-file).
 
 [Visual review](https://arqon.areabranca.pt/render.html) exports camera and lighting settings and compares local images. Use Blender 4.3 for realistic, clay and depth rendering. Technical previews require only Node.
+
+
+---
+
+# Studio field guide
+
+Choose a project below, then open the file in [Arqon Studio](https://arqon-studio.areabranca.pt/). The **Playground** is for quick edits to spaces and simple geometry. **Studio** adds the Explorer, specialist construction views and coordination reports. Use the Studio build from [Extensions](#extensions/studio) if your installed copy predates these examples.
+
+## Find a physical element
+
+1. Choose **Explorer** (Explorador). A site project may open in **Site** first.
+2. Search by name, such as **Branch**, **Stack**, **Drop** or **Garden**. Select the row to reveal the relevant view, properties and source declaration.
+3. Pick a solid in 3D to follow it back to the Explorer. Use **Go to source** to edit the declaration. Generated items can share a parent declaration.
+4. Save a separate .arq copy before testing changes. The compiler checks the file and keeps the last valid view during editing.
+
+[![Explorer selection of Stack with its source, 3D riser and properties](./explorer.png)](./explorer.png)
+
+## Follow air through a crawl space
+
+[Download Crawlspace.arq](./models/crawlspace.arq) · [Guia em português](./crawlspace.md)
+
+In **Construction → Ventilated crawl spaces**, the two zones under the slab share one passage. Each has 24 m² of plan area and 800 mm of clear height. Their combined volume is 38.4 m³. Select a dot in the plan to see its schematic section.
+
+| Change | West | East |
+| --- | --- | --- |
+| All openings available | Three outlets | Three outlets |
+| Block Link | Grille only | Stack and Inner |
+| Also block Grille | Isolated | Stack and Inner |
+
+The graph tests whether a path exists. Verify actual air exchange, ground levels, water protection and structural penetrations separately. Unblock the openings before saving the original design.
+
+## Balance occupied rooms
+
+[Local WC fan](./models/wc-extraction.arq) · [Single flow](./models/single-flow.arq) · [Double flow](./models/ventilation.arq) · [Guia em português](./ventilation.md)
+
+In **WC extraction and ventilation**, select Branch and change 60 to 90 m³/h. The living room now has a surplus of 30 m³/h. Restore 60 and remove the transfer line. Both mechanical totals still match, but two rooms have opposite imbalances. A transfer declaration records an intended path. Verify the opening and pressure losses with the designer.
+
+## Trace rainwater and overflows
+
+[Downpipes](./models/route-installation.arq) · [Gullies](./models/native-gullies.arq) · [Guia em português](./routing.md)
+
+Find **Drop** in Explorer. Its 110 mm diameter and 20 mm radial clearance need 150 mm of space. Compare **CoreDrop** in a shaft with **Outside** on the façade. In the stormwater panel block R6 and then Spill. The example moves 18 m² from the primary network to emergency discharge and then loses that route. This is a connectivity check, not a pipe capacity calculation.
+
+## Inspect the envelope and site
+
+[Skylights](./models/native-skylights.arq) · [Site walls and gates](./models/native-site-walls.arq) · [Guia em português](./native-elements.md)
+
+Select **Studio** in the skylight example to inspect its host roof. In the site example, select **Garden** to review the boundary system. Gate panels belong to the wall in this edition. Changing a parcel boundary requires a separate planning review.
+
+## Hand a review to an assistant
+
+Ask Codex to read the saved file through read_project. Request the revision, the affected element IDs, the findings and any assumptions. Compare the crawlspaces, ventilation and routeReview fields separately. An IFC snapshot carries selected geometry and properties. Keep the .arq file for editing, decisions and reproducible review.

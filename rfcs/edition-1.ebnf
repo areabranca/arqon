@@ -147,7 +147,7 @@ siteWall = "siteWall", id, "{", "floor", id,
            "footing", pair, "cap", length, [ "retained", length ], { siteGate }, "}" ;
 siteGate = "gate", ( "pedestrian" | "swing" | "sliding" ), "at", length, "width", length ;
 
-routingDeclaration = serviceShaft | roofSheet | roofDrain | stormwater | ventilation ;
+routingDeclaration = serviceShaft | roofSheet | roofDrain | stormwater | ventilation | crawlspace ;
 serviceShaft = "serviceShaft", id, "{", "at", xyzPoint, "size", xyzPoint, [ "access" ], "}" ;
 roofSheet = "roofSheet", id, "{", "host", id, "/", id, "material", id,
             "thickness", length, "path", "[", pair, ",", pair, "]",
@@ -176,3 +176,12 @@ airDuct = "duct", id, ( "supply" | "extract" ), "from", id, "to", id,
           "mount", ( "exposed" | "external" | "embedded", id, "/", id | "shaft", id | "ceiling", id ),
           [ "clearance", length ] ;
 airTransfer = "transfer", ( "outside" | id ), "to", id, airFlow ;
+
+crawlspace = "crawlspace", id, "{", "floor", id, "ground", length, "grade", length,
+             crawlZone, { crawlZone }, { crawlOpening }, "}" ;
+crawlZone = "zone", id, "at", pair, "size", pair ;
+crawlFace = "from", id, "side", ("north" | "south" | "east" | "west"),
+            "offset", length, "diameter", length ;
+crawlOpening = ( "passage", id, crawlFace, "to", id
+               | "vent", id, crawlFace, "mount", ( "direct" | "external", "top", length
+               | "embedded", id, "/", id, "top", length ) ), [ "blocked" ] ;

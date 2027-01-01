@@ -1,3 +1,4 @@
+import {nativeEntries} from './native-entries.js'
 import { wallIntersections } from '../sdk/envelope.js'
 import { listedSlabs, openingDetail } from '../sdk/details.js'
 import type { Model } from '../sdk/model.js'
@@ -234,6 +235,7 @@ export function indexProject(text: string, model: Model) {
         ),
       })
   }
+  entries.push(...nativeEntries(text,model,spans))
   return { entries, components }
 }
 export function atOffset(entries: Entry[], offset: number, preferred?: string) {

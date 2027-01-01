@@ -13,8 +13,8 @@ fn normalize(v: &mut Value) {
                 let keys = fields
                     .keys()
                     .filter(|k| {
-                        if k.as_str()=="diameter" && (fields.contains_key("gutterSlope") || fields.contains_key("clearance")) {return true;}
-                        if matches!(k.as_str(),"physicalMm"|"routingMm"|"ventilation") { return false; }
+                        if k.as_str()=="diameter" && (fields.contains_key("blocked") || fields.contains_key("gutterSlope") || fields.contains_key("clearance")) {return true;}
+                        if matches!(k.as_str(),"physicalMm"|"routingMm"|"ventilation"|"crawlspaces") { return false; }
                         if fields.contains_key("curb") && fields.contains_key("flashing") {
                             return k.as_str() != "open";
                         }

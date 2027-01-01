@@ -109,6 +109,8 @@ export type Unit = 'm' | 'm2' | 'm3'
 export type GateKind = 'pedestrian' | 'swing' | 'sliding'
 export type SiteKind = 'masonry' | 'concrete' | 'stone' | 'metal' | 'wood' | 'mesh'
 export type Usage = 'wall' | 'finish' | 'ceiling'
+export type VentMount = 'direct' | 'embedded' | 'external' | 'passage'
+export type VentSide = 'west' | 'east' | 'north' | 'south'
 export type RainNodeKind = 'bend' | 'chamber' | 'gully' | 'trap' | 'overflow' | 'outfall'
 export type RouteMode = 'unspecified' | 'embedded' | 'shaft' | 'external' | 'buried'
 export type AirMount = 'ceiling' | 'embedded' | 'shaft' | 'external' | 'exposed'
@@ -535,11 +537,46 @@ export interface Takeoff {
   volume: number | null
 }
 export interface RoutingMm {
+  crawlspaces?: Crawlspace[] | null
   drains: RoofDrain[]
   networks: RainNetwork[]
   shafts: ServiceShaft[]
   sheets: RoofSheet[]
   ventilation?: Ventilation[] | null
+}
+export interface Crawlspace {
+  floor: string
+  grade: number
+  ground: number
+  id: string
+  vents: CrawlVent[]
+  zones: CrawlZone[]
+}
+export interface CrawlVent {
+  blocked: boolean
+  diameter: number
+  from: string
+  host: string | null
+  id: string
+  line: number
+  mode: VentMount
+  offset: number
+  side: VentSide
+  to: string | null
+  top: number | null
+}
+export interface CrawlZone {
+  /**
+   * @minItems 2
+   * @maxItems 2
+   */
+  at: [number, number]
+  id: string
+  /**
+   * @minItems 2
+   * @maxItems 2
+   */
+  size: [number, number]
 }
 export interface RoofDrain {
   diameter: number

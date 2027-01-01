@@ -198,3 +198,10 @@ assert.equal(air.runs.length,6)
 assert.deepEqual(air.totals,{supply:60,extract:60})
 assert.deepEqual(air.issues,[])
 console.log('Packaged ventilation passed')
+const crawlResult=JSON.parse(execFileSync(process.execPath, server.args, {
+  input:JSON.stringify({jsonrpc:'2.0',id:1,...call('read_project',{source:readFileSync('examples/crawlspace.arq','utf8')})})+'\n',cwd,encoding:'utf8'
+}))
+const crawl=JSON.parse(crawlResult.result.content[0].text).crawlspaces[0]
+assert.equal(crawl.zones[0].exits.length,3)
+assert.equal(crawl.volumeM3,38.4)
+console.log('Packaged crawlspace passed')

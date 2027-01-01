@@ -34,7 +34,7 @@
         <div class="intro">
           <div>
             <h1>Playground</h1>
-            <p>Edit the Arqon source and see your building update in real time.</p>
+            <p>Edit a room dimension to update the model. <a href="#systems">Explore construction systems →</a></p>
           </div>
           <div class="actions">
             <label class="picker"
@@ -104,15 +104,17 @@
       </section>
       <section id="gallery" hidden>
         <h1>Examples</h1>
-        <p>Open a working project in the playground. Changes stay in this tab.</p>
+        <p>Open a working project in the playground. Changes stay in this tab. <a href="#systems">Download Studio projects →</a></p>
         <div id="cards"></div>
       </section>
       <section id="portal" hidden></section>
       <section id="docs" hidden>
         <aside>
           <b>Documentation</b>
+          <input id="find-doc" type="search" placeholder="Search guides…" aria-label="Search guides"/>
+          <div id="matches" aria-live="polite" hidden></div>
           <div id="toc"></div>
-          <a href="./llms.txt">llms.txt ↗</a>
+          <a href="./guide.md">Guide.md ↗</a><a href="./llms.txt">llms.txt ↗</a>
         </aside>
         <article></article>
       </section>
@@ -134,7 +136,7 @@
     <footer class="wrap">
       <span>Arqon by <a href="https://areabranca.pt">Areabranca</a></span>
       ><a href="https://github.com/areabranca/arqon/blob/main/LICENSE">Apache 2.0</a
-      ><a href="./notices.txt">Notices</a><a href="./llms.txt">llms.txt</a>
+      ><a href="./notices.txt">Notices</a><a href="./guide.md">Guide.md ↗</a><a href="./llms.txt">llms.txt</a>
     </footer>
     <div id="notice" role="status" hidden></div>
     <script type="module" src="./main.ts"></script>

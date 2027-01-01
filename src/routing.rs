@@ -33,6 +33,7 @@ impl Parser {
             return Ok(None);
         }
         let mut data = RoutingMm {
+            crawlspaces: None,
             ventilation: None,
             shafts: vec![],
             networks: vec![],
@@ -49,6 +50,10 @@ impl Parser {
             }
             self.take("{")?;
             match tag.as_str() {
+                "crawlspace" => {
+                    let space = self.crawlspace(id, floors)?;
+                    data.crawlspaces.get_or_insert_with(Vec::new).push(space);
+                }
                 "ventilation" => {
                     let air = self.ventilation(id, floors, &data.shafts)?;
                     data.ventilation.get_or_insert_with(Vec::new).push(air);
@@ -186,6 +191,149 @@ impl Parser {
             return Err(self.error("P067", "Unknown ventilation room"));
         }
         Ok(id)
+    }
+    fn crawlspace(&mut self, id: String, floors: &[Floor]) -> Result<Crawlspace> {
+        self.take("floor")?;
+        let floor = self.name()?;
+        let f = floors
+            .iter()
+            .find(|f| f.name == floor)
+            .ok_or_else(|| self.error("P068", "Unknown floor"))?;
+        let ground = self.dim("ground")?;
+        let grade = self.dim("grade")?;
+        let depth = -((f.slab * 1000.).round() as i64) - ground;
+        if depth <= 0 || f.slab <= 0. {
+            return Err(self.error("P068", "Provide a slab and ground below its underside"));
+        }
+        let mut keys = BTreeSet::new();
+        let mut zones = Vec::<CrawlZone>::new();
+        let mut vents = Vec::new();
+        while self.peek() == "zone" {
+            self.take("zone")?;
+            let name = self.name()?;
+            self.take("at")?;
+            let at = self.xy()?;
+            self.take("size")?;
+            let size = self.xy()?;
+            if !keys.insert(name.clone())
+                || zones.len() >= 128
+                || size.iter().any(|d| *d <= 0)
+                || zones.iter().any(|q| {
+                    (0..2).all(|j| at[j] < q.at[j] + q.size[j] && q.at[j] < at[j] + size[j])
+                })
+            {
+                return Err(self.error(
+                    "P068",
+                    "Expected distinct, non-overlapping rectangular zones",
+                ));
+            }
+            zones.push(CrawlZone { id: name, at, size });
+        }
+        if zones.is_empty() {
+            return Err(self.error("P068", "Expected at least one crawlspace zone"));
+        }
+        while matches!(self.peek(), "vent" | "passage") {
+            let line = self.tokens[self.pos].0;
+            let passage = self.name()? == "passage";
+            let name = self.name()?;
+            if !keys.insert(name.clone()) || vents.len() >= 384 {
+                return Err(self.error("P068", "Duplicate opening or limit exceeded"));
+            }
+            self.take("from")?;
+            let from = self.name()?;
+            let zone = zones
+                .iter()
+                .find(|q| q.id == from)
+                .ok_or_else(|| self.error("P068", "Unknown source zone"))?;
+            self.take("side")?;
+            let side = VentSide::from_token(&self.name()?)
+                .ok_or_else(|| self.error("P068", "Expected a cardinal side"))?;
+            let offset = self.dim("offset")?;
+            let diameter = self.dim("diameter")?;
+            let j = if matches!(side, VentSide::West | VentSide::East) {
+                0
+            } else {
+                1
+            };
+            let plus = matches!(side, VentSide::North | VentSide::East);
+            let edge = zone.at[j] + if plus { zone.size[j] } else { 0 };
+            let axis = zone.at[1 - j] + offset;
+            if diameter <= 0
+                || diameter > depth
+                || offset * 2 < diameter
+                || (zone.size[1 - j] - offset) * 2 < diameter
+            {
+                return Err(self.error("P068", "Opening does not fit the zone face"));
+            }
+            let mut to = None;
+            let mut host = None;
+            let mut top = None;
+            let mode = if passage {
+                self.take("to")?;
+                to = Some(self.name()?);
+                VentMount::Passage
+            } else {
+                self.take("mount")?;
+                let mode = VentMount::from_token(&self.name()?)
+                    .filter(|m| *m != VentMount::Passage)
+                    .ok_or_else(|| self.error("P068", "Use direct, embedded or external"))?;
+                if mode == VentMount::Embedded {
+                    host = Some(self.wall_host(floors)?)
+                }
+                if mode != VentMount::Direct {
+                    let z = self.dim("top")?;
+                    if z <= ground + depth / 2 {
+                        return Err(self.error("P068", "Riser must ascend"));
+                    }
+                    top = Some(z);
+                }
+                mode
+            };
+            let mut linked = false;
+            for q in &zones {
+                if q.at[j] + if plus { 0 } else { q.size[j] } != edge {
+                    continue;
+                }
+                let a = 2 * (axis - q.at[1 - j]);
+                let b = 2 * q.size[1 - j] - a;
+                if a <= -diameter || b <= -diameter {
+                    continue;
+                }
+                if Some(&q.id) != to.as_ref() || a < diameter || b < diameter {
+                    return Err(self.error("P068", "Check shared face and passage width"));
+                }
+                linked = true;
+            }
+            if passage && !linked {
+                return Err(self.error("P068", "Passage must join adjacent zones"));
+            }
+            let blocked = self.peek() == "blocked";
+            if blocked {
+                self.take("blocked")?;
+            }
+            vents.push(CrawlVent {
+                id: name,
+                line,
+                from,
+                side,
+                offset,
+                diameter,
+                mode,
+                to,
+                host,
+                top,
+                blocked,
+            });
+        }
+        self.take("}")?;
+        Ok(Crawlspace {
+            id,
+            floor,
+            ground,
+            grade,
+            zones,
+            vents,
+        })
     }
     fn ventilation(
         &mut self,

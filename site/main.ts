@@ -46,13 +46,37 @@ const chapters = guide
   .trim()
   .split(/\n---\n/)
   .map((s) => s.trim())
-const sections = ['docs', 'language', 'api', 'integrations', 'agents']
+const sections = ['docs', 'language', 'api', 'integrations', 'agents', 'exchange', 'systems']
 sections.forEach((slug, i) => {
   const link = document.createElement('a')
   link.href = '#' + slug
   link.textContent = chapters[i].split('\n')[0].slice(2)
   $('toc').append(link)
 })
+const search = $('find-doc') as HTMLInputElement
+const topics = chapters.flatMap((chapter, i) =>
+  chapter.split(/^## /m).map((part, k) => ({
+    title: part.split('\n')[0].replace(/^# /, ''),
+    slug: sections[i],
+    k,
+    text: part.toLowerCase(),
+  })),
+)
+search.oninput = () => {
+  const q = search.value.trim().toLowerCase()
+  $('matches').hidden = !q
+  $('toc').hidden = !!q
+  const links = topics
+    .filter((row) => row.text.includes(q))
+    .map((row) => {
+      const a = document.createElement('a')
+      a.textContent = row.title
+      a.href = '#' + row.slug + '/' + row.k
+      return a
+    })
+  $('matches').replaceChildren(...links)
+  if (!links.length) $('matches').textContent = 'No matching topics'
+}
 for (const [id, title, category, tip] of samples) {
   select.add(new Option(title, id))
   const a = document.createElement('a')
@@ -274,6 +298,12 @@ function route(): void {
   }
   expand(false)
   scrollTo(0, 0)
+  if (i >= 0 && id && /^\d+$/.test(id)) {
+    search.value = ''
+    $('matches').hidden = true
+    $('toc').hidden = false
+    document.querySelectorAll('article h1,article h2')[Number(id)]?.scrollIntoView()
+  }
 }
 select.onchange = () => {
   location.hash = 'play/' + select.value
