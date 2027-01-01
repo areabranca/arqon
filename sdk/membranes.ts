@@ -1,4 +1,4 @@
-import {attachMasonry} from './masonry.js'
+import { attachMasonry } from './masonry.js'
 import { attachRainfall } from './rainfall.js'
 import { attachStormwater } from './stormwater.js'
 import { attachCatchments } from './catchments.js'
@@ -95,16 +95,20 @@ export function membraneReport(m: Model) {
 export function attachMembranes(m: Model, source: string) {
   const items: Run[] = []
   let count = 0
-  for (const [index, text] of source.split(/\r?\n/).entries()) {
+  const rows = source.split(/\r?\n/).flatMap((text, i) => {
     const match = text.match(/^\s*\/\/\s*@membrane\b(.*)$/)
-    if (!match) continue
-    const line = index + 1
+    return match ? [{ line: i + 1, read: (): Spec => JSON.parse(match[1]!) }] : []
+  })
+  for (const { line, endLine, range, ...spec } of m.routingMm?.sheets ?? []) {
+    rows.push({ line, read: () => ({ ...spec, role: 'roof', ...(range ? { range } : {}) }) })
+  }
+  for (const { line, read } of rows) {
     function fail(reason: string): never {
       throw Error('@membrane at line ' + line + ' · ' + reason)
     }
     let s: Spec
     try {
-      s = JSON.parse(match[1]!)
+      s = read()
     } catch {
       return fail('Invalid JSON')
     }

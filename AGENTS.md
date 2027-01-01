@@ -39,6 +39,8 @@ Point MCP at one complete compilable `.arq` file. For team analysis pass the exp
 
 ## Language rules
 
+- Declare serviceShaft before stormwater, after floors and native geometry. Use explicit installation modes only when supported by the project. Preserve unresolved runs as unspecified. See docs/routing.md.
+
 - Use ASCII names that start with a letter. Keep issued names stable.
 - Put units on every length. Compiled lengths are metres at whole-millimetre precision.
 - Keep statements in order. Building: `let`, materials, assemblies, components, installation rules, floors, optional siteBoundary, then catchment, siteWall and skylight declarations. Declare roof hosts before skylights. Keep native features in the grammar when editing. The physicalMm field stores integer millimetres. Floor: `elevation` or `above`, `height`, construction settings, spaces, walls, openings, stair, members, roof. Suspended ceilings, underfloor loops, wall tiles, shutters, sills and slat screens go with the members.

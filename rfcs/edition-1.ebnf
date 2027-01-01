@@ -1,7 +1,7 @@
 (* Arqon edition 1. Braces repeat, brackets make a phrase optional.
    Quoted text is literal. See 0021-language.md for lexical and semantic rules. *)
 project = { binding }, catalog, "building", id, "{", { binding }, catalog,
-          { component }, { installation }, floor, { floor }, [ siteBoundary ], { physicalElement }, "}" ;
+          { component }, { installation }, floor, { floor }, [ siteBoundary ], { physicalElement }, { routingDeclaration }, "}" ;
 binding = "let", id, "=", expression ;
 catalog = { material }, { assembly } ;
 material = "material", id, "{", { property }, "}" ;
@@ -146,3 +146,21 @@ siteWall = "siteWall", id, "{", "floor", id,
            "height", length, "thickness", length, "post", length, "spacing", length,
            "footing", pair, "cap", length, [ "retained", length ], { siteGate }, "}" ;
 siteGate = "gate", ( "pedestrian" | "swing" | "sliding" ), "at", length, "width", length ;
+
+routingDeclaration = serviceShaft | roofSheet | roofDrain | stormwater ;
+serviceShaft = "serviceShaft", id, "{", "at", xyzPoint, "size", xyzPoint, [ "access" ], "}" ;
+roofSheet = "roofSheet", id, "{", "host", id, "/", id, "material", id,
+            "thickness", length, "path", "[", pair, ",", pair, "]",
+            "strips", "[", pair, { ",", pair }, "]", [ "range", pair ], "lap", length, "}" ;
+roofDrain = "drainage", id, "{", "slope", [ "-" ], number, "gutterSlope", number,
+            "low", length, "outlet", ( "none" | length ), "width", length,
+            "diameter", length, "discharge", length, "}" ;
+stormwater = "stormwater", id, "{", { rainNode }, { serviceRoute }, { rainBox },
+            [ "blocked", "[", [ id, { ",", id } ], "]" ], [ "rain", number, "mm", "/", "h" ], "}" ;
+rainNode = "node", id, ( "bend" | "chamber" | "gully" | "trap" | "outfall" | "overflow" ),
+           "at", xyzPoint, [ "protects", vertexIndex ] ;
+serviceRoute = "pipe", id, "from", id, "to", id, "diameter", length, "mount",
+               ( "unspecified" | "external" | "buried" | "embedded", id, "/", id | "shaft", id ),
+               [ "clearance", length ] ;
+rainBox = "box", id, "size", length, "wall", length, "rim", length, "bottom", length,
+          { "invert", id, length }, [ "basin", id, "area", number, "m2", "coefficient", number ] ;

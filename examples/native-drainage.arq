@@ -1,0 +1,31 @@
+// @arqon 1
+// Construction > Drainage. The outlet is deliberately away from the low point.
+building DrainageStudy {
+  material Render { color "#f2eee5" }
+  material Cork { color "#c5a57a" }
+  material Block { color "#b5846f" }
+  material EPDM { color "#246498" price 12 EUR/m2 }
+  material Zinc { color "#857967" }
+  material VapourFilm { color "#8866ab" }
+  assembly Shell { layers { Render 15 mm Cork 80 mm Block 190 mm Render 15 mm } }
+  floor Ground {
+    height 3 m slab 200 mm exterior Shell
+    room Hall { at (0 m,0 m) size (8 m,6 m) }
+    wall Front { side Hall south }
+    wall East { side Hall east }
+    wall Back { side Hall north }
+    wall West { side Hall west }
+    roof flat thickness 220 mm
+  }
+  roofSheet Terrace {
+    host Ground/Front material EPDM thickness 2 mm
+    path [(-6300 mm, 3222 mm), (25 mm, 3222 mm)]
+    strips [(0 mm, 4100 mm), (4000 mm, 8000 mm)] range (0 mm, 8000 mm) lap 100 mm
+  }
+  drainage Terrace {
+    slope 2 gutterSlope 0.5
+    low 4000 mm outlet 4750 mm
+    width 160 mm diameter 90 mm discharge 0 mm
+  }
+}
+// @insulation Cork

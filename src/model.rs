@@ -341,7 +341,19 @@ record!(NativeSkylight {line:usize,end_line:usize,spec:RoofOpeningSpec});
 record!(NativeSiteWall {line:usize,end_line:usize,spec:SiteWallSpec});
 record!(NativeCatchment {line:usize,end_line:usize,spec:CatchmentSpec});
 record!(PhysicalMm {site_boundary:Vec<[i64;2]>,skylights:Vec<NativeSkylight>,site_walls:Vec<NativeSiteWall>,catchments:Vec<NativeCatchment>});
+choices!(RouteMode {Unspecified=>"unspecified",Embedded=>"embedded",Shaft=>"shaft",External=>"external",Buried=>"buried"});
+choices!(RainNodeKind {Bend=>"bend",Chamber=>"chamber",Gully=>"gully",Trap=>"trap",Overflow=>"overflow",Outfall=>"outfall"});
+record!(ServiceShaft {id:String,at:[i64;3],size:[i64;3],access:bool});
+record!(ServiceRoute {id:String,from:String,to:String,diameter:i64,mode:RouteMode,host:Option<String>,clearance:i64});
+record!(RainNode {id:String,kind:RainNodeKind,point:[i64;3],protects:Option<usize>});
+record!(SurfaceBasin {id:String,area_m2:f64,coefficient:f64});
+record!(RainBox {node:String,size:i64,wall:i64,rim:i64,bottom:i64,inverts:std::collections::BTreeMap<String,i64>,basin:Option<SurfaceBasin>});
+record!(RainNetwork {line:usize,end_line:usize,roof:String,nodes:Vec<RainNode>,pipes:Vec<ServiceRoute>,boxes:Vec<RainBox>,blocked:Vec<String>,rain:Option<f64>});
+record!(RoofSheet {line:usize,end_line:usize,id:String,host:String,material:String,mm:i64,path:Vec<[i64;2]>,strips:Vec<[i64;2]>,range:Option<[i64;2]>,lap:i64});
+record!(RoofDrain {line:usize,end_line:usize,roof:String,slope:f64,gutter_slope:f64,low:i64,outlet:Option<i64>,width:i64,diameter:i64,discharge:i64});
+record!(RoutingMm {shafts:Vec<ServiceShaft>,networks:Vec<RainNetwork>,sheets:Vec<RoofSheet>,drains:Vec<RoofDrain>});
 record!(Model {
+    #[serde(skip_serializing_if="Option::is_none")] routing_mm:Option<RoutingMm>,
     #[serde(skip_serializing_if="Option::is_none")] physical_mm:Option<PhysicalMm>,
     #[serde(skip_serializing_if="Option::is_none")] installations: Option<Vec<Installation>>,
     version: Version,

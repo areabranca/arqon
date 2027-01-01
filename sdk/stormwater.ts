@@ -1,3 +1,5 @@
+import { reviewRoute } from './route-review.js'
+import { stormSpec } from './native-routing.js'
 import { chambers, checkObstacles, type BoxSpec } from './chambers.js'
 import { catchments } from './catchments.js'
 import { formMesh } from './forms.js'
@@ -6,7 +8,7 @@ import type { Model } from './model.js'
 type Point = [number, number, number]
 type Kind = 'gully' | 'trap' | 'bend' | 'chamber' | 'outfall' | 'overflow'
 type Node = { id: string; kind: Kind | 'inlet'; point: Point; protects?: number }
-type Spec = {
+export type StormSpec = {
   boxes?: BoxSpec[]
   roof: string
   nodes: [string, Kind, number, number, number, number?][]
@@ -72,7 +74,7 @@ function inside(p: Point, poly: Point[]) {
     return (b[0] - a[0]) * (p[1] / 1000 - a[1]) - (b[1] - a[1]) * (p[0] / 1000 - a[0]) >= -1e-9
   })
 }
-function build(m: Model, spec: Spec, c: Study, line: number) {
+function build(m: Model, spec: StormSpec, c: Study, line: number) {
   const { nodes, links, blocked = [], rain } = spec
   if (
     Object.keys(spec).some(
@@ -143,6 +145,9 @@ function build(m: Model, spec: Spec, c: Study, line: number) {
   if (blocked.some((id) => !byId.has(id)) || new Set(blocked).size !== blocked.length)
     throw Error('Unknown or repeated blocked node')
   const outgoing = new Map<string, number>()
+  const originZ = m.floors.find((f) => f.name === c.spec.floor)!.elevation * 1000
+  const world = ([x, y, z]: Point): Point => [x, y, z + originZ]
+  const network = m.routingMm?.networks.find((n) => n.roof === spec.roof && n.line === line)
   const pipes = links.map((link, index) => {
     if (!Array.isArray(link) || link.length !== 3) throw Error('Expected [from,to,diameter]')
     const [from, to, mm] = link,
@@ -179,6 +184,7 @@ function build(m: Model, spec: Spec, c: Study, line: number) {
       [u, v, w] = end,
       h = Math.hypot(x - u, y - v),
       drop = z - w
+    const run = network?.pipes[index]
     if (drop <= 0) issue(drop ? 'backfall' : 'level', from)
     return {
       from,
@@ -193,6 +199,7 @@ function build(m: Model, spec: Spec, c: Study, line: number) {
       areaM2: 0,
       emergency: false,
       mesh: pipe(start, end, mm),
+      installation: run ? reviewRoute(m, run, world(start), world(end)) : null,
     }
   })
   // One downstream edge per node permits deterministic merging without duplicating load.
@@ -306,6 +313,15 @@ function build(m: Model, spec: Spec, c: Study, line: number) {
     routes,
     outfalls,
     issues,
+    transitions: pipes.flatMap((p) => {
+      const next = pipes.find((q) => q.from === p.to)
+      return p.installation &&
+        next?.installation &&
+        (p.installation.mode !== next.installation.mode ||
+          p.installation.host !== next.installation.host)
+        ? [{ node: p.to, from: p.installation.id, to: next.installation.id }]
+        : []
+    }),
     primaryM2,
     overflowM2,
     unservedM2,
@@ -315,11 +331,15 @@ const cache = new WeakMap<Model, ReturnType<typeof build>[]>()
 export const stormwater = (m: Model) => cache.get(m) ?? []
 export function attachStormwater(m: Model, source: string) {
   const studies: ReturnType<typeof build>[] = []
-  for (const [i, s] of source.split(/\r?\n/).entries()) {
-    const match = s.match(/^\s*\/\/\s*@stormwater\b(.*)$/)
-    if (!match) continue
+  const rows = source.split(/\r?\n/).flatMap((text, i) => {
+    const match = text.match(/^\s*\/\/\s*@stormwater\b(.*)$/)
+    return match ? [{ i, read: (): StormSpec => JSON.parse(match[1]!) }] : []
+  })
+  for (const n of m.routingMm?.networks ?? [])
+    rows.push({ i: n.line - 1, read: () => stormSpec(n) })
+  for (const { i, read } of rows) {
     try {
-      const spec: Spec = JSON.parse(match[1]!)
+      const spec = read()
       const c = catchments(m).find((r) => r.spec.id === spec?.roof)
       if (!c || studies.some((r) => r.spec.roof === spec.roof))
         throw Error('Expected one network per existing catchment roof')

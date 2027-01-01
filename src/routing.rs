@@ -1,0 +1,400 @@
+//! Shared service route geometry. Stormwater networks own the directed links.
+use super::{model::*, Parser, Result};
+use std::collections::{BTreeMap, BTreeSet};
+impl Parser {
+    fn routing_xyz(&mut self) -> Result<[i64; 3]> {
+        self.take("(")?;
+        let x = self.length()?;
+        self.take(",")?;
+        let y = self.length()?;
+        self.take(",")?;
+        let z = self.length()?;
+        self.take(")")?;
+        Ok([x, y, z])
+    }
+    fn wall_host(&mut self, floors: &[Floor]) -> Result<String> {
+        let f = self.name()?;
+        self.take("/")?;
+        let w = self.name()?;
+        if !floors
+            .iter()
+            .any(|q| q.name == f && q.walls.iter().any(|a| a.id == w))
+        {
+            return Err(self.error("P066", "Unknown wall host"));
+        }
+        Ok(format!("{f}/{w}"))
+    }
+    pub(super) fn routing(
+        &mut self,
+        floors: &[Floor],
+        physical: Option<&PhysicalMm>,
+    ) -> Result<Option<RoutingMm>> {
+        if self.peek() == "}" {
+            return Ok(None);
+        }
+        let mut data = RoutingMm {
+            shafts: vec![],
+            networks: vec![],
+            sheets: vec![],
+            drains: vec![],
+        };
+        let mut keys = BTreeSet::new();
+        while self.peek() != "}" {
+            let line = self.tokens[self.pos].0;
+            let tag = self.name()?;
+            let id = self.name()?;
+            if !keys.insert((tag.clone(), id.clone())) || keys.len() > 256 {
+                return Err(self.error("P066", "Repeated routing ID or limit exceeded"));
+            }
+            self.take("{")?;
+            match tag.as_str() {
+                "serviceShaft" => {
+                    self.take("at")?;
+                    let at = self.routing_xyz()?;
+                    self.take("size")?;
+                    let size = self.routing_xyz()?;
+                    if size.iter().any(|n| *n <= 0) {
+                        return Err(self.error("P066", "Expected positive shaft dimensions"));
+                    }
+                    let access = self.peek() == "access";
+                    if access {
+                        self.take("access")?;
+                    }
+                    self.take("}")?;
+                    data.shafts.push(ServiceShaft {
+                        id,
+                        at,
+                        size,
+                        access,
+                    });
+                }
+                "roofSheet" => {
+                    self.take("host")?;
+                    let host = self.wall_host(floors)?;
+                    self.take("material")?;
+                    let material = self.name()?;
+                    let mm = self.dim("thickness")?;
+                    self.take("path")?;
+                    let path = self.physical_list(64, Self::xy)?;
+                    self.take("strips")?;
+                    let strips = self.physical_list(128, Self::xy)?;
+                    let range = if self.peek() == "range" {
+                        self.take("range")?;
+                        Some(self.xy()?)
+                    } else {
+                        None
+                    };
+                    let lap = self.dim("lap")?;
+                    if path.len() != 2 || mm < 1 || mm > 100 || lap < 0 || strips.is_empty() {
+                        return Err(self.error("P066", "Use an independent straight roof sheet"));
+                    }
+                    data.sheets.push(RoofSheet {
+                        line,
+                        end_line: self.physical_end()?,
+                        id,
+                        host,
+                        material,
+                        mm,
+                        path,
+                        strips,
+                        range,
+                        lap,
+                    });
+                }
+                "drainage" => {
+                    if !data.sheets.iter().any(|s| s.id == id) {
+                        return Err(self.error("P066", "Declare the roofSheet before drainage"));
+                    }
+                    self.take("slope")?;
+                    let sign = if self.peek() == "-" {
+                        self.take("-")?;
+                        -1.0
+                    } else {
+                        1.0
+                    };
+                    let slope = sign * self.number()?;
+                    self.take("gutterSlope")?;
+                    let gutter_slope = self.number()?;
+                    let low = self.dim("low")?;
+                    self.take("outlet")?;
+                    let outlet = if self.peek() == "none" {
+                        self.take("none")?;
+                        None
+                    } else {
+                        Some(self.length()?)
+                    };
+                    let width = self.dim("width")?;
+                    let diameter = self.dim("diameter")?;
+                    let discharge = self.dim("discharge")?;
+                    if slope.abs() > 100.
+                        || gutter_slope > 20.
+                        || !(40..=1000).contains(&width)
+                        || diameter < 20
+                        || diameter > width - 6
+                    {
+                        return Err(self.error("P066", "Invalid gutter or downpipe dimensions"));
+                    }
+                    data.drains.push(RoofDrain {
+                        line,
+                        end_line: self.physical_end()?,
+                        roof: id,
+                        slope,
+                        gutter_slope,
+                        low,
+                        outlet,
+                        width,
+                        diameter,
+                        discharge,
+                    })
+                }
+                "stormwater" => {
+                    let roof = physical
+                        .and_then(|p| p.catchments.iter().find(|r| r.spec.id == id))
+                        .ok_or_else(|| self.error("P066", "Expected a native catchment"))?;
+                    data.networks
+                        .push(self.network(line, id, &roof.spec, &data.shafts, floors)?)
+                }
+                _ => {
+                    return Err(self.error("A001", "Expected a routing declaration or building end"))
+                }
+            }
+        }
+        Ok(Some(data))
+    }
+    fn network(
+        &mut self,
+        line: usize,
+        roof: String,
+        c: &CatchmentSpec,
+        shafts: &[ServiceShaft],
+        floors: &[Floor],
+    ) -> Result<RainNetwork> {
+        let mut ids: BTreeMap<_, _> = c
+            .outlets
+            .iter()
+            .map(|n| (format!("R{n}"), c.points[*n]))
+            .collect();
+        let mut nodes = vec![];
+        let mut protected = BTreeSet::new();
+        while self.peek() == "node" {
+            self.take("node")?;
+            let id = self.name()?;
+            let kind = RainNodeKind::from_token(&self.name()?)
+                .ok_or_else(|| self.error("P066", "Unknown node type"))?;
+            self.take("at")?;
+            let point = self.routing_xyz()?;
+            if nodes.len() >= 256
+                || ids.insert(id.clone(), point).is_some()
+                || id
+                    .strip_prefix('R')
+                    .is_some_and(|n| !n.is_empty() && n.bytes().all(|v| v.is_ascii_digit()))
+            {
+                return Err(self.error("P066", "Duplicate or reserved node, or limit exceeded"));
+            }
+            let protects = if kind == RainNodeKind::Overflow {
+                self.take("protects")?;
+                let n = self.physical_index()?;
+                if !c.outlets.contains(&n) || !protected.insert(n) {
+                    return Err(self.error("P066", "Invalid or repeated protected inlet"));
+                }
+                Some(n)
+            } else {
+                None
+            };
+            nodes.push(RainNode {
+                id,
+                kind,
+                point,
+                protects,
+            });
+        }
+        let mut pipes = vec![];
+        let mut names = BTreeSet::new();
+        let mut outgoing = BTreeSet::new();
+        while self.peek() == "pipe" {
+            self.take("pipe")?;
+            let id = self.name()?;
+            self.take("from")?;
+            let from = self.name()?;
+            self.take("to")?;
+            let to = self.name()?;
+            let diameter = self.dim("diameter")?;
+            self.take("mount")?;
+            let mode = RouteMode::from_token(&self.name()?)
+                .ok_or_else(|| self.error("P066", "Unknown installation mode"))?;
+            let host = match mode {
+                RouteMode::Embedded => Some(self.wall_host(floors)?),
+                RouteMode::Shaft => {
+                    let key = self.name()?;
+                    if !shafts.iter().any(|s| s.id == key) {
+                        return Err(self.error("P066", "Unknown service shaft"));
+                    }
+                    Some(key)
+                }
+                _ => None,
+            };
+            let clearance = if self.peek() == "clearance" {
+                self.dim("clearance")?
+            } else {
+                0
+            };
+            if pipes.len() >= 384
+                || !names.insert(id.clone())
+                || !outgoing.insert(from.clone())
+                || !ids.contains_key(&from)
+                || !ids.contains_key(&to)
+                || ids[&from] == ids[&to]
+                || !(10..=3000).contains(&diameter)
+                || clearance < 0
+                || !nodes.iter().any(|n| {
+                    n.id == to && !matches!(n.kind, RainNodeKind::Gully | RainNodeKind::Overflow)
+                })
+                || nodes
+                    .iter()
+                    .any(|n| n.id == from && n.kind == RainNodeKind::Outfall)
+            {
+                return Err(self.error(
+                    "P066",
+                    "Check pipe identity, direction, endpoints and diameter",
+                ));
+            }
+            pipes.push(ServiceRoute {
+                id,
+                from,
+                to,
+                diameter,
+                mode,
+                host,
+                clearance,
+            })
+        }
+        let mut boxes = vec![];
+        let mut detailed = BTreeSet::new();
+        while self.peek() == "box" {
+            self.take("box")?;
+            let node = self.name()?;
+            if boxes.len() >= 64
+                || !detailed.insert(node.clone())
+                || !nodes.iter().any(|n| {
+                    n.id == node
+                        && matches!(
+                            n.kind,
+                            RainNodeKind::Chamber | RainNodeKind::Trap | RainNodeKind::Gully
+                        )
+                })
+            {
+                return Err(self.error("P066", "Invalid chamber node"));
+            }
+            let size = self.dim("size")?;
+            let wall = self.dim("wall")?;
+            let rim = self.dim("rim")?;
+            let bottom = self.dim("bottom")?;
+            let mut inverts = BTreeMap::new();
+            while self.peek() == "invert" {
+                self.take("invert")?;
+                let key = self.name()?;
+                if !pipes.iter().any(|p| p.from == key && p.to == node)
+                    || inverts.insert(key, self.length()?).is_some()
+                {
+                    return Err(self.error("P066", "Invalid invert"));
+                }
+            }
+            let basin = if self.peek() == "basin" {
+                self.take("basin")?;
+                let id = self.name()?;
+                self.take("area")?;
+                let area_m2 = self.number()?;
+                self.take("m2")?;
+                self.take("coefficient")?;
+                let coefficient = self.number()?;
+                Some(SurfaceBasin {
+                    id,
+                    area_m2,
+                    coefficient,
+                })
+            } else {
+                None
+            };
+            boxes.push(RainBox {
+                node,
+                size,
+                wall,
+                rim,
+                bottom,
+                inverts,
+                basin,
+            })
+        }
+        let blocked = if self.peek() == "blocked" {
+            self.take("blocked")?;
+            self.physical_list(384, Self::name)?
+        } else {
+            vec![]
+        };
+        if blocked.iter().any(|k| !ids.contains_key(k)) {
+            return Err(self.error("P066", "Unknown blocked node"));
+        }
+        let rain = if self.peek() == "rain" {
+            self.take("rain")?;
+            let n = self.number()?;
+            self.take("mm")?;
+            self.take("/")?;
+            self.take("h")?;
+            Some(n)
+        } else {
+            None
+        };
+        Ok(RainNetwork {
+            line,
+            end_line: self.physical_end()?,
+            roof,
+            nodes,
+            pipes,
+            boxes,
+            blocked,
+            rain,
+        })
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use crate::compile_model;
+    const STUDY: &str = include_str!("../examples/route-installation.arq");
+    #[test]
+    fn native_routing_without_comments() {
+        let text = STUDY
+            .lines()
+            .filter(|l| !l.trim_start().starts_with("//"))
+            .collect::<Vec<_>>()
+            .join("\n");
+        let routes = compile_model(&text).unwrap().routing_mm.unwrap();
+        assert_eq!(routes.networks[0].pipes.len(), 14);
+        assert!(routes.shafts[0].access);
+        assert_eq!(routes.networks[0].boxes.len(), 3);
+        assert_eq!(
+            routes.networks[0].pipes[1].host.as_deref(),
+            Some("Ground/Front")
+        );
+        let gutter = compile_model(include_str!("../examples/native-drainage.arq"))
+            .unwrap()
+            .routing_mm
+            .unwrap();
+        assert_eq!(gutter.drains[0].diameter, 90);
+    }
+    #[test]
+    fn references_and_route_identity() {
+        for (old, new) in [
+            ("shaft Core", "shaft Unknown"),
+            ("Ground/Front", "Ground/Unknown"),
+            ("pipe Drop", "pipe Lead"),
+            ("from Head", "from R6"),
+            ("to Head", "to Unknown"),
+            ("clearance 20 mm", "clearance -1 mm"),
+            ("protects 6", "protects 5"),
+        ] {
+            let text = STUDY.replace(old, new);
+            assert!(compile_model(&text).is_err(), "{new}");
+        }
+    }
+}

@@ -1,0 +1,67 @@
+// @arqon 1
+// Construction > Stormwater. Compare Head, R7 and Edge. All dimensions are illustrative.
+building Courtyard {
+  material Render { color "#f2eee5" }
+  material Cork { color "#c5a57a" }
+  material Block { color "#b5846f" }
+  material EPDM { color "#246498" price 12 EUR/m2 }
+  material Zinc { color "#857967" }
+  material VapourFilm { color "#8866ab" }
+  assembly Shell { layers { Render 15 mm Cork 80 mm Block 190 mm Render 15 mm } }
+  floor Ground {
+    height 3 m slab 200 mm exterior Shell
+    room Hall { at (0 m,0 m) size (8 m,6 m) }
+    wall Front { side Hall south }
+    wall East { side Hall east }
+    wall Back { side Hall north }
+    wall West { side Hall west }
+    roof flat thickness 220 mm
+  }
+
+  catchment Twin {
+    floor Ground thickness 100 mm
+    points [(0 mm, 0 mm, 3680 mm), (3000 mm, 0 mm, 3680 mm), (8000 mm, 0 mm, 3680 mm), (8000 mm, 6000 mm, 3680 mm), (3000 mm, 6000 mm, 3680 mm), (0 mm, 6000 mm, 3680 mm), (1500 mm, 3000 mm, 3320 mm), (5500 mm, 3000 mm, 3320 mm)]
+    faces [(0, 1, 6), (1, 4, 6), (4, 5, 6), (5, 0, 6), (1, 2, 7), (2, 3, 7), (3, 4, 7), (4, 1, 7)]
+    outlets [6, 7]
+  }
+  serviceShaft Core {
+    at (5300 mm, 2800 mm, -300 mm)
+    size (400 mm, 400 mm, 3700 mm)
+    access
+  }
+  stormwater Twin {
+    node Head bend at (1500 mm, 0 mm, 2900 mm)
+    node Base bend at (1500 mm, 0 mm, 50 mm)
+    node West bend at (1500 mm, 0 mm, -180 mm)
+    node East bend at (5500 mm, 3000 mm, -180 mm)
+    node Left bend at (1500 mm, -1000 mm, -300 mm)
+    node Right bend at (5500 mm, -1000 mm, -300 mm)
+    node J chamber at (3500 mm, -1000 mm, -500 mm)
+    node Yard gully at (6000 mm, -3000 mm, -380 mm)
+    node Silt trap at (3500 mm, -3000 mm, -730 mm)
+    node Main outfall at (3500 mm, -6000 mm, -850 mm)
+    node Spill overflow at (1100 mm, 3000 mm, 3470 mm) protects 6
+    node Edge bend at (-700 mm, 3000 mm, 3390 mm)
+    node Foot bend at (-700 mm, 3000 mm, -120 mm)
+    node Safe outfall at (-700 mm, -2700 mm, -260 mm)
+    pipe Lead from R6 to Head diameter 110 mm mount unspecified
+    pipe Drop from Head to Base diameter 110 mm mount embedded Ground/Front clearance 20 mm
+    pipe Sleeve from Base to West diameter 110 mm mount unspecified
+    pipe Run_West from West to Left diameter 125 mm mount buried
+    pipe Run_Left from Left to J diameter 125 mm mount buried
+    pipe CoreDrop from R7 to East diameter 110 mm mount shaft Core clearance 10 mm
+    pipe Run_East from East to Right diameter 125 mm mount buried
+    pipe Run_Right from Right to J diameter 125 mm mount buried
+    pipe Run_J from J to Silt diameter 160 mm mount buried
+    pipe Run_Yard from Yard to Silt diameter 125 mm mount buried
+    pipe Run_Silt from Silt to Main diameter 200 mm mount buried
+    pipe Run_Spill from Spill to Edge diameter 90 mm mount unspecified
+    pipe Outside from Edge to Foot diameter 90 mm mount external clearance 15 mm
+    pipe Run_Foot from Foot to Safe diameter 110 mm mount buried
+    box J size 700 mm wall 70 mm rim 0 mm bottom -720 mm invert Left -470 mm invert Right -460 mm
+    box Yard size 500 mm wall 50 mm rim -20 mm bottom -600 mm basin Patio area 24 m2 coefficient 0.75
+    box Silt size 800 mm wall 80 mm rim 0 mm bottom -1150 mm invert J -710 mm invert Yard -660 mm
+  }
+}
+// @insulation Cork
+// @rainfall {"roof":"Twin","location":"Santa Maria da Feira (estudo)","region":"A","minutes":5,"years":10,"bore":{"R6":100,"Head":100,"Base":100,"R7":100,"West":110,"East":110,"J":145,"Spill":80,"Edge":80,"Foot":100,"Left":110,"Right":110,"Silt":180,"Yard":110},"manning":0.013,"kMm":0.25,"fill":0.25}

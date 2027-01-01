@@ -59,6 +59,8 @@ Try [roof slopes and drainage](https://github.com/areabranca/arqon/blob/main/doc
 
 Explore [building envelope and waterproofing](https://github.com/areabranca/arqon/blob/main/docs/waterproofing.md) in Studio with the [six-path example](https://github.com/areabranca/arqon/blob/main/examples/waterproofing.arq). Review a gap, edit the overlap and compare quantities with IFC and DXF.
 
+Open Downpipes.arq in Studio to [review service routes and rainwater downpipes](https://github.com/areabranca/arqon/blob/main/docs/routing.md).
+
 See the [native geometry guide](https://github.com/areabranca/arqon/blob/main/docs/native-elements.md) for skylights and site walls and the [directive audit](https://github.com/areabranca/arqon/blob/main/docs/directives.md) before migrating projects.
 
 Open Briefing.arq in Studio to [compare three alternatives](https://github.com/areabranca/arqon/blob/main/docs/briefing.md) and review which option meets the client’s requirements.
@@ -155,7 +157,7 @@ It also connects to design tools. IFC4 carries the approved model to Archicad, S
 Once both packages are public, install the matching pair. The viewer consumes a compiled model from Vite or your server.
 
 ```sh
-npm install --save-exact @areabranca/arqon@1.0.0-rc.18.65 @areabranca/arqon-viewer@1.0.0-rc.18.65
+npm install --save-exact @areabranca/arqon@1.0.0-rc.18.66 @areabranca/arqon-viewer@1.0.0-rc.18.66
 ```
 
 ## An AI-oriented language
@@ -365,7 +367,7 @@ Install Node 22.12+ and run `npm run setup`. The checked-in WASM binary supports
 - `npm test` builds TypeScript and runs the regression suite.
 - `npm start` serves the classic playground.
 - `npm run standalone` writes `Arqon.html`.
-- `npm pack` builds the package. Then run `node dist/tools/check-package.js areabranca-arqon-1.0.0-rc.18.65.tgz`.
+- `npm pack` builds the package. Then run `node dist/tools/check-package.js areabranca-arqon-1.0.0-rc.18.66.tgz`.
 
 For public model changes, edit `src/model.rs`, run `npm run generate`, and commit the generated contracts with the rebuilt WASM. Rust changes need Rust 1.85.0 and the `wasm32-unknown-unknown` target.
 

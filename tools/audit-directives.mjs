@@ -2,17 +2,8 @@
 import { readFileSync } from 'node:fs'
 import { execFileSync } from 'node:child_process'
 const groups = {
-  native: ['skylight', 'siteWall', 'catchment'],
-  physical: [
-    'drainage',
-    'stormwater',
-    'footing',
-    'masonry',
-    'membrane',
-    'placement',
-    'return',
-    'insulation',
-  ],
+  native: ['skylight', 'siteWall', 'catchment', 'stormwater', 'drainage'],
+  physical: ['footing', 'masonry', 'membrane', 'placement', 'return', 'insulation'],
   split: ['parcel', 'pt', 'study', 'rainfall'],
   language: ['arqon', 'param'],
   project: [

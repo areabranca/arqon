@@ -181,3 +181,12 @@ const native = JSON.parse(execFileSync(process.execPath, server.args, {
 }))
 assert.equal(JSON.parse(native.result.content[0].text).physicalMm.skylights[0].spec.roof,'Twin')
 console.log('Packaged native skylight host passed')
+const routeSource=readFileSync('examples/route-installation.arq','utf8')
+const serviceResult=JSON.parse(execFileSync(process.execPath, server.args, {
+  input:JSON.stringify({jsonrpc:'2.0',id:1,...call('read_project',{source:routeSource})})+'\n',cwd,encoding:'utf8'
+}))
+const routing=JSON.parse(serviceResult.result.content[0].text)
+assert.equal(routing.routingMm.networks[0].pipes.length,14)
+assert.equal(routing.routeReview[0].transitions.length,6)
+assert.equal(routing.routeReview[0].pipes[1].installation.host,'Ground/Front')
+console.log('Packaged native service routing passed')

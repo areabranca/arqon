@@ -39,11 +39,15 @@ export function drainage(m: Model) {
 }
 export function attachDrainage(m: Model, source: string, runs: Run[]) {
   const list: ReturnType<typeof build>[] = []
-  for (const [i, text] of source.split(/\r?\n/).entries()) {
+  const rows = source.split(/\r?\n/).flatMap((text, i) => {
     const match = text.match(/^\s*\/\/\s*@drainage\b(.*)$/)
-    if (!match) continue
+    return match ? [{ i, read: (): Spec => JSON.parse(match[1]!) }] : []
+  })
+  for (const { line, endLine, ...spec } of m.routingMm?.drains ?? [])
+    rows.push({ i: line - 1, read: () => spec })
+  for (const { i, read } of rows) {
     try {
-      const s: Spec = JSON.parse(match[1]!)
+      const s = read()
       const run = runs.find((r) => r.id === s?.roof)
       if (
         !run ||

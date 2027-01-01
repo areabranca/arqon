@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+import { stormwater } from './stormwater.js'
 import { quality } from './quality.js'
 import { assess } from './briefing.js'
 import { impact } from './impact.js'
@@ -58,7 +59,7 @@ const tools = [
   {
     name: 'read_project',
     description:
-      'Read the current revision, rooms, walls, slabs, materials, floor elevations, structure, services, typed service lengths, electrical, plumbing, data, alarm, solar and heating points with circuits, commands and missing connections, suspended ceilings, underfloor heating, tube and cable quantities, a bill of quantities, a Portuguese screen of electrical circuits, clashes, planning, survey reconciliation, municipal PDM and PT findings when declared, hosted openings, a declared @study, and a rendering brief. Distances are in metres except PT fields ending in Mm, which use millimetres.',
+      'Read the current revision, native service runs and installation reviews, rooms, walls, slabs, materials, floor elevations, structure, services, typed service lengths, electrical, plumbing, data, alarm, solar and heating points with circuits, commands and missing connections, suspended ceilings, underfloor heating, tube and cable quantities, a bill of quantities, a Portuguese screen of electrical circuits, clashes, planning, survey reconciliation, municipal PDM and PT findings when declared, hosted openings, a declared @study, and a rendering brief. Distances are in metres except PT fields ending in Mm, which use millimetres.',
     inputSchema: inline(
       object(
         {
@@ -296,6 +297,14 @@ async function call(name: string, args: ChangeRequest) {
     }
     return {
       contracts: versions,
+      ...(model.routingMm ? {
+        routingMm:model.routingMm,
+        routeReview:stormwater(model).map(n=>({
+          roof:n.spec.roof,transitions:n.transitions,
+          pipes:n.pipes.map(p=>({from:p.from,to:p.to,lengthM:p.lengthM,installation:p.installation})),
+          issues:n.issues,routes:n.routes
+        }))
+      } : {}),
       ...(model.physicalMm ? {physicalMm:model.physicalMm} : {}),
       revision: await revision(source),
       ...(/^[ \t]*\/\/[ \t]*@(?:parcel|pdm|survey)\b/m.test(source)
@@ -358,7 +367,7 @@ for await (const line of createInterface({ input: process.stdin, crlfDelay: Infi
       result: {
         protocolVersion: versions.mcp,
         capabilities: { tools: {} },
-        serverInfo: { name: 'arqon', version: '1.0.0-rc.18.65' },
+        serverInfo: { name: 'arqon', version: '1.0.0-rc.18.66' },
       },
     })
   else if (method === 'ping') send(id, { result: {} })

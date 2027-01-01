@@ -1,3 +1,6 @@
+import { networkText, replaceRouting } from '../sdk/native-routing'
+import { RouteFields, RouteReview } from './RouteReview'
+import type { RouteMode } from '../sdk/model'
 import { assemblySheet, boxSections, sectionDXF } from '../sdk/sections'
 import { useState } from 'react'
 import { stormwater } from '../sdk/stormwater'
@@ -36,8 +39,8 @@ export function Stormwater(props: Props) {
     return (
       <section>
         {t(
-          'Open Stormwater.arq or add @stormwater to the project.',
-          'Abra Stormwater.arq ou adicione @stormwater ao projeto.',
+          'Open Stormwater.arq or add stormwater to the project.',
+          'Abra Stormwater.arq ou adicione stormwater ao projeto.',
         )}
       </section>
     )
@@ -63,12 +66,28 @@ function Editor({ model, source, compile, save, disabled, n }: Props & { n: Stud
   const pipe = n.pipes.find((p) => p.from === current?.id)
   const detail = n.boxes.find((b) => b.id === current?.id)
   const blocked = spec.blocked ?? []
-  function apply(next: Study['spec']) {
-    const sep = source.includes('\r\n') ? '\r\n' : '\n',
-      lines = source.split(sep)
-    lines[n.line - 1] = '// @stormwater ' + JSON.stringify(next)
-    const text = lines.join(sep),
-      check = compile(text)
+  const native = model.routingMm?.networks.find((q) => q.roof === spec.roof)
+  function apply(next: Study['spec'], data?: FormData) {
+    const sep = source.includes('\r\n') ? '\r\n' : '\n'
+    const lines = source.split(sep)
+    let text: string
+    if (native) {
+      const updated = native.pipes.map((r) =>
+        !data || r.from !== current?.id
+          ? r
+          : {
+              ...r,
+              mode: String(data.get('mount')) as RouteMode,
+              host: data.get('host')?.toString() || null,
+              clearance: Number(data.get('clearance')),
+            },
+      )
+      text = replaceRouting(source, 'stormwater', spec.roof, networkText(next, updated))
+    } else {
+      lines[n.line - 1] = '// @stormwater ' + JSON.stringify(next)
+      text = lines.join(sep)
+    }
+    const check = compile(text)
     if (!check.success) {
       tell(check.diagnostics[0]!.message)
       return
@@ -100,6 +119,7 @@ function Editor({ model, source, compile, save, disabled, n }: Props & { n: Stud
           </div>
         ))}
       </div>
+      {native && <RouteReview model={model} n={n} from={current?.id ?? ''} select={select} />}
       {n.routes.map((r) => (
         <div key={r.inlet}>
           <strong>
@@ -222,55 +242,59 @@ function Editor({ model, source, compile, save, disabled, n }: Props & { n: Stud
         </>
       )}
       <form
-        key={current?.id + JSON.stringify(spec)}
+        key={current?.id + JSON.stringify(spec) + JSON.stringify(native)}
         onSubmit={(e) => {
           e.preventDefault()
           const data = new FormData(e.currentTarget)
-          apply({
-            ...spec,
-            ...(detail
-              ? {
-                  boxes: spec.boxes!.map((b) =>
-                    b.node !== detail.id
-                      ? b
-                      : {
-                          ...b,
-                          size: Number(data.get('size')),
-                          wall: Number(data.get('wall')),
-                          rim: Number(data.get('rim')),
-                          bottom: Number(data.get('bottom')),
-                          inverts: Object.fromEntries(
-                            Object.keys(b.inverts).map((k) => [k, Number(data.get('port-' + k))]),
-                          ),
-                          ...(detail.kind === 'gully'
-                            ? {
-                                areaM2: Number(data.get('areaM2')),
-                                coefficient: Number(data.get('coefficient')),
-                              }
-                            : {}),
-                        },
-                  ),
-                }
-              : {}),
-            rain: data.get('rain') === '' ? undefined : Number(data.get('rain')),
-            nodes: spec.nodes.map((q) =>
-              q[0] === current?.id
-                ? ([
-                    q[0],
-                    q[1],
-                    q[2],
-                    q[3],
-                    Number(data.get('z')),
-                    ...(q[5] === undefined ? [] : [q[5]]),
-                  ] as Study['spec']['nodes'][number])
-                : q,
-            ),
-            links: spec.links.map((q) =>
-              q[0] === current?.id ? [q[0], q[1], Number(data.get('mm'))] : q,
-            ),
-          })
+          apply(
+            {
+              ...spec,
+              ...(detail
+                ? {
+                    boxes: spec.boxes!.map((b) =>
+                      b.node !== detail.id
+                        ? b
+                        : {
+                            ...b,
+                            size: Number(data.get('size')),
+                            wall: Number(data.get('wall')),
+                            rim: Number(data.get('rim')),
+                            bottom: Number(data.get('bottom')),
+                            inverts: Object.fromEntries(
+                              Object.keys(b.inverts).map((k) => [k, Number(data.get('port-' + k))]),
+                            ),
+                            ...(detail.kind === 'gully'
+                              ? {
+                                  areaM2: Number(data.get('areaM2')),
+                                  coefficient: Number(data.get('coefficient')),
+                                }
+                              : {}),
+                          },
+                    ),
+                  }
+                : {}),
+              rain: data.get('rain') === '' ? undefined : Number(data.get('rain')),
+              nodes: spec.nodes.map((q) =>
+                q[0] === current?.id
+                  ? ([
+                      q[0],
+                      q[1],
+                      q[2],
+                      q[3],
+                      Number(data.get('z')),
+                      ...(q[5] === undefined ? [] : [q[5]]),
+                    ] as Study['spec']['nodes'][number])
+                  : q,
+              ),
+              links: spec.links.map((q) =>
+                q[0] === current?.id ? [q[0], q[1], Number(data.get('mm'))] : q,
+              ),
+            },
+            data,
+          )
         }}
       >
+        {pipe?.installation && <RouteFields model={model} run={pipe.installation} />}
         <div className="study-grid">
           {detail && (
             <>

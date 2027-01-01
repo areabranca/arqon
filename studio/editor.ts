@@ -27,11 +27,11 @@ monaco.languages.setMonarchTokensProvider('arq', {
       [/\/\/.*$/, 'comment'],
       [/"[^"]*"/, 'string'],
       [
-        /\b(siteBoundary|skylight|catchment|siteWall|gate|beam|column|deck|duct|pipe|box|point|underfloor|installation|tiling|shutter|form|path|curve|trim|opening|join|fill|lintel|bearing|hip|cross|eaves|rise|overhang|gutter|downpipe|swing|arc|recess|shift|sweep|segments|building|component|floor|room|terrace|pool|wall|door|window|roof|stair|instance|material|assembly|let)\b/,
+        /\b(serviceShaft|roofSheet|drainage|stormwater|node|siteBoundary|skylight|catchment|siteWall|gate|beam|column|deck|duct|pipe|box|point|underfloor|installation|tiling|shutter|form|path|curve|trim|opening|join|fill|lintel|bearing|hip|cross|eaves|rise|overhang|gutter|downpipe|swing|arc|recess|shift|sweep|segments|building|component|floor|room|terrace|pool|wall|door|window|roof|stair|instance|material|assembly|let)\b/,
         'keyword',
       ],
       [
-        /\b(levels|post|footing|cap|retained|edge|inset|curb|flashing|faces|outlets|points|system|type|vertical|insulation|fall|start|end|spacing|margin|route|tube|cable|wires|breaker|rcd|tile|waste|mount|box|closed|motor|overhang|inside|ears|raise|circuit|controls|from|construction|explicit|reference|ifc|base|wrap|family|single|double|envelope|void|slab|elevation|along|diameter|length|width|depth|height|at|size|offset|side|sill|host|frame|of|swing|finish|ceiling|thickness|boundary|color|price|texture|layers|exterior|interior)\b/,
+        /\b(mount|clearance|access|protects|gutterSlope|invert|coefficient|levels|post|footing|cap|retained|edge|inset|curb|flashing|faces|outlets|points|system|type|vertical|insulation|fall|start|end|spacing|margin|route|tube|cable|wires|breaker|rcd|tile|waste|mount|box|closed|motor|overhang|inside|ears|raise|circuit|controls|from|construction|explicit|reference|ifc|base|wrap|family|single|double|envelope|void|slab|elevation|along|diameter|length|width|depth|height|at|size|offset|side|sill|host|frame|of|swing|finish|ceiling|thickness|boundary|color|price|texture|layers|exterior|interior)\b/,
         'attribute',
       ],
       [/\b\d+(\.\d+)?\b/, 'number'],

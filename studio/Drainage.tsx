@@ -1,3 +1,4 @@
+import { drainText, replaceRouting } from '../sdk/native-routing'
 import { useState } from 'react'
 import { t } from '../web/locale'
 import { drainage } from '../sdk/drainage'
@@ -75,6 +76,8 @@ function Editor({
     try {
       const eol = source.includes('\r\n') ? '\r\n' : '\n',
         lines = source.split(eol)
+      const native = model.routingMm?.sheets.some((s) => s.id === roof)
+      let edited: string | undefined
       if (data) {
         const spec = Object.fromEntries(
           Object.keys(fields).map((k) => [
@@ -83,10 +86,26 @@ function Editor({
           ]),
         )
         const line = '// @drainage ' + JSON.stringify({ roof, ...spec })
-        if (d) lines[d.line - 1] = line
+        if (native) {
+          const block = drainText({ roof, ...spec } as Parameters<typeof drainText>[0])
+          if (d) edited = replaceRouting(source, 'drainage', roof, block)
+          else {
+            const end = source
+              .replace(/\/\/[^\r\n]*/g, (x) => ' '.repeat(x.length))
+              .lastIndexOf('}')
+            edited =
+              source.slice(0, end) +
+              eol +
+              '  ' +
+              block.replaceAll('\n', eol) +
+              eol +
+              source.slice(end)
+          }
+        } else if (d) lines[d.line - 1] = line
         else lines.splice(lines.at(-1) === '' ? lines.length - 1 : lines.length, 0, line)
-      } else if (d) lines.splice(d.line - 1, 1)
-      const next = lines.join(eol),
+      } else if (native && d) edited = replaceRouting(source, 'drainage', roof, '')
+      else if (d) lines.splice(d.line - 1, 1)
+      const next = edited ?? lines.join(eol),
         result = compile(next)
       if (!result.success) throw Error(result.diagnostics[0]?.message)
       save(next)

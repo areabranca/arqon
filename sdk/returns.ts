@@ -218,7 +218,7 @@ export function withReturns(raw: (s: string) => Result) {
     const r = raw(s)
     if (
       !r.success ||
-      (!r.model.physicalMm && !/^\s*\/\/\s*@(?:return|membrane|drainage|catchment|stormwater|masonry|placement|siteWall|skylight|rainfall)\b/m.test(s))
+      (!r.model.physicalMm && !r.model.routingMm && !/^\s*\/\/\s*@(?:return|membrane|drainage|catchment|stormwater|masonry|placement|siteWall|skylight|rainfall)\b/m.test(s))
     )
       return r
     try {

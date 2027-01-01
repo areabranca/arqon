@@ -58,6 +58,7 @@ const hints: Record<string, string> = {
   H003: 'Give each loop its own zone and keep it clear of stairwells.',
   H004: 'Declare a point of type manifold with heating_flow and heating_return on this floor.',
   P065: 'Check the physical ID, floor, site edge, host order, dimensions and zero-based indices.',
+  P066: 'Check the catchment, pipe direction, node identifiers, host, clearance and shaft dimensions.',
   F004: 'Allow room for the slab below the next finished floor.',
 }
 export function diagnosticHint(code: string) {

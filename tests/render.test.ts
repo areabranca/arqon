@@ -1691,3 +1691,61 @@ test('directive audit classifies remaining annotations without disclosing their 
   assert.equal(report.directives.find((x: {key:string}) => x.key==='stormwater').count,1)
   assert.ok(!JSON.stringify(report).includes('Santa Maria da Feira'))
 })
+
+const routedStudy=readFileSync('examples/route-installation.arq','utf8')
+test('native service routing preserves geometry, boxes and directed drainage after JSON replay',()=>{
+  const text=withoutNotes(routedStudy)
+  const m=model(text)
+  const result=restorePhysical(JSON.parse(JSON.stringify(m)))
+  assert.ok(result.success)
+  const [n]=stormwater(result.model)
+  assert.ok(n)
+  assert.deepEqual(n,stormwater(m)[0])
+  assert.equal(n.pipes.length,14)
+  assert.equal(n.transitions.length,6)
+  assert.equal(n.boxes.length,3)
+  assert.equal(n.primaryM2,72)
+  assert.equal(n.pipes.find(p=>p.from==='Head')!.installation?.host,'Ground/Front')
+  assert.equal(n.pipes.find(p=>p.from==='Edge')!.installation?.mode,'external')
+  assert.equal(n.pipes.find(p=>p.from==='R7')!.installation?.mode,'shaft')
+  assert.ok(Math.abs(n.pipes.reduce((sum,p)=>sum+p.lengthM,0)-34.66035467)<1e-6)
+})
+test('routing flags geometry and access without disconnecting the hydraulic graph',()=>{
+  for(const [a,b,code] of [
+    ['clearance 20 mm','clearance 120 mm','wallFit'],
+    ['    access','','shaftAccess'],
+    ['5300 mm','4900 mm','shaftFit'],
+    ['shaft Core','external','inside'],
+    ['    roof flat','    window Light { host Front offset 1 m width 1 m height 1 m sill 1 m }\n    roof flat','opening'],
+  ] as const){
+    const n=network(routedStudy.replace(a,b))
+    assert.ok(n.pipes.some(p=>p.installation?.findings.some(f=>f.code===code)),code)
+    assert.equal(n.primaryM2,72)
+  }
+})
+test('native stormwater backup does not double count tributary area',()=>{
+  for(const [block,via,lost] of [['R6',18,0],['R6, Spill',0,18]] as const){
+    const n=network(routedStudy.replace('  }\n}\n// @insulation','    blocked ['+block+']\n  }\n}\n// @insulation'))
+    assert.deepEqual([n.primaryM2,n.overflowM2,n.unservedM2],[54,via,lost])
+  }
+})
+test('legacy network migration preserves IFC, water paths and quantities and remains idempotent',()=>{
+  for(const name of ['drainage','stormwater','gullies','rainfall']){
+    const expected=readFileSync('examples/native-'+name+'.arq','utf8')
+    for(const prefix of ['', 'native-']){
+      assert.equal(execFileSync(process.execPath,['tools/migrate-routing.mjs','examples/'+prefix+name+'.arq'],{encoding:'utf8'}),expected)
+    }
+  }
+})
+test('IFC carries installation mode and wall or shaft reference',async()=>{
+  const text=await junctionIFC(model(routedStudy))
+  for(const k of ['RouteId','CoreDrop','RouteHost','Ground/Front','embedded','Clearance'])assert.ok(text.includes(k),k)
+})
+
+test('network heights use the catchment floor datum and shafts use the building datum',()=>{
+  const text=routedStudy.replace('floor Ground {','floor Ground { elevation 5 m')
+  const check=(s:string,id:string)=>network(s).pipes.find(p=>p.from===id)!.installation!.findings.map(f=>f.code)
+  assert.ok(!check(text,'Head').includes('hostExtent'))
+  assert.ok(check(text,'R7').includes('shaftFit'))
+  assert.ok(!check(text.replace('2800 mm, -300 mm','2800 mm, 4700 mm'),'R7').includes('shaftFit'))
+})

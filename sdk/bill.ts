@@ -387,7 +387,7 @@ export function billOfQuantities(model: Model): BillRow[] {
   }
   for(const n of stormwater(model)){
     const id='Stormwater/'+n.spec.roof+'/'
-    for(const p of n.pipes)add('tubes',p.kind==='downpipe'?'downpipe':'collector',n.floor,'m',p.lengthM,id+p.from+'/'+p.to,{detail:'Ø '+p.mm+' mm'})
+    for(const p of n.pipes)add('tubes',p.kind==='downpipe'?'downpipe':'collector',n.floor,'m',p.lengthM,id+p.from+'/'+p.to,{detail:'Ø '+p.mm+' mm'+(p.installation&&p.installation.mode!=='unspecified'?' · '+p.installation.mode+' · '+p.installation.id:'')})
     for(const q of n.components)if(q.kind!=='bend'){
       const b=n.boxes.find(b=>b.id===q.id)
       add('sanitary',q.kind==='gully'?'floor_drain':q.kind==='trap'?'chamber':q.kind,n.floor,'un',1,id+q.id,

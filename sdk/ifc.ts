@@ -394,7 +394,9 @@ export async function exportIFC(model: Model, options: IfcOptions = {}): Promise
       for(const p of n.pipes){
         const id=prefix+p.from+'/'+p.to
         const part=product('PIPESEGMENT',id,place(base),bodyMesh(p.mesh),'.RIGIDSEGMENT.')
-        properties(id,part,{Host:n.spec.roof,From:p.from,To:p.to,Length:p.lengthM,Diameter:p.mm/1000,ContributingArea:p.areaM2,Role:p.kind})
+        properties(id,part,{Host:n.spec.roof,From:p.from,To:p.to,Length:p.lengthM,Diameter:p.mm/1000,...(p.installation && p.installation.mode!=='unspecified'?{
+          RouteId:p.installation.id,Mount:p.installation.mode,RouteHost:p.installation.host,Clearance:p.installation.clearance/1000
+        }:{}),ContributingArea:p.areaM2,Role:p.kind})
       }
       for(const q of n.components){
         const id=prefix+q.id

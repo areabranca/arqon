@@ -1,3 +1,4 @@
+import { sheetText, replaceRouting } from '../sdk/native-routing'
 import { useState } from 'react'
 import { membraneReport, roles } from '../sdk/membranes'
 import type { Model, Result } from '../sdk/model'
@@ -103,7 +104,10 @@ export function Membranes({ model, source, compile, save, disabled }: Props) {
     try {
       const eol = source.includes('\r\n') ? '\r\n' : '\n'
       const lines = source.split(eol)
-      if (remove && r) lines.splice(r.line - 1, 1)
+      const native = model.routingMm?.sheets.find((q) => q.id === r?.id)
+      let edited: string | undefined
+      if (remove && native) edited = replaceRouting(source, 'roofSheet', native.id, '')
+      else if (remove && r) lines.splice(r.line - 1, 1)
       else {
         const range = v.range ? JSON.parse(v.range) : [0, length]
         const spec = {
@@ -119,10 +123,13 @@ export function Membranes({ model, source, compile, save, disabled }: Props) {
           connect: v.connect || undefined,
         }
         const text = '// @membrane ' + JSON.stringify(spec)
-        if (r) lines[r.line - 1] = text
+        if (native) {
+          if (spec.role !== 'roof' || spec.connect) throw Error('Expected independent roof sheet')
+          edited = replaceRouting(source, 'roofSheet', native.id, sheetText(spec))
+        } else if (r) lines[r.line - 1] = text
         else lines.splice(lines.at(-1) === '' ? lines.length - 1 : lines.length, 0, text)
       }
-      const next = lines.join(eol)
+      const next = edited ?? lines.join(eol)
       const checked = compile(next)
       if (!checked.success) throw Error(checked.diagnostics[0]?.message)
       if (next !== source) save(next)

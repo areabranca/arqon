@@ -1239,6 +1239,206 @@
       ],
       "type": "object"
     },
+    "RainBox": {
+      "additionalProperties": false,
+      "properties": {
+        "basin": {
+          "anyOf": [
+            {
+              "$ref": "#/definitions/SurfaceBasin"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "bottom": {
+          "type": "integer"
+        },
+        "inverts": {
+          "additionalProperties": {
+            "type": "integer"
+          },
+          "type": "object"
+        },
+        "node": {
+          "type": "string"
+        },
+        "rim": {
+          "type": "integer"
+        },
+        "size": {
+          "type": "integer"
+        },
+        "wall": {
+          "type": "integer"
+        }
+      },
+      "required": [
+        "basin",
+        "bottom",
+        "inverts",
+        "node",
+        "rim",
+        "size",
+        "wall"
+      ],
+      "type": "object"
+    },
+    "RainNetwork": {
+      "additionalProperties": false,
+      "properties": {
+        "blocked": {
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "boxes": {
+          "items": {
+            "$ref": "#/definitions/RainBox"
+          },
+          "type": "array"
+        },
+        "endLine": {
+          "minimum": 0,
+          "type": "integer"
+        },
+        "line": {
+          "minimum": 0,
+          "type": "integer"
+        },
+        "nodes": {
+          "items": {
+            "$ref": "#/definitions/RainNode"
+          },
+          "type": "array"
+        },
+        "pipes": {
+          "items": {
+            "$ref": "#/definitions/ServiceRoute"
+          },
+          "type": "array"
+        },
+        "rain": {
+          "type": [
+            "number",
+            "null"
+          ]
+        },
+        "roof": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "blocked",
+        "boxes",
+        "endLine",
+        "line",
+        "nodes",
+        "pipes",
+        "rain",
+        "roof"
+      ],
+      "type": "object"
+    },
+    "RainNode": {
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "kind": {
+          "$ref": "#/definitions/RainNodeKind"
+        },
+        "point": {
+          "items": {
+            "type": "integer"
+          },
+          "maxItems": 3,
+          "minItems": 3,
+          "type": "array"
+        },
+        "protects": {
+          "minimum": 0,
+          "type": [
+            "integer",
+            "null"
+          ]
+        }
+      },
+      "required": [
+        "id",
+        "kind",
+        "point",
+        "protects"
+      ],
+      "type": "object"
+    },
+    "RainNodeKind": {
+      "enum": [
+        "bend",
+        "chamber",
+        "gully",
+        "trap",
+        "overflow",
+        "outfall"
+      ],
+      "type": "string"
+    },
+    "RoofDrain": {
+      "additionalProperties": false,
+      "properties": {
+        "diameter": {
+          "type": "integer"
+        },
+        "discharge": {
+          "type": "integer"
+        },
+        "endLine": {
+          "minimum": 0,
+          "type": "integer"
+        },
+        "gutterSlope": {
+          "type": "number"
+        },
+        "line": {
+          "minimum": 0,
+          "type": "integer"
+        },
+        "low": {
+          "type": "integer"
+        },
+        "outlet": {
+          "type": [
+            "integer",
+            "null"
+          ]
+        },
+        "roof": {
+          "type": "string"
+        },
+        "slope": {
+          "type": "number"
+        },
+        "width": {
+          "type": "integer"
+        }
+      },
+      "required": [
+        "diameter",
+        "discharge",
+        "endLine",
+        "gutterSlope",
+        "line",
+        "low",
+        "outlet",
+        "roof",
+        "slope",
+        "width"
+      ],
+      "type": "object"
+    },
     "RoofEdge": {
       "additionalProperties": false,
       "properties": {
@@ -1306,6 +1506,80 @@
         "width",
         "x",
         "y"
+      ],
+      "type": "object"
+    },
+    "RoofSheet": {
+      "additionalProperties": false,
+      "properties": {
+        "endLine": {
+          "minimum": 0,
+          "type": "integer"
+        },
+        "host": {
+          "type": "string"
+        },
+        "id": {
+          "type": "string"
+        },
+        "lap": {
+          "type": "integer"
+        },
+        "line": {
+          "minimum": 0,
+          "type": "integer"
+        },
+        "material": {
+          "type": "string"
+        },
+        "mm": {
+          "type": "integer"
+        },
+        "path": {
+          "items": {
+            "items": {
+              "type": "integer"
+            },
+            "maxItems": 2,
+            "minItems": 2,
+            "type": "array"
+          },
+          "type": "array"
+        },
+        "range": {
+          "items": {
+            "type": "integer"
+          },
+          "maxItems": 2,
+          "minItems": 2,
+          "type": [
+            "array",
+            "null"
+          ]
+        },
+        "strips": {
+          "items": {
+            "items": {
+              "type": "integer"
+            },
+            "maxItems": 2,
+            "minItems": 2,
+            "type": "array"
+          },
+          "type": "array"
+        }
+      },
+      "required": [
+        "endLine",
+        "host",
+        "id",
+        "lap",
+        "line",
+        "material",
+        "mm",
+        "path",
+        "range",
+        "strips"
       ],
       "type": "object"
     },
@@ -1390,6 +1664,125 @@
         "floor"
       ],
       "type": "string"
+    },
+    "RouteMode": {
+      "enum": [
+        "unspecified",
+        "embedded",
+        "shaft",
+        "external",
+        "buried"
+      ],
+      "type": "string"
+    },
+    "RoutingMm": {
+      "additionalProperties": false,
+      "properties": {
+        "drains": {
+          "items": {
+            "$ref": "#/definitions/RoofDrain"
+          },
+          "type": "array"
+        },
+        "networks": {
+          "items": {
+            "$ref": "#/definitions/RainNetwork"
+          },
+          "type": "array"
+        },
+        "shafts": {
+          "items": {
+            "$ref": "#/definitions/ServiceShaft"
+          },
+          "type": "array"
+        },
+        "sheets": {
+          "items": {
+            "$ref": "#/definitions/RoofSheet"
+          },
+          "type": "array"
+        }
+      },
+      "required": [
+        "drains",
+        "networks",
+        "shafts",
+        "sheets"
+      ],
+      "type": "object"
+    },
+    "ServiceRoute": {
+      "additionalProperties": false,
+      "properties": {
+        "clearance": {
+          "type": "integer"
+        },
+        "diameter": {
+          "type": "integer"
+        },
+        "from": {
+          "type": "string"
+        },
+        "host": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "id": {
+          "type": "string"
+        },
+        "mode": {
+          "$ref": "#/definitions/RouteMode"
+        },
+        "to": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "clearance",
+        "diameter",
+        "from",
+        "host",
+        "id",
+        "mode",
+        "to"
+      ],
+      "type": "object"
+    },
+    "ServiceShaft": {
+      "additionalProperties": false,
+      "properties": {
+        "access": {
+          "type": "boolean"
+        },
+        "at": {
+          "items": {
+            "type": "integer"
+          },
+          "maxItems": 3,
+          "minItems": 3,
+          "type": "array"
+        },
+        "id": {
+          "type": "string"
+        },
+        "size": {
+          "items": {
+            "type": "integer"
+          },
+          "maxItems": 3,
+          "minItems": 3,
+          "type": "array"
+        }
+      },
+      "required": [
+        "access",
+        "at",
+        "id",
+        "size"
+      ],
+      "type": "object"
     },
     "ServiceSystem": {
       "enum": [
@@ -1848,6 +2241,26 @@
       ],
       "type": "object"
     },
+    "SurfaceBasin": {
+      "additionalProperties": false,
+      "properties": {
+        "areaM2": {
+          "type": "number"
+        },
+        "coefficient": {
+          "type": "number"
+        },
+        "id": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "areaM2",
+        "coefficient",
+        "id"
+      ],
+      "type": "object"
+    },
     "Swing": {
       "enum": [
         "left",
@@ -2248,6 +2661,16 @@
         "$ref": "#/definitions/Takeoff"
       },
       "type": "array"
+    },
+    "routingMm": {
+      "anyOf": [
+        {
+          "$ref": "#/definitions/RoutingMm"
+        },
+        {
+          "type": "null"
+        }
+      ]
     },
     "version": {
       "enum": [

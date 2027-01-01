@@ -1927,7 +1927,16 @@ export function mount(
           meshes.push(mesh);group.add(mesh)
         }
       }
-        if(mode==='siteWalls'||mode==='rainfall'||mode==='stormwater'||mode==='services'||(mode==='architecture'&&requested.services&&!plan&&!$('#cut').checked))
+        if(mode==='stormwater'&&index===(all?0:focus)){
+          for(const s of model.routingMm?.shafts??[]){
+            const [x,y,z]=s.at,[w,d,h]=s.size
+            const mesh=new T.Mesh(new T.BoxGeometry(w/1000,h/1000,d/1000),new T.MeshStandardMaterial({color:0x008878,transparent:true,opacity:.18,depthWrite:false,side:T.DoubleSide}))
+            mesh.position.set((x+w/2)/1000,(z+h/2)/1000-floor.elevation,-(y+d/2)/1000)
+            mesh.userData.buildWall=true
+            meshes.push(mesh);group.add(mesh)
+          }
+        }
+        if(mode==='siteWalls'||mode==='rainfall'||mode==='stormwater'||mode==='services' ||(mode==='architecture'&&requested.services&&!plan&&!$('#cut').checked))
           for(const n of stormwater(model))if(n.floor===floor.name){
             const c=catchments(model).find(c=>c.spec.id===n.spec.roof)!
             const owner:Roof={kind:'roof',area:c.surfaceM2,thickness:c.spec.mm/1000}

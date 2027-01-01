@@ -41,9 +41,9 @@ Para JSON de confiança, `restorePhysical(model, source)` devolve um Result com 
 
 Os testes comparam as três migrações, o modelo sem comentários, a serialização, os desenhos e o IFC. A correspondência de geometria IFC não demonstra uma sincronização bidirecional num PLN real.
 
-## RC.18.66 · Percursos técnicos e tubos de queda
+## RC.18.66 · Redes pluviais
 
-Cada troço tem identificação, início, fim, secção, cota, modo de instalação e referência ao anfitrião. Permitir troços embutidos na parede, em courette ou pelo exterior, com mudança de modo ao longo da prumada. Associar captação de cobertura, desvios, atravessamentos e descarga na caixa pluvial. Mostrar em corte e em 3D. Comparar a espessura disponível com o espaço ocupado, detetar conflitos com vigas, pilares, vãos e isolamento e verificar acessos de manutenção.
+Consultar o [guia de percursos técnicos e tubos de queda](routing.md).
 
 ## RC.18.67 · Extração de WC e VMC
 

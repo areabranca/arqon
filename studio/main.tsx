@@ -1,3 +1,4 @@
+import routingExample from '../examples/route-installation.arq?raw'
 import briefingExample from '../examples/briefing-a.arq?raw'
 import decisionExample from '../examples/decision-impact.arq?raw'
 import insulatedExample from '../examples/insulated-box.arq?raw'
@@ -5,13 +6,13 @@ import sillExample from '../examples/sill-drainage.arq?raw'
 import placementExample from '../examples/placement.arq?raw'
 import frameExample from '../examples/frame-junctions.arq?raw'
 import masonryExample from '../examples/masonry.arq?raw'
-import rainExample from '../examples/rainfall.arq?raw'
+import rainExample from '../examples/native-rainfall.arq?raw'
 import boundariesExample from '../examples/native-site-walls.arq?raw'
-import boxStudy from '../examples/gullies.arq?raw'
-import stormExample from '../examples/stormwater.arq?raw'
+import boxStudy from '../examples/native-gullies.arq?raw'
+import stormExample from '../examples/native-stormwater.arq?raw'
 import skyExample from '../examples/native-skylights.arq?raw'
 import catchExample from '../examples/native-catchments.arq?raw'
-import drainExample from '../examples/drainage.arq?raw'
+import drainExample from '../examples/native-drainage.arq?raw'
 import waterproofing from '../examples/waterproofing.arq?raw'
 import constructionExample from '../examples/construction.arq?raw'
 import {ConstructionPanel,modes} from './ConstructionPanel'
@@ -162,6 +163,7 @@ const examples: Record<string, string> = {
   'Briefing.arq':briefingExample,
   'DecisionImpact.arq':decisionExample,
   'Gullies.arq':boxStudy,
+  'Downpipes.arq':routingExample,
   'Stormwater.arq':stormExample,
   'Skylights.arq':skyExample,
   'Catchments.arq':catchExample,

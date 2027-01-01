@@ -1,6 +1,6 @@
-# Auditoria das diretivas em comentários · RC.18.65
+# Auditoria das diretivas em comentários · RC.18.66
 
-O inventário abrange os 89 ficheiros .arq versionados, incluindo três novos exemplos, e os leitores de diretivas no compilador, SDK, Studio e MCP. Encontrámos 24 nomes nos ficheiros e um adicional no SDK, `@ifcReference`, produzido durante a ligação a IFC. As contagens incluem exemplos e testes. Não medem a utilização em projetos do atelier.
+O inventário abrange os 94 ficheiros .arq versionados, incluindo cinco novos exemplos, e os leitores de diretivas no compilador, SDK, Studio e MCP. Encontrámos 24 nomes nos ficheiros e um adicional no SDK, `@ifcReference`, produzido durante a ligação a IFC. As contagens incluem exemplos e testes. Não medem a utilização em projetos do atelier.
 
 **Critério de decisão.** Se apagar uma linha altera o que se vai construir, a posição, o material, a ligação, o corte ou uma quantidade, o dado deve integrar o modelo tipado. Se altera o cenário em análise, deve pertencer a um estudo identificável. Uma evidência ou decisão requer a sua origem e a revisão exata a que se refere.
 
@@ -11,19 +11,19 @@ O inventário abrange os 89 ficheiros .arq versionados, incluindo três novos ex
 | `@catchment` | 6 | `catchment` define os pontos, faces, espessura e índices de descarga. Os caudais calculados continuam a ser resultados derivados. |
 | `@skylight` | 1 | `skylight` referencia a cobertura, abre o vão e define dimensões, aro, isolamento, remate e opção de abertura sem vidro. |
 | `@siteWall` | 4 | `siteWall` representa muros e vedações. Inclui implantação, perfil, fundação, pilares, capeamento e portões. `siteBoundary` dá suporte às arestas. |
+| `@drainage` | 1 | `drainage` e `roofSheet` definem a pendente, a caleira e o tubo de queda de uma cobertura reta. |
+| `@stormwater` | 5 | [Rede nativa](routing.md) com troços, nós, caixas, sumidouros, descargas e transbordos. |
 
-## Oito candidatos a integrar no modelo físico
+## Seis candidatos a integrar no modelo físico
 
 | Diretiva | Linhas | Próxima representação e teste decisivo |
 |---|---:|---|
-| `@drainage` | 1 | RC.18.66. Ligar a pendente e o ponto baixo à caleira, à saída e ao tubo de queda. Preservar cotas e comprimento em corte. |
-| `@stormwater` | 5 | RC.18.66. Rede de troços e nós com caixas, sumidouros, descargas e transbordos. Distinguir embutido, courette e exterior. Verificar continuidade até à descarga. |
 | `@footing` | 2 | Fundação estrutural com ID, posição, dimensões, material e elemento apoiado. Distinguir sapatas de fundações corridas integradas em muros. Preservar áreas de contacto. |
 | `@masonry` | 5 | Painéis de alvenaria entre vigas e pilares, unidades, juntas, aparelho e camadas. Comparar área líquida e blocos cortados em torno dos vãos. |
 | `@placement` | 3 | Posição da caixilharia no vão, pré-aro, guias, vedantes, remates e caixa de estore. Preservar o anfitrião e testar interferências. |
 | `@membrane` | 7 | Camadas de impermeabilização ligadas ao suporte, com percurso, bandas e sobreposições. Comparar superfícies, remates e continuidade. |
 | `@return` | 27 | Retorno de isolamento aplicado ao encontro, com espessura e referência à camada. Comparar juntas, área e volume. |
-| `@insulation` | 18 | Propriedade funcional do material ou da camada da composição. Evitar criar um segundo sólido sobre a camada existente. Não inferir desempenho térmico pelo nome. |
+| `@insulation` | 23 | Propriedade funcional do material ou da camada da composição. Evitar criar um segundo sólido sobre a camada existente. Não inferir desempenho térmico pelo nome. |
 
 ## Quatro diretivas a separar por responsabilidade
 
@@ -32,13 +32,13 @@ O inventário abrange os 89 ficheiros .arq versionados, incluindo três novos ex
 | `@parcel` | 11 | O contorno local em milímetros já pode ser `siteBoundary`. A ordem dos vértices define as referências às arestas. | Identificação cadastral, georreferenciação, origem e limites urbanísticos. O planeamento ainda lê a diretiva completa. |
 | `@pt` | 14 | Função de espaços e vãos, dimensões livres e obstruções observadas, com unidade e proveniência. | Município, âmbito, referências, exceções e revisão profissional. |
 | `@study` | 4 | Norte, posição geográfica e relações de referência. Cargas como casos de ação associados aos elementos. | Data, hora, cenários e atribuições de responsabilidade, cada qual com revisão. |
-| `@rainfall` | 4 | Diâmetro interior e propriedades físicas das tubagens. Distinguir diâmetro exterior, espessura e secção útil. | Intensidade, duração, período de retorno, fatores e hipóteses hidráulicas. Variar o cenário sem duplicar a rede. |
+| `@rainfall` | 7 | Diâmetro interior e propriedades físicas das tubagens. Distinguir diâmetro exterior, espessura e secção útil. | Intensidade, duração, período de retorno, fatores e hipóteses hidráulicas. Variar o cenário sem duplicar a rede. |
 
 ## Dois recursos da linguagem
 
 | Diretiva | Linhas | Decisão |
 |---|---:|---|
-| `@arqon` | 56 | Manter como cabeçalho de compatibilidade da edição 1. O compilador já valida versões repetidas e incompatíveis. Avaliar cabeçalho explícito na próxima edição. |
+| `@arqon` | 61 | Manter como cabeçalho de compatibilidade da edição 1. O compilador já valida versões repetidas e incompatíveis. Avaliar cabeçalho explícito na próxima edição. |
 | `@param` | 9 | Dar aos módulos parâmetros tipados, unidades e validação no ponto de importação. Hoje a expansão acontece antes do compilador. |
 
 ## Oito dados de projeto, estudos ou evidências
@@ -63,4 +63,4 @@ node tools/audit-directives.mjs examples/native-site-walls.arq
 
 Sem argumentos, o comando inventaria ficheiros .arq conhecidos pelo Git. Com caminhos explícitos funciona fora do repositório. Produz JSON com nome, categoria, ficheiro e linha. Não copia o conteúdo das diretivas. Uma diretiva não classificada resulta em código de saída 1. O inventário é lexical e não expande imports nem procura modelos dentro de arquivos JSON.
 
-As três diretivas migradas mantêm leitores de compatibilidade. Até migrar, remover comentários pode apagar dados importantes. Os restantes destinos são recomendações de arquitetura. Manter as diretivas existentes até haver leitores, migração e testes de equivalência para cada uma.
+As cinco diretivas migradas mantêm leitores de compatibilidade. Até migrar, remover comentários pode apagar dados importantes. Os restantes destinos são recomendações de arquitetura. Manter as diretivas existentes até haver leitores, migração e testes de equivalência para cada uma.

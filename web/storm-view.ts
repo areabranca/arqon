@@ -49,18 +49,32 @@ export function stormMeshes(
       : 'from' in p
         ? bad.has(p.from) || bad.has(p.to)
           ? 0xcf3726
-          : p.emergency
-            ? 0xe38b20
-            : p.areaM2
-              ? 0x1477ac
-              : 0x708796
+          : p.installation?.findings.some(
+                (v) => v.code !== 'wallCrossing' && v.code !== 'slabCrossing',
+              )
+            ? 0xc24630
+            : p.emergency
+              ? 0xe38b20
+              : p.installation?.mode === 'embedded'
+                ? 0x774fb0
+                : p.installation?.mode === 'shaft'
+                  ? 0x007e72
+                  : p.installation?.mode === 'buried'
+                    ? 0x826447
+                    : p.areaM2
+                      ? 0x1477ac
+                      : 0x708796
         : bad.has(p.id)
           ? 0xcf3726
-          : p.kind==='gully' ? 0x008878 : p.kind==='trap'?0x965827 : p.kind === 'outfall'
-            ? 0x128363
-            : p.kind === 'overflow'
-              ? 0xe38b20
-              : 0x344c61
+          : p.kind === 'gully'
+            ? 0x008878
+            : p.kind === 'trap'
+              ? 0x965827
+              : p.kind === 'outfall'
+                ? 0x128363
+                : p.kind === 'overflow'
+                  ? 0xe38b20
+                  : 0x344c61
     result.push(
       new T.Mesh(
         g,

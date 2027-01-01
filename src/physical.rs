@@ -3,7 +3,7 @@ use super::{model::*, Parser, Result};
 use std::collections::BTreeSet;
 
 impl Parser {
-    fn physical_index(&mut self) -> Result<usize> {
+    pub(super) fn physical_index(&mut self) -> Result<usize> {
         let v = self
             .peek()
             .parse()
@@ -11,7 +11,7 @@ impl Parser {
         self.pos += 1;
         Ok(v)
     }
-    fn physical_list<T>(
+    pub(super) fn physical_list<T>(
         &mut self,
         limit: usize,
         mut item: impl FnMut(&mut Self) -> Result<T>,
@@ -30,21 +30,21 @@ impl Parser {
         self.take("]")?;
         Ok(v)
     }
-    fn xy(&mut self) -> Result<[i64; 2]> {
+    pub(super) fn xy(&mut self) -> Result<[i64; 2]> {
         let (x, y) = self.pair()?;
         Ok([x, y])
     }
-    fn dim(&mut self, field: &str) -> Result<i64> {
+    pub(super) fn dim(&mut self, field: &str) -> Result<i64> {
         self.take(field)?;
         self.length()
     }
-    fn physical_end(&mut self) -> Result<usize> {
+    pub(super) fn physical_end(&mut self) -> Result<usize> {
         let line = self.tokens[self.pos].0;
         self.take("}")?;
         Ok(line)
     }
     pub(super) fn physical(&mut self, floors: &[Floor]) -> Result<Option<PhysicalMm>> {
-        if self.peek() == "}" {
+        if !matches!(self.peek(),"siteBoundary"|"catchment"|"siteWall"|"skylight") {
             return Ok(None);
         }
         let mut p = PhysicalMm {

@@ -1,0 +1,47 @@
+// @arqon 1
+// Construction > Rainfall. Synthetic bores and region for review. Inspect J.
+building RainfallStudy {
+  material Render { color "#f2eee5" }
+  material Cork { color "#c5a57a" }
+  material Block { color "#b5846f" }
+  material EPDM { color "#246498" price 12 EUR/m2 }
+  material Zinc { color "#857967" }
+  material VapourFilm { color "#8866ab" }
+  assembly Shell { layers { Render 15 mm Cork 80 mm Block 190 mm Render 15 mm } }
+  floor Ground {
+    height 3 m slab 200 mm exterior Shell
+    room Hall { at (0 m,0 m) size (8 m,6 m) }
+    wall Front { side Hall south }
+    wall East { side Hall east }
+    wall Back { side Hall north }
+    wall West { side Hall west }
+    roof flat thickness 220 mm
+  }
+
+  catchment Twin {
+    floor Ground thickness 100 mm
+    points [(0 mm, 0 mm, 3680 mm), (3000 mm, 0 mm, 3680 mm), (8000 mm, 0 mm, 3680 mm), (8000 mm, 6000 mm, 3680 mm), (3000 mm, 6000 mm, 3680 mm), (0 mm, 6000 mm, 3680 mm), (1500 mm, 3000 mm, 3320 mm), (5500 mm, 3000 mm, 3320 mm)]
+    faces [(0, 1, 6), (1, 4, 6), (4, 5, 6), (5, 0, 6), (1, 2, 7), (2, 3, 7), (3, 4, 7), (4, 1, 7)]
+    outlets [6, 7]
+  }
+  stormwater Twin {
+    node West bend at (1500 mm, 3000 mm, -180 mm)
+    node East bend at (5500 mm, 3000 mm, -180 mm)
+    node J chamber at (3500 mm, -700 mm, -320 mm)
+    node Main outfall at (3500 mm, -3000 mm, -480 mm)
+    node Spill overflow at (1100 mm, 3000 mm, 3470 mm) protects 6
+    node Edge bend at (-700 mm, 3000 mm, 3390 mm)
+    node Foot bend at (-700 mm, 3000 mm, -120 mm)
+    node Safe outfall at (-700 mm, -2700 mm, -260 mm)
+    pipe Run_R6 from R6 to West diameter 110 mm mount unspecified
+    pipe Run_West from West to J diameter 125 mm mount unspecified
+    pipe Run_R7 from R7 to East diameter 110 mm mount unspecified
+    pipe Run_East from East to J diameter 125 mm mount unspecified
+    pipe Run_J from J to Main diameter 160 mm mount unspecified
+    pipe Run_Spill from Spill to Edge diameter 90 mm mount unspecified
+    pipe Run_Edge from Edge to Foot diameter 90 mm mount unspecified
+    pipe Run_Foot from Foot to Safe diameter 110 mm mount unspecified
+  }
+}
+// @insulation Cork
+// @rainfall {"roof":"Twin","location":"Santa Maria da Feira (estudo)","region":"A","minutes":5,"years":10,"bore":{"R6":100,"R7":100,"West":110,"East":110,"J":35,"Spill":80,"Edge":80,"Foot":100},"manning":0.013,"kMm":0.25,"fill":0.25}

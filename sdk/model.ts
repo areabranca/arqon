@@ -109,6 +109,8 @@ export type Unit = 'm' | 'm2' | 'm3'
 export type GateKind = 'pedestrian' | 'swing' | 'sliding'
 export type SiteKind = 'masonry' | 'concrete' | 'stone' | 'metal' | 'wood' | 'mesh'
 export type Usage = 'wall' | 'finish' | 'ceiling'
+export type RainNodeKind = 'bend' | 'chamber' | 'gully' | 'trap' | 'overflow' | 'outfall'
+export type RouteMode = 'unspecified' | 'embedded' | 'shaft' | 'external' | 'buried'
 
 export interface Model {
   assemblies: Assembly[]
@@ -118,6 +120,7 @@ export interface Model {
   materials: Material[]
   physicalMm?: PhysicalMm | null
   quantities: Takeoff[]
+  routingMm?: RoutingMm | null
   version: 4
 }
 export interface Assembly {
@@ -526,6 +529,99 @@ export interface Takeoff {
   material: string
   source: string
   volume: number | null
+}
+export interface RoutingMm {
+  drains: RoofDrain[]
+  networks: RainNetwork[]
+  shafts: ServiceShaft[]
+  sheets: RoofSheet[]
+}
+export interface RoofDrain {
+  diameter: number
+  discharge: number
+  endLine: number
+  gutterSlope: number
+  line: number
+  low: number
+  outlet: number | null
+  roof: string
+  slope: number
+  width: number
+}
+export interface RainNetwork {
+  blocked: string[]
+  boxes: RainBox[]
+  endLine: number
+  line: number
+  nodes: RainNode[]
+  pipes: ServiceRoute[]
+  rain: number | null
+  roof: string
+}
+export interface RainBox {
+  basin: SurfaceBasin | null
+  bottom: number
+  inverts: {
+    [k: string]: number
+  }
+  node: string
+  rim: number
+  size: number
+  wall: number
+}
+export interface SurfaceBasin {
+  areaM2: number
+  coefficient: number
+  id: string
+}
+export interface RainNode {
+  id: string
+  kind: RainNodeKind
+  /**
+   * @minItems 3
+   * @maxItems 3
+   */
+  point: [number, number, number]
+  protects: number | null
+}
+export interface ServiceRoute {
+  clearance: number
+  diameter: number
+  from: string
+  host: string | null
+  id: string
+  mode: RouteMode
+  to: string
+}
+export interface ServiceShaft {
+  access: boolean
+  /**
+   * @minItems 3
+   * @maxItems 3
+   */
+  at: [number, number, number]
+  id: string
+  /**
+   * @minItems 3
+   * @maxItems 3
+   */
+  size: [number, number, number]
+}
+export interface RoofSheet {
+  endLine: number
+  host: string
+  id: string
+  lap: number
+  line: number
+  material: string
+  mm: number
+  path: [number, number][]
+  /**
+   * @minItems 2
+   * @maxItems 2
+   */
+  range: [number, number] | null
+  strips: [number, number][]
 }
 export interface Diagnostic {
   code: string

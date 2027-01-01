@@ -13,6 +13,7 @@ mod interior;
 mod materials;
 pub mod model;
 mod physical;
+mod routing;
 mod shutters;
 mod sills;
 mod slats;
@@ -543,11 +544,13 @@ impl Parser {
         self.check_circuits(&floors)?;
         self.values = globals;
         let physical_mm = self.physical(&floors)?;
+        let routing_mm = self.routing(&floors, physical_mm.as_ref())?;
         self.take("}")?;
         self.take("")?;
         let (materials, assemblies, quantities) = self.catalog.model();
         Ok(model::Model {
             physical_mm,
+            routing_mm,
             installations: (!installations.is_empty()).then_some(installations),
             version: model::Version,
             building,
