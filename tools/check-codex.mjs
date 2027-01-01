@@ -290,3 +290,11 @@ assert.equal(insetWall.profile[0].topM,0.4)
 assert.equal(insetWall.returnLengthM,0)
 assert.ok(Math.abs(insetWall.volumeM3-0.5031441570881225)<1e-8)
 console.log('Packaged re-entrant retaining wall passed')
+const detailsResponse=JSON.parse(execFileSync(process.execPath, server.args, {
+  input:JSON.stringify({jsonrpc:'2.0',id:1,...call('read_project',{source:readFileSync('examples/terrain-wall-details.arq','utf8')})})+'\n',cwd,encoding:'utf8'
+}))
+const builtWalls=JSON.parse(detailsResponse.result.content[0].text).terrain.pads[0].walls
+assert.ok(Math.abs(builtWalls[0].construction.footingM3-.7065)<1e-8)
+assert.deepEqual(builtWalls[1].construction.issues,['outlet','cover'])
+assert.equal(builtWalls[0].layers,undefined)
+console.log('Packaged retaining wall footing, membrane and drain passed')

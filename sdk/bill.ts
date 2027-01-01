@@ -54,7 +54,7 @@ export const billChapters = [
 export type BillChapter = (typeof billChapters)[number]
 /** Items that are not a point, a box or a system. */
 export type BillItem =
-  | 'foundation' | 'service_opening' | 'sleeve' | 'site_cut' | 'site_fill' | 'pad_wall' | 'buried_run' | 'base_liner' | 'perimeter_drain' | 'drain_gravel' | 'geotextile'
+  | 'foundation' | 'service_opening' | 'sleeve' | 'site_cut' | 'site_fill' | 'pad_wall' | 'pad_footing' | 'pad_membrane' | 'pad_drain' | 'buried_run' | 'base_liner' | 'perimeter_drain' | 'drain_gravel' | 'geotextile'
   | PointType
   | `box_${BoxType}`
   | `system_${ServiceSystem}`
@@ -393,8 +393,19 @@ export function billOfQuantities(model: Model): BillRow[] {
   }
   const earth=terrainReview(model)
   if(earth){
-    for(const pad of earth.pads)for(const wall of pad.walls)if(wall.volumeM3>0)
-      add('structure','pad_wall',earth.floor,'m3',wall.volumeM3,[earth.id,pad.id,wall.side].join('/'))
+    for(const pad of earth.pads)for(const wall of pad.walls){
+      const id=[earth.id,pad.id,wall.side].join('/')
+      add('structure','pad_wall',earth.floor,'m3',wall.volumeM3,id)
+      const q=wall.construction
+      if(!q)continue
+      if(wall.footing)add('structure','pad_footing',earth.floor,'m3',q.footingM3,id+'/footing')
+      if(wall.membrane)add('structure','pad_membrane',earth.floor,'m2',q.membraneM2,id+'/membrane',{detail:wall.membrane.thickness+' mm'})
+      if(wall.drain){
+        add('tubes','pad_drain',earth.floor,'m',q.drainM,id+'/drain',{detail:'Ø '+wall.drain.diameter+' mm'})
+        add('structure','drain_gravel',earth.floor,'m3',q.gravelM3,id+'/gravel')
+        add('structure','geotextile',earth.floor,'m2',q.fabricM2,id+'/fabric')
+      }
+    }
     add('structure','site_cut',earth.floor,'m3',earth.cutM3,earth.id)
     add('structure','site_fill',earth.floor,'m3',earth.fillM3,earth.id)
     for(const d of earth.runs)if(d.id.startsWith('Buried/'))add('tubes','buried_run',earth.floor,'m',d.lengthM,d.id,{detail:d.kind+' · Ø '+d.diameter+' mm'})

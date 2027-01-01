@@ -5,7 +5,7 @@ import type { PadInput } from '../sdk/grading-edit.js'
 export type Edge =
   | { kind: 'default' }
   | { kind: 'slope'; cut: number; fill: number }
-  | ({ kind: 'wall' } & Omit<PadWall,'side'>)
+  | ({ kind: 'wall' } & Omit<PadWall, 'side'>)
 export type Draft = {
   id: string
   points: XY[]
@@ -21,9 +21,9 @@ export function draftFrom(p?: BuildingPad): Draft {
   const points = p ? padRing(p) : []
   const edges = points.map((_, i): Edge => {
     const w = p!.walls.find((w) => w.side === (p!.boundary ? 'edge' + i : rectSides[i]))
-    if (w){
-      const {side:_side,...spec}=w
-      return {kind:'wall',...spec}
+    if (w) {
+      const { side: _side, ...spec } = w
+      return { kind: 'wall', ...spec }
     }
     const e = p!.edgeSlopes?.find((e) => e.edge === i)
     return e ? { kind: 'slope', cut: e.cut, fill: e.fill } : { kind: 'default' }
@@ -55,10 +55,10 @@ export function asInput(d: Draft): PadInput {
       : { level: d.level, slope: d.slope }),
     cut: d.cut,
     fill: d.fill,
-    walls: d.edges.flatMap((e,i)=>{
-      if(e.kind!=='wall')return []
-      const {kind:_kind,...spec}=e
-      return [{side:'edge'+i,...spec}]
+    walls: d.edges.flatMap((e, i) => {
+      if (e.kind !== 'wall') return []
+      const { kind: _kind, ...spec } = e
+      return [{ side: 'edge' + i, ...spec }]
     }),
     edgeSlopes: d.edges.flatMap((e, i) =>
       e.kind === 'slope' ? [{ edge: i, cut: e.cut, fill: e.fill }] : [],

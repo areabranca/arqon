@@ -1,4 +1,4 @@
-import { gradingBuilder, designLevel } from './grading.js'
+import { gradingBuilder, designLevel, type Mesh } from './grading.js'
 import type { TerrainGrid, Model } from './model.js'
 export type Point = [number, number, number]
 type Surface = 'existing' | 'proposed'
@@ -184,7 +184,35 @@ function compute(t: TerrainGrid) {
       )
     else integrate(a, b, c)
   }
-  study?.finish()
+  if (study) {
+    study.finish()
+    // Sample the actual offset drain, not the wall alignment. Profiles
+    // are piecewise linear between intersections with the final mesh.
+    for (const pad of study.pads)
+      for (const { construction: q, drain: d } of pad.walls) {
+        if (!d || !q?.drainStartM || !q.drainEndM) continue
+        const mm = (p: Point): Point => [p[0] * 1000, p[1] * 1000, p[2] * 1000]
+        let low = Infinity,
+          outside = false
+        const radius = (d.diameter / 2 + d.gravel) * Math.hypot(1, d.fall / 100)
+        for (const [x, y, z] of surfaceStations(
+          t,
+          mm(q.drainStartM),
+          mm(q.drainEndM),
+          study.mesh,
+        )) {
+          const level = grade(t, x, y, 'proposed', true)
+          if (level === null) outside = true
+          else low = Math.min(low, level - z - radius)
+        }
+        if (outside) q.issues.push('outside')
+        if (Number.isFinite(low)) {
+          q.minCoverM = low / 1000
+          if (low < -1e-6) q.issues.push('exposed')
+          else if (low < t.cover - 1e-6) q.issues.push('cover')
+        }
+      }
+  }
   const proposedAreaM2 = mixed
     ? ((t.xs.at(-1)! - t.xs[0]!) * (t.ys.at(-1)! - t.ys[0]!)) / 1e6
     : existingAreaM2
@@ -228,6 +256,9 @@ export const along = (a: Point, b: Point, k: number): Point => [
 ]
 // Split at all grid lines, then at the one possible diagonal in each interval.
 export function stations(t: TerrainGrid, a: Point, b: Point) {
+  return surfaceStations(t, a, b, grading(t)?.mesh)
+}
+function surfaceStations(t: TerrainGrid, a: Point, b: Point, mesh: Mesh | undefined) {
   const cuts = new Set([0, 1])
   for (const k of [0, 1] as const)
     if (b[k] !== a[k])
@@ -249,7 +280,6 @@ export function stations(t: TerrainGrid, a: Point, b: Point) {
       v = side(along(a, b, r))
     if (u * v < 0) cuts.add(l + ((r - l) * u) / (u - v))
   }
-  const mesh = grading(t)?.mesh
   const graded = mesh
     ? {
         points: mesh.vertices.map(([x, y]) => [x * 1000, y * 1000] as [number, number]),

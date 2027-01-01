@@ -59,6 +59,8 @@ Try [roof slopes and drainage](https://github.com/areabranca/arqon/blob/main/doc
 
 Explore [building envelope and waterproofing](https://github.com/areabranca/arqon/blob/main/docs/waterproofing.md) in Studio with the [six-path example](https://github.com/areabranca/arqon/blob/main/examples/waterproofing.arq). Review a gap, edit the overlap and compare quantities with IFC and DXF.
 
+Try [Terrain-WallDetails.arq](examples/terrain-wall-details.arq) in **Building pads → Edit in plan → Wall details** to model strip footings, waterproofing and drains. Review the [quantities, cover warnings and IFC4 components](docs/terrain.md).
+
 Open [Terrain-Walls.arq](examples/terrain-walls.arq) to edit retaining walls in a recess. In **Building pads → Edit in plan**, select a side, set its thickness and drag either end of the wall profile to adjust its minimum height.
 
 Open [Terrain-MultiSlope.arq](examples/terrain-multislope.arq) in Studio and choose **Building pads → Edit in plan**. Set a local or absolute elevation for each vertex and adjust the cut and fill ratios along individual sides of the L-shaped pad. Compare the [single plane](examples/terrain-polygon.arq) and [triangulated surface](docs/terrain.md) before applying changes.

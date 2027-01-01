@@ -193,7 +193,7 @@ test('IFC4 reopens the native surveyed faces, contour and breakline paths in met
   } finally { api.CloseModel(file) }
 })
 
-for(const [sample,side] of [['terrain-grading','west'],['terrain-polygon','edge5'],['terrain-multislope','edge5'],['terrain-walls','edge0']])
+for(const [sample,side] of [['terrain-grading','west'],['terrain-polygon','edge5'],['terrain-multislope','edge5'],['terrain-walls','edge0'],['terrain-wall-details','edge0']])
 test('IFC4 reopens '+sample+' and a separate closed retaining wall',async()=>{
  const W=await import('web-ifc')
  const {terrainMesh}=await import('../dist/sdk/terrain-grid.js')
@@ -219,5 +219,23 @@ test('IFC4 reopens '+sample+' and a separate closed retaining wall',async()=>{
    const wall=parts(W.IFCWALL,'Terrain/Site/Pad/House/'+side)
    assert.ok(wall.length>0)
    for(const piece of wall)assert.ok(piece.Closed.value===true||piece.Closed.value==='T')
+   if(sample==='terrain-wall-details'){
+     const {grading}=await import('../dist/sdk/terrain-grid.js')
+     const study=grading(r.model.routingMm.terrain).pads[0]
+     for(const w of study.walls.slice(0,2)){
+       for(const [kind,type] of [['footing',W.IFCFOOTING],['membrane',W.IFCCOVERING],['drain',W.IFCPIPESEGMENT],['gravel',W.IFCBUILDINGELEMENTPROXY],['fabric',W.IFCCOVERING]]){
+         const actual=parts(type,'Terrain/Site/Pad/House/'+w.side+'/'+kind)
+         assert.equal(actual.length,w.layers[kind].length)
+         assert.ok(actual.length>0)
+         for(const [index,piece] of actual.entries()){
+           assert.equal(piece.Closed.value===true||piece.Closed.value==='T',kind!=='fabric')
+           const expected=w.layers[kind][index]
+           assert.deepEqual(piece.CoordIndex.map(f=>f.map(i=>i.value-1)),expected.faces)
+           for(const [i,p] of piece.Coordinates.CoordList.entries())
+             for(const [j,z] of p.entries())assert.ok(Math.abs(z.value-expected.vertices[i][j])<1e-8)
+         }
+       }
+     }
+   }
  }finally{api.CloseModel(file)}
 })

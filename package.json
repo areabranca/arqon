@@ -169,6 +169,7 @@
     "examples/terrain-polygon.arq",
     "examples/terrain-multislope.arq",
     "examples/terrain-walls.arq",
+    "examples/terrain-wall-details.arq",
     "examples/topography.dxf",
     "examples/topography-controls.csv",
     "examples/topography-2026-09-10.xyz",

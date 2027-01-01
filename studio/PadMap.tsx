@@ -32,7 +32,13 @@ function surveyDrawing(grid: TerrainGrid) {
 export function ChangePaths({ grid }: { grid: TerrainGrid }) {
   const paths = useMemo(() => {
     const study = grading(grid)
-    const paths = { cut: '', fill: '', walls: '' }
+    const paths = {
+      cut: '',
+      fill: '',
+      walls: '',
+      footing: '',
+      drains: [] as { p: number[]; q: number[]; fall: number }[],
+    }
     if (study)
       study.mesh.faces.forEach((face, i) => {
         const type = study.changes[i]
@@ -42,23 +48,61 @@ export function ChangePaths({ grid }: { grid: TerrainGrid }) {
           )
       })
     for (const pad of study?.pads ?? [])
-      for (const w of pad.walls)
-        for (const piece of w.pieces)
-          for (const face of piece.faces) {
-            const pts = face.map((k) => piece.vertices[k]!)
-            const a = pts[0]!,
-              b = pts[1]!,
-              c = pts[2]!
-            if ((b[0] - a[0]) * (c[1] - a[1]) - (b[1] - a[1]) * (c[0] - a[0]) > 0)
-              paths.walls += path(pts.map(([x, y]) => [x * 1000, y * 1000]))
-          }
+      for (const w of pad.walls) {
+        const q = w.construction
+        if (q?.drainStartM && q.drainEndM && w.drain)
+          paths.drains.push({
+            p: q.drainStartM.map((n) => n * 1000),
+            q: q.drainEndM.map((n) => n * 1000),
+            fall: w.drain.fall,
+          })
+        for (const role of ['walls', 'footing'] as const)
+          for (const piece of role === 'walls' ? w.pieces : w.layers.footing)
+            for (const face of piece.faces) {
+              const pts = face.map((k) => piece.vertices[k]!)
+              const a = pts[0]!,
+                b = pts[1]!,
+                c = pts[2]!
+              if ((b[0] - a[0]) * (c[1] - a[1]) - (b[1] - a[1]) * (c[0] - a[0]) > 0)
+                paths[role] += path(pts.map(([x, y]) => [x * 1000, y * 1000]))
+            }
+      }
     return paths
   }, [grid])
   return (
     <g opacity={0.62}>
       <path d={paths.cut} fill="#e79950" />
       <path d={paths.fill} fill="#58bfaa" />
+      <path data-footing-footprints d={paths.footing} fill="#6589aa" />
       <path data-wall-footprints d={paths.walls} fill="#503c36" />
+      {paths.drains.map(({ p, q, fall }, i) => {
+        const angle = Math.atan2(p[1]! - q[1]!, q[0]! - p[0]!) + (fall < 0 ? Math.PI : 0)
+        return (
+          <g key={i} data-wall-drain>
+            <path
+              d={'M' + coords(p) + 'L' + coords(q)}
+              stroke="#0068d4"
+              vectorEffect="non-scaling-stroke"
+              strokeWidth="2.5"
+            />
+            {!!fall && (
+              <path
+                d="M-125 -95 L135 0 L-125 95 Z"
+                transform={
+                  'translate(' +
+                  (p[0]! + q[0]!) / 2 +
+                  ' ' +
+                  -(p[1]! + q[1]!) / 2 +
+                  ') rotate(' +
+                  (angle * 180) / Math.PI +
+                  ')'
+                }
+                fill="#0058b0"
+              />
+            )}
+          </g>
+        )
+      })}
     </g>
   )
 }
@@ -368,7 +412,11 @@ export function PadMap({
             </text>
             {(size[0] > 520 || i === index) && (
               <text
-                y="-16"
+                y={
+                  points.some(([x, y]) => Math.abs(x - a) < 48 * u && y > b && y - b < 34 * u)
+                    ? 27
+                    : -16
+                }
                 textAnchor="middle"
                 pointerEvents="none"
                 fill="#183c42"

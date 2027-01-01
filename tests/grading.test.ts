@@ -562,3 +562,133 @@ test('two separated walls on a common line do not join across an open courtyard'
   close(grade(g, 3000, 8001)!, 0)
   checkFaces(src)
 })
+
+const wallDetails = readFileSync('examples/terrain-wall-details.arq', 'utf8')
+const detail =
+  ' footing (800 mm,300 mm) inset 200 mm embed 300 mm membrane outside thickness 4 mm drain outside diameter 100 mm gravel 75 mm fall 1 geotextile'
+const detailedPad = pad + walls.replace('west thickness 200 mm', 'west thickness 200 mm' + detail)
+test('strip footing, stem, membrane and pitched pipe are independent of pad earthworks', () => {
+  for (const kind of ['grid', 'tin', 'mixed']) {
+    const src = flat(detailedPad, kind)
+    const m = model(src)
+    const g = m.routingMm!.terrain!
+    const wall = terrainReview(m)!.pads[0]!.walls[0]!,
+      q = wall.construction!
+    assert.deepEqual(
+      terrainMesh(g, 'proposed'),
+      terrainMesh(terrain(flat(pad + walls, kind)), 'proposed'),
+    )
+    close(q.footingTopM!, -0.3)
+    close(q.footingM3, 0.8 * 0.3 * 2)
+    close(q.embeddedM3, 0.2 * 0.3 * 2)
+    close(wall.volumeM3, 0.2 * 1.3 * 2)
+    close(q.membraneM2, 2 * 1.3)
+    close(q.membraneM3, q.membraneM2 * 0.004)
+    close(q.drainM, Math.hypot(2, 0.02))
+    close(q.drainStartM![0], 4 - 0.2 - 0.004 - 0.125)
+    close(q.drainStartM![2] - q.drainEndM![2], 0.02)
+    close(q.gravelM3, (0.25 ** 2 - Math.PI * 0.05 ** 2) * q.drainM)
+    close(q.fabricM2, 4 * 0.25 * q.drainM)
+    assert.ok(
+      q.issues.includes('drain-face') &&
+        q.issues.includes('membrane-face') &&
+        q.issues.includes('outlet'),
+    )
+    for (const [item, quantity] of [
+      ['pad_wall', 1.72],
+      ['pad_footing', 0.48],
+      ['pad_membrane', 2.6],
+      ['pad_drain', 2],
+      ['drain_gravel', 0.109],
+      ['geotextile', 2],
+    ] as const)
+      close(billOfQuantities(m).find((r) => r.item === item)!.quantity, quantity)
+    checkFaces(src)
+  }
+})
+test('corner trim, offset drain cover and wall detail geometry agree with net measures', () => {
+  const g = terrain(wallDetails),
+    study = grading(g)!.pads[0]!
+  const [a, b] = study.walls.map((w) => w.construction!)
+  close(
+    billOfQuantities(model(wallDetails)).find((row) => row.item === 'pad_footing')!.quantity,
+    0.888,
+  )
+  close(a!.footingM3 + b!.footingM3, (3 * 0.85 + 0.8 - 0.65 * 0.6) * 0.3)
+  close(a!.minCoverM!, 0.4162749934379999)
+  close(b!.minCoverM!, 0.18004783239591143)
+  assert.deepEqual(a!.issues, ['outlet'])
+  assert.deepEqual(b!.issues, ['outlet', 'cover'])
+  assert.ok(b!.drainStartM![2] < b!.drainEndM![2])
+  assert.deepEqual(terrainMesh(g, 'proposed'), terrainMesh(terrain(wallExample), 'proposed'))
+  for (const w of study.walls.slice(0, 2)) {
+    const q = w.construction!
+    for (const [name, target] of [
+      ['footing', q.footingM3],
+      ['membrane', q.membraneM3],
+      ['wall', w.volumeM3],
+      ['drain', 0.25 ** 2 * q.drainM],
+    ] as const) {
+      const parts =
+        name === 'wall'
+          ? w.pieces
+          : name === 'drain'
+            ? [...w.layers.drain, ...w.layers.gravel]
+            : w.layers[name]
+      let v = 0
+      for (const mesh of parts) {
+        const open = new Set<string>()
+        for (const [i, j, k] of mesh.faces) {
+          for (const [a, b] of [
+            [i, j],
+            [j, k],
+            [k, i],
+          ]) {
+            assert.notEqual(a, b)
+            if (!open.delete(b + '/' + a)) open.add(a + '/' + b)
+          }
+          const [a, b, c] = mesh.vertices[i]!,
+            [d, e, f] = mesh.vertices[j]!,
+            [g, h, kz] = mesh.vertices[k]!
+          v += (a * (e * kz - f * h) + b * (f * g - d * kz) + c * (d * h - e * g)) / 6
+        }
+        assert.equal(open.size, 0)
+      }
+      close(v, target)
+    }
+  }
+})
+test('drain fall direction, open ends, cover, optional gravel and missing survey remain explicit', () => {
+  const review = (src: string) => terrainReview(model(flat(src)))!.pads[0]!.walls[0]!.construction!
+  const bare = review(
+    detailedPad.replace(detail, ' drain inside diameter 100 mm gravel 0 mm fall 0'),
+  )
+  // The open ends coincide with the two adjoining walls. The service
+  // check uses the lower surface at each discontinuity.
+  assert.deepEqual(bare.issues, ['outlet', 'fall', 'exposed'])
+  close(bare.minCoverM!, -0.1)
+  close(bare.drainM, 2)
+  close(bare.gravelM3 + bare.fabricM2 + bare.embeddedM3, 0)
+  assert.equal(bare.footingTopM, null)
+  const reversed = review(detailedPad.replace('fall 1', 'fall -1'))
+  close(reversed.drainEndM![2] - reversed.drainStartM![2], 0.02)
+  assert.ok(review(detailedPad.replace('embed 300 mm', 'embed 0 mm')).issues.includes('exposed'))
+  assert.ok(review(detailedPad.replace('(4 m,4 m)', '(0 m,4 m)')).issues.includes('outside'))
+  const returned = review(pad + ' retain west thickness 250 mm' + detail)
+  close(returned.footingM3, 4 * 0.8 * 0.3)
+})
+test('reject invalid retaining construction and details without a solid host', () => {
+  for (const [before, after] of [
+    ['800 mm', '100 mm'],
+    ['300 mm', '0 mm'],
+    ['inset 200 mm', 'inset 700 mm'],
+    ['embed 300 mm', 'embed -1 mm'],
+    ['outside thickness 4 mm', 'west thickness 4 mm'],
+    ['thickness 4 mm', 'thickness 0 mm'],
+    ['diameter 100 mm', 'diameter -1 mm'],
+    ['gravel 75 mm', 'gravel 0 mm'],
+    ['fall 1', 'fall -101'],
+    ['level 1 m', 'level 0 m'],
+  ] as const)
+    assert.equal(compile(flat(detailedPad.replace(before, after))).success, false, after)
+})

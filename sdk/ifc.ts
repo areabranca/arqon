@@ -315,7 +315,7 @@ export async function exportIFC(model: Model, options: IfcOptions = {}): Promise
       if (value == null) return []
       const v =
         typeof value === 'number'
-          ? (name.endsWith('Volume') ? 'IFCVOLUMEMEASURE' : name.endsWith('Area') ? 'IFCAREAMEASURE' : 'IFCLENGTHMEASURE') +
+          ? (name==='FallPercent' ? 'IFCREAL' : name.endsWith('Volume') ? 'IFCVOLUMEMEASURE' : name.endsWith('Area') ? 'IFCAREAMEASURE' : 'IFCLENGTHMEASURE') +
             '(' +
             real(value) +
             ')'
@@ -437,6 +437,32 @@ export async function exportIFC(model: Model, options: IfcOptions = {}): Promise
         const id='Terrain/'+grid.id+'/Pad/'+study.pad.id+'/'+w.side
         const part=product('WALL',id,place(base),bodyMesh(...w.pieces),'.USERDEFINED.',true,text('Retaining wall'))
         properties(id,part,{Host:study.pad.id,Side:w.side,Thickness:w.thickness/1000,MaxHeight:w.maxHeightM,NetArea:w.areaM2,NetVolume:w.volumeM3,ReturnLength:w.returnLengthM,...(w.heights?{MinHeightStart:w.heights[0]/1000,MinHeightEnd:w.heights[1]/1000}:{})})
+        const q=w.construction
+        if(!q)continue
+        const review=q.issues.join(', ')
+        if(w.footing){
+          const key=id+'/footing'
+          const f=product('FOOTING',key,place(base),bodyMesh(...w.layers.footing),'.STRIP_FOOTING.')
+          properties(key,f,{Host:id,Width:w.footing.width/1000,Depth:w.footing.depth/1000,Inset:w.footing.inset/1000,Embed:w.footing.embed/1000,TopLevel:q.footingTopM,NetVolume:q.footingM3})
+        }
+        if(w.membrane){
+          const key=id+'/membrane'
+          const m=product('COVERING',key,place(base),bodyMesh(...w.layers.membrane),'.MEMBRANE.')
+          properties(key,m,{Host:id,Face:w.membrane.face,Thickness:w.membrane.thickness/1000,NetArea:q.membraneM2,NetVolume:q.membraneM3})
+        }
+        if(w.drain){
+          const key=id+'/drain'
+          const pipe=product('PIPESEGMENT',key,place(base),bodyMesh(...w.layers.drain),'.RIGIDSEGMENT.',true,text('Retaining wall drain'))
+          properties(key,pipe,{Host:id,Face:w.drain.face,Diameter:w.drain.diameter/1000,FallPercent:w.drain.fall,Length:q.drainM,StartLevel:q.drainStartM?.[2],EndLevel:q.drainEndM?.[2],MinCover:q.minCoverM,Review:review})
+          if(w.layers.gravel.length){
+            const g=product('BUILDINGELEMENTPROXY',id+'/gravel',place(base),bodyMesh(...w.layers.gravel),'.USERDEFINED.',true,text('Drain gravel'))
+            properties(id+'/gravel',g,{Host:key,Cover:w.drain.gravel/1000,NetVolume:q.gravelM3})
+          }
+          if(w.layers.fabric.length){
+            const wrap=product('COVERING',id+'/fabric',place(base),tessellation(false,...w.layers.fabric),'.USERDEFINED.',true,text('Geotextile'))
+            properties(id+'/fabric',wrap,{Host:key,NetArea:q.fabricM2})
+          }
+        }
       }
       for(const d of grid.buried)for(const [i,p] of d.path.slice(1).entries()){
         const id='Buried/'+d.id+'/'+i

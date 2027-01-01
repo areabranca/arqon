@@ -1,3 +1,5 @@
+import { Numeric } from './PadNumeric'
+import { WallComponents, WallSection } from './WallComponents'
 import { useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { Undo2, Redo2, X, Trash2, Check, PenLine } from 'lucide-react'
@@ -25,52 +27,6 @@ type Report = NonNullable<ReturnType<typeof terrainReview>>
 type State = { draft: Draft; index: number }
 type Preview = { draft: Draft; base: string; next: string; grid: TerrainGrid; report: Report }
 const fmt = (n: number) => n.toLocaleString(t('en-GB', 'pt-PT'), { maximumFractionDigits: 3 })
-function Numeric({
-  name,
-  label,
-  value,
-  update,
-  step = 0.001,
-  min,
-  max,
-}: {
-  name: string
-  label: string
-  value: number
-  update: (x: number) => void
-  step?: number
-  min?: number
-  max?: number
-}) {
-  // Keep intermediate strings (a minus sign or decimal point) while the field has focus.
-  const ref = useRef<HTMLInputElement>(null)
-  useEffect(() => {
-    const input = ref.current!
-    if (input !== document.activeElement) input.value = String(value)
-  }, [value])
-  return (
-    <label>
-      {label}
-      <input
-        ref={ref}
-        type="number"
-        name={name}
-        defaultValue={value}
-        required
-        step={step}
-        min={min}
-        max={max}
-        onChange={(e) => {
-          const n = e.target.valueAsNumber
-          if (Number.isFinite(n)) update(n)
-        }}
-        onBlur={(e) => {
-          if (e.target.validity.valid) e.target.value = String(value)
-        }}
-      />
-    </label>
-  )
-}
 export function PadDesigner({
   pad,
   rooms,
@@ -107,6 +63,12 @@ export function PadDesigner({
   const point = d.points[i],
     edge = d.edges[i],
     n = d.points.length
+  const [detailTab, showDetails] = useState(
+    !!pad?.walls.some(
+      (w) => (w.side === 'edge0' || w.side === 'south') && (w.footing || w.membrane || w.drain),
+    ),
+  )
+  const details = detailTab && edge?.kind === 'wall' && d.closed
   const next = (i + 1) % n
   const to = d.points[next]
   const span = point && to ? Math.hypot(to[0] - point[0], to[1] - point[1]) : 0
@@ -128,9 +90,9 @@ export function PadDesigner({
     change({ ...d, edges: d.edges.map((a, j) => (j === i ? e : a)) })
   }
   function setHeights(heights: XY) {
-    if(edge?.kind==='wall'){
-      const {heights:_previous,...spec}=edge
-      setEdge({...spec,...(heights.some(Boolean)?{heights}:{})})
+    if (edge?.kind === 'wall') {
+      const { heights: _previous, ...spec } = edge
+      setEdge({ ...spec, ...(heights.some(Boolean) ? { heights } : {}) })
     }
   }
   function select(index: number) {
@@ -303,267 +265,329 @@ export function PadDesigner({
               )}
               <small>{t('Relative to base proposal', 'Face à proposta de base')}</small>
             </div>
-            {d.closed && edge?.kind === 'wall' && (
-              <WallProfile key={i} wall={wall} start={i + 1} end={next + 1} change={setHeights} />
-            )}
+            {d.closed &&
+              edge?.kind === 'wall' &&
+              (details && point && to ? (
+                <WallSection wall={wall} a={point} b={to} datum={grid.datum} />
+              ) : (
+                <WallProfile key={i} wall={wall} start={i + 1} end={next + 1} change={setHeights} />
+              ))}
           </section>
           <div
             className="pd-controls"
             ref={controls}
             onInput={() => block(!!controls.current?.querySelector(':invalid'))}
           >
-            {pad ? (
-              <h3>{pad.id}</h3>
-            ) : (
-              <label>
-                {t('Pad name', 'Nome da plataforma')}
-                <input
-                  data-pad-name
-                  name="padName"
-                  placeholder={t('Letter first, no spaces', 'Comece por uma letra, sem espaços')}
-                  pattern="[A-Za-z][A-Za-z0-9_]*"
-                  value={d.id}
-                  onChange={(e) => change({ ...d, id: e.target.value })}
-                />
-              </label>
-            )}
-            <section>
-              <h3>
-                {t('Boundary', 'Limite')} · {n} {t('vertices', 'vértices')}
-              </h3>
-              <label>
-                {t('Surface', 'Superfície')}
-                <select
-                  name="levelMode"
-                  value={d.levels ? 'vertices' : 'plane'}
-                  onChange={(e) => change(setLevelMode(d, e.target.value === 'vertices'))}
+            {d.closed && edge?.kind === 'wall' && (
+              <div className="pd-wall-tabs">
+                <button
+                  type="button"
+                  disabled={invalid}
+                  aria-pressed={!details}
+                  onClick={() => showDetails(false)}
                 >
-                  <option value="plane">{t('Single plane', 'Plano único')}</option>
-                  <option value="vertices">{t('Vertex levels', 'Cotas por vértice')}</option>
-                </select>
-              </label>
-              {point ? (
-                <div key={i}>
-                  <div className="pd-point">
-                    <select
-                      aria-label={t('Vertex', 'Vértice')}
-                      value={i}
-                      onChange={(e) => select(+e.target.value)}
-                    >
-                      {d.points.map((p, j) => (
-                        <option key={j} value={j}>
-                          V{j + 1} · {fmt((grid.datum + zAt(d, p)) / 1000)} m
-                        </option>
-                      ))}
-                    </select>
-                    <button
-                      type="button"
-                      data-delete-point
-                      disabled={d.closed && n <= 3}
-                      aria-label={t('Remove vertex', 'Remover vértice')}
-                      onClick={() => change(removePoint(d, i), Math.max(0, i - 1))}
-                    >
-                      <Trash2 />
-                    </button>
-                  </div>
-                  <div className="pd-pair">
-                    {([0, 1] as const).map((k) => (
-                      <Numeric
-                        key={k}
-                        name={k ? 'vy' : 'vx'}
-                        label={k ? 'Y (m)' : 'X (m)'}
-                        value={point[k] / 1000}
-                        update={(v) =>
-                          change(
-                            movePoint(
-                              d,
-                              i,
-                              k
-                                ? [point[0], Math.round(v * 1000)]
-                                : [Math.round(v * 1000), point[1]],
-                            ),
-                          )
-                        }
-                      />
-                    ))}
-                  </div>
-                  <div className="pd-pair">
-                    <Numeric
-                      name="vz"
-                      label={t('Local Z (m)', 'Cota local (m)')}
-                      value={Math.round(zAt(d, point)) / 1000}
-                      update={(v) => change(setZ(d, i, Math.round(v * 1000), lock))}
-                    />
-                    <Numeric
-                      name="vzAbsolute"
-                      label={t('Absolute Z (m)', 'Cota absoluta (m)')}
-                      value={(grid.datum + Math.round(zAt(d, point))) / 1000}
-                      update={(v) => change(setZ(d, i, Math.round(v * 1000) - grid.datum, lock))}
-                    />
-                  </div>
-                  {!d.levels && i !== 0 && (
-                    <label className="pd-check">
-                      <input
-                        type="checkbox"
-                        checked={lock}
-                        onChange={(e) => pin(e.target.checked)}
-                      />
-                      {t('Keep V1 fixed when editing Z', 'Fixar V1 ao editar a cota')}
-                    </label>
-                  )}
-                  <small>
-                    {d.levels
-                      ? t(
-                          'Only V' + (i + 1) + ' changes. Dashed lines show the triangles.',
-                          'Só muda V' + (i + 1) + '. O tracejado mostra a triangulação.',
-                        )
-                      : lock && i !== 0
-                        ? t('Adjusts the plane through V1.', 'Ajusta a pendente a partir de V1.')
-                        : t(
-                            'Editing Z moves the whole plane.',
-                            'Alterar a cota desloca todo o plano.',
-                          )}
-                  </small>
-                </div>
-              ) : (
-                <small>
-                  {t(
-                    'Place the first vertex on the survey.',
-                    'Marque o primeiro vértice sobre o levantamento.',
-                  )}
-                </small>
-              )}
-            </section>
-            {d.levels ? (
-              <small>
-                {t(
-                  'Switching to one plane recalculates levels from V1.',
-                  'Voltar ao plano único recalcula as cotas a partir de V1.',
-                )}
-              </small>
-            ) : (
-              <section>
-                <h3>{t('Platform gradient', 'Pendente da plataforma')}</h3>
-                <div className="pd-pair">
-                  {([0, 1] as const).map((k) => (
-                    <Numeric
-                      key={k}
-                      name={k ? 'sy' : 'sx'}
-                      label={k ? 'Y (%)' : 'X (%)'}
-                      min={-100}
-                      max={100}
-                      step={1e-8}
-                      value={d.slope[k]}
-                      update={(v) => change({ ...d, slope: k ? [d.slope[0], v] : [v, d.slope[1]] })}
-                    />
-                  ))}
-                </div>
-                <small>
-                  {t(
-                    'Positive values rise along the axis. V1 stays fixed.',
-                    'Valores positivos sobem no sentido do eixo. V1 mantém a cota.',
-                  )}
-                </small>
-              </section>
+                  {t('Pad', 'Plataforma')}
+                </button>
+                <button
+                  type="button"
+                  data-wall-details
+                  disabled={invalid}
+                  aria-pressed={details}
+                  onClick={() => showDetails(true)}
+                >
+                  {t('Wall details', 'Detalhes do muro')}
+                </button>
+              </div>
             )}
-            <section>
-              <h3>{t('Side slopes · H per 1 V', 'Taludes · H por 1 V')}</h3>
-              {ratios({ cut: d.cut, fill: d.fill }, (r) => change({ ...d, ...r }))}
-              {edge && d.closed && (
-                <div className="pd-side" key={i}>
+            {details ? (
+              <WallComponents
+                key={i}
+                edge={edge}
+                wall={wall}
+                draft={d}
+                index={i}
+                select={select}
+                change={setEdge}
+              />
+            ) : (
+              <>
+                {pad ? (
+                  <h3>{pad.id}</h3>
+                ) : (
                   <label>
-                    {t('Side', 'Lado')} V{i + 1} → V{next + 1}
-                    {span > 0 && d.levels && (
-                      <>
-                        {' '}
-                        · {fmt(span / 1000)} m ·{' '}
-                        {fmt(((d.levels[next]! - d.levels[i]!) * 100) / span)} %
-                      </>
-                    )}
+                    {t('Pad name', 'Nome da plataforma')}
+                    <input
+                      data-pad-name
+                      name="padName"
+                      placeholder={t(
+                        'Letter first, no spaces',
+                        'Comece por uma letra, sem espaços',
+                      )}
+                      pattern="[A-Za-z][A-Za-z0-9_]*"
+                      value={d.id}
+                      onChange={(e) => change({ ...d, id: e.target.value })}
+                    />
+                  </label>
+                )}
+                <section>
+                  <h3>
+                    {t('Boundary', 'Limite')} · {n} {t('vertices', 'vértices')}
+                  </h3>
+                  <label>
+                    {t('Surface', 'Superfície')}
                     <select
-                      name="edgeMode"
-                      value={edge.kind}
-                      onChange={(e) =>
-                        setEdge(
-                          e.target.value === 'wall'
-                            ? { kind: 'wall', thickness: 200 }
-                            : e.target.value === 'slope'
-                              ? { kind: 'slope', cut: d.cut, fill: d.fill }
-                              : { kind: 'default' },
-                        )
-                      }
+                      name="levelMode"
+                      value={d.levels ? 'vertices' : 'plane'}
+                      onChange={(e) => change(setLevelMode(d, e.target.value === 'vertices'))}
                     >
-                      <option value="default">{t('Common slopes', 'Taludes gerais')}</option>
-                      <option value="slope">{t('Custom slopes', 'Taludes próprios')}</option>
-                      <option value="wall">{t('Retaining wall', 'Muro de suporte')}</option>
+                      <option value="plane">{t('Single plane', 'Plano único')}</option>
+                      <option value="vertices">{t('Vertex levels', 'Cotas por vértice')}</option>
                     </select>
                   </label>
-                  {edge.kind === 'slope' &&
-                    ratios(
-                      { cut: edge.cut, fill: edge.fill },
-                      (r) => setEdge({ kind: 'slope', ...r }),
-                      'edge-',
-                    )}
-                  {edge.kind === 'wall' && (
-                    <>
-                      <Numeric
-                        name="thickness"
-                        value={edge.thickness}
-                        step={1}
-                        min={1}
-                        label={t('Thickness (mm)', 'Espessura (mm)')}
-                        update={(thickness) => setEdge({ ...edge, thickness })}
-                      />
-                      <div className="pd-height-mode">
-                        <b>{t('Min. height (m)', 'Altura mínima (m)')}</b>
+                  {point ? (
+                    <div key={i}>
+                      <div className="pd-point">
+                        <select
+                          aria-label={t('Vertex', 'Vértice')}
+                          value={i}
+                          onChange={(e) => select(+e.target.value)}
+                        >
+                          {d.points.map((p, j) => (
+                            <option key={j} value={j}>
+                              V{j + 1} · {fmt((grid.datum + zAt(d, p)) / 1000)} m
+                            </option>
+                          ))}
+                        </select>
                         <button
                           type="button"
-                          data-wall-auto
-                          disabled={!edge.heights}
-                          onClick={() => setHeights([0, 0])}
+                          data-delete-point
+                          disabled={d.closed && n <= 3}
+                          aria-label={t('Remove vertex', 'Remover vértice')}
+                          onClick={() => change(removePoint(d, i), Math.max(0, i - 1))}
                         >
-                          {t('Auto', 'Automática')}
+                          <Trash2 />
                         </button>
                       </div>
                       <div className="pd-pair">
                         {([0, 1] as const).map((k) => (
                           <Numeric
                             key={k}
-                            name={k ? 'wallEnd' : 'wallStart'}
-                            min={0}
-                            value={(edge.heights?.[k] ?? 0) / 1000}
-                            label={'V' + ((k ? next : i) + 1)}
-                            update={(v) => {
-                              const pair: XY = edge.heights ? [...edge.heights] : [0, 0]
-                              pair[k] = Math.round(v * 1000)
-                              setHeights(pair)
-                            }}
+                            name={k ? 'vy' : 'vx'}
+                            label={k ? 'Y (m)' : 'X (m)'}
+                            value={point[k] / 1000}
+                            update={(v) =>
+                              change(
+                                movePoint(
+                                  d,
+                                  i,
+                                  k
+                                    ? [point[0], Math.round(v * 1000)]
+                                    : [Math.round(v * 1000), point[1]],
+                                ),
+                              )
+                            }
                           />
                         ))}
                       </div>
-                      <small>
-                        {t(
-                          'Drag the profile handles or enter minimum heights from the lower ground. Zero follows the ground difference.',
-                          'Arraste os pontos do perfil ou indique alturas mínimas a partir do terreno mais baixo. Zero acompanha o desnível.',
-                        )}
-                      </small>
-                      {wall && (
-                        <small data-wall-quantities>
-                          {fmt(wall.lengthM)} m · {fmt(wall.areaM2)} m² · {fmt(wall.volumeM3)} m³
-                          {wall.returnLengthM > 0 && (
-                            <>
-                              {' '}
-                              · {t('Includes returns of ', 'Inclui retornos de ')}
-                              {fmt(wall.returnLengthM)} m
-                            </>
-                          )}
-                        </small>
+                      <div className="pd-pair">
+                        <Numeric
+                          name="vz"
+                          label={t('Local Z (m)', 'Cota local (m)')}
+                          value={Math.round(zAt(d, point)) / 1000}
+                          update={(v) => change(setZ(d, i, Math.round(v * 1000), lock))}
+                        />
+                        <Numeric
+                          name="vzAbsolute"
+                          label={t('Absolute Z (m)', 'Cota absoluta (m)')}
+                          value={(grid.datum + Math.round(zAt(d, point))) / 1000}
+                          update={(v) =>
+                            change(setZ(d, i, Math.round(v * 1000) - grid.datum, lock))
+                          }
+                        />
+                      </div>
+                      {!d.levels && i !== 0 && (
+                        <label className="pd-check">
+                          <input
+                            type="checkbox"
+                            checked={lock}
+                            onChange={(e) => pin(e.target.checked)}
+                          />
+                          {t('Keep V1 fixed when editing Z', 'Fixar V1 ao editar a cota')}
+                        </label>
                       )}
-                    </>
+                      <small>
+                        {d.levels
+                          ? t(
+                              'Only V' + (i + 1) + ' changes. Dashed lines show the triangles.',
+                              'Só muda V' + (i + 1) + '. O tracejado mostra a triangulação.',
+                            )
+                          : lock && i !== 0
+                            ? t(
+                                'Adjusts the plane through V1.',
+                                'Ajusta a pendente a partir de V1.',
+                              )
+                            : t(
+                                'Editing Z moves the whole plane.',
+                                'Alterar a cota desloca todo o plano.',
+                              )}
+                      </small>
+                    </div>
+                  ) : (
+                    <small>
+                      {t(
+                        'Place the first vertex on the survey.',
+                        'Marque o primeiro vértice sobre o levantamento.',
+                      )}
+                    </small>
                   )}
-                </div>
-              )}
-            </section>
+                </section>
+                {d.levels ? (
+                  <small>
+                    {t(
+                      'Switching to one plane recalculates levels from V1.',
+                      'Voltar ao plano único recalcula as cotas a partir de V1.',
+                    )}
+                  </small>
+                ) : (
+                  <section>
+                    <h3>{t('Platform gradient', 'Pendente da plataforma')}</h3>
+                    <div className="pd-pair">
+                      {([0, 1] as const).map((k) => (
+                        <Numeric
+                          key={k}
+                          name={k ? 'sy' : 'sx'}
+                          label={k ? 'Y (%)' : 'X (%)'}
+                          min={-100}
+                          max={100}
+                          step={1e-8}
+                          value={d.slope[k]}
+                          update={(v) =>
+                            change({ ...d, slope: k ? [d.slope[0], v] : [v, d.slope[1]] })
+                          }
+                        />
+                      ))}
+                    </div>
+                    <small>
+                      {t(
+                        'Positive values rise along the axis. V1 stays fixed.',
+                        'Valores positivos sobem no sentido do eixo. V1 mantém a cota.',
+                      )}
+                    </small>
+                  </section>
+                )}
+                <section>
+                  <h3>{t('Side slopes · H per 1 V', 'Taludes · H por 1 V')}</h3>
+                  {ratios({ cut: d.cut, fill: d.fill }, (r) => change({ ...d, ...r }))}
+                  {edge && d.closed && (
+                    <div className="pd-side" key={i}>
+                      <label>
+                        {t('Side', 'Lado')} V{i + 1} → V{next + 1}
+                        {span > 0 && d.levels && (
+                          <>
+                            {' '}
+                            · {fmt(span / 1000)} m ·{' '}
+                            {fmt(((d.levels[next]! - d.levels[i]!) * 100) / span)} %
+                          </>
+                        )}
+                        <select
+                          name="edgeMode"
+                          value={edge.kind}
+                          onChange={(e) =>
+                            setEdge(
+                              e.target.value === 'wall'
+                                ? { kind: 'wall', thickness: 200 }
+                                : e.target.value === 'slope'
+                                  ? { kind: 'slope', cut: d.cut, fill: d.fill }
+                                  : { kind: 'default' },
+                            )
+                          }
+                        >
+                          <option value="default">{t('Common slopes', 'Taludes gerais')}</option>
+                          <option value="slope">{t('Custom slopes', 'Taludes próprios')}</option>
+                          <option value="wall">{t('Retaining wall', 'Muro de suporte')}</option>
+                        </select>
+                      </label>
+                      {edge.kind === 'slope' &&
+                        ratios(
+                          { cut: edge.cut, fill: edge.fill },
+                          (r) => setEdge({ kind: 'slope', ...r }),
+                          'edge-',
+                        )}
+                      {edge.kind === 'wall' && (
+                        <>
+                          <Numeric
+                            name="thickness"
+                            value={edge.thickness}
+                            step={1}
+                            min={1}
+                            label={t('Thickness (mm)', 'Espessura (mm)')}
+                            update={(thickness) => setEdge({ ...edge, thickness })}
+                          />
+                          <div className="pd-height-mode">
+                            <b>{t('Min. height (m)', 'Altura mínima (m)')}</b>
+                            <button
+                              type="button"
+                              data-wall-auto
+                              disabled={!edge.heights}
+                              onClick={() => setHeights([0, 0])}
+                            >
+                              {t('Auto', 'Automática')}
+                            </button>
+                          </div>
+                          <div className="pd-pair">
+                            {([0, 1] as const).map((k) => (
+                              <Numeric
+                                key={k}
+                                name={k ? 'wallEnd' : 'wallStart'}
+                                min={0}
+                                value={(edge.heights?.[k] ?? 0) / 1000}
+                                label={'V' + ((k ? next : i) + 1)}
+                                update={(v) => {
+                                  const pair: XY = edge.heights ? [...edge.heights] : [0, 0]
+                                  pair[k] = Math.round(v * 1000)
+                                  setHeights(pair)
+                                }}
+                              />
+                            ))}
+                          </div>
+                          <small>
+                            {t(
+                              'Drag the profile handles or enter minimum heights from the lower ground. Zero follows the ground difference.',
+                              'Arraste os pontos do perfil ou indique alturas mínimas a partir do terreno mais baixo. Zero acompanha o desnível.',
+                            )}
+                          </small>
+                          <button
+                            type="button"
+                            className="pd-wall-link"
+                            disabled={invalid}
+                            onClick={() => {
+                              showDetails(true)
+                              controls.current?.scrollTo(0, 0)
+                            }}
+                          >
+                            {t('Footing, membrane and drain', 'Sapata, impermeabilização e dreno')}{' '}
+                            →
+                          </button>
+                          {wall && (
+                            <small data-wall-quantities>
+                              {fmt(wall.lengthM)} m · {fmt(wall.areaM2)} m² · {fmt(wall.volumeM3)}{' '}
+                              m³
+                              {wall.returnLengthM > 0 && (
+                                <>
+                                  {' '}
+                                  · {t('Includes returns of ', 'Inclui retornos de ')}
+                                  {fmt(wall.returnLengthM)} m
+                                </>
+                              )}
+                            </small>
+                          )}
+                        </>
+                      )}
+                    </div>
+                  )}
+                </section>
+              </>
+            )}
           </div>
         </div>
         <footer>

@@ -388,6 +388,8 @@ Choose **Load demo DXF** on Terrain.arq. Assign COTAS to spot heights, CURVAS to
 
 ### Draw a sloping building pad
 
+[Open Terrain-WallDetails.arq](./models/terrain-wall-details.arq) and select **Building pads → Edit in plan → Wall details**. Compare the midpoint sections of the two recessed walls. The second drain has 180 mm of minimum cover against a 200 mm project target. Both ends need connection review. Check the [wall takeoff and IFC4 components](./terrain.md).
+
 [Open Terrain-Walls.arq](./models/terrain-walls.arq) to try two retaining walls in a recess. In **Building pads → Edit in plan** select a wall and drag its profile handles. Compare the effective height with the minimum at each end and review the volume before applying.
 
 [Open Terrain-MultiSlope.arq](./models/terrain-multislope.arq) to try **Building pads → Edit in plan → Vertex levels**. Select V2 and edit its absolute elevation. Check V1 and V3, follow the dashed diagonals and adjust cut and fill separately along the two sides of the recess.

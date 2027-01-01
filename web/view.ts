@@ -1962,7 +1962,11 @@ export function mount(
               if(phase==='proposed'&&!hidden.has(key))for(const {pad,walls} of grading(grid)?.pads??[]){
                 const id=key+'/pad/'+pad.id
                 if(hidden.has(id))continue
-                for(const wall of walls)for(const piece of wall.pieces)drawSitePart(piece,id,0x92745b)
+                for(const wall of walls){
+                  for(const piece of wall.pieces)drawSitePart(piece,id,0x92745b)
+                  for(const [role,color,opacity] of [['footing',0x85909b,1],['membrane',0x164940,1],['drain',0x146abc,1],['gravel',0xc69c62,.28],['fabric',0x36af95,.15]] as const)
+                    for(const piece of wall.layers[role])drawSitePart(piece,id,color,opacity)
+                }
                 const ring=padRing(pad)
                 const vertices=ring.map(([u,v])=>new T.Vector3(u/1000,padZ(pad,[u,v])/1000+.003,-v/1000))
                 const geom=new T.BufferGeometry().setFromPoints(vertices)

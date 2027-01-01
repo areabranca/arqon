@@ -1,5 +1,6 @@
 import multiSlopeExample from '../examples/terrain-multislope.arq?raw'
 import wallExample from '../examples/terrain-walls.arq?raw'
+import wallDetailsExample from '../examples/terrain-wall-details.arq?raw'
 import polygonExample from '../examples/terrain-polygon.arq?raw'
 import gradingExample from '../examples/terrain-grading.arq?raw'
 import terrainTinExample from '../examples/terrain-tin.arq?raw'
@@ -182,6 +183,7 @@ const examples: Record<string, string> = {
   'Terrain-Polygon.arq':polygonExample,
   'Terrain-MultiSlope.arq':multiSlopeExample,
   'Terrain-Walls.arq':wallExample,
+  'Terrain-WallDetails.arq':wallDetailsExample,
   'Perimeter.arq':perimeterExample,
   'Foundations.arq':foundationExample,
   'Crawlspace.arq':crawlExample,
@@ -960,7 +962,7 @@ function Studio() {
         <Workspace layout={layout} change={change} actions={[
           ...(!issue&&!previewing?[['CAD 2D · DXF · Drawings',()=>setCad(true)] as [string,()=>void]]:[]),
           [t('Terrain · Import survey DXF / XYZ / CSV','Terreno · Importar levantamento DXF / XYZ / CSV'),()=>openMode('terrain','survey')],
-          ...(activeModel.routingMm?.terrain?[[t('Terrain · Building pads, slopes and retaining walls','Terreno · Plataformas, taludes e muros de suporte'),()=>openMode('terrain','grading'),'cut fill grading pad TIN cota escavação aterro implantação desenhar polígono poligonal inclinada pendente polygon draw slope cotas por vértice multi-slope muro reentrante retaining wall perfil altura variável'] as [string,()=>void,string]]:[]),
+          ...(activeModel.routingMm?.terrain?[[t('Terrain · Building pads, slopes and retaining walls','Terreno · Plataformas, taludes e muros de suporte'),()=>openMode('terrain','grading'),'cut fill grading pad TIN cota escavação aterro implantação desenhar polígono poligonal inclinada pendente polygon draw slope cotas por vértice multi-slope muro reentrante retaining wall perfil altura variável sapata impermeabilização dreno drenagem brita geotêxtil footing waterproofing drain'] as [string,()=>void,string]]:[]),
           [t('Fit model','Enquadrar modelo'),()=>{setPane('View');host.current?.querySelector<HTMLButtonElement>('#fit')?.click()}],
           [t('Toggle floor plan / 3D','Alternar planta / 3D'),()=>{setPane('View');host.current?.querySelector<HTMLButtonElement>('#plan')?.click()}],
           [t('Source code','Código fonte'),()=>setPane('Code')],

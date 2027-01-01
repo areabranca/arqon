@@ -1,6 +1,42 @@
-# Terreno e redes enterradas · RC.18.78
+# Terreno e redes enterradas · RC.18.79
 
 Abra [Terrain.arq](../examples/terrain.arq) no Studio. O exemplo usa cotas fictícias e objetivos de coordenação escolhidos para o ensaio. Há uma colisão entre o abastecimento Supply e o dreno Ring, dois conflitos independentes na rede pluvial e um respiro abaixo do terreno proposto.
+
+## Sapatas, impermeabilização e drenagem de muros
+
+Abra [Terrain-WallDetails.arq](../examples/terrain-wall-details.arq) no Studio e escolha **Plataformas → Editar em planta → Detalhes do muro**. Selecione um lado na planta ou na lista. O corte transversal a meio do lado mostra a plataforma à esquerda e o exterior à direita. Em **Plataforma** pode editar os vértices, o perfil e a espessura do muro.
+
+1. Ative **Sapata contínua**. Indique a largura total, a espessura, a projeção para o interior da plataforma e o enterramento, em milímetros. A largura tem de abranger o muro e a projeção interior. A sapata é horizontal. O seu topo fica abaixo da menor cota do pé do muro, incluindo retornos, pelo valor de enterramento. O fuste prolonga-se até à sapata. Reveja a concordância das cotas de fundação entre lados vizinhos.
+2. Ative **Impermeabilização** e escolha a face **Plataforma** ou **Exterior** e a espessura. A membrana acompanha o muro desde a base até ao coroamento. Confirme a face a proteger onde o terreno muda de lado. A membrana aparece a verde no corte, com o traço ampliado para facilitar a leitura.
+3. Ative **Drenagem**. Escolha a face, o diâmetro exterior, a espessura de brita à volta do tubo e a queda em percentagem. Uma queda de 1 % desce 10 mm por metro horizontal na direção indicada pelos vértices. Um valor negativo inverte o sentido. Pode optar por envolver a brita com **Geotêxtil**. Sem brita deixe o geotêxtil desligado.
+4. Verifique a cota do eixo no corte, o recobrimento mínimo ao longo do percurso e os avisos. O dreno é um troço reto por lado. A extremidade baixa assenta com a envolvente à cota do topo da sapata ou, sem sapata, à cota mínima do pé do muro. Os cantos reservam espaço para os elementos adjacentes. Os extremos ficam abertos. Defina as ligações, caixas e destino de descarga com os responsáveis do projeto.
+5. Confira as quantidades e escolha **Aplicar plataforma** para atualizar o rascunho e a vista 3D. Pode desativar cada componente separadamente. Os valores iniciais são hipóteses para estudo. O dimensionamento, a continuidade da impermeabilização e a capacidade hidráulica requerem revisão específica.
+
+```arq
+retain edge 0 thickness 250 mm heights (450 mm,950 mm)
+  footing (850 mm,300 mm) inset 200 mm embed 220 mm
+  membrane outside thickness 4 mm
+  drain outside diameter 100 mm gravel 75 mm fall 1 geotextile
+```
+
+As cláusulas opcionais seguem a ordem indicada. Sem `inset` a sapata fica centrada ao milímetro. Sem `embed` o topo coincide com a menor cota do pé. As faces `inside` e `outside` referem-se à plataforma e independem do sentido de desenho do polígono. A divisão de um lado conserva as configurações dos dois troços. Reveja as novas extremidades e as cotas das sapatas.
+
+### Medições do exemplo
+
+A TIN fictícia é a mesma do exercício de muros de altura variável. Os dois muros da reentrância têm sapata, membrana e dreno. O terceiro conserva apenas o muro. A cota do topo de ambas as sapatas é 124,680 m.
+
+| Elemento | Quantidade | Representação no IFC4 |
+| --- | ---: | --- |
+| Muros com prolongamento enterrado | 1,710 m³ | IfcWall |
+| Sapatas contínuas | 0,888 m³ | IfcFooting |
+| Impermeabilização | 3,138 m² | IfcCovering |
+| Tubo drenante | 3,040 m | IfcPipeSegment |
+| Brita descontando o tubo | 0,166 m³ | IfcBuildingElementProxy |
+| Geotêxtil | 3,040 m² | IfcCovering, superfície aberta |
+
+O cálculo recorta as projeções das sapatas nos encontros e separa o volume do fuste enterrado, já incluído no volume do muro. A membrana mede-se pela área média do sólido, sem sobreposições ou desperdícios. A medição do dreno usa o comprimento inclinado. A quantidade de brita desconta a secção circular nominal à secção quadrada da envolvente. O IFC aproxima a circunferência com 32 lados. O geotêxtil mede as quatro faces longitudinais. Os detalhes construtivos mantêm a superfície de terraplenagem. A escavação de valas e fundações fica fora destes volumes.
+
+O relatório `terrain.pads[].walls[].construction` inclui quantidades, cotas locais e extremos do dreno em metros, bem como avisos em `issues`. O recobrimento mede-se sobre o eixo até à superfície proposta, descontando o tubo e a camada de brita. Nas descontinuidades considera-se o lado mais baixo. No exemplo, o primeiro dreno tem 416 mm de recobrimento mínimo. O segundo tem 180 mm, menos 20 mm do que o objetivo de 200 mm declarado no terreno. Este valor é um objetivo do projeto. Os dois drenos ficam com o destino por resolver.
 
 ## Muros de suporte com altura variável
 
@@ -114,7 +150,7 @@ O levantamento em `existing` conserva os pontos, triângulos, curvas e linhas de
 - Cada muro interrompe o talude no lado escolhido. A altura acompanha o desnível e respeita os mínimos indicados. A espessura desenvolve-se para o exterior. O perfil das redes considera a cota mais baixa na descontinuidade.
 - São admitidas até 16 plataformas com nomes distintos dentro da superfície. O SDK e o Studio rejeitam a interseção de áreas modeladas e a invasão de plataformas vizinhas. Uma proposta com mais de 100 000 faces requer simplificação.
 - Os totais do projeto resultam da integração da diferença entre a superfície final e a existente. Cada triângulo é separado pela linha onde a diferença muda de sinal. O relatório `terrain.pads` em `read_project` mede a intervenção de cada plataforma sobre a proposta de base. Se já havia movimentos de terra, estes valores não se somam diretamente aos totais. `edge` identifica uma intervenção que chega ao limite com desnível.
-- O mapa de quantidades separa escavação, aterro e volume exposto dos muros. O IFC4 inclui a superfície proposta triangulada e cada lado com muro como IfcWall. Os volumes de terras não descontam o sólido dos muros nem incluem fundações, decapagem, empolamento ou compactação. As alturas são geométricas. A solução exige revisão geotécnica, estrutural e de drenagem.
+- O mapa de quantidades separa escavação, aterro, volume dos muros e componentes construtivos. O IFC4 inclui a superfície proposta triangulada e cada lado com muro como IfcWall. Os volumes de terras não descontam o sólido dos muros nem incluem fundações, decapagem, empolamento ou compactação. As alturas são geométricas. A solução exige revisão geotécnica, estrutural e de drenagem.
 
 ## Terreno TIN nativo
 

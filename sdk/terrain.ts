@@ -162,7 +162,10 @@ export function terrainReview(m: Model) {
       cutM3,
       fillM3,
       edge,
-      walls: walls.map(({ pieces: _pieces, layers:_layers, construction, ...wall }) => ({...wall,...(construction?{construction}:{})})),
+      walls: walls.map(({ pieces: _pieces, layers: _layers, construction, ...wall }) => ({
+        ...wall,
+        ...(construction ? { construction } : {}),
+      })),
     })) ?? []
   const members = (m.routingMm?.foundations ?? []).flatMap((s) =>
     s.members.map((h) => {

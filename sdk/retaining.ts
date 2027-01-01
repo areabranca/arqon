@@ -4,20 +4,21 @@ import type { BuildingPad, PadWall } from './model.js'
 import type { Point } from './terrain-grid.js'
 import type { Mesh } from './grading.js'
 
-type Strip={s:number;t:number;start:XY;end:XY;plan:Foot[];extension:boolean}
-type Parts=Record<'footing'|'membrane'|'drain'|'gravel'|'fabric',Mesh[]>
-type Construction={
-  footingTopM:number|null
-  footingM3:number
-  embeddedM3:number
-  membraneM2:number
-  membraneM3:number
-  drainM:number
-  drainStartM:Point|null
-  drainEndM:Point|null
-  gravelM3:number
-  fabricM2:number
-  issues:string[]
+type Strip = { s: number; t: number; start: XY; end: XY; plan: Foot[]; extension: boolean }
+type Parts = Record<'footing' | 'membrane' | 'drain' | 'gravel' | 'fabric', Mesh[]>
+type Construction = {
+  footingTopM: number | null
+  footingM3: number
+  embeddedM3: number
+  membraneM2: number
+  membraneM3: number
+  minCoverM: number | null
+  drainM: number
+  drainStartM: Point | null
+  drainEndM: Point | null
+  gravelM3: number
+  fabricM2: number
+  issues: string[]
 }
 type Side = ReturnType<typeof padSides>[number]
 type Vertex = [number, number, number, number]
@@ -106,11 +107,11 @@ export function retainingWall(
     zb = padZ(pad, b)
   const position = (p: number[]) => (p[0]! - a[0]) * ux + (p[1]! - a[1]) * uy
   const point = ([s, d]: Foot): XY => [a[0] + s * ux + d * side.dx, a[1] + s * uy + d * side.dy]
-  const layers:Parts={footing:[],membrane:[],drain:[],gravel:[],fabric:[]}
-  const strips:Strip[]=[]
+  const layers: Parts = { footing: [], membrane: [], drain: [], gravel: [], fabric: [] }
+  const strips: Strip[] = []
   const wall = {
     layers,
-    construction:null as Construction|null,
+    construction: null as Construction | null,
     ...w,
     pieces: [] as Mesh[],
     profile: [] as Section[],
@@ -179,7 +180,7 @@ export function retainingWall(
       return [mix(start[0], end[0], f), mix(start[1], end[1], f)]
     })
     if (volume <= 1e-15) return
-    if(w.footing||w.membrane||w.drain)strips.push({s,t,start,end,plan,extension})
+    if (w.footing || w.membrane || w.drain) strips.push({ s, t, start, end, plan, extension })
     wall.pieces.push(mesh)
     wall.lengthM += (t - s) / 1000
     if (extension) wall.returnLengthM += (t - s) / 1000
@@ -212,106 +213,161 @@ export function retainingWall(
       piece(j, t, levels(j), levels(t), true)
     }
   }
-  function buildDetails(){
-    const {footing:f,membrane:m,drain:d}=w
-    if(!f&&!m&&!d)return
-    if(!strips.length)throw Error('Wall details require a visible grading wall at line '+pad.line)
-    strips.sort((a,b)=>a.s-b.s)
-    const minToe=strips.reduce((z,p)=>Math.min(z,p.start[0],p.end[0]),Infinity)
-    const seat=minToe-(f?.embed??0)
-    const q:Construction={footingTopM:f?seat/1000:null,footingM3:0,embeddedM3:0,membraneM2:0,membraneM3:0,drainM:0,drainStartM:null,drainEndM:null,gravelM3:0,fabricM2:0,issues:[]}
-    wall.construction=q
-    const neighbors=[{adj:bounds[(i+n-1)%n]!,other:b},{adj:bounds[(i+1)%n]!,other:a}]
-    const strip=(p:Strip,l:number,r:number):Foot[]=>[[p.s,l],[p.t,l],[p.t,r],[p.s,r]]
+  function buildDetails() {
+    const { footing: f, membrane: m, drain: d } = w
+    if (!f && !m && !d) return
+    if (!strips.length)
+      throw Error('Wall details require a visible grading wall at line ' + pad.line)
+    strips.sort((a, b) => a.s - b.s)
+    const minToe = strips.reduce((z, p) => Math.min(z, p.start[0], p.end[0]), Infinity)
+    const seat = minToe - (f?.embed ?? 0)
+    const q: Construction = {
+      footingTopM: f ? seat / 1000 : null,
+      footingM3: 0,
+      embeddedM3: 0,
+      membraneM2: 0,
+      membraneM3: 0,
+      minCoverM: null,
+      drainM: 0,
+      drainStartM: null,
+      drainEndM: null,
+      gravelM3: 0,
+      fabricM2: 0,
+      issues: [],
+    }
+    wall.construction = q
+    const neighbors = [
+      { adj: bounds[(i + n - 1) % n]!, other: b },
+      { adj: bounds[(i + 1) % n]!, other: a },
+    ]
+    const strip = (p: Strip, l: number, r: number): Foot[] => [
+      [p.s, l],
+      [p.t, l],
+      [p.t, r],
+      [p.s, r],
+    ]
     // On each side of the alignment, divide the common corner by the
     // projections of both footings. The same cut drives IFC and quantities.
-    for(const p of strips){
-      const {s,t,start,end}=p
-      const value=(j:number,k:0|1)=>mix(start[k],end[k],(j-s)/(t-s))
-      if(f){
-        for(const sign of [-1,1]){
-          const reach=sign<0?f.inset:f.width-f.inset
-          if(!reach)continue
-          let plan=strip(p,sign<0?-reach:0,sign<0?0:reach)
-          if(!p.extension)for(const {adj,other} of neighbors){
-            const otherFoot=adj.wall?.footing
-            if(!otherFoot||sign*adj.distance(other)<=eps)continue
-            const otherReach=sign<0?otherFoot.inset:otherFoot.width-otherFoot.inset
-            if(otherReach)plan=trim(plan,v=>sign*(adj.distance(point(v))-v[1]*otherReach/reach))
-          }
-          if(plan.length<3)continue
-          const base=solid(plan,point,()=>[seat-f.depth,seat])
-          if(base.volume>1e-15){
+    for (const p of strips) {
+      const { s, t, start, end } = p
+      const value = (j: number, k: 0 | 1) => mix(start[k], end[k], (j - s) / (t - s))
+      if (f) {
+        for (const sign of [-1, 1]) {
+          const reach = sign < 0 ? f.inset : f.width - f.inset
+          if (!reach) continue
+          let plan = strip(p, sign < 0 ? -reach : 0, sign < 0 ? 0 : reach)
+          if (!p.extension)
+            for (const { adj, other } of neighbors) {
+              const otherFoot = adj.wall?.footing
+              if (!otherFoot || sign * adj.distance(other) <= eps) continue
+              const otherReach = sign < 0 ? otherFoot.inset : otherFoot.width - otherFoot.inset
+              if (otherReach)
+                plan = trim(
+                  plan,
+                  (v) => sign * (adj.distance(point(v)) - (v[1] * otherReach) / reach),
+                )
+            }
+          if (plan.length < 3) continue
+          const base = solid(plan, point, () => [seat - f.depth, seat])
+          if (base.volume > 1e-15) {
             layers.footing.push(base.mesh)
-            q.footingM3+=base.volume
+            q.footingM3 += base.volume
           }
         }
         // Keep the exposed height and the buried stem measurable separately.
-        if(Math.max(start[0],end[0])>seat+eps){
-          const stem=solid(p.plan,point,j=>[seat,value(j,0)])
-          if(stem.volume>1e-15){
+        if (Math.max(start[0], end[0]) > seat + eps) {
+          const stem = solid(p.plan, point, (j) => [seat, value(j, 0)])
+          if (stem.volume > 1e-15) {
             wall.pieces.push(stem.mesh)
-            q.embeddedM3+=stem.volume
-            wall.volumeM3+=stem.volume
-            wall.areaM2+=(t-s)*(start[0]+end[0]-2*seat)/2e6
+            q.embeddedM3 += stem.volume
+            wall.volumeM3 += stem.volume
+            wall.areaM2 += ((t - s) * (start[0] + end[0] - 2 * seat)) / 2e6
           }
         }
       }
-      if(m){
-        const sign=m.face==='outside'?1:-1
-        let plan=strip(p,sign>0?w.thickness:-m.thickness,sign>0?w.thickness+m.thickness:0)
-        if(!p.extension)for(const {adj,other} of neighbors){
-          if(sign*adj.distance(other)<=eps)continue
-          const am=adj.wall?.membrane
-          const corner=sign>0?(adj.wall?.thickness??0):0
-          const ratio=am?.face===m.face?am.thickness/m.thickness:0
-          plan=trim(plan,v=>sign*adj.distance(point(v))-corner-(sign*v[1]-(sign>0?w.thickness:0))*ratio)
-        }
-        if(plan.length<3)continue
-        const skin=solid(plan,point,j=>[f?seat:value(j,0),value(j,1)])
-        if(skin.volume>1e-15){
+      if (m) {
+        const sign = m.face === 'outside' ? 1 : -1
+        let plan = strip(
+          p,
+          sign > 0 ? w.thickness : -m.thickness,
+          sign > 0 ? w.thickness + m.thickness : 0,
+        )
+        if (!p.extension)
+          for (const { adj, other } of neighbors) {
+            if (sign * adj.distance(other) <= eps) continue
+            const am = adj.wall?.membrane
+            const corner = sign > 0 ? (adj.wall?.thickness ?? 0) : 0
+            const ratio = am?.face === m.face ? am.thickness / m.thickness : 0
+            plan = trim(
+              plan,
+              (v) =>
+                sign * adj.distance(point(v)) -
+                corner -
+                (sign * v[1] - (sign > 0 ? w.thickness : 0)) * ratio,
+            )
+          }
+        if (plan.length < 3) continue
+        const skin = solid(plan, point, (j) => [f ? seat : value(j, 0), value(j, 1)])
+        if (skin.volume > 1e-15) {
           layers.membrane.push(skin.mesh)
-          q.membraneM3+=skin.volume
-          q.membraneM2+=skin.volume*1000/m.thickness
+          q.membraneM3 += skin.volume
+          q.membraneM2 += (skin.volume * 1000) / m.thickness
         }
       }
     }
-    const wrongFace=(face:string)=>wall.profile.some(v=>face==='inside'?v.outsideM>v.insideM+1e-8:v.insideM>v.outsideM+1e-8)
-    if(m){
-      if(!layers.membrane.length)throw Error('No room for grading membrane at line '+pad.line)
-      if(wrongFace(m.face))q.issues.push('membrane-face')
+    const wrongFace = (face: string) =>
+      wall.profile.some((v) =>
+        face === 'inside' ? v.outsideM > v.insideM + 1e-8 : v.insideM > v.outsideM + 1e-8,
+      )
+    if (m) {
+      if (!layers.membrane.length) throw Error('No room for grading membrane at line ' + pad.line)
+      if (wrongFace(m.face)) q.issues.push('membrane-face')
     }
-    if(!d)return
-    const sign=d.face==='outside'?1:-1,half=d.diameter/2+d.gravel
-    const offset=(sign>0?w.thickness:0)+sign*((m?.face===d.face?m.thickness:0)+half)
-    const k=d.fall/100, scale=Math.hypot(1,k)
-    let from=strips[0]!.s,to=strips.at(-1)!.t
+    if (!d) return
+    const sign = d.face === 'outside' ? 1 : -1,
+      half = d.diameter / 2 + d.gravel
+    const offset =
+      (sign > 0 ? w.thickness : 0) + sign * ((m?.face === d.face ? m.thickness : 0) + half)
+    const k = d.fall / 100,
+      scale = Math.hypot(1, k)
+    let from = strips[0]!.s,
+      to = strips.at(-1)!.t
     // End the straight envelope before an adjoining wall or drain. No
     // coupled bend or hydraulic destination is inferred at a corner.
-    for(const {adj,other} of neighbors){
-      if(sign*adj.distance(other)<=eps)continue
-      const aw=adj.wall
-      const clearance=(sign>0?aw?.thickness??0:0)+(aw?.membrane?.face===d.face?aw.membrane.thickness:0)
-        +(aw?.drain?.face===d.face?aw.drain.diameter+2*aw.drain.gravel:0)
-      const rate=sign*(ux*adj.dx+uy*adj.dy)
-      const gap=sign*adj.distance(point([0,offset]))-clearance-half*(Math.abs(side.dx*adj.dx+side.dy*adj.dy)+Math.abs(k/scale*rate))
-      if(rate>0)from=Math.max(from,-gap/rate)
-      if(rate<0)to=Math.min(to,-gap/rate)
+    for (const { adj, other } of neighbors) {
+      if (sign * adj.distance(other) <= eps) continue
+      const aw = adj.wall
+      const clearance =
+        (sign > 0 ? (aw?.thickness ?? 0) : 0) +
+        (aw?.membrane?.face === d.face ? aw.membrane.thickness : 0) +
+        (aw?.drain?.face === d.face ? aw.drain.diameter + 2 * aw.drain.gravel : 0)
+      const rate = sign * (ux * adj.dx + uy * adj.dy)
+      const gap =
+        sign * adj.distance(point([0, offset])) -
+        clearance -
+        half * (Math.abs(side.dx * adj.dx + side.dy * adj.dy) + Math.abs((k / scale) * rate))
+      if (rate > 0) from = Math.max(from, -gap / rate)
+      if (rate < 0) to = Math.min(to, -gap / rate)
     }
-    if(to-from<1)throw Error('No room for grading drain at line '+pad.line)
-    const height=(s:number)=>seat+half/scale+(k>=0?to-s:from-s)*k
-    const axis=(s:number):Point=>{const [x,y]=point([s,offset]);return [x/1000,y/1000,height(s)/1000]}
-    q.drainStartM=axis(from);q.drainEndM=axis(to)
-    const run=wallDrain(d,q.drainStartM,q.drainEndM)
+    if (to - from < 1) throw Error('No room for grading drain at line ' + pad.line)
+    const height = (s: number) => seat + half / scale + (k >= 0 ? to - s : from - s) * k
+    const axis = (s: number): Point => {
+      const [x, y] = point([s, offset])
+      return [x / 1000, y / 1000, height(s) / 1000]
+    }
+    q.drainStartM = axis(from)
+    q.drainEndM = axis(to)
+    const run = wallDrain(d, q.drainStartM, q.drainEndM)
     layers.drain.push(run.drain)
-    if(run.gravel)layers.gravel.push(run.gravel)
-    if(run.fabric)layers.fabric.push(run.fabric)
-    q.drainM=run.lengthM;q.gravelM3=run.gravelM3;q.fabricM2=run.fabricM2
+    if (run.gravel) layers.gravel.push(run.gravel)
+    if (run.fabric) layers.fabric.push(run.fabric)
+    q.drainM = run.lengthM
+    q.gravelM3 = run.gravelM3
+    q.fabricM2 = run.fabricM2
     q.issues.push('outlet')
-    if(!d.fall)q.issues.push('fall')
-    if(wrongFace(d.face))q.issues.push('drain-face')
-    if(wall.profile.some(v=>v.distanceM*1000>=from-eps &&v.distanceM*1000<=to+eps&&height(v.distanceM*1000)+half/scale>(sign>0?v.outsideM:v.insideM)*1000+eps))q.issues.push('exposed')
-    if(strips.some((p,j)=>j>0&&p.s>strips[j-1]!.t+eps))q.issues.push('gap')
+    if (!d.fall) q.issues.push('fall')
+    if (wrongFace(d.face)) q.issues.push('drain-face')
+    if (strips.some((p, j) => j > 0 && p.s > strips[j - 1]!.t + eps)) q.issues.push('gap')
   }
   function finish() {
     const samples = [...knots]

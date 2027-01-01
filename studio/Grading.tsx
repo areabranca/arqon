@@ -1,3 +1,4 @@
+import { wallIssue } from './WallComponents'
 import { PadDesigner } from './PadDesigner'
 import { padRing, padSides } from '../sdk/pad-geometry'
 import { useEffect, useRef, useState } from 'react'
@@ -114,6 +115,30 @@ function Findings({ report }: { report: Report }) {
                   {fmt(w.heights[1] / 1000)} m
                 </>
               )}
+              {w.construction && (
+                <>
+                  {w.footing && (
+                    <span className="pd-note">
+                      {t('Footing', 'Sapata')} · {fmt(w.construction.footingM3)} m³
+                    </span>
+                  )}
+                  {w.membrane && (
+                    <span className="pd-note">
+                      {t('Membrane', 'Membrana')} · {fmt(w.construction.membraneM2)} m²
+                    </span>
+                  )}
+                  {w.drain && (
+                    <span className="pd-note">
+                      {t('Drain', 'Dreno')} · {fmt(w.construction.drainM)} m
+                    </span>
+                  )}
+                  {w.construction.issues.map((key) => (
+                    <span className="pd-note pd-wall-issue" key={key}>
+                      {wallIssue(key)}
+                    </span>
+                  ))}
+                </>
+              )}
             </small>
           ))}
           {p.edge && (
@@ -132,6 +157,16 @@ function Findings({ report }: { report: Report }) {
 function feedback(e: unknown) {
   const text = e instanceof Error ? e.message : String(e)
   const labels: Record<string, string> = {
+    'Footing must carry':
+      'A sapata deve abranger a espessura do muro e a projeção interior. Reveja as dimensões.',
+    'Review wall dimensions': 'Reveja as dimensões do muro em milímetros.',
+    'Review drain dimensions':
+      'Reveja o diâmetro, a queda e a brita. O geotêxtil exige uma camada de brita.',
+    'No room for grading drain':
+      'Não há espaço para o dreno junto ao canto. Reveja o lado, a espessura e a brita.',
+    'No room for grading membrane': 'Não há espaço para a membrana no lado escolhido.',
+    'Wall details require':
+      'Este lado não tem muro visível. Indique uma altura mínima ou retire os detalhes construtivos.',
     'Boundary crosses or touches itself': 'O limite cruza-se ou toca em si próprio.',
     'Remove duplicate or collinear vertices':
       'Remova os vértices repetidos ou alinhados ou desloque-os.',
@@ -228,8 +263,8 @@ export function Grading({
               walls: Object.keys(sides)
                 .filter((side) => data.get(side))
                 .map((side) => {
-                  const old=pad?.walls.find(w=>w.side===side)
-                  return {...old,side,thickness:n(side)}
+                  const old = pad?.walls.find((w) => w.side === side)
+                  return { ...old, side, thickness: n(side) }
                 }),
             }
           : null,

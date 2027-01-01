@@ -2,22 +2,51 @@ import type { BuildingPad, PadWall, TerrainGrid } from './model.js'
 import { declarations } from './source.js'
 
 export type PadInput = Omit<BuildingPad, 'line' | 'endLine'>
-function construction({footing:f,membrane:m,drain:d,thickness}:PadWall){
-  const mm=(v:number)=>{
-    if(!Number.isSafeInteger(v)||v<0)throw Error('Review wall dimensions')
-    return v+' mm'
+function construction({ footing: f, membrane: m, drain: d, thickness }: PadWall) {
+  const mm = (v: number) => {
+    if (!Number.isSafeInteger(v) || v < 0) throw Error('Review wall dimensions')
+    return v + ' mm'
   }
-  const face=(v:string)=>{
-    if(v!=='inside'&&v!=='outside')throw Error('Choose inside or outside relative to the pad')
+  const face = (v: string) => {
+    if (v !== 'inside' && v !== 'outside')
+      throw Error('Choose inside or outside relative to the pad')
     return v
   }
-  if(f&&(f.width<f.inset+thickness||f.depth<=0))throw Error('Footing must carry the full wall')
-  if(m&&m.thickness<=0)throw Error('Use positive wall membrane thickness')
-  if(d&&(!Number.isFinite(d.fall)||Math.abs(d.fall)>100||d.diameter<=0||d.fabric&&!d.gravel))
+  if (f && (f.width < f.inset + thickness || f.depth <= 0))
+    throw Error('Footing must carry the full wall')
+  if (m && m.thickness <= 0) throw Error('Use positive wall membrane thickness')
+  if (
+    d &&
+    (!Number.isFinite(d.fall) ||
+      Math.abs(d.fall) > 100 ||
+      d.diameter <= 0 ||
+      (d.fabric && !d.gravel))
+  )
     throw Error('Review drain dimensions and fall')
-  return (f?' footing ('+mm(f.width)+','+mm(f.depth)+') inset '+mm(f.inset)+' embed '+mm(f.embed):'')+
-     (m?' membrane '+face(m.face)+' thickness '+mm(m.thickness):'')+
-     (d?' drain '+face(d.face)+' diameter '+mm(d.diameter)+' gravel '+mm(d.gravel)+' fall '+(d.fall!==0&&Math.abs(d.fall)<1e-7?d.fall.toFixed(12):d.fall)+(d.fabric?' geotextile':''):'')
+  return (
+    (f
+      ? ' footing (' +
+        mm(f.width) +
+        ',' +
+        mm(f.depth) +
+        ') inset ' +
+        mm(f.inset) +
+        ' embed ' +
+        mm(f.embed)
+      : '') +
+    (m ? ' membrane ' + face(m.face) + ' thickness ' + mm(m.thickness) : '') +
+    (d
+      ? ' drain ' +
+        face(d.face) +
+        ' diameter ' +
+        mm(d.diameter) +
+        ' gravel ' +
+        mm(d.gravel) +
+        ' fall ' +
+        (d.fall !== 0 && Math.abs(d.fall) < 1e-7 ? d.fall.toFixed(12) : d.fall) +
+        (d.fabric ? ' geotextile' : '')
+      : '')
+  )
 }
 function statement(p: PadInput) {
   if (!/^[A-Za-z][A-Za-z0-9_]*$/.test(p.id)) throw Error('Use an ASCII pad name')
@@ -67,7 +96,8 @@ function statement(p: PadInput) {
         ' thickness ' +
         w.thickness +
         ' mm' +
-        (w.heights ? ' heights ' + pair(w.heights) : '')+construction(w),
+        (w.heights ? ' heights ' + pair(w.heights) : '') +
+        construction(w),
     )
     .join('')
   const elevations = p.vertexLevels

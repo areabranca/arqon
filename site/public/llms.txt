@@ -6,6 +6,7 @@
 
 - [Studio field guide](https://arqon.areabranca.pt/#systems)
 - [Survey import and terrain reconciliation](./topography.md) · [DXF](./models/topography.dxf) · [Controls](./models/topography-controls.csv) · [XYZ](./models/topography-2026-09-10.xyz) · [CSV](./models/topography-2026-12-10.csv)
+- [Wall footings, membranes and drains](./terrain.md) · [Wall details example](./models/terrain-wall-details.arq)
 - [Variable retaining walls](./terrain.md) · [Recessed corner](./models/terrain-walls.arq)
 - [Polygon pads and slopes](./terrain.md) · [Inclined example](./models/terrain-polygon.arq) · [Independent vertex levels and side slopes](./models/terrain-multislope.arq)
 - [Terrain grading and building pads](./terrain.md) · [Grading example](./models/terrain-grading.arq)

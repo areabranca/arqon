@@ -300,3 +300,25 @@ test('split and rejoin variable retaining profiles without changing the survey o
   assert.deepEqual(next.buried,grid.buried)
   assert.deepEqual(draftFrom(next.pads![0]!),extra)
 })
+
+test('Studio wall details survive height changes, splits, edits and removal independently',async()=>{
+  const {draftFrom,asInput,insertPoint,removePoint}=await import('../studio/pad-draft.js')
+  const {editPad}=await import('../sdk/grading-edit.js')
+  const source=readFileSync('examples/terrain-wall-details.arq','utf8')
+  const grid=parse(source).routingMm!.terrain!
+  const d=draftFrom(grid.pads![0]!)
+  const first=d.edges[0]!
+  assert.ok(first.kind==='wall'&&first.footing&&first.drain)
+  d.edges[0]={...first,heights:[500,960],footing:{...first.footing,width:930},drain:{...first.drain,fall:-2}}
+  const split=insertPoint(d,1,[1500,-1000])
+  assert.deepEqual(removePoint(split,1),d)
+  const text=editPad(source,grid,'House',asInput(split))
+  const g=parse(text).routingMm!.terrain!
+  assert.deepEqual(draftFrom(g.pads![0]!),split)
+  assert.deepEqual(g.tin,grid.tin)
+  assert.deepEqual(g.buried,grid.buried)
+  d.edges[0]={kind:'wall',thickness:250}
+  const removed=parse(editPad(source,grid,'House',asInput(d))).routingMm!.terrain!
+  assert.deepEqual(removed.pads![0]!.walls[0],{side:'edge0',thickness:250})
+  assert.deepEqual(removed.pads![0]!.walls[1],grid.pads![0]!.walls[1])
+})

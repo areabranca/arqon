@@ -2,13 +2,17 @@
 
 The [roadmap](ROADMAP.md) covers the longer term. This plan tracks one working milestone and its successor. At each handoff, record what passed, move incomplete work forward explicitly and update both files.
 
-## v1.0.0-rc.18.78 · Advanced retaining walls
+## v1.0.0-rc.18.79 · Retaining wall foundations and drainage
 
-The [retaining wall exercise](docs/terrain.md) uses two walls at a recessed corner and a third wall with a return. Check the exposed height and both end minima, edit the profile in Studio and compare the net solids with IFC4 and quantities. A local wall must leave the opposite arm of the pad intact.
+The [wall details exercise](docs/terrain.md) checks two strip footings at a re-entrant corner, waterproofed faces, opposite drain directions, offset cover, quantities and IFC4 meshes. Review the second drain against the project cover target. Both drains need downstream connection and discharge review.
 
 ### Next · Field validation and Studio trial
 
 Check first-use navigation with an architect. Compare a real ZWCAD survey with independent field controls. Review datum, omitted entities, grid resolution and departures at retaining walls with the project team.
+
+## v1.0.0-rc.18.78 · Advanced retaining walls
+
+The [retaining wall exercise](docs/terrain.md) uses two walls at a recessed corner and a third wall with a return. Check the exposed height and both end minima, edit the profile in Studio and compare the net solids with IFC4 and quantities. A local wall must leave the opposite arm of the pad intact.
 
 ## v1.0.0-rc.18.77 · Multi-slope terrain grading
 

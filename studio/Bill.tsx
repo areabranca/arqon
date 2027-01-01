@@ -37,6 +37,7 @@ export function itemLabel(item: BillItem) {
   if (item.startsWith('box_')) return boxLabel(item.slice(4) as BoxType)
   if (item.startsWith('system_')) return systemLabel(item.slice(7) as ServiceSystem)
   const labels: Partial<Record<BillItem, string>> = {
+    pad_footing:t('Retaining wall footing','Sapata de muro de suporte'),pad_membrane:t('Wall waterproofing','Impermeabilização de muro'),pad_drain:t('Wall drain','Dreno de muro'),
     pad_wall:t('Pad retaining wall','Muro de suporte da plataforma'),site_cut:t('Cut','Escavação'),site_fill:t('Fill','Aterro'),buried_run:t('Buried service','Rede enterrada'),
     base_liner:t('Membrane','Membrana'),perimeter_drain:t('Perimeter drain','Dreno periférico'),drain_gravel:t('Gravel','Brita'),geotextile:t('Geotextile','Geotêxtil'),
     foundation:t('Foundation','Fundação'),service_opening:t('Service opening','Abertura técnica'),sleeve:t('Sleeve','Manga'),
@@ -83,8 +84,11 @@ export function Bill({ model, disabled }: { model: Model; disabled: boolean }) {
   const [floor, setFloor] = useState('')
   const [chapter, setChapter] = useState<BillChapter | ''>('')
   const language = locale() === 'pt' ? 'pt-PT' : 'en-GB'
-  const format = (n: number, digits = 2) =>
-    n.toLocaleString(language, { maximumFractionDigits: digits })
+  const formatQuantity = (item: BillItem, n: number) => {
+    const terrain = item.startsWith('pad_') || item.startsWith('site_') ||
+      item === 'drain_gravel' || item === 'geotextile'
+    return n.toLocaleString(language, { maximumFractionDigits: terrain ? 3 : 2 })
+  }
   const euro = (n: number) => n.toLocaleString(language, { style: 'currency', currency: 'EUR' })
   const chosen = (all ?? []).filter(
     (r) => (!floor || r.floor === floor) && (!chapter || r.chapter === chapter),
@@ -229,10 +233,10 @@ export function Bill({ model, disabled }: { model: Model; disabled: boolean }) {
                                   .join(', ')
                               : (r.detail ?? '—')}
                           </td>
-                          <td>{format(r.quantity)}</td>
+                          <td>{formatQuantity(r.item, r.quantity)}</td>
                           <td style={left}>{units[r.unit]}</td>
-                          <td>{r.withWaste > r.quantity + 1e-6 ? format(r.withWaste) : '—'}</td>
-                          <td>{r.pieces === null ? '—' : format(r.pieces, 0)}</td>
+                          <td>{r.withWaste > r.quantity + 1e-6 ? formatQuantity(r.item, r.withWaste) : '—'}</td>
+                          <td>{r.pieces === null ? '—' : r.pieces.toLocaleString(language, { maximumFractionDigits: 0 })}</td>
                           <td>{r.costEUR === null ? '—' : euro(r.costEUR)}</td>
                         </tr>
                       ))}
