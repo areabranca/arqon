@@ -1814,6 +1814,7 @@ export function mount(
       Slab: 0xbab9b2,
       Door: 0xa9704a,
       Window: 0x4d909e,
+      Engineering: 0x078a83,
       Beam: 0x777e84,
       Column: 0x767e83,
       Stair: 0xa3a59f,
@@ -1825,7 +1826,7 @@ export function mount(
       const visible =
         g.kind === 'FlowSegment'
           ? layers.services && !layers.pointsOnly && layers.tubes !== false && !layers.hidden?.length && !layers.discipline
-          : ['Beam', 'Column', 'Member'].includes(g.kind)
+          : ['Beam', 'Column', 'Member', 'Engineering'].includes(g.kind)
             ? layers.structure
             : layers.architecture
       if (!visible || g.level !== index) continue
@@ -1839,8 +1840,8 @@ export function mount(
         emissive:g.kind==='ReviewWall'?0x661900:0,
         side: T.DoubleSide,
         flatShading: true,
-        transparent: glass,
-        opacity: glass ? 0.62 : 1,
+        transparent: glass || g.kind==='Engineering',
+        opacity: g.kind==='Engineering' ? 0.68 : glass ? 0.62 : 1,
       })
       if (plan || $('#cut').checked) {
         renderer.localClippingEnabled = true
@@ -1849,8 +1850,11 @@ export function mount(
         if (['Wall', 'Column', 'Door', 'Window'].includes(g.kind)) sectionOutline(g, base, cutMm)
       }
       const mesh = new T.Mesh(geometry, material)
-      mesh.userData.layer=['Beam','Column','Member'].includes(g.kind)?'structure':g.kind==='FlowSegment'?'flow':'architecture'
-      if (options.onReferencePick && ['Wall', 'ReviewWall','Door', 'Window'].includes(g.kind))
+      mesh.userData.layer=['Beam','Column','Member','Engineering'].includes(g.kind)?'structure':g.kind==='FlowSegment'?'flow':'architecture'
+      if (g.kind==='Engineering') {
+        references.set(mesh,g)
+        mesh.raycast=()=>{}
+      } else if (options.onReferencePick && ['Wall', 'ReviewWall','Door', 'Window'].includes(g.kind))
         references.set(mesh, g)
       else mesh.raycast = () => {}
       meshes.push(mesh)

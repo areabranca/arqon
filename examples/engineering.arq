@@ -1,0 +1,13 @@
+// @arqon 1
+// Synthetic structural reference for Coordination.arq. No design calculations.
+building Workshop {
+  floor Ground {
+    height 4 m
+    construction explicit
+    room Workshop { at (0 m, 0 m) size (10 m, 7 m) }
+    column C1 { at (4.8 m, 0.4 m) size (400 mm, 400 mm) height 3.2 m elevation 0 m }
+    column C2 { at (4.8 m, 6.2 m) size (400 mm, 400 mm) height 3.2 m elevation 0 m }
+    beam B1 { at (4.8 m, 0.4 m) size (400 mm, 6.2 m) height 600 mm elevation 3.2 m }
+    deck Platform { at (0.2 m, 0.2 m) size (2 m, 1.6 m) height 180 mm elevation 2.8 m }
+  }
+}

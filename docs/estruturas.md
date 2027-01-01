@@ -2,6 +2,8 @@
 
 A equipa de arquitetura pode estudar alternativas, localizar interferências e preparar perguntas para o engenheiro. O projetista de estabilidade determina o que pode ser alterado, revê o modelo de cálculo e emite a solução revista. Consulte o [regime de qualificação e responsabilidade dos técnicos](https://diariodarepublica.pt/dr/detalhe/lei/40-2015-67356985).
 
+Para sobrepor a estrutura à arquitetura, use [Coordenação estrutural IFC](coordination-ifc.md). O Studio lê as relações analíticas explícitas, pode associar uma tabela de cálculo por GlobalId e prepara uma minuta para o projetista.
+
 ## O que pedir ao engenheiro
 
 Para uma primeira reunião, pedir **IFC4 físico, desenhos de execução em PDF, memória de cálculo e uma lista das restrições por elemento**, todos da mesma revisão. Pedir a correspondência entre estas peças e a revisão de arquitetura usada. Com o ZWCAD, juntar as plantas e cortes em DWG ou DXF para coordenação gráfica. Os formatos são uma proposta de trabalho para a Areabranca.
@@ -16,7 +18,7 @@ Para uma primeira reunião, pedir **IFC4 físico, desenhos de execução em PDF,
 | Terreno e fundações | Relatório geotécnico, água, parâmetros adotados, assentamentos, reações por apoio, cotas e dimensões das fundações, escavação, contenção, edifícios vizinhos e fases provisórias. |
 | Restrições da especialidade | Elementos a preservar, alternativas a estudar, alterações sujeitas a novo cálculo e decisões pendentes. Uma taxa de utilização isolada não define a distância admissível para deslocar um pilar. |
 
-Para interoperabilidade analítica, confirmar com o engenheiro se os dois programas trocam um [modelo de análise estrutural IFC](https://standards.buildingsmart.org/IFC/RELEASE/IFC4_3/HTML/lexical/IfcStructuralAnalysisModel.htm). Ensaiar uma pequena estrutura e confrontar nós, vínculos e casos de carga antes de confiar numa conversão. Um IFC de coordenação pode conter apenas sólidos. O Arqon não importa o cálculo do programa de engenharia, nem interpreta automaticamente estas folhas de resultados.
+Para interoperabilidade analítica, confirmar com o engenheiro se os dois programas trocam um [modelo de análise estrutural IFC](https://standards.buildingsmart.org/IFC/RELEASE/IFC4_3/HTML/lexical/IfcStructuralAnalysisModel.htm). Ensaiar uma pequena estrutura e confrontar nós, vínculos e casos de carga antes de confiar numa conversão. Um IFC de coordenação pode conter apenas sólidos. O Arqon lê uma tabela CSV com campos definidos. O modelo de cálculo continua no programa do engenheiro, que avalia os resultados.
 
 Como referência de organização de entregas, ver a [Portaria 255/2023, anexo I, arts. 17.º a 19.º](https://diariodarepublica.pt/dr/detalhe/portaria/255-2023-216770690), relativa a projetos de obras públicas. Para uma moradia privada, confirmar o contrato e as obrigações específicas do procedimento.
 

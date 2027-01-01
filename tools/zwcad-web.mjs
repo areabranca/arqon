@@ -17,6 +17,7 @@ for (const path of [
   'LICENSE',
   'dist/sdk/runtime.js',
   'dist/sdk/cad.js',
+  'dist/sdk/dxf-records.js',
   'dist/sdk/inference.js',
   'dist/sdk/services.js',
   'extensions/archicad/demo.arq',

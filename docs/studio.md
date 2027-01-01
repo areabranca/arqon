@@ -1,5 +1,7 @@
 # Arqon in the architecture studio
 
+Use **AI → IFC · Structural engineering coordination** to compare a structural reference with the current design. The [IFC exercise](coordination-ifc.md) covers alignment, analysis links, 3D review and draft requests.
+
 [Documentation](README.md) · [Examples](examples.md) · [Studio project links](studio-links.md) · [PDM](pdm.md) · [Structural changes](estruturas.md)
 
 Arqon by Areabranca is a language for architecture projects, oriented toward AI, and the bridge between a studio and its tools. An architecture studio needs one description that people and assistants can both use. Today it is hard for AI to work across Archicad, Revit, SketchUp, ZWCAD and other BIM or CAD applications, and hard to bridge those tools without losing names, units and later edits. Arqon is that shared language: named `.arq` source that architects, specialty consultants, engineers and Codex can read, check and propose against. Studio is the review desk. Archicad, SketchUp and ZWCAD receive snapshots of the approved model. See [what Arqon is for](overview.md).

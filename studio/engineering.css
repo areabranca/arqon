@@ -1,0 +1,155 @@
+dialog[data-engineering] {
+  width: min(980px, 95vw);
+  padding: 0;
+  color: #233c45;
+  background: white;
+  overflow-wrap: anywhere;
+}
+dialog[data-engineering] header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 12px 20px;
+  height: auto;
+  background: #f2f8f6;
+  border-bottom: 1px solid #d5e6e1;
+  position: sticky;
+  top: 0;
+  z-index: 1;
+}
+[data-engineering] .eng-body {
+  display: grid;
+  grid-template-columns: minmax(0, 0.94fr) minmax(0, 1.06fr);
+}
+[data-engineering] section {
+  padding: 20px;
+  min-width: 0;
+}
+[data-engineering] section + section {
+  border-left: 1px solid #d6e5e3;
+}
+[data-engineering] label {
+  display: block;
+  font-weight: 600;
+  margin: 12px 0;
+}
+[data-engineering] small {
+  font-size: 12px;
+  color: #516c74;
+}
+[data-engineering] input:not([type='checkbox']),
+[data-engineering] select {
+  display: block;
+  width: 100%;
+  margin-top: 5px;
+  border: 1px solid #c8dcd7;
+  border-radius: 6px;
+  padding: 7px;
+  background: white;
+  color: inherit;
+  min-width: 0;
+}
+[data-engineering] .eng-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 7px;
+}
+[data-engineering] .eng-confirm {
+  display: flex;
+  gap: 7px;
+  align-items: center;
+}
+[data-engineering] .eng-note,
+[data-engineering] article {
+  background: #f1f7f6;
+  padding: 12px;
+  border-radius: 8px;
+  line-height: 1.55;
+  margin-bottom: 12px;
+}
+[data-engineering] [role='alert'] {
+  color: #932f16;
+}
+[data-engineering] h3 {
+  color: #145c56;
+  font-size: 15px;
+}
+[data-engineering] button + h3 {
+  margin-top: 20px;
+}
+[data-engineering] article {
+  background: #fff4ea;
+  border-left: 3px solid #d47129;
+}
+[data-engineering] article button {
+  margin-top: 8px;
+}
+[data-engineering] summary {
+  cursor: pointer;
+  color: #165e58;
+  font-weight: 600;
+  margin: 12px 0;
+}
+[data-engineering] pre {
+  white-space: pre-wrap;
+  max-height: 300px;
+  overflow: auto;
+  line-height: 1.55;
+  font: inherit;
+}
+[data-engineering] .eng-files {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 7px;
+  margin: 15px 0 10px;
+}
+[data-engineering] .eng-main {
+  background: #086a5a !important;
+  color: white !important;
+}
+[data-engineering] .eng-stats {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  margin: 16px 0;
+  gap: 7px;
+}
+[data-engineering] .eng-stats div {
+  padding: 12px;
+  background: #edf5f3;
+  border-radius: 6px;
+  font-size: 12px;
+}
+[data-engineering] .eng-stats b {
+  display: block;
+  font-size: 23px;
+  margin-bottom: 3px;
+}
+@media (max-width: 740px) {
+  [data-engineering] .eng-body {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  [data-engineering] .eng-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+[data-engineering] label.eng-picker {
+  position: relative;
+  display: inline-flex;
+  padding: 8px 11px;
+  background: #e5f4ed;
+  color: #086a5a;
+  border-radius: 6px;
+  cursor: pointer;
+  margin-right: 8px;
+}
+[data-engineering] .eng-picker:focus-within {
+  outline: 2px solid #087964;
+}
+[data-engineering] .eng-picker input[type='file'] {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  opacity: 0;
+  padding: 0;
+}

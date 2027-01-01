@@ -2,7 +2,7 @@
 
 Arqon aims to let architects, engineers and AI tools work on the same reviewable building description. The browser should show how a proposed change affects geometry, quantities and other disciplines before anyone accepts it.
 
-See the [implementation plan](PLAN.md) for the next tasks and checks. Versions after v1.0.0-rc.18.82 are proposals. Sequence depends on the evidence at each milestone.
+See the [implementation plan](PLAN.md) for the next tasks and checks. Versions after v1.0.0-rc.18.83 are proposals. Sequence depends on the evidence at each milestone.
 
 ## Implemented in the source tree
 
@@ -133,6 +133,7 @@ See the [implementation plan](PLAN.md) for the next tasks and checks. Versions a
 | 1.0.0-rc.18.78 | [Advanced retaining walls](docs/terrain.md), re-entrant edges, variable height profiles and editable wall ends in Studio |
 | 1.0.0-rc.18.81 | [Portuguese architecture licensing](docs/licenciamento-pt.md), editable draft documents and portable npm README links |
 | 1.0.0-rc.18.82 | [Municipal planning rules](docs/pdm.md) for four Portuguese municipalities, project links and structural change review |
+| 1.0.0-rc.18.83 | [Structural engineering coordination](docs/coordination-ifc.md) with IFC references, analysis links, interference checks and draft review requests |
 | 1.0.0-rc.18.80 | [Footing and trench excavation](docs/terrain.md), overlapping volumes, backfill, 3D and [Portuguese licensing dates](docs/licenciamento-pt.md) |
 | 1.0.0-rc.18.79 | [Retaining wall foundations and drainage](docs/terrain.md), strip footings, waterproofing, drains, takeoff and IFC4 |
 

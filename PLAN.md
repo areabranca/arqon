@@ -2,13 +2,17 @@
 
 The [roadmap](ROADMAP.md) covers the longer term. This plan tracks one working milestone and its successor. At each handoff, record what passed, move incomplete work forward explicitly and update both files.
 
-## v1.0.0-rc.18.82 · Municipal planning rules
+## v1.0.0-rc.18.83 · Structural engineering coordination
 
-Review [four simulated municipal cases](docs/pdm.md) in Studio and compare the findings across the site, draft statement and area schedule. Check [project links](docs/studio-links.md) against a pre-existing draft. Compare the Portico revisions and review the [engineering handoff](docs/estruturas.md).
+[Structural IFC review](docs/coordination-ifc.md) covers the Workshop reference, explicit analytical relationships, a revision-bound CSV and local review requests. The example detects the supply duct at B1. Test the offline ZWCAD kit in CI to catch omissions before portal assembly.
 
 ### Next · Field validation
 
-Compare the four profiles with anonymised files and dated municipal maps. Confirm exceptional regimes and exclusions with the architects. Ask a structural engineer to reconcile an IFC reference and a revision of the calculation model with a change report before designing a calculation import.
+Compare the four municipal profiles with anonymised files and dated maps. Test the IFC and analysis mapping with a structural engineer on an authorised example. Reconcile one real opening change against the engineer’s revised drawings and calculation results. Validate the ZWCAD kit on Windows with a disposable drawing.
+
+## v1.0.0-rc.18.82 · Municipal planning rules
+
+Review [four simulated municipal cases](docs/pdm.md) in Studio and compare the findings across the site, draft statement and area schedule. Check [project links](docs/studio-links.md) against a pre-existing draft. Compare the Portico revisions and review the [engineering handoff](docs/estruturas.md).
 
 ## v1.0.0-rc.18.81 · Portugal architecture licensing
 

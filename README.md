@@ -26,6 +26,10 @@ Try **PDM-Ovar.arq**. Under **Site** compare the project's floor area ratio targ
 
 The profiles cover selected residential categories in Santa Maria da Feira, Ovar, Vila Nova de Gaia and Porto. The reviewer supplies the mapped zone, measurement assumptions and applicable exceptions. The tool does not determine legal entitlement or structural safety.
 
+### Coordinate a structural reference
+
+Open **Coordination.arq**, then **AI → IFC · Structural engineering coordination**. Load the sample [IFC](https://github.com/areabranca/arqon/blob/main/examples/engineering.ifc) and [calculation links](https://github.com/areabranca/arqon/blob/main/examples/engineering.csv). Check the shared origin and run the review. Locate the duct **Ground.Supply** at beam **Ground.B1** in 3D. Export the draft request and JSON for review. The [coordination guide](https://github.com/areabranca/arqon/blob/main/docs/coordination-ifc.md) explains the CSV, the geometry checks and their limits.
+
 ### Open Studio from another application
 
 Append `?project=PDM-Gaia.arq` to a Studio URL to open a bundled example. The [project link guide](https://github.com/areabranca/arqon/blob/main/docs/studio-links.md) covers same-origin files, inline samples and temporary sessions. Use the local file picker for confidential projects.
@@ -80,7 +84,7 @@ For a project with imports, use `compileProject` or open the project files toget
 Once both packages are public, install the matching pair. The viewer consumes a compiled model from Vite or your server.
 
 ```sh
-npm install --save-exact @areabranca/arqon@1.0.0-rc.18.82 @areabranca/arqon-viewer@1.0.0-rc.18.82
+npm install --save-exact @areabranca/arqon@1.0.0-rc.18.83 @areabranca/arqon-viewer@1.0.0-rc.18.83
 ```
 
 ## Working with the repository
@@ -106,7 +110,7 @@ Install Node 22.12+ and run `npm run setup`. The checked-in WASM binary supports
 - `npm test` builds TypeScript and runs the regression suite.
 - `npm start` serves the classic playground.
 - `npm run standalone` writes `Arqon.html`.
-- `npm pack` builds the package. Then run `node dist/tools/check-package.js areabranca-arqon-1.0.0-rc.18.82.tgz`.
+- `npm pack` builds the package. Then run `node dist/tools/check-package.js areabranca-arqon-1.0.0-rc.18.83.tgz`.
 
 For public model changes, edit `src/model.rs`, run `npm run generate`, and commit the generated contracts with the rebuilt WASM. Rust changes need Rust 1.85.0 and the `wasm32-unknown-unknown` target.
 

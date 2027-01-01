@@ -1,3 +1,4 @@
+import {Engineering, type EngineeringOverlay} from './Engineering'
 import {StructuralReview} from './StructuralReview'
 import {launchProject} from './launch'
 import multiSlopeExample from '../examples/terrain-multislope.arq?raw'
@@ -509,6 +510,13 @@ function Studio() {
   const [importFile, setImportFile] = useState<File | null>(null)
   const [sources, setSources] = useState(new Map<string, Imported>())
   const source = doc.current.good
+  const [engineering,openEngineering]=useState(false)
+  const [overlayIFC,showEngineering]=useState<EngineeringOverlay|null>(null)
+  const engineeringView=overlayIFC?.source===source&&!previewing&&!issue?overlayIFC:null
+  function coordinate(){
+    setTab('AI')
+    openEngineering(true)
+  }
   const link = useMemo(() => {
     try {
       return readReference(source)
@@ -550,10 +558,16 @@ function Studio() {
       (f, i) => f.name === 'L' + i && f.elevation === 3 * i && !!f.construction,
     ) &&
     source.includes('DataSetSchependomlaan')
-  const isStudy = (bundled || !!mapped) && !previewing
+  const hadOverlay=useRef(false)
+  const isStudy = (bundled || !!mapped) && !previewing && !engineeringView
   useEffect(() => {
     let cancelled = false
-    if (isStudy && contextVisible)
+    if(engineeringView){
+      const v=viewer.current
+      v?.reference(engineeringView.groups)
+      const focus=engineeringView.focus
+      if(focus)v?.focusIssue([focus.target],[focus.globalId])
+    } else if (isStudy && contextVisible)
       (mapped ? Promise.resolve(mapped.groups) : loadReference())
         .then((groups) => {
           if (!cancelled) viewer.current?.reference(focusWalls&&mapped?reviewWalls(groups,focusWalls):remaining(groups, authoredIds(activeModel)))
@@ -561,11 +575,12 @@ function Studio() {
         .catch(() => {
           if (!cancelled) setMessage(t('IFC reference unavailable', 'Referência IFC indisponível'))
         })
-    else if (isStudy) viewer.current?.reference([])
+    else if (isStudy || hadOverlay.current) viewer.current?.reference([])
+    hadOverlay.current=!!engineeringView
     return () => {
       cancelled = true
     }
-  }, [isStudy, contextVisible, activeModel, mapped,focusWalls])
+  }, [isStudy, contextVisible, activeModel, mapped,focusWalls,engineeringView])
   function applyReference(
     ref: Imported,
     mapping: string[],
@@ -795,6 +810,8 @@ function Studio() {
     viewer.current?.parcel(overlay ? site : null)
   }, [site, overlay])
   function load(next: DocumentState) {
+    showEngineering(null)
+    openEngineering(false)
     const a = editor.current!
     changing.current = true
     doc.current = next
@@ -1003,6 +1020,7 @@ function Studio() {
             })
           },'pdm ovar gaia porto feira índices urbanísticos zoning'],
           ...(!issue&&!previewing?[[t('Structure · Compare revisions','Estruturas · Comparar revisões'),()=>showStructures(true),'engenheiro vigas pilares apoios contactos sapatas estrutura structural contacts'] as [string,()=>void,string]]:[]),
+          ...(!issue&&!previewing?[[t('IFC · Structural engineering coordination','IFC · Coordenação estrutural'),coordinate,'interferências engenheiro cálculo análise ligações colisões minuta structural clashes'] as [string,()=>void,string]]:[]),
           [t('Fit model','Enquadrar modelo'),()=>{setPane('View');host.current?.querySelector<HTMLButtonElement>('#fit')?.click()}],
           [t('Toggle floor plan / 3D','Alternar planta / 3D'),()=>{setPane('View');host.current?.querySelector<HTMLButtonElement>('#plan')?.click()}],
           [t('Source code','Código fonte'),()=>setPane('Code')],
@@ -1070,6 +1088,8 @@ function Studio() {
         showFiles(false)
         setTab('Studies');setPane('Inspect')
       }}/>}
+      <Engineering key={docName} source={source} model={data.model} compile={compile} linked={local} alignment={link?.alignment}
+        open={engineering&&!issue&&!previewing} close={()=>openEngineering(false)} show={showEngineering}/>
       {structures&&!issue&&<StructuralReview key={source} source={source} compile={compile} close={()=>showStructures(false)}/>}
       {importFile&&<ImportIFC source={source} compile={compile} file={importFile} model={data.model} link={link} baseline={local} apply={applyReference} close={()=>setImportFile(null)}/>}
       <nav className="mobile">
@@ -1198,6 +1218,7 @@ function Studio() {
             ) : tab === 'AI' || tab === 'PT' ? (
               !issue ? (
                 <>
+                {tab==='AI'&&!previewing&&<button data-engineering-open onClick={coordinate}>{t('IFC · Structural engineering coordination','IFC · Coordenação estrutural')}</button>}
                 {tab==='AI'&&!previewing&&<button data-compare-structure onClick={()=>showStructures(true)}>{t('Structure · Compare revisions','Estruturas · Comparar revisões')}</button>}
                 <Review
                   key={tab + docName + ':' + doc.current.good}
@@ -1339,6 +1360,10 @@ function Studio() {
           </button>
         )}
         <div className="spacer" />
+        {engineeringView&&<>
+          <button className="space-check" data-eng-return onClick={coordinate}>{t('Review structure','Rever estrutura IFC')}</button>
+          <button className="space-check" data-eng-hide onClick={()=>showEngineering(null)}>{t('Hide structure','Ocultar estrutura IFC')}</button>
+        </>}
         {link&&!local&&<button className="space-check" onClick={()=>file.current?.click()}>{t('Reconnect IFC','Religar IFC')}</button>}
         {link&&local&&!mapped&&<span>{t('Check IFC level mapping','Verificar pisos IFC')}</span>}
         {!issue&&activeModel.floors.some(f=>(f.forms??[]).filter(g=>g.detailing).length>1)&&<Connections source={source} compile={compile} apply={commit}/>}

@@ -2,8 +2,12 @@ import * as W from 'web-ifc'
 import type { ReferenceGroup } from '../web/view.js'
 import type { IFCWallCandidate } from '../sdk/selective.js'
 import type { ReferenceSnapshot } from '../sdk/reference.js'
+import type { AnalysisLink } from '../sdk/engineering.js'
 
 export interface Imported extends ReferenceSnapshot {
+  productNames: Record<string,string>
+  analysis: AnalysisLink[]
+  unlinkedMembers: number
   groups: ReferenceGroup[]
   catalog: IFCWallCandidate[]
   profileIds?:string[]
@@ -257,6 +261,7 @@ export async function readIFC(bytes: Uint8Array<ArrayBuffer>, wasm?: string): Pr
       }
       return { xyz, indices, lo, hi, volume: Math.abs(v) / 6e9 }
     }
+    const productNames: Record<string,string> = {}
     const products = new Map<number, Product>(),
       seen = new Set(levels.map((l) => l.id))
     let skipped = 0,
@@ -271,6 +276,11 @@ export async function readIFC(bytes: Uint8Array<ArrayBuffer>, wasm?: string): Pr
       'StairFlight',
       'Beam',
       'Column',
+      'ColumnStandardCase',
+      'BeamStandardCase',
+      'SlabStandardCase',
+      'MemberStandardCase',
+      'Pile',
       'Railing',
       'Member',
       'FlowSegment',
@@ -289,13 +299,14 @@ export async function readIFC(bytes: Uint8Array<ArrayBuffer>, wasm?: string): Pr
     ]
     for (const name of names) {
       const kind = name
-        .replace('WallStandardCase', 'Wall')
+        .replace(/StandardCase$/, '')
         .replace('StairFlight', 'Stair')
         .replace(/^(Pipe|Duct)Segment$/, 'FlowSegment')
       const code = api.GetTypeCodeFromName('IFC' + name.toUpperCase())
       if (!code) continue
       for (const express of ids(code)) {
-        const id = String(line(express)?.GlobalId?.value)
+        const entity = line(express)
+        const id = String(entity?.GlobalId?.value)
         if (!guid.test(id) || seen.has(id)) throw Error('Invalid or duplicate IFC product GlobalId')
         seen.add(id)
         if (products.size >= 20000) throw Error('Maximum 20,000 reference products')
@@ -317,10 +328,58 @@ export async function readIFC(bytes: Uint8Array<ArrayBuffer>, wasm?: string): Pr
           level = 0
           for (const [i, l] of levels.entries()) if (l.elevationMm <= z) level = i
         }
+        const label = String(entity.Name?.value ?? entity.Tag?.value ?? '').replace(/[\u0000-\u001f\u2028\u2029]/g, ' ').trim().slice(0,160)
+        if(label) productNames[id]=label
         products.set(express, { ...s, id, kind, express, level })
       }
     }
     if (!products.size) throw Error('No supported IFC geometry')
+    // Keep authored analytical relationships. Spatial proximity and names never create links.
+    const members = new Map<number, string>()
+    const models = new Map<number, string>()
+    for (const type of [W.IFCSTRUCTURALCURVEMEMBER, W.IFCSTRUCTURALCURVEMEMBERVARYING,
+      W.IFCSTRUCTURALSURFACEMEMBER, W.IFCSTRUCTURALSURFACEMEMBERVARYING, W.IFCSTRUCTURALANALYSISMODEL]) {
+      for (const key of ids(type)) {
+        const id = String(line(key)?.GlobalId?.value)
+        if (!guid.test(id) || seen.has(id)) throw Error('Invalid or duplicate analytical GlobalId')
+        seen.add(id)
+        if (type === W.IFCSTRUCTURALANALYSISMODEL) models.set(key, id)
+        else members.set(key, id)
+      }
+    }
+    const membership = new Map<number, Set<string>>()
+    for (const key of ids(W.IFCRELASSIGNSTOGROUP)) {
+      const rel = line(key), model = models.get(rel.RelatingGroup?.value)
+      if (!model) continue
+      for (const item of rel.RelatedObjects ?? []) {
+        if (!members.has(item.value)) continue
+        if (!membership.has(item.value)) membership.set(item.value, new Set())
+        membership.get(item.value)!.add(model)
+      }
+    }
+    const analysis: AnalysisLink[] = []
+    const linked = new Set<number>(), pairs = new Set<string>()
+    function connect(physical:number, analytical:number) {
+      const product = products.get(physical), member = members.get(analytical)
+      if (!product || !member || pairs.has(product.id + member)) return
+      pairs.add(product.id + member)
+      linked.add(analytical)
+      if (analysis.length >= 50000) throw Error('Too many analytical links')
+      analysis.push({globalId:product.id,member,models:[...(membership.get(analytical) ?? [])]})
+    }
+    if (members.size) {
+      for (const key of ids(W.IFCRELASSIGNSTOPRODUCT)) {
+        const rel = line(key)
+        for (const item of rel.RelatedObjects ?? []) {
+          connect(rel.RelatingProduct?.value,item.value)
+          connect(item.value,rel.RelatingProduct?.value)
+        }
+      }
+      for (const key of ids(W.IFCRELCONNECTSSTRUCTURALELEMENT)) {
+        const rel = line(key)
+        connect(rel.RelatingElement?.value,rel.RelatedStructuralMember?.value)
+      }
+    }
     const groups = new Map<string, ReferenceGroup>(),
       catalog: IFCWallCandidate[] = [],
       records: Imported['products'] = []
@@ -373,6 +432,9 @@ export async function readIFC(bytes: Uint8Array<ArrayBuffer>, wasm?: string): Pr
     }
     return {
       digest,
+      productNames,
+      analysis,
+      unlinkedMembers: members.size - linked.size,
       schema,
       levels,
       groups: [...groups.values()],

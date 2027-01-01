@@ -9,7 +9,7 @@
 | Start a house | [Project team guide](users.md) → [Studio tools](studio.md) → [Measurements](dimensions.md) |
 | Prepare a municipal submission | [Verificar o PDM](pdm.md) → [Preparar o processo](licenciamento-pt.md) |
 | Coordinate site work | [Survey and controls](topography.md) → [Terrain and grading](terrain.md) → [Foundations](foundations.md) |
-| Revise the design | [Structural changes](estruturas.md) → [Contacts](supports.md) → [Bearing areas](bearings.md) |
+| Revise the design | [Structural changes](estruturas.md) → [IFC and analysis links](coordination-ifc.md) → [Contacts](supports.md) → [Bearing areas](bearings.md) |
 | Work with others | [Briefing](briefing.md) → [Team studies](studies.md) → [Review](team-review.md) → [Decision impact](decision-impact.md) |
 | Use an assistant | [Project intent](overview.md) → [Codex and MCP](codex.md) → [AI workflow](architectural-intelligence.md) |
 | Integrate Studio | [Launch parameters](studio-links.md) → [Development](developers.md) → [Deployment](studio-deploy.md) |

@@ -1,7 +1,6 @@
 import { Placement, HostPreview } from './ReviewIFC'
 import { useMemo, useEffect, useRef, useState } from 'react'
-import Worker from './ifc-worker?worker&inline'
-import wasm from 'web-ifc/web-ifc.wasm?url'
+import { loadIFC } from './load-ifc'
 import type { Imported } from './ifc-reader'
 import type { Model, Result } from '../sdk/model.js'
 import {
@@ -73,35 +72,7 @@ export function ImportIFC({
   useEffect(() => {
     const d = dialog.current!
     d.showModal()
-    if (!file.size || file.size > 64 * 1024 * 1024) {
-      setError(t('Choose an IFC file up to 64 MiB.', 'Escolha um IFC até 64 MiB.'))
-      return
-    }
-    const worker = new Worker()
-    const timer = setTimeout(() => {
-      worker.terminate()
-      setError(
-        t(
-          'Import timed out. Try a smaller export.',
-          'Tempo esgotado. Tente uma exportação mais pequena.',
-        ),
-      )
-    }, 120000)
-    function stop() {
-      clearTimeout(timer)
-      worker.terminate()
-    }
-    worker.onerror = () => {
-      stop()
-      setError(t('IFC reader failed. Check this file.', 'Falha de leitura. Verifique o ficheiro.'))
-    }
-    worker.onmessage = ({ data }: { data: { result?: Imported; error?: string } }) => {
-      stop()
-      const loaded = data.result
-      if (!loaded) {
-        setError(data.error ?? 'IFC error')
-        return
-      }
+    return loadIFC(file, (loaded) => {
       setMapping(
         loaded.levels.map((l, i) =>
           link?.digest === loaded.digest
@@ -113,9 +84,7 @@ export function ImportIFC({
         ),
       )
       setRef(loaded)
-    }
-    worker.postMessage({ file, wasm })
-    return stop
+    }, setError)
   }, [file])
   const same = ref?.digest === link?.digest
   const delta = useMemo(
