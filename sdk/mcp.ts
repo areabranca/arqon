@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+import {terrainReview} from "./terrain.js"
 import {perimeterReview} from "./perimeter.js"
 import {foundations} from "./foundations.js"
 import {crawlspaces} from "./crawlspace.js"
@@ -307,6 +308,7 @@ async function call(name: string, args: ChangeRequest) {
         crawlspaces:crawlspaces(model),
         foundations:foundations(model),
         perimeter:perimeterReview(model),
+        terrain:terrainReview(model),
         routeReview:stormwater(model).map(n=>({
           roof:n.spec.roof,transitions:n.transitions,
           pipes:n.pipes.map(p=>({from:p.from,to:p.to,lengthM:p.lengthM,installation:p.installation})),
@@ -375,7 +377,7 @@ for await (const line of createInterface({ input: process.stdin, crlfDelay: Infi
       result: {
         protocolVersion: versions.mcp,
         capabilities: { tools: {} },
-        serverInfo: { name: 'arqon', version: '1.0.0-rc.18.70' },
+        serverInfo: { name: 'arqon', version: '1.0.0-rc.18.71' },
       },
     })
   else if (method === 'ping') send(id, { result: {} })

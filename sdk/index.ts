@@ -1,3 +1,4 @@
+export {terrainReview} from './terrain.js'
 export {perimeterReview} from './perimeter.js'
 export * from './studies.js'
 export { assembleProject, type ProjectFiles } from './modules.js'

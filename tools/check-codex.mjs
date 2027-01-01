@@ -218,3 +218,10 @@ const underground=JSON.parse(perimeterResult.result.content[0].text).perimeter[0
 assert.deepEqual(underground.drains[0].pathToOutfall,['J','Silt','Main'])
 assert.deepEqual(underground.liners[1].issues,['noLap'])
 console.log('Packaged perimeter review passed')
+const terrainResult=JSON.parse(execFileSync(process.execPath, server.args, {
+  input:JSON.stringify({jsonrpc:'2.0',id:1,...call('read_project',{source:readFileSync('examples/terrain.arq','utf8')})})+'\n',cwd,encoding:'utf8'
+}))
+const groundStudy=JSON.parse(terrainResult.result.content[0].text).terrain
+assert.deepEqual([groundStudy.cutM3,groundStudy.fillM3,groundStudy.runs[0].worst.cover],[21,21,185])
+assert.equal(groundStudy.clashes.results.length,3)
+console.log('Packaged terrain review passed')

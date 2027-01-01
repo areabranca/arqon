@@ -1,3 +1,4 @@
+import {terrainMesh,earthworks} from './terrain-grid.js'
 import {perimeterReview} from "./perimeter.js"
 import {foundations} from './foundations.js'
 import {foundationMesh} from './foundation-geometry.js'
@@ -379,10 +380,11 @@ export async function exportIFC(model: Model, options: IfcOptions = {}): Promise
       })
       root('RELASSOCIATESMATERIAL', p.id, null, '(' + part + '),' + materials.get(p.material))
     }
-      function bodyMesh(...parts:ReturnType<typeof formMesh>[]){
+      function bodyMesh(...parts:ReturnType<typeof formMesh>[]){return tessellation(true,...parts)}
+      function tessellation(closed:boolean,...parts:ReturnType<typeof formMesh>[]){
         const items=parts.map(({vertices,faces})=>{
           const points=add('CARTESIANPOINTLIST3D',list(vertices.map(p=>list(p.map(v=>Number.isFinite(v)?v.toFixed(13).replace(/0+$/,''):real(v))))))
-          return add('TRIANGULATEDFACESET',points+',$,.T.,'+list(faces.map(t=>list(t.map(i=>String(i+1)))))+',$')
+          return add('TRIANGULATEDFACESET',points+(closed?',$,.T.,':',$,.F.,')+list(faces.map(t=>list(t.map(i=>String(i+1)))))+',$')
         })
         const rep=add('SHAPEREPRESENTATION',body+",'Body','Tessellation',"+list(items))
         return add('PRODUCTDEFINITIONSHAPE','$,$,('+rep+')')
@@ -394,6 +396,22 @@ export async function exportIFC(model: Model, options: IfcOptions = {}): Promise
         p.role==='footing'?['FOOTING','.STRIP_FOOTING.']:p.role==='post'?['COLUMN','.COLUMN.']:p.role==='wall'?['WALL','.SOLIDWALL.']:p.role==='panel'?['RAILING','.GUARDRAIL.']:['BUILDINGELEMENTPROXY','.USERDEFINED.']
         const part=product(type!,id,place(base),bodyMesh(p.mesh),tag!,true,text(p.role))
         properties(id,part,{Host:w.spec.id,Role:p.role,Construction:w.spec.kind,Operation:p.gate?.type,RetainedHeight:(w.spec.retained??0)/1000,NetVolume:p.volume})
+      }
+    }
+    const grid=model.routingMm?.terrain
+    if(grid?.floor===f){
+      const quantities=earthworks(grid)
+      for(const stage of ['existing','proposed'] as const){
+        const id='Terrain/'+grid.id+'/'+stage
+        const part=product('GEOGRAPHICELEMENT',id,place(base),tessellation(false,terrainMesh(grid,stage)),'.TERRAIN.')
+        properties(id,part,{Stage:stage,FloorDatum:grid.datum/1000,PlanArea:quantities.areaM2,
+          CutVolume:stage==='proposed'?quantities.cutM3:null,FillVolume:stage==='proposed'?quantities.fillM3:null})
+      }
+      for(const d of grid.buried)for(const [i,p] of d.path.slice(1).entries()){
+        const id='Buried/'+d.id+'/'+i
+        const cable=d.kind==='power'||d.kind==='data'
+        const part=product(cable?'CABLECARRIERSEGMENT':'PIPESEGMENT',id,place(base),bodyMesh(drainMesh(d.path[i]!,p,d.diameter)),cable?'.CONDUITSEGMENT.':'.RIGIDSEGMENT.')
+        properties(id,part,{Service:d.kind,Diameter:d.diameter/1000,CoverTarget:grid.cover/1000,SeparationTarget:grid.separation/1000})
       }
     }
     for(const s of protection)if(s.floor===f){

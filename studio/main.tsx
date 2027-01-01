@@ -1,3 +1,4 @@
+import terrainExample from '../examples/terrain.arq?raw'
 import perimeterExample from '../examples/perimeter.arq?raw'
 import foundationExample from '../examples/foundations.arq?raw'
 import crawlExample from '../examples/crawlspace.arq?raw'
@@ -170,6 +171,7 @@ const examples: Record<string, string> = {
   'DecisionImpact.arq':decisionExample,
   'Gullies.arq':boxStudy,
   'SingleFlow.arq':singleExample,
+  'Terrain.arq':terrainExample,
   'Perimeter.arq':perimeterExample,
   'Foundations.arq':foundationExample,
   'Crawlspace.arq':crawlExample,
@@ -270,6 +272,7 @@ function Explorer({
   }, [selected])
   const groups = new Map<string, Entry[]>()
   const category = (e: Entry) =>
+    e.key.includes(".@terrain/")? t("Terrain","Terreno e redes"):
     e.key.includes(".@foundation/")? t("Foundations","Fundações"):
     e.key.includes(".@crawlspace/")? t("Crawl spaces","Desvãos sanitários"):
     e.key.includes(".@ventilation/")? t("Ventilation","Ventilação e VMC"):
@@ -612,7 +615,7 @@ function Studio() {
     const id = e?.key ?? ''
     if(e&&(mode==='tree'||mode==='source')){
       const family=id.split('.@')[1]?.split('/')[0]??''
-      const views:Record<string,BuildView['mode']>={foundation:'foundation',crawlspace:'crawlspace',ventilation:'ventilation',serviceShaft:'ventilation',siteWall:'siteWalls',skylight:'catchments',catchment:'catchments',stormwater:'stormwater',roofSheet:'drainage',drainage:'drainage'}
+      const views:Record<string,BuildView['mode']>={terrain:'terrain',foundation:'foundation',crawlspace:'crawlspace',ventilation:'ventilation',serviceShaft:'ventilation',siteWall:'siteWalls',skylight:'catchments',catchment:'catchments',stormwater:'stormwater',roofSheet:'drainage',drainage:'drainage'}
       const active=currentView.current.mode
       const next=family==='foundation'&&/\/(membrane|perimeterDrain)\//.test(id)?'perimeter':family==='serviceShaft'&&active==='stormwater'?active:views[family]??(Object.values(views).includes(active)?'architecture':active)
       if(active!==next)changeBuild({...standardView,mode:next})
@@ -1104,6 +1107,11 @@ function Studio() {
               issue || previewing ? (
                 <p>{t('Resolve source errors or finish the proposal to inspect the site.', 'Corrija os erros da fonte ou conclua a proposta para inspecionar o terreno.')}</p>
               ) : (
+                <>
+                {data.model.routingMm?.terrain&&<button className="primary" data-open-terrain onClick={()=>{
+                  changeBuild({...standardView,mode:'terrain'})
+                  setTab('Construction')
+                }}>{t('Terrain and buried services','Terreno e redes enterradas')}</button>}
                 <Site
                   key={doc.current.good}
                   source={doc.current.good}
@@ -1114,6 +1122,7 @@ function Studio() {
                   overlay={overlay}
                   toggle={() => setOverlay(!overlay)}
                 />
+                </>
               )
             ) : tab === 'AI' || tab === 'PT' ? (
               !issue ? (

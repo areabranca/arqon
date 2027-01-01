@@ -67,6 +67,7 @@ import {crawlspaces,exportIFC} from '../sdk/index.js'
 const voidSource=readFileSync('examples/crawlspace.arq','utf8')
 test('native Explorer keys are unique and resolve to the declaration even with duplicate local names',()=>{
  for(const [file,name,kind] of [
+ ['terrain','Site','terrain'],['terrain','Supply','buried'],
  ['perimeter','Return','membrane'],['perimeter','Ring','perimeterDrain'],
  ['foundations','EastBore','opening'],['foundations','Divider','member'],
  ['crawlspace','Link','passage'],['ventilation','Branch','duct'],['native-site-walls','Garden','siteWall'],
@@ -175,4 +176,49 @@ test('perimeter drains connect to the free face and follow the downstream route'
 test('reject invalid membrane, chamber and perimeter drain references',()=>{
  for(const [a,b] of [['join Screen','join Missing'],['to Twin/J','to Twin/Yard'],['face west','face left'],['host Wall face','host Invalid face'],['thickness 4 mm','thickness 0 mm'],['gravel 100','gravel -1'],['(-1200 mm,-450 mm','(-1200 mm,6 m']] as const)
  assert.equal(compile(perimeterText.replace(a,b)).success,false,a)
+})
+
+import {terrainReview} from '../sdk/index.js'
+import {grade,earthworks,stations} from '../sdk/terrain-grid.js'
+const terrainText=readFileSync('examples/terrain.arq','utf8')
+test('terrain quantities, foundation depths, open IFC surfaces and vent closure',async()=>{
+ const model=parse(terrainText),s=terrainReview(model)!
+ assert.deepEqual([s.areaM2,s.cutM3,s.fillM3,s.netFillM3],[168,21,21,0])
+ assert.equal(s.members[0]!.absoluteBaseMm,124000)
+ assert.equal(s.members[0]!.minDepthMm,900)
+ assert.equal(s.vents[0]!.clearMm,-580)
+ assert.equal(crawlspaces(model)[0]!.zones[0]!.status,'isolated')
+ const changed=parse(terrainText.replace('mount direct','mount external top 400 mm'))
+ assert.equal(crawlspaces(changed)[0]!.zones[0]!.status,'single')
+ assert.equal(terrainReview(changed)!.vents[0]!.clearMm,420)
+ assert.equal(billOfQuantities(model).find(v=>v.item==='site_cut')?.quantity,21)
+ const ifc=await exportIFC(model)
+ assert.equal(ifc.match(/IFCGEOGRAPHICELEMENT\(/g)?.length,2)
+ assert.equal(ifc.match(/IFCTRIANGULATEDFACESET\([^;]*,\.F\.,/g)?.length,2)
+ assert.ok(ifc.includes('Buried/Supply/0'))
+})
+test('clip triangles across zero and sample the interior diagonal, without extrapolation',()=>{
+ const t={...parse(terrainText).routingMm!.terrain!,xs:[0,1000],ys:[0,1000],existing:[0,0,0,0],proposed:[-1000,1000,1000,-1000]}
+ const e=earthworks(t)
+ assert.ok(Math.abs(e.fillM3-1/12)<1e-8)
+ assert.ok(Math.abs(e.cutM3-5/12)<1e-8)
+ assert.equal(grade(t,-1,0),null)
+ const pts=stations(t,[0,1000,0],[1000,0,0])
+ assert.deepEqual(pts.map(([x,y])=>grade(t,x,y)),[1000,-1000,1000])
+ assert.equal(grade(t,1000,1000),-1000)
+})
+test('a revised route clears one collision and leaves independent issues visible',()=>{
+ const a=terrainReview(parse(terrainText))!,b=terrainReview(parse(terrainText.replaceAll('-330 mm','-800 mm')))!
+ assert.equal(a.runs[0]!.worst?.cover,185)
+ assert.equal(b.runs[0]!.worst?.cover,655)
+ assert.equal(a.clashes.results.length,3)
+ assert.equal(b.clashes.results.length,2)
+ assert.ok(!b.clashes.results.some(q=>[q.a,q.b].includes('Buried/Supply')))
+ assert.ok(a.clashes.results.some(q=>q.status==='separation'))
+ const out=terrainReview(parse(terrainText.replace('(-900 mm,-2.5 m','(-900 mm,-10 m')))!
+ assert.ok(out.runs[0]!.outside)
+})
+test('reject invalid terrain axes, cardinality, references and service dimensions',()=>{
+ for(const [a,b] of [['-2 m,4 m','4 m,4 m'],['400 mm,-100 mm,-600 mm,','400 mm,-100 mm,'],['floor Ground datum','floor Unknown datum'],['cover 200','cover -1'],['Supply water diameter 90','Supply water diameter 0'],['Supply water','Supply unknown'],['-2.5 m,-330','-200 mm,-330']] as const)
+ assert.equal(compile(terrainText.replace(a,b)).success,false,a)
 })

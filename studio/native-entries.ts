@@ -34,7 +34,7 @@ export function nativeEntries(text: string, model: Model, spans: Span[]) {
         }
       }
       for (const token of block.matchAll(
-        /\b(node|pipe|duct|vent|zone|passage|member|opening|membrane|perimeterDrain)\s+([A-Za-z][A-Za-z0-9_]*)\b/g,
+        /\b(node|pipe|duct|vent|zone|buried|passage|member|opening|membrane|perimeterDrain)\s+([A-Za-z][A-Za-z0-9_]*)\b/g,
       )) {
         const start = parent.start + token.index
         const kind = token[1]!,
@@ -57,6 +57,11 @@ export function nativeEntries(text: string, model: Model, spans: Span[]) {
     const source = child && parent ? (element(parent, child, name) ?? parent) : parent
     const key = floor + '.@' + group + '/' + id + (child ? '/' + child + '/' + name : '')
     rows.push({ floor, kind, name, key, source, facts })
+  }
+  const grid=model.routingMm?.terrain
+  if(grid){
+    add(grid.floor,'terrain',grid.id,grid.id,'terrain',{Datum:grid.datum/1000+' m',Grid:grid.xs.length+' × '+grid.ys.length})
+    for(const d of grid.buried)add(grid.floor,'terrain',grid.id,d.id,'buried',{Service:d.kind,Diameter:d.diameter+' mm',Cover:grid.cover+' mm'},'buried')
   }
   for(const s of perimeterReview(model)){
     for(const l of s.liners)add(s.floor,'foundation',s.id,l.id,'membrane',{Host:l.host,Material:l.material,Area:l.areaM2.toFixed(2)+' m²',Lap:l.lap+' mm'},'membrane')

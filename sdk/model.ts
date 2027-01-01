@@ -545,6 +545,7 @@ export interface RoutingMm {
   networks: RainNetwork[]
   shafts: ServiceShaft[]
   sheets: RoofSheet[]
+  terrain?: TerrainGrid | null
   ventilation?: Ventilation[] | null
 }
 export interface Crawlspace {
@@ -725,6 +726,24 @@ export interface RoofSheet {
    */
   range: [number, number] | null
   strips: [number, number][]
+}
+export interface TerrainGrid {
+  buried: BuriedRun[]
+  cover: number
+  datum: number
+  existing: number[]
+  floor: string
+  id: string
+  proposed: number[]
+  separation: number
+  xs: number[]
+  ys: number[]
+}
+export interface BuriedRun {
+  diameter: number
+  id: string
+  kind: string
+  path: [number, number, number][]
 }
 export interface Ventilation {
   ducts: AirDuct[]

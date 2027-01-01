@@ -59,6 +59,8 @@ Try [roof slopes and drainage](https://github.com/areabranca/arqon/blob/main/doc
 
 Explore [building envelope and waterproofing](https://github.com/areabranca/arqon/blob/main/docs/waterproofing.md) in Studio with the [six-path example](https://github.com/areabranca/arqon/blob/main/examples/waterproofing.arq). Review a gap, edit the overlap and compare quantities with IFC and DXF.
 
+Try [Terrain.arq](https://github.com/areabranca/arqon/blob/main/examples/terrain.arq) in Studio. Lower Supply and compare the profile, remaining clashes and earthworks in [the terrain guide](https://arqon.areabranca.pt/terrain.md).
+
 Open [Perimeter.arq](https://github.com/areabranca/arqon/blob/main/examples/perimeter.arq) and follow [the underground drainage exercise](https://arqon.areabranca.pt/perimeter.md). Select Return to inspect the membrane seam or Ring to trace the drain to the stormwater chamber.
 
 Try [Foundations.arq](https://github.com/areabranca/arqon/blob/main/examples/foundations.arq) in Construction. Select EastBore and change its diameter from 160 to 220 mm. Check the second outlet in [the crossing walkthrough](https://arqon.areabranca.pt/foundations.md).
@@ -165,7 +167,7 @@ It also connects to design tools. IFC4 carries the approved model to Archicad, S
 Once both packages are public, install the matching pair. The viewer consumes a compiled model from Vite or your server.
 
 ```sh
-npm install --save-exact @areabranca/arqon@1.0.0-rc.18.70 @areabranca/arqon-viewer@1.0.0-rc.18.70
+npm install --save-exact @areabranca/arqon@1.0.0-rc.18.71 @areabranca/arqon-viewer@1.0.0-rc.18.71
 ```
 
 ## An AI-oriented language
@@ -375,7 +377,7 @@ Install Node 22.12+ and run `npm run setup`. The checked-in WASM binary supports
 - `npm test` builds TypeScript and runs the regression suite.
 - `npm start` serves the classic playground.
 - `npm run standalone` writes `Arqon.html`.
-- `npm pack` builds the package. Then run `node dist/tools/check-package.js areabranca-arqon-1.0.0-rc.18.70.tgz`.
+- `npm pack` builds the package. Then run `node dist/tools/check-package.js areabranca-arqon-1.0.0-rc.18.71.tgz`.
 
 For public model changes, edit `src/model.rs`, run `npm run generate`, and commit the generated contracts with the rebuilt WASM. Rust changes need Rust 1.85.0 and the `wasm32-unknown-unknown` target.
 

@@ -147,7 +147,7 @@ siteWall = "siteWall", id, "{", "floor", id,
            "footing", pair, "cap", length, [ "retained", length ], { siteGate }, "}" ;
 siteGate = "gate", ( "pedestrian" | "swing" | "sliding" ), "at", length, "width", length ;
 
-routingDeclaration = serviceShaft | roofSheet | roofDrain | stormwater | ventilation | crawlspace | foundation ;
+routingDeclaration = serviceShaft | roofSheet | roofDrain | stormwater | ventilation | crawlspace | foundation | terrain ;
 serviceShaft = "serviceShaft", id, "{", "at", xyzPoint, "size", xyzPoint, [ "access" ], "}" ;
 roofSheet = "roofSheet", id, "{", "host", id, "/", id, "material", id,
             "thickness", length, "path", "[", pair, ",", pair, "]",
@@ -194,3 +194,8 @@ baseLiner = "membrane", id, "host", id, "face", ("west" | "east" | "north" | "so
             "material", id, "thickness", length, [ "join", id, "lap", length ] ;
 perimeterDrain = "perimeterDrain", id, "diameter", length, "gravel", length, [ "geotextile" ],
                  "path", "[", xyzPoint, ",", xyzPoint, { ",", xyzPoint }, "]", "to", id, "/", id ;
+terrain = "terrain", id, "{", "floor", id, "datum", length, "cover", length, "separation", length,
+          "x", gridValues, "y", gridValues, "existing", gridValues, "proposed", gridValues, { buriedRun }, "}" ;
+gridValues = "[", length, ",", length, { ",", length }, "]" ;
+buriedRun = "buried", id, ("water" | "sewer" | "power" | "data" | "gas" | "other"),
+            "diameter", length, "path", "[", xyzPoint, ",", xyzPoint, { ",", xyzPoint }, "]" ;

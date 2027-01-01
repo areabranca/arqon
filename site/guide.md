@@ -351,6 +351,20 @@ Select **Ring** to compare the trench section and the axis profile. Follow the p
 
 Review the proposed destination and the findings together. The check does not add groundwater flow to the hydraulic model or certify the discharge.
 
+## Compare terrain and buried services
+
+[Download Terrain.arq](./models/terrain.arq) · [Guia em português](./terrain.md)
+
+Find **Supply** in the Explorer. In **Construction → Terrain and buried services**, compare the existing and proposed surfaces. The 168 m² grid has 21 m³ of cut and 21 m³ of fill. The zero balance still involves moving soil.
+
+| Try this edit | Expected change |
+| --- | --- |
+| Lower the axis of Supply from −330 to −800 mm | Minimum cover rises from 185 to 655 mm |
+| Inspect Ring after the change | The clash with Supply clears. Run_West and Run_Foot still need review |
+| Change Grille from mount direct to mount external top 400 mm | The vent bottom moves from 580 mm below grade to 420 mm above |
+
+Enter heights relative to the named floor, with X varying fastest in each Y row. The proposed grid determines vent levels inside its boundary. Values beyond it are unknown. Check survey limits and project targets before using the results. Cut and fill exclude separate foundation and trench excavation.
+
 ## Balance occupied rooms
 
 [Local WC fan](./models/wc-extraction.arq) · [Single flow](./models/single-flow.arq) · [Double flow](./models/ventilation.arq) · [Guia em português](./ventilation.md)
@@ -371,4 +385,4 @@ Select **Studio** in the skylight example to inspect its host roof. In the site 
 
 ## Hand a review to an assistant
 
-Ask Codex to read the saved file through read_project. Request the revision, the affected element IDs, the findings and any assumptions. Compare the perimeter, foundations, crawlspaces, ventilation and routeReview fields separately. An IFC snapshot carries selected geometry and properties. Keep the .arq file for editing, decisions and reproducible review.
+Ask Codex to read the saved file through read_project. Request the revision, the affected element IDs, the findings and any assumptions. Compare the terrain, perimeter, foundations, crawlspaces, ventilation and routeReview fields separately. An IFC snapshot carries selected geometry and properties. Keep the .arq file for editing, decisions and reproducible review.

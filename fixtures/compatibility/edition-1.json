@@ -207,6 +207,7 @@
       "suggestElevation",
       "swingConflicts",
       "systemDiscipline",
+      "terrainReview",
       "tiledSurfaces",
       "validateDimensions",
       "ventilation",
@@ -332,13 +333,15 @@
   },
   "schemas": {
     "./changes.schema.json": "8ac3c5fb8badb927c026154fbdd9cf77dfa2207af790a7260ea219e4adbc2590",
-    "./model.schema.json": "bbfda73d14d759d132c4bb25759c6a260c9bfc7cf54348c37f09116a93631b81",
-    "./result.schema.json": "17f67f95a1ce9db98b5174a3dcfac0eb322042f6708f548dc7a95448c85c44ac"
+    "./model.schema.json": "fb68e6c9f4f82350b5264ecbf78e819ebb6cf64ae30b5bab17e6b7447f40b816",
+    "./result.schema.json": "9b6e575d0a1eb37c3b3b1573255e0bdfd901c3f0208816778a905733caeb1990"
   },
   "declarations": {
-    "dist/sdk/index.d.ts": "d31697a1ada8867bce54509ee598d1073e776827b7c426f8a1e4931297fa5eec",
+    "dist/sdk/index.d.ts": "b0a75e1df9557094dcfd8a663276cd84060449321a0196d7fe8aeb4cfd51f6d5",
+    "dist/sdk/terrain.d.ts": "9964e12dede92f04eacbcef738e2a0fda1f1e9be0dab5b5d65a557c82aa282ad",
+    "dist/sdk/model.d.ts": "a975f75d416fc1fbc5c679549dcadb08cb3b1ba569a2a95c36d75b3c0ca5c7e3",
+    "dist/sdk/terrain-grid.d.ts": "7cba8283dad7606977c6007193c631ac36f487a4da1343078d4381325c8936db",
     "dist/sdk/perimeter.d.ts": "3a9aac5ed8e2b46ed39096f1d9062c8fdb377e2dfed0b3ea05267343401f10c6",
-    "dist/sdk/model.d.ts": "929b1695d68fb022fd284d7be8c379608cf4dc05f29fe73e1e2492739af1ac3f",
     "dist/sdk/foundation-geometry.d.ts": "20ff9759348afe146b20ce07a9c571c157888d00d473fae910ff250167829685",
     "dist/sdk/studies.d.ts": "3e5071375d4eff3954fcca58275a1e772b81b8698dfad30a422df552d767bebf",
     "dist/sdk/dimensions.d.ts": "8fd68d6d4bb11f489384f3232c0fad22857820d66b0de0537cb2cdb1a5ddd106",
@@ -354,7 +357,7 @@
     "dist/sdk/interior.d.ts": "a5a7817e3358064a14b360363a548b58e06792c75437784a39f1fda802aadb87",
     "dist/sdk/installation.d.ts": "ce0223b55adc8e183581f4960e3895831a9f59d204480cbeb0212d8d64aea061",
     "dist/sdk/surfaces.d.ts": "853151aaf95ed40428fc18115d98ef56d5845e1a3dc87e7d751c9959ffbc7657",
-    "dist/sdk/bill.d.ts": "4926d227f70741fb8343856fafa15a8db6add0563b3881c46e552dac0b29a730",
+    "dist/sdk/bill.d.ts": "5d208336f305d69661a0183958ad3b589dab147a45eef5717f94bf54eea64cb4",
     "dist/sdk/slats.d.ts": "62eba573e1b33101102419bc9060c8209adee5129169a016e0e48c3c6a0c18a8",
     "dist/sdk/circuits.d.ts": "fae373a5778a9c75b6af78b64dbb7a01eabe946e13ebf2d9eecdcffba664b908",
     "dist/sdk/ifc.d.ts": "533b2f424dc5d2ac2cf57c553c76dfe917756daf049a1087f069b491f92643d3",
@@ -370,7 +373,7 @@
     "dist/sdk/authoring.d.ts": "ac30a88f90daaaddbcd909ba9918e6b0e99742d9f87b6403d084c8568bdd4f77",
     "dist/sdk/operation.d.ts": "85f481e0fa007afe84af3aa12c5137983d17dd14e77425a13716b8979fc3c138",
     "dist/sdk/ventilation.d.ts": "2b599e42e7be113e34ed5f5ba522dc3d4cafe6c1d63d86177ac4a96cf3875c7c",
-    "dist/sdk/crawlspace.d.ts": "70d1cebccfb143c9e3bc1f8ca01d11184cf02bd044d875aeb0ceecad051d0577",
+    "dist/sdk/crawlspace.d.ts": "9adba5493315454754b9fdfbb794eadb3c52618331217fba537e2b44c76ed8c0",
     "dist/sdk/foundations.d.ts": "857956c978e8fb2f3104fc592275f13abc8cd3bc1afc28daa1c14f18c6fe568c",
     "dist/sdk/feira.d.ts": "e2b1cb6ab5435d851257f006a051bf77eb1ec5a3c6b97576cda8a7fcab716716",
     "dist/sdk/planning.d.ts": "7d131981f13498a6fd413d864395a225f7b85b8cdb91a741327f46284ef9bdd8",
@@ -392,5 +395,5 @@
     "dist/sdk/vite.d.ts": "4bca8b411515b00255b389733a741a68a74edc71983aadba5820050cc8f9a127",
     "dist/sdk/arq.d.ts": "b8d0bb1f9ae3eb877095ab4b177232d5f23d9105b7a71e30de27d29180757051"
   },
-  "grammar": "891829468b5ceca0ae39a4a59f3bae86fc4576c2207fbcf618a455ae198fe7f9"
+  "grammar": "5f2f851e16d6e6e6b7a68e008f81129c12ce468899ca8bd19fdc135a7879d73e"
 }

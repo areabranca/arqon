@@ -27,7 +27,7 @@ export function declarations(text: string) {
         !first ||
         ![
           'building',
-          'foundation','crawlspace','ventilation','stormwater','serviceShaft','siteWall','skylight','catchment','roofSheet','drainage',
+          'terrain','foundation','crawlspace','ventilation','stormwater','serviceShaft','siteWall','skylight','catchment','roofSheet','drainage',
           'floor',
           'component',
           'instance',

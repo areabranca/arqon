@@ -11,6 +11,9 @@ export function foundations(m: Model) {
   const add = (floor: string, id: string, a: Point, b: Point, r: number) =>
     hits.push(...crossings(m, floor, id, a, b, r))
   for (const space of crawlspaces(m)) for (const v of space.vents) hits.push(...v.crossings)
+  const site=m.routingMm?.terrain
+  if(site)for(const d of site.buried)for(const [i,b] of d.path.slice(1).entries())
+    add(site.floor,'Buried/'+d.id,d.path[i]!,b,d.diameter/2)
   for (const n of stormwater(m))
     for (const p of n.pipes)
       add(

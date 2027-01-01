@@ -269,6 +269,38 @@
       ],
       "type": "string"
     },
+    "BuriedRun": {
+      "additionalProperties": false,
+      "properties": {
+        "diameter": {
+          "type": "integer"
+        },
+        "id": {
+          "type": "string"
+        },
+        "kind": {
+          "type": "string"
+        },
+        "path": {
+          "items": {
+            "items": {
+              "type": "integer"
+            },
+            "maxItems": 3,
+            "minItems": 3,
+            "type": "array"
+          },
+          "type": "array"
+        }
+      },
+      "required": [
+        "diameter",
+        "id",
+        "kind",
+        "path"
+      ],
+      "type": "object"
+    },
     "CatchmentSpec": {
       "additionalProperties": false,
       "properties": {
@@ -2211,6 +2243,16 @@
           },
           "type": "array"
         },
+        "terrain": {
+          "anyOf": [
+            {
+              "$ref": "#/definitions/TerrainGrid"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
         "ventilation": {
           "items": {
             "$ref": "#/definitions/Ventilation"
@@ -2874,6 +2916,69 @@
         "material",
         "source",
         "volume"
+      ],
+      "type": "object"
+    },
+    "TerrainGrid": {
+      "additionalProperties": false,
+      "properties": {
+        "buried": {
+          "items": {
+            "$ref": "#/definitions/BuriedRun"
+          },
+          "type": "array"
+        },
+        "cover": {
+          "type": "integer"
+        },
+        "datum": {
+          "type": "integer"
+        },
+        "existing": {
+          "items": {
+            "type": "integer"
+          },
+          "type": "array"
+        },
+        "floor": {
+          "type": "string"
+        },
+        "id": {
+          "type": "string"
+        },
+        "proposed": {
+          "items": {
+            "type": "integer"
+          },
+          "type": "array"
+        },
+        "separation": {
+          "type": "integer"
+        },
+        "xs": {
+          "items": {
+            "type": "integer"
+          },
+          "type": "array"
+        },
+        "ys": {
+          "items": {
+            "type": "integer"
+          },
+          "type": "array"
+        }
+      },
+      "required": [
+        "buried",
+        "cover",
+        "datum",
+        "existing",
+        "floor",
+        "id",
+        "proposed",
+        "separation",
+        "xs",
+        "ys"
       ],
       "type": "object"
     },

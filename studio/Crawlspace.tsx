@@ -9,6 +9,7 @@ const labels: Record<string, string> = {
   sameSide: t('Same façade', 'Mesma fachada'),
   blocked: t('Blocked', 'Obstruído'),
   foundation: t('Foundation conflict', 'Conflito com fundação'),
+  outsideTerrain:t('Outside survey · fallback level','Fora da grelha · cota manual'),
   grade: t('At or below grade', 'À cota do terreno ou abaixo'),
   waterproofing: t('Review waterproofing', 'Rever impermeabilização'),
   rain: t('Check stormwater proximity', 'Verificar proximidade à rede pluvial'),

@@ -33,6 +33,7 @@ impl Parser {
             return Ok(None);
         }
         let mut data = RoutingMm {
+            terrain: None,
             foundations: None,
             crawlspaces: None,
             ventilation: None,
@@ -51,6 +52,12 @@ impl Parser {
             }
             self.take("{")?;
             match tag.as_str() {
+                "terrain" => {
+                    if data.terrain.is_some() {
+                        return Err(self.error("P071", "Expected one terrain per project"));
+                    }
+                    data.terrain = Some(self.terrain(id, floors)?);
+                }
                 "foundation" => {
                     let structure = self.foundation(id, floors)?;
                     data.foundations
@@ -196,6 +203,83 @@ impl Parser {
             }
         }
         Ok(Some(data))
+    }
+    fn terrain(&mut self, id: String, floors: &[Floor]) -> Result<TerrainGrid> {
+        self.take("floor")?;
+        let floor = self.name()?;
+        if !floors.iter().any(|f| f.name == floor) {
+            return Err(self.error("P071", "Unknown terrain datum floor"));
+        }
+        let datum = self.dim("datum")?;
+        let cover = self.dim("cover")?;
+        let separation = self.dim("separation")?;
+        if cover < 0 || separation < 0 {
+            return Err(self.error("P071", "Expected nonnegative cover and separation targets"));
+        }
+        self.take("x")?;
+        let xs = self.physical_list(64, Self::length)?;
+        self.take("y")?;
+        let ys = self.physical_list(64, Self::length)?;
+        if [&xs, &ys]
+            .iter()
+            .any(|a| a.len() < 2 || a.windows(2).any(|p| p[0] >= p[1]))
+        {
+            return Err(self.error(
+                "P071",
+                "Use at least two strictly increasing coordinates per axis",
+            ));
+        }
+        self.take("existing")?;
+        let existing = self.physical_list(4096, Self::length)?;
+        self.take("proposed")?;
+        let proposed = self.physical_list(4096, Self::length)?;
+        if existing.len() != xs.len() * ys.len() || proposed.len() != existing.len() {
+            return Err(self.error(
+                "P071",
+                "Expected one height per grid vertex in both surfaces",
+            ));
+        }
+        let mut buried = Vec::new();
+        let mut ids = BTreeSet::new();
+        while self.peek() == "buried" {
+            self.take("buried")?;
+            let key = self.name()?;
+            let kind = self.name()?;
+            let diameter = self.dim("diameter")?;
+            if !matches!(
+                kind.as_str(),
+                "water" | "sewer" | "power" | "data" | "gas" | "other"
+            ) || diameter <= 0
+                || !ids.insert(key.clone())
+                || ids.len() > 64
+            {
+                return Err(self.error("P071","Use unique buried runs, positive diameter and water, sewer, power, data, gas or other"));
+            }
+            self.take("path")?;
+            let path = self.physical_list(64, Self::routing_xyz)?;
+            if path.len() < 2 || path.windows(2).any(|p| p[0] == p[1]) {
+                return Err(self.error("P071", "Use at least two points with nonzero segments"));
+            }
+            buried.push(BuriedRun {
+                id: key,
+                kind,
+                diameter,
+                path,
+            });
+        }
+        self.take("}")?;
+        Ok(TerrainGrid {
+            id,
+            floor,
+            datum,
+            cover,
+            separation,
+            xs,
+            ys,
+            existing,
+            proposed,
+            buried,
+        })
     }
     fn air_flow(&mut self) -> Result<f64> {
         let q = self.number()?;

@@ -1,3 +1,4 @@
+import {Terrain} from './Terrain'
 import {Perimeter} from './Perimeter'
 import {Foundations} from './Foundations'
 import {Crawlspace} from './Crawlspace'
@@ -27,6 +28,7 @@ export const modes: Record<BuildMode, string> = {
   masonry: t('Frame and masonry','Pórtico e alvenaria'),
   rainfall: t('Rainfall and capacity', 'Precipitação e capacidade'),
   siteWalls:t('Site walls and fences','Muros e vedações'),
+  terrain:t('Terrain and buried services','Terreno e redes enterradas'),
   perimeter:t('Foundation waterproofing and drainage','Impermeabilização e drenagem periférica'),
   foundation:t('Foundations and service openings','Fundações e atravessamentos'),
   crawlspace:t('Ventilated crawl spaces','Desvãos sanitários'),
@@ -267,6 +269,7 @@ export function ConstructionPanel({
         <Rainfall model={model} source={source} compile={compile} save={save} disabled={disabled} />
       )}
       {view.mode==='siteWalls'&&<SiteWalls model={model} view={view} change={change} source={source} save={save} compile={compile} disabled={disabled}/>}
+      {view.mode==='terrain'&&<Terrain model={model} selected={selected} view={view} change={change} source={source} save={save} compile={compile} disabled={disabled}/>}
       {view.mode==='perimeter'&&<Perimeter model={model} selected={selected} source={source} save={save} compile={compile} disabled={disabled}/>}
       {view.mode==='foundation'&&<Foundations model={model} selected={selected} source={source} save={save} compile={compile} disabled={disabled}/>}
       {view.mode==='crawlspace'&&<Crawlspace model={model} source={source} save={save} compile={compile} disabled={disabled}/>}

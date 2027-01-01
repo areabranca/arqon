@@ -371,7 +371,9 @@ record!(ServiceOpening{id:String,line:usize,host:String,at:[i64;2],diameter:i64,
 record!(BaseLiner{id:String,line:usize,host:String,face:String,material:String,thickness:i64,join:Option<String>,lap:i64});
 record!(PerimeterDrain{id:String,line:usize,diameter:i64,gravel:i64,fabric:bool,path:Vec<[i64;3]>,network:String,chamber:String});
 record!(Foundation{#[serde(skip_serializing_if="Option::is_none")] liners:Option<Vec<BaseLiner>>,#[serde(skip_serializing_if="Option::is_none")] perimeter:Option<Vec<PerimeterDrain>>,id:String,floor:String,members:Vec<FoundationMember>,openings:Vec<ServiceOpening>});
-record!(RoutingMm {#[serde(skip_serializing_if="Option::is_none")] foundations:Option<Vec<Foundation>>,#[serde(skip_serializing_if="Option::is_none")] crawlspaces:Option<Vec<Crawlspace>>,#[serde(skip_serializing_if="Option::is_none")] ventilation:Option<Vec<Ventilation>>,shafts:Vec<ServiceShaft>,networks:Vec<RainNetwork>,sheets:Vec<RoofSheet>,drains:Vec<RoofDrain>});
+record!(BuriedRun{id:String,kind:String,diameter:i64,path:Vec<[i64;3]>});
+record!(TerrainGrid{id:String,floor:String,datum:i64,cover:i64,separation:i64,xs:Vec<i64>,ys:Vec<i64>,existing:Vec<i64>,proposed:Vec<i64>,buried:Vec<BuriedRun>});
+record!(RoutingMm {#[serde(skip_serializing_if="Option::is_none")] terrain:Option<TerrainGrid>,#[serde(skip_serializing_if="Option::is_none")] foundations:Option<Vec<Foundation>>,#[serde(skip_serializing_if="Option::is_none")] crawlspaces:Option<Vec<Crawlspace>>,#[serde(skip_serializing_if="Option::is_none")] ventilation:Option<Vec<Ventilation>>,shafts:Vec<ServiceShaft>,networks:Vec<RainNetwork>,sheets:Vec<RoofSheet>,drains:Vec<RoofDrain>});
 record!(Model {
     #[serde(skip_serializing_if="Option::is_none")] routing_mm:Option<RoutingMm>,
     #[serde(skip_serializing_if="Option::is_none")] physical_mm:Option<PhysicalMm>,

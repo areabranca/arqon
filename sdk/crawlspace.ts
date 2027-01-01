@@ -1,3 +1,4 @@
+import {grade as terrainGrade, levelShift} from './terrain-grid.js'
 import { crossings, type Crossing } from './foundation-geometry.js'
 import type { Model } from './model.js'
 import { pipe, stormwater } from './stormwater.js'
@@ -46,12 +47,16 @@ export function crawlspaces(m: Model) {
         end = at(v.mode === 'embedded' ? 0 : reach)
       const path: Point[] = [start, end]
       if (v.top !== null) path.push([end[0], end[1], v.top])
-      const localGrade = v.localGrade ?? grade
+      const grid=m.routingMm?.terrain
+      const surface=grid && !v.to ? terrainGrade(grid,end[0],end[1]) : null
+      const proposedGrade=grid && surface!==null ? surface+levelShift(m,grid.floor,floor):null
+      const localGrade = proposedGrade ?? v.localGrade ?? grade
       const buried = !v.to && (v.top ?? mid) - radius <= localGrade
       const contacts: Crossing[] = []
       const checks = new Set<string>()
       if (v.blocked) checks.add('blocked')
       if (buried) checks.add('grade')
+      if(grid&&!v.to&&surface===null)checks.add('outsideTerrain')
       if (!v.to) checks.add('waterproofing')
       if (v.mode === 'embedded' && (!wall || v.host !== floor + '/' + wall.id)) checks.add('host')
       const world = ([x, y, z]: Point): Point => [x, y, z + f.elevation * 1000]
@@ -88,6 +93,7 @@ export function crawlspaces(m: Model) {
         lengthM,
         checks: [...checks],
         localGrade,
+        proposedGrade,
         crossings: contacts,
         open: !buried && !v.blocked && contacts.every((c) => c.status === 'fits'),
         areaCm2: (Math.PI * radius ** 2) / 100,

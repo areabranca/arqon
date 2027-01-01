@@ -1,3 +1,4 @@
+import {terrainReview} from './terrain.js'
 import {perimeterReview} from "./perimeter.js"
 import {foundations} from "./foundations.js"
 import {crawlspaces} from "./crawlspace.js"
@@ -53,7 +54,7 @@ export const billChapters = [
 export type BillChapter = (typeof billChapters)[number]
 /** Items that are not a point, a box or a system. */
 export type BillItem =
-  | 'foundation' | 'service_opening' | 'sleeve' | 'base_liner' | 'perimeter_drain' | 'drain_gravel' | 'geotextile'
+  | 'foundation' | 'service_opening' | 'sleeve' | 'site_cut' | 'site_fill' | 'buried_run' | 'base_liner' | 'perimeter_drain' | 'drain_gravel' | 'geotextile'
   | PointType
   | `box_${BoxType}`
   | `system_${ServiceSystem}`
@@ -389,6 +390,12 @@ export function billOfQuantities(model: Model): BillRow[] {
     for(const [role,volume] of [['wall',w.wallM3],['cap',w.capM3],['footing',w.footingM3],['post',w.postM3],['panel',w.panelM3]] as const)
       add(role==='footing'||role==='post'?'structure':'walls',role==='footing'?'slab':role==='post'?'column':'profile_wall',w.spec.floor,'m3',volume,id,{detail:id+' · '+role+' · '+w.spec.kind})
     for(const g of w.spec.gates??[])add('openings','door',w.spec.floor,'un',1,id+'/'+g.at,{detail:g.type+' · '+g.width+' mm'})
+  }
+  const earth=terrainReview(model)
+  if(earth){
+    add('structure','site_cut',earth.floor,'m3',earth.cutM3,earth.id)
+    add('structure','site_fill',earth.floor,'m3',earth.fillM3,earth.id)
+    for(const d of earth.runs)if(d.id.startsWith('Buried/'))add('tubes','buried_run',earth.floor,'m',d.lengthM,d.id,{detail:d.kind+' · Ø '+d.diameter+' mm'})
   }
   for(const s of perimeterReview(model)){
     for(const l of s.liners)add('structure','base_liner',s.floor,'m2',l.areaM2+l.lapM2,'Membrane/'+s.id+'/'+l.id,{material:l.material,detail:l.thickness+' mm'})
