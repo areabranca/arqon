@@ -2,13 +2,17 @@
 
 The [roadmap](ROADMAP.md) covers the longer term. This plan tracks one working milestone and its successor. At each handoff, record what passed, move incomplete work forward explicitly and update both files.
 
+## v1.0.0-rc.18.82 · Municipal planning rules
+
+Review [four simulated municipal cases](docs/pdm.md) in Studio and compare the findings across the site, draft statement and area schedule. Check [project links](docs/studio-links.md) against a pre-existing draft. Compare the Portico revisions and review the [engineering handoff](docs/estruturas.md).
+
+### Next · Field validation
+
+Compare the four profiles with anonymised files and dated municipal maps. Confirm exceptional regimes and exclusions with the architects. Ask a structural engineer to reconcile an IFC reference and a revision of the calculation model with a change report before designing a calculation import.
+
 ## v1.0.0-rc.18.81 · Portugal architecture licensing
 
 The [licensing exercise](docs/licenciamento-pt.md) links the four editable drafts to a candidate revision. Compare dates, procedure, municipality, measurements and partial prices before applying the optional worksheet to the draft. The release checks HTTPS links both before the build and in the installed packages.
-
-### Next · Municipal and field validation
-
-Compare the four drafts with anonymised files reviewed by architects in Santa Maria da Feira and Porto. Confirm municipal measurement rules, exclusions and price sources. Keep the independent survey and Studio navigation trials open.
 
 ## v1.0.0-rc.18.80 · Terrain excavation and foundation earthworks
 

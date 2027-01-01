@@ -1,4 +1,5 @@
 import { zipSync, strToU8 } from 'fflate'
+import { pdmLabels } from '../sdk/feira.js'
 import type { Dossier } from '../sdk/licensing.js'
 import type { BillItem } from '../sdk/bill.js'
 
@@ -109,8 +110,8 @@ type Row = Cell[]
 const styles =
   '<styleSheet xmlns="' +
   sheet +
-  '"><numFmts count="1"><numFmt numFmtId="164" formatCode="#,##0.00####"/></numFmts><fonts count="3">' +
-  ['203942', 'FFFFFF', '126858']
+  '"><numFmts count="1"><numFmt numFmtId="164" formatCode="#,##0.00####"/></numFmts><fonts count="5">' +
+  ['203942', 'FFFFFF', '126858', 'A22B23', '874505']
     .map(
       (c, i) =>
         '<font>' +
@@ -131,13 +132,15 @@ const styles =
         '"/><bgColor indexed="64"/></patternFill></fill>',
     )
     .join('') +
-  '</fills><borders count="1"><border><left/><right/><top/><bottom/><diagonal/></border></borders><cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs><cellXfs count="5">' +
+  '</fills><borders count="1"><border><left/><right/><top/><bottom/><diagonal/></border></borders><cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs><cellXfs count="7">' +
   [
     [0, 0, 0],
     [1, 2, 0],
     [2, 0, 0],
     [0, 3, 0],
     [0, 3, 164],
+    [3, 0, 0],
+    [4, 0, 0],
   ]
     .map(
       ([font, fill, num]) =>
@@ -147,7 +150,9 @@ const styles =
         fill +
         '" numFmtId="' +
         num +
-        '" applyNumberFormat="1" applyFont="1" applyFill="1" applyAlignment="1"><alignment wrapText="1" vertical="center"/></xf>',
+        '" applyNumberFormat="1" applyFont="1" applyFill="1" applyAlignment="1"><alignment wrapText="1" vertical="center"' +
+        (num ? ' horizontal="right" indent="1"' : '') +
+        '/></xf>',
     )
     .join('') +
   '</cellXfs><cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles></styleSheet>'
@@ -183,7 +188,11 @@ function table(
         .map((v, j) => {
           const address = col(j) + (i + 1)
           const numeric = typeof v === 'number' || (v !== null && typeof v === 'object')
-          const style = i === 0 ? 2 : i + 1 === line ? 1 : numeric ? 4 : i % 2 ? 3 : 0
+          let style = i === 0 ? 2 : i + 1 === line ? 1 : numeric ? 4 : i % 2 ? 3 : 0
+          if (header[j] === 'Revisão PDM' && i >= line) {
+            if (v === pdmLabels.outside) style = 5
+            if (v === pdmLabels.review || v === pdmLabels.missing) style = 6
+          }
           const base = '<c r="' + address + '" s="' + style + '"'
           if (typeof v === 'number') return base + '><v>' + v + '</v></c>'
           if (v !== null && typeof v === 'object')
@@ -275,12 +284,32 @@ export function licensingFiles(d: Dossier, label: (item: BillItem) => string = S
   const summary = table(
     d,
     'Quadro sinóptico',
-    [40, 19, 14, 66],
-    ['Parâmetro', 'Valor', 'Unidade', 'Base de medição'],
-    d.areaRows.map((r) => [r.label, r.value, r.unit, r.basis]),
+    [38, 17, 12, 54, 12, 16, 23],
+    ['Parâmetro', 'Valor', 'Unidade', 'Base de medição', 'Critério', 'Limite', 'Revisão PDM'],
+    d.areaRows.map((r) => [
+      r.label,
+      r.value,
+      r.unit,
+      r.basis,
+      r.rule?.limit == null ? '' : r.rule.comparison === 'max' ? 'Máx.' : 'Mín.',
+      r.rule?.limit ?? '',
+      r.rule ? pdmLabels[r.rule.status] : '',
+    ]),
     [
       'Geometria de estudo. Conferir os conceitos municipais, a soleira, as exclusões e a correspondência com o levantamento.',
       d.settings.allocation || 'Confirmar o desdobramento das áreas por uso, edifício e parcela.',
+      ...(d.municipalStudy
+        ? [
+            d.municipalStudy.pack.instrument + ' · ' + d.municipalStudy.pack.source,
+            [
+              d.municipalStudy.evidence.mode === 'simulation' ? 'Simulação' : 'Conferir evidência',
+              d.municipalStudy.zone?.name,
+              d.municipalStudy.evidence.mapReference,
+            ]
+              .filter(Boolean)
+              .join(' · '),
+          ]
+        : []),
       ...d.issues,
     ],
   )

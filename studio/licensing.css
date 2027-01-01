@@ -189,3 +189,16 @@
     padding: 5px;
   }
 }
+
+.lic-file tr[data-rule] td:first-child {
+  font-weight: 600;
+  color: var(--ink);
+}
+.lic-file tr[data-rule='outside'] {
+  color: #8d331b;
+  background: #fff1e9;
+}
+.lic-file tr[data-rule='review'],
+.lic-file tr[data-rule='missing'] {
+  background: #fff9eb;
+}

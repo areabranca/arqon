@@ -10,7 +10,7 @@ import {
 } from '../sdk/geography.js'
 import { parcelEdit, type Parcel, type Planning, type XY } from '../sdk/planning.js'
 import type { TextEdit } from '../sdk/room-edit.js'
-import { pdmEdit, readPDM } from '../sdk/feira.js'
+import {municipalEdit, readMunicipal} from '../sdk/municipal.js'
 import { t } from '../web/locale'
 
 // Published image neatlines, not page corners. Grid labels apply to sheet 153-2 only.
@@ -223,7 +223,7 @@ export function GeoPanel({ report, source, commit }: Props) {
         JSON.stringify([p.boundary, g?.origin, g?.rotationDeg]) !==
         JSON.stringify([next.boundary, next.geo?.origin, next.geo?.rotationDeg])
       const edits = [parcelEdit(source, next)]
-      if (changed && readPDM(source)) edits.push(pdmEdit(source, null))
+      if (changed && readMunicipal(source)) edits.push(municipalEdit(source, null))
       if (changed && report.survey) edits.push(surveyEdit(source, null))
       commit(source, edits)
     } catch (e) {

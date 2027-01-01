@@ -1,0 +1,34 @@
+// @arqon 1
+building CasaOvar {
+  floor Piso0 {
+    elevation 0 m
+    height 2.8 m
+    slab 200 mm
+    thickness 200 mm
+    room Sala { at (4.1 m, 3.1 m) size (5.8 m, 11.8 m) }
+    room Cozinha { at east Sala size (4 m, 11.8 m) }
+    wall Sul { side Sala south }
+    wall Frente { side Cozinha south }
+    wall Lado { side Sala west }
+    door Entrada { host Sul offset 0.6 m width 1 m height 2.2 m }
+    window Luz { host Sul offset 2.4 m width 2.8 m height 1.6 m sill 0.7 m }
+    window Copa { host Frente offset 0.6 m width 2.8 m height 1.4 m sill 0.9 m }
+    window Vista { host Lado offset 1.5 m width 4 m height 1.6 m sill 0.7 m }
+  }
+  floor Piso1 {
+    above Piso0
+    height 2.8 m
+    slab 200 mm
+    thickness 200 mm
+    room Quarto { at (4.1 m, 3.1 m) size (9.8 m, 11.8 m) }
+    wall Sul { side Quarto south }
+    window Vista { host Sul offset 1 m width 5 m height 1.6 m sill 0.7 m }
+    roof flat thickness 300 mm
+  }
+}
+
+// Simulation only. No cadastral survey or zoning lookup.
+// @parcel {"reference":"Hipótese de projeto","boundary":[[0,0],[18,0],[18,18],[0,18]],"setbacks":[3,3,3,3],"heightM":7,"storeys":2,"coveragePct":40,"far":0.8,"sealedPct":55,"surfaces":[{"name":"Pavimento","areaM2":60,"coefficient":0.5}]}
+// @pdm {"pack":"PT.OVR.2024","mode":"simulation","mapReference":"Hipótese fictícia · sem localização real","zone":"H2","context":"standard","datumZero":true,"excludedM2":0,"imperviousM2":150,"facadeHeightM":6.1}
+// @pt {"country":"PT","municipality":"Ovar","scope":"new-dwelling"}
+// @licensing {"procedure":"licence","municipality":"Ovar","start":"2026-12-30","action":"2027-01-01","stage":"unknown","location":"Parcela de demonstração, sem localização real","purpose":"Construção de uma moradia unifamiliar de dois pisos, com espaços de convívio e cozinha no piso de entrada e zona privada no piso superior.","design":"A proposta concentra a construção em dois pisos sobrepostos para limitar a área ocupada no solo. A planta do piso de entrada organiza a sala e a cozinha lado a lado.","surroundings":"A implantação é ensaiada numa parcela quadrada com 18 m de frente. A relação com a rua, as construções vizinhas e a paisagem carece de levantamento.","dwellings":1,"facadeM":6.1,"unitEUR":1250,"costSource":"Preço fictício de ensaio, janeiro de 2027, sem IVA ou encargos urbanísticos. Não utilizar em obra."}

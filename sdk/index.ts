@@ -1,3 +1,5 @@
+export {compareStructure} from './structural-review.js'
+export {municipalPacks,readMunicipal,municipalEdit,packFor,type MunicipalEvidence} from './municipal.js'
 export {prepareLicensing,readLicensing,licensingEdit,type Settings as LicensingSettings,type Dossier as LicensingDossier} from './licensing.js'
 export {foundationEarthworks} from './excavation.js'
 export {surveyDxfLayers,type SurveyLayer} from './survey-dxf.js'

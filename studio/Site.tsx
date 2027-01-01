@@ -171,7 +171,7 @@ export function Site({
             <ReadinessPanel key={source} source={source} compile={compile} commit={commit} />
           )}
           <GeoPanel source={source} report={report} commit={commit} />
-          <Feira
+          <Feira key={source}
             report={report.municipal}
             source={source}
             commit={commit}

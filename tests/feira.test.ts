@@ -134,7 +134,7 @@ test('art. 30(7) counts enclosed basement before explicit exclusions', async () 
   )
   assert.equal(report.grossM2, 240)
   const r = report.municipal
-  assert.ok(r && 'grossAllM2' in r)
+  assert.ok(r && 'grossAllM2' in r && 'countedM2' in r)
   assert.equal(r.grossAllM2, 260)
   assert.equal(r.countedM2, 245)
   assert.equal(r.findings.find((f) => f.key === 'storeys')?.actual, 2)

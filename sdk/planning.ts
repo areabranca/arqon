@@ -5,7 +5,8 @@ import { fieldReview, reviewHTML } from './field-review.js'
 import { concaveSite } from './concave.js'
 import { readSurvey, reconcile, surveyHTML } from './survey.js'
 import { simpleRing, geographicReport, validateGeo, type Geography } from './geography.js'
-import { assessFeira, feiraHTML, readPDM } from './feira.js'
+import { municipalHTML } from './feira.js'
+import { assessMunicipal, readMunicipal } from './municipal.js'
 import type { Model, Result, Floor } from './model.js'
 import { revision } from './review.js'
 export type XY = [number, number]
@@ -241,7 +242,7 @@ export function projectAreas(model: Model) {
   return { physical, floors, rings, floorAreas, footprintM2, grossM2 }
 }
 export function planning(source: string, model: Model) {
-  const pdm = readPDM(source)
+  const pdm = readMunicipal(source)
   const parcel = readParcel(source)
   if (!parcel) throw Error('Declare a parcel first.')
   const { physical, floors, rings, floorAreas, footprintM2, grossM2 } = projectAreas(model)
@@ -303,7 +304,12 @@ export function planning(source: string, model: Model) {
     ...(parcel.geo ? { geography: geographicReport(parcel) } : {}),
     ...(pdm
       ? {
-          municipal: assessFeira(pdm, {
+          municipal: assessMunicipal(source, pdm, {
+            floorAreas: floorAreas.map((r, i) => ({
+              areaM2: r.areaM2,
+              elevation: floors[i]!.elevation,
+            })),
+            below: model.floors.some((f) => f.elevation < 0),
             boundary: parcel.boundary,
             areaM2,
             coveragePct: checks.coveragePct.actual,
@@ -425,6 +431,6 @@ export function planningHTML(r: Awaited<ReturnType<typeof planningReport>>) {
   ${r.convex ? '' : '<p>Parcela côncava · afastamentos aproximados de forma conservadora nos arcos.</p>'}
   ${r.survey ? surveyHTML(r.survey) : ''}
   ${r.fieldReview ? reviewHTML(r.fieldReview, r.survey) : ''}
-  ${r.municipal ? feiraHTML(r.municipal) : ''}
+  ${r.municipal ? municipalHTML(r.municipal) : ''}
   <small>Revisão SHA-256 · ${esc(r.revision)}</small></html>`
 }

@@ -322,3 +322,50 @@ test('Studio wall details survive height changes, splits, edits and removal inde
   assert.deepEqual(removed.pads![0]!.walls[0],{side:'edge0',thickness:250})
   assert.deepEqual(removed.pads![0]!.walls[1],grid.pads![0]!.walls[1])
 })
+
+import { launchProject } from '../studio/launch.js'
+test('Studio project links validate a single self-contained source and isolate network requests', async () => {
+  const base = 'https://studio.example.com/'
+  const samples = { 'Casa.arq': source }
+  let calls = 0
+  const open = (s: string) =>
+    launchProject(new URL(base + s), samples, compile, async (url, options) => {
+      calls++
+      assert.equal(String(url), base + 'models/private-test.arq')
+      assert.equal(options?.redirect, 'error')
+      assert.equal(options?.credentials, 'omit')
+      assert.equal(options?.mode, 'same-origin')
+      return new Response(source)
+    })
+  assert.equal(await open(''), null)
+  assert.equal((await open('?project=casa.arq'))?.source, source)
+  const hash = '#arq=' + encodeURIComponent(source + '\n// "+" & revisão')
+  assert.equal((await open(hash))?.source, decodeURIComponent(hash.slice(5)))
+  for (const s of [
+    '?project=',
+    '?project=__proto__',
+    '?project=Casa.arq&project=Casa.arq',
+    '?project=Casa.arq' + hash,
+    '?project=https://outside.invalid/a.arq',
+    '?project=/models/../a.arq',
+    '?project=//outside.invalid/a.arq',
+    '?project=/models/%252F.arq',
+    '?project=file:///a.arq',
+    '#arq=invalid',
+    '#arq=import%20%22part.arq%22',
+    '#arq=' + encodeURIComponent('á'.repeat(131073)),
+  ])
+    await assert.rejects(open(s))
+  assert.equal(calls, 0)
+  assert.equal((await open('?project=/models/private-test.arq'))?.name, 'private-test.arq')
+  assert.equal(calls, 1)
+  await assert.rejects(
+    launchProject(
+      new URL(base + '?project=/models/large.arq'),
+      samples,
+      compile,
+      async () => new Response('a'.repeat(262145)),
+    ),
+    /256 KiB/,
+  )
+})

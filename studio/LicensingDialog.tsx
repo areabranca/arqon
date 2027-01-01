@@ -96,11 +96,14 @@ function Inputs({ draft: s, change }: Form) {
       </label>
       <datalist id="municipalities">
         <option>Santa Maria da Feira</option>
+        <option>Ovar</option>
+        <option>Vila Nova de Gaia</option>
         <option>Porto</option>
       </datalist>
       <small>
-        Perfis de Santa Maria da Feira e Porto. Nos outros concelhos, indique as fontes em
-        Enquadramento local. Mudar de concelho limpa estes campos.
+        Perfis de Santa Maria da Feira, Ovar, Vila Nova de Gaia e Porto. Escolha o PDM em Terreno.
+        Nos outros concelhos, indique as fontes em Enquadramento local. Mudar de concelho limpa
+        estes campos.
       </small>
       <div className="lic-pair">
         {(['start', 'action'] as const).map((k, i) => (
@@ -196,7 +199,7 @@ function Preview({ d, tab }: { d: Dossier; tab: number }) {
         </thead>
         <tbody>
           {d.areaRows.map((r) => (
-            <tr key={r.label}>
+            <tr key={r.label} data-rule={r.rule?.status}>
               <td>{r.label}</td>
               <td>
                 {r.value === null

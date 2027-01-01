@@ -2,7 +2,8 @@ import { versions } from './contracts.js'
 import type { Diagnostic, Result } from './model.js'
 import { readParcel, planning } from './planning.js'
 import { readSurvey } from './survey.js'
-import { readPDM } from './feira.js'
+import {readMunicipal} from './municipal.js'
+import {readLicensing} from './licensing.js'
 import { readPT } from './portugal.js'
 import { fieldReview } from './field-review.js'
 import { revision } from './review.js'
@@ -76,9 +77,9 @@ export async function inspectSource(source: string, compile: Compiler) {
   if (!result) add({ code: 'L003', line: 1, message: 'Maximum source size is 256 KiB' })
   else if (!result.success) for (const d of result.diagnostics) add(d)
   else {
-    const tags = ['parcel', 'survey', 'pdm', 'pt', 'fieldReview'] as const
+    const tags = ['parcel', 'survey', 'pdm', 'pt', 'licensing', 'fieldReview'] as const
     const lines = source.split('\n')
-    const checks = { parcel: readParcel, survey: readSurvey, pdm: readPDM, pt: readPT, fieldReview }
+    const checks = { parcel: readParcel, survey: readSurvey, pdm: readMunicipal, pt: readPT, licensing:readLicensing, fieldReview }
     const declared = tags
       .map((tag) => ({
         tag,
@@ -97,7 +98,7 @@ export async function inspectSource(source: string, compile: Compiler) {
         )
       }
     }
-    const site = declared.find((t) => t.tag !== 'pt')
+    const site = declared.find((t) => t.tag !== 'pt' && t.tag !== 'licensing')
     if (site && !diagnostics.length) {
       try {
         planning(source, result.model)

@@ -1,5 +1,6 @@
 import { revision } from './review.js'
-import { readPDM, feiraPack } from './feira.js'
+import {feiraPack} from './feira.js'
+import {readMunicipal} from './municipal.js'
 import { readSurvey, reconcile, type SurveyReport } from './survey.js'
 import { readParcel } from './planning.js'
 import { editionMatches, date } from './evidence.js'
@@ -42,7 +43,7 @@ export async function fieldReview(source: string) {
   )
   const survey = readSurvey(source),
     parcel = readParcel(source),
-    pdm = readPDM(source)
+    pdm = readMunicipal(source)
   const r = survey && parcel ? reconcile(parcel, survey) : null
   const blocked: string[] = []
   if (survey?.record) {
@@ -59,7 +60,7 @@ export async function fieldReview(source: string) {
   )
     blocked.push('Three source fingerprints required.')
   if (!r?.proposedZone) blocked.push('Resolve survey and zoning flags.')
-  if (pdm && (pdm.mode !== 'documented' || pdm.zone !== r?.proposedZone))
+  if (pdm && (pdm.pack!==feiraPack.id || pdm.mode !== 'documented' || pdm.zone !== r?.proposedZone))
     blocked.push('Reconcile the PDM declaration.')
   const history: (Entry & { current: boolean })[] = []
   let previous = '0'.repeat(64),

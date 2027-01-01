@@ -2,6 +2,8 @@
 
 In Studio open Portico.arq → Studies → Exterior walls → Compare in 3D. Choose LSF, then Apoios na base, Lajes e coberturas no topo or Encontros de paredes. Pick a colour band to see element IDs. The comparator studies generated exterior variants. When the source already contains physical presets, Projeto original also preserves their assignments. Isolating a wall filters the display. JSON always covers the entire selected model.
 
+For a before-and-after review, use **AI review → Structure · Compare revisions**. See [the structural coordination guide](estruturas.md) for what to request from the engineer.
+
 ## Reproduction
 
 After npm run setup and npm run build:ts use fresh output names.

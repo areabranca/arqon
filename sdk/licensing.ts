@@ -1,5 +1,6 @@
 import { billOfQuantities } from './bill.js'
-import { feiraPack, readPDM, pdmLabels } from './feira.js'
+import { feiraPack, pdmLabels, type PDMFinding } from './feira.js'
+import { municipalKey as key, municipalPacks, packFor, readMunicipal } from './municipal.js'
 import { planning, projectAreas, readParcel, type Planning } from './planning.js'
 import { readPT } from './portugal.js'
 import { revision } from './review.js'
@@ -95,10 +96,11 @@ function match(source: string) {
 export function readLicensing(source: string): Settings {
   const entry = match(source)
   if (entry) return validate(JSON.parse(entry[1]!))
+  const pdm = readMunicipal(source)
   return {
     procedure: 'licence',
     municipality:
-      readPT(source).context?.municipality ?? (readPDM(source) ? feiraPack.municipality : ''),
+      readPT(source).context?.municipality ?? (pdm ? municipalPacks[pdm.pack].municipality : ''),
     start: '',
     action: '',
     stage: 'unknown',
@@ -126,7 +128,6 @@ export function licensingEdit(source: string, settings: Settings) {
     throw Error('A fonte excede 256 KiB.')
   return edit
 }
-const key = (s: string) => s.trim().replace(/\s+/g, ' ').toLocaleLowerCase('pt-PT')
 const dr = 'https://diariodarepublica.pt/dr/detalhe/'
 const national = [
   ['RJUE · aplicação no tempo', dr + 'decreto-lei/108-2026-1128002421'],
@@ -135,7 +136,8 @@ const national = [
   ['Alterações de dezembro', dr + 'portaria/588-2026-1207374461'],
 ]
 export function municipalProfile(name: string, action: string) {
-  const municipality = name.trim()
+  const pack = packFor(name)
+  const municipality = pack?.municipality ?? name.trim()
   const sources: string[][] = []
   let note =
     'Confirmar o regulamento, os planos, a cartografia, as taxas e os formulários com a câmara municipal.'
@@ -155,6 +157,25 @@ export function municipalProfile(name: string, action: string) {
       note +=
         'Conferir categoria e nível de solo na cartografia da 2.ª revisão e verificar as disposições transitórias.'
     } else note += 'Confirmar a versão do plano aplicável à data do ato.'
+  } else if (pack?.id === 'PT.OVR.2024') {
+    profile = 'ovar'
+    note =
+      'Confirmar grau habitacional, alinhamentos, afastamentos e risco de inundação na cartografia aplicável.'
+    sources.push(
+      [pack.instrument, pack.source],
+      ['PDM de Ovar', pack.maps],
+      ['Riscos de inundação · Ovar', dr + 'aviso/18698-2024-885605346'],
+    )
+  } else if (pack?.id === 'PT.VNG.2009') {
+    profile = 'gaia'
+    note =
+      'Conferir a carta de qualificação do solo, a dominância da frente urbana, os planos especiais e as salvaguardas.'
+    sources.push(
+      [pack.instrument, pack.source],
+      ['Regulamento de Gaia', pack.maps],
+      ['Orla costeira', dr + 'aviso/15421-2023-219975937'],
+      ['Riscos de inundação · Gaia', dr + 'declaracao/60-2024-885028376'],
+    )
   } else if (key(name) === 'porto') {
     profile = 'porto'
     note =
@@ -173,7 +194,13 @@ export function municipalProfile(name: string, action: string) {
 export const numberPT = (n: number, digits = 2) =>
   n.toLocaleString('pt-PT', { minimumFractionDigits: digits, maximumFractionDigits: digits })
 const money = (n: number) => Math.round(n * 100) / 100
-export type Metric = { label: string; value: number | null; unit: string; basis: string }
+export type Metric = {
+  label: string
+  value: number | null
+  unit: string
+  basis: string
+  rule?: PDMFinding
+}
 export async function prepareLicensing(
   source: string,
   compile: (s: string) => Result,
@@ -194,10 +221,10 @@ export async function prepareLicensing(
   const municipal = city.municipality || 'Município por confirmar'
   const issues: string[] = []
   const pt = readPT(source).context
-  const pdm = readPDM(source)
+  const pdm = readMunicipal(source)
   const conflict =
     !!(pt?.municipality && key(pt.municipality) !== key(municipal)) ||
-    !!(pdm && city.profile !== 'feira')
+    !!(pdm && packFor(municipal)?.id !== pdm.pack)
   if (!city.municipality) issues.push('Indicar o município.')
   if (conflict)
     issues.push(
@@ -222,8 +249,8 @@ export async function prepareLicensing(
     !conflict &&
     (regime === 'original' || regime === 'amended') &&
     (!pt || pt.country === 'PT') &&
-    city.profile === 'feira' &&
-    inputs.action >= feiraPack.effectiveFrom &&
+    !!pdm &&
+    (pdm.pack !== feiraPack.id || inputs.action >= feiraPack.effectiveFrom) &&
     inputs.action <= reviewed &&
     !isTerrain &&
     inputs.procedure !== 'pip1' &&
@@ -247,6 +274,10 @@ export async function prepareLicensing(
   if (plan?.parcel.geo)
     issues.push('Conferir o sistema de coordenadas e a correspondência com o levantamento.')
   if (plan?.survey) issues.push('Consultar a conciliação dos limites levantados no painel Terreno.')
+  if (!pdm && city.profile !== 'manual' && !simple && !isTerrain)
+    issues.push(
+      'Selecionar o PDM e a zona no painel Terreno. Sem confirmação cartográfica automática.',
+    )
   if (pdm && !usePDM) issues.push('Perfil @pdm sem aplicação automática a esta seleção.')
   if (plan?.municipal?.evidence.mode === 'simulation')
     issues.push('Zonamento simulado. Não utilizar como prova cartográfica.')
@@ -349,7 +380,17 @@ export async function prepareLicensing(
     Math.abs(inputs.sealedM2 + inputs.permeableM2 - plan.areaM2) > 0.01
   )
     issues.push('A soma das áreas físicas permeável e impermeabilizada diverge da parcela.')
-  const findings = (plan?.municipal?.findings ?? []).map((f) => {
+  const localStudy = plan?.municipal
+  const local = localStudy?.evidence
+  if (
+    local &&
+    local.pack === 'PT.OVR.2024' &&
+    local.facadeHeightM !== undefined &&
+    inputs.facadeM !== undefined &&
+    local.facadeHeightM !== inputs.facadeM
+  )
+    issues.push('Altura da fachada divergente entre a ficha e o PDM. Reconciliar as medições.')
+  const findings = (localStudy?.findings ?? []).map((f) => {
     const unit = f.unit ? ' ' + f.unit : ''
     const limit =
       f.limit === null
@@ -358,7 +399,15 @@ export async function prepareLicensing(
     const basis = ['Art. ' + f.article, limit, pdmLabels[f.status], f.note]
       .filter(Boolean)
       .join(' · ')
-    add('PDM · ' + f.label, f.actual, f.unit, basis)
+    areaRows.push({
+      label: 'PDM · ' + f.label,
+      value: f.actual,
+      unit: f.unit,
+      basis: [localStudy?.zone?.name, basis].filter(Boolean).join(' · '),
+      rule: f,
+    })
+    if (f.status === 'missing' || f.status === 'review')
+      issues.push('PDM · ' + f.label + ' · ' + pdmLabels[f.status] + '. ' + f.note)
     const actual = f.actual === null ? 'por apurar' : numberPT(f.actual, 3) + unit
     if (f.status === 'outside')
       issues.push(
@@ -474,9 +523,18 @@ export async function prepareLicensing(
     if (plan?.municipal) {
       const study = plan.municipal
       section(
-        'PDM — Santa Maria da Feira · ' +
+        'PDM — ' +
+          study.pack.municipality +
+          ' · ' +
           (study.evidence.mode === 'simulation' ? 'simulação' : 'revisão de evidência'),
-        [study.zone?.name, study.evidence.mapReference, ...findings].filter(Boolean).join('\n'),
+        [
+          study.pack.instrument + ' · ' + study.pack.id,
+          study.zone?.name,
+          study.evidence.mapReference,
+          ...findings,
+        ]
+          .filter(Boolean)
+          .join('\n'),
       )
     }
   }
@@ -518,6 +576,7 @@ export async function prepareLicensing(
     settings: inputs,
     operation,
     municipal,
+    municipalStudy: localStudy ?? null,
     regime,
     advice: advice[regime],
     issues,

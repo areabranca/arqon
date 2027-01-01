@@ -1,3 +1,4 @@
+import {matchPDM,writePDM} from './pdm-data.js'
 import type { XY } from './planning.js'
 
 // Local identifiers, independent of the colours and codes used in municipal maps.
@@ -37,8 +38,7 @@ export interface FeiraEvidence {
   datumZero?: boolean
   excludedM2?: number
 }
-const tag = /^[ \t]*\/\/[ \t]*@pdm\b([^\r\n]*)/gm
-function validate(value: unknown) {
+export function validateFeira(value: unknown) {
   if (!value || typeof value !== 'object' || Array.isArray(value))
     throw Error('Expected @pdm object.')
   const e = value as Record<string, unknown>
@@ -69,32 +69,12 @@ function validate(value: unknown) {
   }
   return value as FeiraEvidence
 }
-function match(source: string) {
-  const matches = [...source.matchAll(tag)]
-  if (matches.length > 1) throw Error('Duplicate @pdm declaration.')
-  return matches[0]
-}
 export function readPDM(source: string) {
-  const m = match(source)
-  return m ? validate(JSON.parse(m[1]!)) : null
+  const m = matchPDM(source)
+  return m ? validateFeira(JSON.parse(m[1]!)) : null
 }
 export function pdmEdit(source: string, evidence: FeiraEvidence | null) {
-  const m = match(source)
-  const nl = source.includes('\r\n') ? '\r\n' : '\n'
-  const text = evidence ? '// @pdm ' + JSON.stringify(validate(evidence)) : ''
-  const edit = m
-    ? { start: m.index, end: m.index + m[0].length, text }
-    : {
-        start: source.length,
-        end: source.length,
-        text: text ? (source.endsWith('\n') ? '' : nl) + text + nl : '',
-      }
-  if (
-    new TextEncoder().encode(source.slice(0, edit.start) + edit.text + source.slice(edit.end))
-      .length > 262144
-  )
-    throw Error('Source exceeds 256 KiB.')
-  return edit
+  return writePDM(source, evidence ? validateFeira(evidence) : null)
 }
 type Measures = {
   boundary: XY[]
@@ -117,7 +97,7 @@ export interface PDMFinding {
   note: string
 }
 export function assessFeira(e: FeiraEvidence, m: Measures) {
-  validate(e)
+  validateFeira(e)
   const findings: PDMFinding[] = []
   const z = e.zone ? feiraZones[e.zone] : null
   const base = {
@@ -293,11 +273,16 @@ export const pdmLabels = {
   review: 'Revisão técnica',
 }
 export function feiraHTML(r: FeiraReport) {
+  validateFeira(r.evidence)
+  return municipalHTML({ ...r, pack:feiraPack })
+}
+export function municipalHTML(r: FeiraReport | import('./municipal.js').LocalReport) {
   const esc = (s: string) =>
     s.replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;')
   const n = (v: number | null | undefined) =>
     v == null ? '—' : v.toLocaleString('pt-PT', { maximumFractionDigits: 6 })
-  const e = validate(r.evidence)
+  const e = r.evidence
+  const pack = r.pack
   const rows = r.findings
     .map(
       (f) =>
@@ -321,11 +306,11 @@ export function feiraHTML(r: FeiraReport) {
         '</td></tr>',
     )
     .join('')
-  return `<section><h2>Santa Maria da Feira · ${e.mode === 'simulation' ? 'SIMULAÇÃO' : e.mode === 'documented' ? 'Zoneamento declarado' : 'Origem por confirmar'}</h2>
+  return `<section><h2>${esc(pack.municipality)} · ${e.mode === 'simulation' ? 'SIMULAÇÃO' : e.mode === 'documented' ? 'Zoneamento declarado' : 'Origem por confirmar'}</h2>
  <p>${esc(r.zone?.name ?? 'Zona por identificar')} · ${esc(e.mapReference ?? '—')}</p>
- <p>${e.land === 'lot' ? 'Lote' : e.land === 'parcel' ? 'Parcela' : 'Terreno por confirmar'} · ${e.form ? { detached: 'Isolada', semi: 'Geminada', row: 'Banda' }[e.form] : 'Tipologia por confirmar'} · Aresta ${n(e.publicEdge)} · Fachada ${n(e.facadeM)} m</p>
+ ${e.pack === feiraPack.id ? `<p>${e.land === 'lot' ? 'Lote' : e.land === 'parcel' ? 'Parcela' : 'Terreno por confirmar'} · ${e.form ? { detached: 'Isolada', semi: 'Geminada', row: 'Banda' }[e.form] : 'Tipologia por confirmar'} · Aresta ${n(e.publicEdge)} · Fachada ${n(e.facadeM)} m</p>` : ''}
  ${'grossAllM2' in r ? '<p>Todos os pisos ' + n(r.grossAllM2) + ' m² · Exclusões declaradas ' + n(e.excludedM2) + ' m² · Área de referência pelo índice ' + n(r.farBudgetM2) + ' m² · Saldo pelo índice ' + n(r.farBalanceM2) + ' m²</p>' : ''}
  <table><thead><tr><th>PDM · artigo</th><th>Estimativa</th><th>Limite</th><th>Análise parcial</th></tr></thead><tbody>${rows}</tbody></table>
  <p>Verificar cartografia, condicionantes, direitos anteriores, alinhamentos, áreas e exceções com o técnico responsável. Sem validação geográfica automática ou decisão de licenciamento.</p>
- <small><a href="${feiraPack.source}">${feiraPack.instrument}</a> · <a href="${feiraPack.maps}">Plantas municipais</a> · ${feiraPack.id} v${feiraPack.version} · Vigência desde ${feiraPack.effectiveFrom} · Consulta ${feiraPack.checkedOn}</small></section>`
+ <small><a href="${esc(pack.source)}">${esc(pack.instrument)}</a> · <a href="${esc(pack.maps)}">Plantas municipais</a> · ${esc(pack.id)} v${esc(pack.version)} · Consulta ${esc(pack.checkedOn)}</small></section>`
 }

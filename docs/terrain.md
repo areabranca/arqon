@@ -1,4 +1,4 @@
-# Terreno e redes enterradas · RC.18.81
+# Terreno e redes enterradas · RC.18.82
 
 Abra [Terrain.arq](../examples/terrain.arq) no Studio. O exemplo usa cotas fictícias e objetivos de coordenação escolhidos para o ensaio. Há uma colisão entre o abastecimento Supply e o dreno Ring, dois conflitos independentes na rede pluvial e um respiro abaixo do terreno proposto.
 

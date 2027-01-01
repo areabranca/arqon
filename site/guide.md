@@ -386,6 +386,10 @@ With the proposal unchanged, cut rises from 21 to 30.24 m³ and fill falls from 
 
 Choose **Load demo DXF** on Terrain.arq. Assign COTAS to spot heights, CURVAS to contours and TALUDE to breaklines. Check the 16 constrained triangles against the control file. Two checkpoints fall inside the network and one lies outside. The synthetic example gives a 14.14 mm RMS on the TIN and 30.60 mm on the sampled grid. Studio defaults to **Native TIN** for DXF. Select **Sampled grid** before applying to reproduce the grid comparison. Keep the report and DXF separately.
 
+### Check Portuguese municipal rules
+
+Open [PDM-Ovar.arq](./models/pdm-ovar.arq), [PDM-Gaia.arq](./models/pdm-gaia.arq) or [PDM-Porto.arq](./models/pdm-porto.arq). Use **Alt+K → PDM** to review [the scope, evidence and thresholds](./pdm.md). Open **PT** to compare the statement with the area schedule. See also [Studio project links](https://github.com/areabranca/arqon/blob/main/docs/studio-links.md) and [structural change review](https://github.com/areabranca/arqon/blob/main/docs/estruturas.md).
+
 ### Draw a sloping building pad
 
 Open [Licenciamento.arq](./models/licensing.arq) and choose **PT → Prepare licensing documents**. Review the [Portuguese procedure and municipality](./licenciamento-pt.md), then download the draft statement, area schedule, estimate and filing checklist. The sample uses simulated zoning and fictional prices.

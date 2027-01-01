@@ -1,3 +1,5 @@
+import {StructuralReview} from './StructuralReview'
+import {launchProject} from './launch'
 import multiSlopeExample from '../examples/terrain-multislope.arq?raw'
 import wallExample from '../examples/terrain-walls.arq?raw'
 import excavationExample from '../examples/terrain-excavation.arq?raw'
@@ -78,6 +80,9 @@ import field from '../examples/field.arq?raw'
 import survey from '../examples/survey.arq?raw'
 import surveyB from '../examples/survey-b.arq?raw'
 import cadastro from '../examples/cadastro.arq?raw'
+import ovar from '../examples/pdm-ovar.arq?raw'
+import gaia from '../examples/pdm-gaia.arq?raw'
+import porto from '../examples/pdm-porto.arq?raw'
 import licensing from '../examples/licensing.arq?raw'
 import feira from '../examples/feira.arq?raw'
 import feiraB from '../examples/feira-revised.arq?raw'
@@ -215,6 +220,9 @@ const examples: Record<string, string> = {
   'Survey.arq': survey,
   'Survey-B.arq': surveyB,
   'Licenciamento.arq': licensing,
+  'PDM-Ovar.arq': ovar,
+  'PDM-Gaia.arq': gaia,
+  'PDM-Porto.arq': porto,
   'Feira.arq': feira,
   'Feira-B.arq': feiraB,
   'Parcel.arq': parcel,
@@ -251,7 +259,16 @@ function restore(): DocumentState {
   } catch {}
   return initial
 }
-const start = restore()
+const launchURL = new URL(location.href)
+let launchIssue=''
+const received=await launchProject(launchURL,examples,compile).catch(error=>{
+  launchIssue=t('Project link rejected. Restored local draft.', 'Projeto recusado. Rascunho local reposto.')+' '+String(error)
+  return null
+})
+if(launchURL.hash.startsWith('#arq=')){
+  try{ history.replaceState(null,'',location.pathname+location.search) }catch{}
+}
+const start = received??restore()
 function result(source: string): Result {
   try {
     return compile(source)
@@ -451,7 +468,7 @@ function Studio() {
   }
   const [undo, setUndo] = useState(false),
     [redo, setRedo] = useState(false)
-  const [message, setMessage] = useState('')
+  const [message, setMessage] = useState(launchIssue || (received?t('Project link · Save .arq before leaving','Projeto por ligação · Guarde .arq antes de sair'):''))
   const [buildView,setBuildView]=useState(standardView)
   const currentView=useRef(standardView)
   function changeBuild(view:BuildView){currentView.current=view;setBuildView(view);viewer.current?.construction?.(view)}
@@ -675,6 +692,7 @@ function Studio() {
   }
   function persist() {
     drafts.current.set(doc.current.name, doc.current)
+    if(received)return
     try {
       localStorage.setItem(storage, JSON.stringify(doc.current))
       setSaved(true)
@@ -844,6 +862,7 @@ function Studio() {
       setMessage(t('Could not read the file.', 'Não foi possível ler o ficheiro.'))
     }
   }
+  const [structures,showStructures]=useState(false)
   const [cad,setCad]=useState(false)
   const [exporting, setExporting] = useState(false)
   async function exchange() {
@@ -975,6 +994,15 @@ function Studio() {
             setTab('PT')
             requestAnimationFrame(()=>document.querySelector<HTMLButtonElement>('[data-open-dossier]')?.click())
           },'memória descritiva quadro sinóptico áreas estimativa custos elementos instrutórios município PIP licença comunicação prévia DOCX XLSX'] as [string,()=>void,string]]:[]),
+          [t('Site · Municipal plan','Terreno · Plano diretor municipal'),()=>{
+            setTab('Site')
+            setPane('Inspect')
+            requestAnimationFrame(()=>{
+              const section=document.querySelector<HTMLDetailsElement>('[data-municipal]')
+              if(section){section.open=true;section.scrollIntoView({block:'center'})}
+            })
+          },'pdm ovar gaia porto feira índices urbanísticos zoning'],
+          ...(!issue&&!previewing?[[t('Structure · Compare revisions','Estruturas · Comparar revisões'),()=>showStructures(true),'engenheiro vigas pilares apoios contactos sapatas estrutura structural contacts'] as [string,()=>void,string]]:[]),
           [t('Fit model','Enquadrar modelo'),()=>{setPane('View');host.current?.querySelector<HTMLButtonElement>('#fit')?.click()}],
           [t('Toggle floor plan / 3D','Alternar planta / 3D'),()=>{setPane('View');host.current?.querySelector<HTMLButtonElement>('#plan')?.click()}],
           [t('Source code','Código fonte'),()=>setPane('Code')],
@@ -986,7 +1014,7 @@ function Studio() {
           ...Object.entries(modes).map(([m,label]):[string,()=>void]=>[t('Construction','Construção')+' · '+label,()=>openMode(m as BuildView['mode'])]),
           [t('Restore workspace','Repor área de trabalho'),()=>{change(0);setPane('View')}],
         ]}/>
-        <span className="saved">{saved ? t('Draft saved locally', 'Rascunho guardado localmente') : t('Storage unavailable', 'Armazenamento indisponível')}</span>
+        <span className="saved">{received ? t('Link · Save .arq to keep edits','Ligação · Guarde .arq para manter alterações') : saved ? t('Draft saved locally', 'Rascunho guardado localmente') : t('Storage unavailable', 'Armazenamento indisponível')}</span>
         <div className="locale" role="group" aria-label={t('Language', 'Idioma')}>
           <button type="button" aria-pressed={locale() === 'en'} onClick={() => setLocale('en')}>
             EN
@@ -1042,6 +1070,7 @@ function Studio() {
         showFiles(false)
         setTab('Studies');setPane('Inspect')
       }}/>}
+      {structures&&!issue&&<StructuralReview key={source} source={source} compile={compile} close={()=>showStructures(false)}/>}
       {importFile&&<ImportIFC source={source} compile={compile} file={importFile} model={data.model} link={link} baseline={local} apply={applyReference} close={()=>setImportFile(null)}/>}
       <nav className="mobile">
         {(
@@ -1109,7 +1138,7 @@ function Studio() {
                 }}
               >
                 {clashes.length === 0
-                  ? t('No structural clashes', 'Sem conflitos estruturais')
+                  ? t('No geometric clashes detected', 'Sem colisões geométricas detetadas')
                   : clashes.length +
                     ' ' +
                     t(clashes.length === 1 ? 'clash' : 'clashes', clashes.length === 1 ? 'conflito' : 'conflitos')}
@@ -1168,6 +1197,8 @@ function Studio() {
               )
             ) : tab === 'AI' || tab === 'PT' ? (
               !issue ? (
+                <>
+                {tab==='AI'&&!previewing&&<button data-compare-structure onClick={()=>showStructures(true)}>{t('Structure · Compare revisions','Estruturas · Comparar revisões')}</button>}
                 <Review
                   key={tab + docName + ':' + doc.current.good}
                   pt={tab === 'PT' ? data.model : undefined}
@@ -1188,6 +1219,7 @@ function Studio() {
                     setMessage(t('Proposal applied · Undo available', 'Proposta aplicada · Pode anular'))
                   }}
                 />
+                </>
               ) : (
                 <p>{t('Fix source errors to review a proposal.', 'Corrija os erros da fonte para rever uma proposta.')}</p>
               )
