@@ -59,17 +59,19 @@ Try [roof slopes and drainage](https://github.com/areabranca/arqon/blob/main/doc
 
 Explore [building envelope and waterproofing](https://github.com/areabranca/arqon/blob/main/docs/waterproofing.md) in Studio with the [six-path example](https://github.com/areabranca/arqon/blob/main/examples/waterproofing.arq). Review a gap, edit the overlap and compare quantities with IFC and DXF.
 
-Open [Terrain-Excavation.arq](examples/terrain-excavation.arq) and choose **Excavation** for [working clearances, overlapping trenches and net backfill](docs/terrain.md). For Portugal, check the [national licensing update](docs/licenciamento-pt.md) and review dates under **PT** in Studio.
+Open [Licenciamento.arq](https://github.com/areabranca/arqon/blob/main/examples/licensing.arq) and choose **PT → Prepare licensing documents**. Review the [Portuguese procedure and municipality](https://github.com/areabranca/arqon/blob/main/docs/licenciamento-pt.md), then download the draft statement, area schedule, estimate and filing checklist. The sample uses simulated zoning and fictional prices.
 
-Try [Terrain-WallDetails.arq](examples/terrain-wall-details.arq) in **Building pads → Edit in plan → Wall details** to model strip footings, waterproofing and drains. Review the [quantities, cover warnings and IFC4 components](docs/terrain.md).
+Open [Terrain-Excavation.arq](https://github.com/areabranca/arqon/blob/main/examples/terrain-excavation.arq) and choose **Excavation** for [working clearances, overlapping trenches and net backfill](https://github.com/areabranca/arqon/blob/main/docs/terrain.md). For Portugal, check the [national licensing update](https://github.com/areabranca/arqon/blob/main/docs/licenciamento-pt.md) and review dates under **PT** in Studio.
 
-Open [Terrain-Walls.arq](examples/terrain-walls.arq) to edit retaining walls in a recess. In **Building pads → Edit in plan**, select a side, set its thickness and drag either end of the wall profile to adjust its minimum height.
+Try [Terrain-WallDetails.arq](https://github.com/areabranca/arqon/blob/main/examples/terrain-wall-details.arq) in **Building pads → Edit in plan → Wall details** to model strip footings, waterproofing and drains. Review the [quantities, cover warnings and IFC4 components](https://github.com/areabranca/arqon/blob/main/docs/terrain.md).
 
-Open [Terrain-MultiSlope.arq](examples/terrain-multislope.arq) in Studio and choose **Building pads → Edit in plan**. Set a local or absolute elevation for each vertex and adjust the cut and fill ratios along individual sides of the L-shaped pad. Compare the [single plane](examples/terrain-polygon.arq) and [triangulated surface](docs/terrain.md) before applying changes.
+Open [Terrain-Walls.arq](https://github.com/areabranca/arqon/blob/main/examples/terrain-walls.arq) to edit retaining walls in a recess. In **Building pads → Edit in plan**, select a side, set its thickness and drag either end of the wall profile to adjust its minimum height.
 
-Open [Terrain-Grading.arq](examples/terrain-grading.arq) and choose **Building pads** or press **Alt+K** and search for **slopes**. Preview the change from −0.10 to −0.20 m and check the cut, fill and retaining wall in the [grading exercise](docs/terrain.md).
+Open [Terrain-MultiSlope.arq](https://github.com/areabranca/arqon/blob/main/examples/terrain-multislope.arq) in Studio and choose **Building pads → Edit in plan**. Set a local or absolute elevation for each vertex and adjust the cut and fill ratios along individual sides of the L-shaped pad. Compare the [single plane](https://github.com/areabranca/arqon/blob/main/examples/terrain-polygon.arq) and [triangulated surface](https://github.com/areabranca/arqon/blob/main/docs/terrain.md) before applying changes.
 
-Open [Terrain-TIN.arq](examples/terrain-tin.arq) to inspect native survey faces, contours and breaklines. The example retains an earlier proposed grid for cut and fill. IFC4 includes both surfaces and 3D annotations.
+Open [Terrain-Grading.arq](https://github.com/areabranca/arqon/blob/main/examples/terrain-grading.arq) and choose **Building pads** or press **Alt+K** and search for **slopes**. Preview the change from −0.10 to −0.20 m and check the cut, fill and retaining wall in the [grading exercise](https://github.com/areabranca/arqon/blob/main/docs/terrain.md).
+
+Open [Terrain-TIN.arq](https://github.com/areabranca/arqon/blob/main/examples/terrain-tin.arq) to inspect native survey faces, contours and breaklines. The example retains an earlier proposed grid for cut and fill. IFC4 includes both surfaces and 3D annotations.
 
 Import DXF spot heights, contours and breaklines or XYZ and CSV points in [the survey walkthrough](https://arqon.areabranca.pt/topography.md). Compare two dates and inspect missing coverage before applying new levels.
 
@@ -181,7 +183,7 @@ It also connects to design tools. IFC4 carries the approved model to Archicad, S
 Once both packages are public, install the matching pair. The viewer consumes a compiled model from Vite or your server.
 
 ```sh
-npm install --save-exact @areabranca/arqon@1.0.0-rc.18.80 @areabranca/arqon-viewer@1.0.0-rc.18.80
+npm install --save-exact @areabranca/arqon@1.0.0-rc.18.81 @areabranca/arqon-viewer@1.0.0-rc.18.81
 ```
 
 ## An AI-oriented language
@@ -391,7 +393,7 @@ Install Node 22.12+ and run `npm run setup`. The checked-in WASM binary supports
 - `npm test` builds TypeScript and runs the regression suite.
 - `npm start` serves the classic playground.
 - `npm run standalone` writes `Arqon.html`.
-- `npm pack` builds the package. Then run `node dist/tools/check-package.js areabranca-arqon-1.0.0-rc.18.80.tgz`.
+- `npm pack` builds the package. Then run `node dist/tools/check-package.js areabranca-arqon-1.0.0-rc.18.81.tgz`.
 
 For public model changes, edit `src/model.rs`, run `npm run generate`, and commit the generated contracts with the rebuilt WASM. Rust changes need Rust 1.85.0 and the `wasm32-unknown-unknown` target.
 

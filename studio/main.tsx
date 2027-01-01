@@ -78,6 +78,7 @@ import field from '../examples/field.arq?raw'
 import survey from '../examples/survey.arq?raw'
 import surveyB from '../examples/survey-b.arq?raw'
 import cadastro from '../examples/cadastro.arq?raw'
+import licensing from '../examples/licensing.arq?raw'
 import feira from '../examples/feira.arq?raw'
 import feiraB from '../examples/feira-revised.arq?raw'
 import smaller from '../examples/parcel-revised.arq?raw'
@@ -213,6 +214,7 @@ const examples: Record<string, string> = {
   'Field.arq': field,
   'Survey.arq': survey,
   'Survey-B.arq': surveyB,
+  'Licenciamento.arq': licensing,
   'Feira.arq': feira,
   'Feira-B.arq': feiraB,
   'Parcel.arq': parcel,
@@ -433,7 +435,7 @@ function Studio() {
   const {layout,change}=useLayout()
   const [line, setLine] = useState(1),
     [tab, setTab] = useState(
-      /^[ \t]*\/\/[ \t]*@parcel\b/m.test(start.good)
+      /^[ \t]*\/\/[ \t]*@licensing\b/m.test(start.good) ? 'PT' : /^[ \t]*\/\/[ \t]*@parcel\b/m.test(start.good)
         ? 'Site'
         : ['Coordination.arq','Briefing.arq'].includes(start.name)
           ? 'AI'
@@ -786,7 +788,7 @@ function Studio() {
     changeBuild(standardView)
     updateLayers(allLayers)
     setTab(
-      /^[ \t]*\/\/[ \t]*@parcel\b/m.test(next.good)
+      /^[ \t]*\/\/[ \t]*@licensing\b/m.test(next.good) ? 'PT' : /^[ \t]*\/\/[ \t]*@parcel\b/m.test(next.good)
         ? 'Site'
         : ['Coordination.arq','Briefing.arq'].includes(next.name)
           ? 'AI'
@@ -968,6 +970,11 @@ function Studio() {
           ...(!issue&&!previewing?[['CAD 2D · DXF · Drawings',()=>setCad(true)] as [string,()=>void]]:[]),
           [t('Terrain · Import survey DXF / XYZ / CSV','Terreno · Importar levantamento DXF / XYZ / CSV'),()=>openMode('terrain','survey')],
           ...(activeModel.routingMm?.terrain?[[t('Terrain · Building pads, slopes and retaining walls','Terreno · Plataformas, taludes e muros de suporte'),()=>openMode('terrain','grading'),'cut fill grading pad TIN cota escavação aterro implantação desenhar polígono poligonal inclinada pendente polygon draw slope cotas por vértice multi-slope muro reentrante retaining wall perfil altura variável sapata impermeabilização dreno drenagem brita geotêxtil footing waterproofing drain'] as [string,()=>void,string]]:[]),
+          ...(!issue&&!previewing?[[t('Portugal · Prepare licensing documents','Portugal · Preparar processo de licenciamento'),()=>{
+            setPane('Inspect')
+            setTab('PT')
+            requestAnimationFrame(()=>document.querySelector<HTMLButtonElement>('[data-open-dossier]')?.click())
+          },'memória descritiva quadro sinóptico áreas estimativa custos elementos instrutórios município PIP licença comunicação prévia DOCX XLSX'] as [string,()=>void,string]]:[]),
           [t('Fit model','Enquadrar modelo'),()=>{setPane('View');host.current?.querySelector<HTMLButtonElement>('#fit')?.click()}],
           [t('Toggle floor plan / 3D','Alternar planta / 3D'),()=>{setPane('View');host.current?.querySelector<HTMLButtonElement>('#plan')?.click()}],
           [t('Source code','Código fonte'),()=>setPane('Code')],

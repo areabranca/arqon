@@ -152,7 +152,7 @@ export function Portugal({ compile, source, model, commit, focus, preview }: Pro
   }
   return (
     <div className="ptPanel">
-      <Licensing key={source}/>
+      <Licensing key={source} source={source} compile={compile} commit={commit} />
       <div>
         <strong>{t('Portugal · Accessibility', 'Portugal · Acessibilidade')}</strong>
         <p>{t('New dwellings · National pilot', 'Habitações novas · Piloto nacional')}</p>

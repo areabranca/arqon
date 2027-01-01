@@ -16,6 +16,7 @@ const resources = [
     'terrain-polygon',
     'terrain-multislope',
     'terrain-walls',
+    'licensing',
     'terrain-excavation',
     'terrain-wall-details',
     'perimeter',

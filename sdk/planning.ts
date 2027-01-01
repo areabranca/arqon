@@ -206,10 +206,8 @@ function union(rects: Rect[]) {
   }
   return clean(total)
 }
-export function planning(source: string, model: Model) {
-  const pdm = readPDM(source)
-  const parcel = readParcel(source)
-  if (!parcel) throw Error('Declare a parcel first.')
+// Geometric measurements remain available without a parcel or a zoning assumption.
+export function projectAreas(model: Model) {
   const physical = model.floors.some((f) => f.construction)
   if (
     physical &&
@@ -236,11 +234,18 @@ export function planning(source: string, model: Model) {
     floor: f.name,
     areaM2: physical ? clean(Math.abs(area(f.envelope!))) : union(parts[i]!),
   }))
-  const areaM2 = clean(Math.abs(area(parcel.boundary))),
-    footprintM2 = physical
+  const footprintM2 = physical
       ? clean(measure(clip.union([rings[0]!], ...rings.slice(1).map((r) => [r]))))
       : union(all),
     grossM2 = clean(floorAreas.reduce((a, f) => a + f.areaM2, 0))
+  return { physical, floors, rings, floorAreas, footprintM2, grossM2 }
+}
+export function planning(source: string, model: Model) {
+  const pdm = readPDM(source)
+  const parcel = readParcel(source)
+  if (!parcel) throw Error('Declare a parcel first.')
+  const { physical, floors, rings, floorAreas, footprintM2, grossM2 } = projectAreas(model)
+  const areaM2 = clean(Math.abs(area(parcel.boundary)))
   const survey = readSurvey(source)
   const convex = parcel.boundary.every((_, i) => {
     const d = edge(parcel.boundary, i)

@@ -2,7 +2,32 @@
 
 **Revisão nacional de 1 de janeiro de 2027** · Edificação, implantação e movimentos de terras. Sem município, prédio ou procedimento individual identificado.
 
-No Studio, abra **PT → Licenciamento · Portugal**. Indique a data de início do procedimento e a do ato que pretende preparar ou rever. Num procedimento anterior à transição, indique também a fase documentada a 1 de outubro. A lista é parcial e temporária. As marcações desaparecem ao mudar o contexto ou sair do painel. O relatório de acessibilidade continua a abranger apenas as verificações de geometria e evidência declarada do respetivo pacote.
+## Preparar um processo no Studio
+
+1. Abra [Licenciamento.arq](../examples/licensing.arq) ou um projeto compilável e escolha **PT → Preparar processo**. Também pode usar **Alt+K** e pesquisar por **memória descritiva**. Confirme a operação com o técnico responsável. Há cinco opções para este ensaio nacional, incluindo pedido de informação prévia de tipo 1 ou de tipo 2 para edificação, licença de edificação na fase de arquitetura, comunicação prévia de edificação e licença autónoma de remodelação de terrenos.
+2. Indique o município, o início do procedimento e a data do ato a preparar. Nos processos anteriores à transição indique a fase documentada a 1 de outubro. Sem enquadramento temporal confirmado, a lista apresenta apenas os controlos internos. A consulta de datas e as marcações temporárias em **Licenciamento · Portugal** continuam separadas das evidências de acessibilidade.
+3. Preencha identificação, programa, enquadramento local, superfícies e preços. Ao mudar de concelho, volte a indicar zonamento, regras, condicionantes e justificação. Reveja também morada, prédio e pressupostos de custo. Abra os avisos e as fontes em cada pré-visualização.
+4. **Descarregar 4 documentos** gera um ZIP local com os dados da pré-visualização. **Aplicar ficha ao rascunho** insere ou substitui uma linha JSON `// @licensing` no texto. É uma ação independente. Os dados por aplicar são temporários e podem perder-se ao mudar de painel ou de fonte. A ficha pode conter dados pessoais. Reveja o texto antes de partilhar o projeto.
+5. Confira o identificador da revisão candidata nos quatro ficheiros. Corrija a fonte ou a ficha e volte a gerar as peças quando os dados mudarem. Alterações feitas nos ficheiros Office ficam fora do modelo. A entrega depende da revisão, da preparação dos formatos finais e da assinatura dos intervenientes.
+
+| Ficheiro | Como rever |
+| --- | --- |
+| 01-Memoria.docx | Verifique identificação, programa, implantação, organização por piso e contexto territorial. Complete os campos entre parênteses retos. O PIP de tipo 1 usa o texto sucinto. |
+| 02-Quadro.xlsx | Confira o prédio, as áreas por piso, implantação, alturas, fogos, estacionamento, superfícies por uso e índices. As áreas geométricas seguem a projeção e as envolventes do modelo a partir da cota zero. Distinguir a área impermeabilizada equivalente, ponderada pelos coeficientes em `@parcel`, da área física. Confirme as definições regulamentares e os desdobramentos por edifício e parcela do [anexo V, n.º 9, alínea h)](https://diariodarepublica.pt/dr/detalhe/portaria/320-2026-1153698591). |
+| 03-Estimativa.xlsx | Reveja o subtotal dos artigos com preço. Os valores de origem são fixos e podem incluir preços por volume em camadas medidas por área. Preencha os preços em branco pela unidade da linha para recalcular o subtotal. A estimativa por área usa a área bruta geométrica, o preço de referência com fonte declarada e os adicionais. É independente do subtotal. Não somar os dois valores. Confirmar omissões, impostos, taxas e âmbito contratual. Para caves e remodelação de terrenos o cálculo por área fica suspenso. |
+| 04-Instrucao.xlsx | Reveja peça, condição e fundamento com a equipa. Atualize responsável, ficheiro, versão e estado. O quadro e os custos do PIP de tipo 1 destinam-se ao estudo interno. A lista não verifica a existência dos anexos nem substitui impressos oficiais. |
+
+No exemplo fictício, a parcela tem 324 m², a implantação mede 120 m² e a área bruta geométrica soma 240 m². O ensaio de 1 250 €/m² produz 300 000 € sem IVA nem encargos urbanísticos. A simulação BD assinala um índice de utilização acima da referência. Não há localização real, orçamento validado ou prova de zonamento.
+
+### Perfis municipais
+
+- **Santa Maria da Feira.** Conferir os [formulários](https://cm-feira.pt/web/guest/atendimento/formularios?inheritRedirect=true) e as [plantas municipais](https://cm-feira.pt/pt/web/guest/pdm). A comparação parcial com a [2.ª revisão do PDM](https://diariodarepublica.pt/dr/detalhe/aviso/30853-2026-1205178971) depende da data, do âmbito, da parcela e da evidência `@pdm`. Verifique a transição do plano. Uma simulação continua identificada como tal.
+- **Porto.** A ficha orienta a revisão da [instrução municipal](https://www.cm-porto.pt/urbanismo/urbanizacao-e-edificacao), do [Código Regulamentar](https://diariodarepublica.pt/dr/detalhe/regulamento/1222-2025-944874377) e da [adaptação do PDM](https://diariodarepublica.pt/dr/detalhe/aviso/14529-2025-920793088). Confirme o regulamento consolidado, a cartografia e os riscos no local. O perfil é documental, sem cálculo automático de limites urbanísticos.
+- **Outros municípios.** Registe em **Enquadramento local** os instrumentos vigentes, os artigos, o formulário, o canal e a data de consulta. O texto acompanha a memória e o controlo municipal da lista. Verifique sempre o fundamento de requisitos adicionais. Divergências com `@pt` ou `@pdm` suspendem as comparações locais automáticas.
+
+### Integração no SDK
+
+`readLicensing(source)` lê a ficha ou sugere o município declarado. `await prepareLicensing(source, compile, settings)` devolve medições, avisos, fontes, texto, lista, custos e as revisões da fonte e da proposta. `licensingEdit(source, settings)` devolve uma edição para revisão humana. A ficha do exemplo documenta os campos mínimos. Os procedimentos usam `licence`, `notice`, `pip1`, `pip2` ou `terrain`. As datas usam o formato AAAA-MM-DD e a fase pode ser `unknown`, `preliminary` ou `later`. Sem ficha o procedimento sugerido é a licença de edificação. Não se deduz a via legal a partir da geometria.
 
 ## Qual a redação a consultar?
 

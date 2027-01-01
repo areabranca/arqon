@@ -1,9 +1,10 @@
 import type { Discipline } from '../sdk/services.js'
 import type { BoxType, Mount, PointType, ShutterType } from '../sdk/model.js'
 import { t } from '../web/locale.js'
+const translate = t
 
 export { systemLabel } from '../web/labels.js'
-export function boxLabel(b: BoxType) {
+export function boxLabel(b: BoxType, t = translate) {
   const labels: Record<BoxType, string> = {
     chamber: t('Inspection chamber', 'Caixa de visita'),
     junction: t('Junction', 'Caixa de derivação'),
@@ -13,7 +14,7 @@ export function boxLabel(b: BoxType) {
   }
   return labels[b]
 }
-export function pointLabel(p: PointType) {
+export function pointLabel(p: PointType, t = translate) {
   const labels: Record<PointType, string> = {
     socket: t('Socket', 'Tomada'),
     switch: t('Switch', 'Interruptor'),
@@ -83,7 +84,7 @@ export function disciplineLabel(d: Discipline) {
   }
   return labels[d]
 }
-export function shutterLabel(s: ShutterType) {
+export function shutterLabel(s: ShutterType, t = translate) {
   const labels: Record<ShutterType, string> = {
     roller: t('Roller shutter', 'Estore de enrolar'),
     venetian: t('Venetian blind', 'Estore de lâminas'),

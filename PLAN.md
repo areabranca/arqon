@@ -2,13 +2,17 @@
 
 The [roadmap](ROADMAP.md) covers the longer term. This plan tracks one working milestone and its successor. At each handoff, record what passed, move incomplete work forward explicitly and update both files.
 
+## v1.0.0-rc.18.81 · Portugal architecture licensing
+
+The [licensing exercise](docs/licenciamento-pt.md) links the four editable drafts to a candidate revision. Compare dates, procedure, municipality, measurements and partial prices before applying the optional worksheet to the draft. The release checks HTTPS links both before the build and in the installed packages.
+
+### Next · Municipal and field validation
+
+Compare the four drafts with anonymised files reviewed by architects in Santa Maria da Feira and Porto. Confirm municipal measurement rules, exclusions and price sources. Keep the independent survey and Studio navigation trials open.
+
 ## v1.0.0-rc.18.80 · Terrain excavation and foundation earthworks
 
 The [earthworks exercise](docs/terrain.md) tests partial coverage, sloping trenches, overlapping corners, net excavation and backfill. Compare the three Studio phases and the two net bill rows. The [Portugal review](docs/licenciamento-pt.md) distinguishes procedure dates, pending files and the December filing amendments.
-
-### Next · Field validation and Studio trial
-
-Check first-use navigation with an architect. Compare a real ZWCAD survey with independent field controls. Review datum, omitted entities, grid resolution and departures at retaining walls with the project team.
 
 ## v1.0.0-rc.18.79 · Retaining wall foundations and drainage
 

@@ -1,6 +1,8 @@
 import { useState } from 'react'
+import { LicensingDialog, type LicensingProps } from './LicensingDialog'
+import { readLicensing } from '../sdk/licensing'
 import { t } from '../web/locale'
-import { licensingDates, reviewed, reform, type Stage } from './licensing-dates'
+import { licensingDates, reviewed, reform, type Stage } from '../sdk/licensing-dates'
 
 const dr = 'https://diariodarepublica.pt/dr/detalhe/'
 const sources = [
@@ -9,10 +11,22 @@ const sources = [
   ['Portaria 320/2026/1', 'portaria/320-2026-1153698591'],
   ['Portaria 588/2026/1', 'portaria/588-2026-1207374461'],
 ] as const
-export function Licensing() {
-  const [start, setStart] = useState(''),
-    [action, setAction] = useState(''),
-    [stage, setStage] = useState<Stage>('unknown')
+export function Licensing(props: LicensingProps) {
+  try {
+    return <Review {...props} initial={readLicensing(props.source)} />
+  } catch (e) {
+    return <p role="alert">Rever a ficha @licensing · {String(e)}</p>
+  }
+}
+function Review({
+  initial,
+  ...props
+}: LicensingProps & { initial: ReturnType<typeof readLicensing> }) {
+  const [open, show] = useState(false)
+  const [draft, setDraft] = useState(initial)
+  const [start, setStart] = useState(initial.start),
+    [action, setAction] = useState(initial.action),
+    [stage, setStage] = useState<Stage>(initial.stage)
   const status = licensingDates(start, action, stage)
   const notices = {
     missing: t(
@@ -79,80 +93,105 @@ export function Licensing() {
     ),
   ]
   return (
-    <details data-licensing>
-      <summary>{t('Licensing · Portugal', 'Licenciamento · Portugal')}</summary>
-      <div className="licensing-check">
-        <small>
-          {t('National review', 'Revisão nacional')} · {reviewed} ·{' '}
-          {t('Informational only', 'Apoio informativo')}
-        </small>
-        <label>
-          {t('Procedure start', 'Início do procedimento')}
-          <input
-            type="date"
-            name="pt-start"
-            value={start}
-            onChange={(e) => {
-              setStart(e.target.value)
-              setStage('unknown')
-            }}
-          />
-        </label>
-        {start && start < reform && (
+    <>
+      <button
+        className="primary"
+        data-open-dossier
+        onClick={() => {
+          setDraft({ ...draft, start, action, stage })
+          show(true)
+        }}
+      >
+        {t('Prepare licensing documents', 'Preparar processo')}
+      </button>
+      {open && (
+        <LicensingDialog
+          {...props}
+          draft={draft}
+          change={setDraft}
+          close={() => {
+            setStart(draft.start)
+            setAction(draft.action)
+            setStage(draft.stage)
+            show(false)
+          }}
+        />
+      )}
+      <details data-licensing>
+        <summary>{t('Licensing · Portugal', 'Licenciamento · Portugal')}</summary>
+        <div className="licensing-check">
+          <small>
+            {t('National review', 'Revisão nacional')} · {reviewed} ·{' '}
+            {t('Informational only', 'Apoio informativo')}
+          </small>
           <label>
-            {t('Stage on 1 Oct 2026', 'Fase em 01/10/2026')}
-            <select
-              name="pt-stage"
-              value={stage}
-              onChange={(e) => setStage(e.target.value as Stage)}
-            >
-              <option value="unknown">{t('Unconfirmed', 'Por confirmar')}</option>
-              <option value="preliminary">
-                {t('Preliminary review · art. 11', 'Saneamento e apreciação liminar · art. 11.º')}
-              </option>
-              <option value="later">{t('Beyond this stage', 'Fase já ultrapassada')}</option>
-            </select>
+            {t('Procedure start', 'Início do procedimento')}
+            <input
+              type="date"
+              name="pt-start"
+              value={start}
+              onChange={(e) => {
+                setStart(e.target.value)
+                setStage('unknown')
+              }}
+            />
           </label>
-        )}
-        <label>
-          {t('Act to review', 'Data do ato a rever')}
-          <input
-            type="date"
-            name="pt-act"
-            value={action}
-            onChange={(e) => setAction(e.target.value)}
-          />
-        </label>
-        <strong role="status">{notices[status]}</strong>
-        <small>
-          {t(
-            'Check pending acts, municipal rules and constraints separately. No permission to excavate is inferred.',
-            'Rever atos pendentes, regulamentação municipal e condicionantes em separado. O estudo não autoriza a escavação.',
+          {start && start < reform && (
+            <label>
+              {t('Stage on 1 Oct 2026', 'Fase em 01/10/2026')}
+              <select
+                name="pt-stage"
+                value={stage}
+                onChange={(e) => setStage(e.target.value as Stage)}
+              >
+                <option value="unknown">{t('Unconfirmed', 'Por confirmar')}</option>
+                <option value="preliminary">
+                  {t('Preliminary review · art. 11', 'Saneamento e apreciação liminar · art. 11.º')}
+                </option>
+                <option value="later">{t('Beyond this stage', 'Fase já ultrapassada')}</option>
+              </select>
+            </label>
           )}
-        </small>
-        {(status === 'missing' || status === 'amended') && (
-          <details key={[start, action, stage].join('/')}>
-            <summary>{t('Checklist from 29 Dec 2026', 'Verificações desde 29/12/2026')}</summary>
-            <small>
-              {t(
-                'Session notes only. Not a complete filing checklist.',
-                'Notas temporárias. Lista parcial para revisão técnica.',
-              )}
-            </small>
-            {checks.map((check, i) => (
-              <label key={i}>
-                <input type="checkbox" />
-                {check}
-              </label>
-            ))}
-          </details>
-        )}
-        {sources.map(([name, url]) => (
-          <a href={dr + url} key={url} target="_blank" rel="noreferrer">
-            {name} ↗
-          </a>
-        ))}
-      </div>
-    </details>
+          <label>
+            {t('Act to review', 'Data do ato a rever')}
+            <input
+              type="date"
+              name="pt-act"
+              value={action}
+              onChange={(e) => setAction(e.target.value)}
+            />
+          </label>
+          <strong role="status">{notices[status]}</strong>
+          <small>
+            {t(
+              'Check pending acts, municipal rules and constraints separately. No permission to excavate is inferred.',
+              'Rever atos pendentes, regulamentação municipal e condicionantes em separado. O estudo não autoriza a escavação.',
+            )}
+          </small>
+          {(status === 'missing' || status === 'amended') && (
+            <details key={[start, action, stage].join('/')}>
+              <summary>{t('Checklist from 29 Dec 2026', 'Verificações desde 29/12/2026')}</summary>
+              <small>
+                {t(
+                  'Session notes only. Not a complete filing checklist.',
+                  'Notas temporárias. Lista parcial para revisão técnica.',
+                )}
+              </small>
+              {checks.map((check, i) => (
+                <label key={i}>
+                  <input type="checkbox" />
+                  {check}
+                </label>
+              ))}
+            </details>
+          )}
+          {sources.map(([name, url]) => (
+            <a href={dr + url} key={url} target="_blank" rel="noreferrer">
+              {name} ↗
+            </a>
+          ))}
+        </div>
+      </details>
+    </>
   )
 }

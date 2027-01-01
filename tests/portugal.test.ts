@@ -1,9 +1,18 @@
-import { licensingDates } from '../studio/licensing-dates.js'
+import { licensingFiles } from '../studio/licensing-export.js'
+import { strFromU8, unzipSync } from 'fflate'
+import { licensingDates } from '../sdk/licensing-dates.js'
 import { readFileSync } from 'node:fs'
 import { execFileSync } from 'node:child_process'
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { compile, reviewChanges, revision } from '../sdk/index.js'
+import {
+  compile,
+  reviewChanges,
+  revision,
+  prepareLicensing,
+  readLicensing,
+  licensingEdit,
+} from '../sdk/index.js'
 import {
   portugalHTML,
   readPT,
@@ -242,4 +251,130 @@ test('Portuguese filing dates distinguish prior acts, preliminary review and the
   assert.equal(review('2026-10-02', '2026-12-28', 'unknown'), 'original')
   assert.equal(review('2026-10-02', '2026-12-29', 'unknown'), 'amended')
   assert.equal(review('2026-12-31', '2027-01-02', 'unknown'), 'future')
+})
+
+const study = readFileSync('examples/licensing.arq', 'utf8')
+const sheet = readLicensing(study)
+const codes = (r: Awaited<ReturnType<typeof prepareLicensing>>) => r.list.map((x) => x.code)
+test('Licensing distinguishes geometric quantities, municipal findings and partial prices', async () => {
+  const d = await prepareLicensing(study, compile)
+  assert.equal(d.revision, await revision(study))
+  assert.equal(d.draftRevision, d.revision)
+  assert.equal(d.regime, 'amended')
+  assert.equal(d.professionalReviewRequired, true)
+  const metrics = new Map(d.areaRows.map((r) => [r.label, r.value]))
+  assert.equal(metrics.get('Superfície da parcela'), 324)
+  assert.equal(metrics.get('Implantação geométrica'), 120)
+  assert.equal(metrics.get('Área bruta geométrica'), 240)
+  assert.equal(metrics.get('Área impermeabilizada equivalente'), 150)
+  assert.equal(metrics.get('Área permeável equivalente'), 174)
+  assert.equal(metrics.get('Área permeável física'), null)
+  assert.equal(metrics.get('Volumetria'), null)
+  assert.ok(d.issues.some((s) => s.includes('simulado')))
+  assert.ok(d.issues.some((s) => s.includes('fora do limite')))
+  assert.equal(d.cost.benchmark, 300000)
+  assert.equal(d.cost.missing, d.cost.estimate.length)
+  assert.ok(d.cost.missing > 0)
+  assert.equal(
+    (await prepareLicensing(study, compile, { ...sheet, costSource: ' ' })).cost.benchmark,
+    null,
+  )
+  const changed = await prepareLicensing(study, compile, {
+    ...sheet,
+    otherEUR: 1500,
+    permeableM2: 50,
+    sealedM2: 80,
+  })
+  assert.equal(changed.cost.benchmark, 301500)
+  assert.ok(changed.issues.some((s) => s.includes('diverge da parcela')))
+  assert.notEqual(changed.draftRevision, d.draftRevision)
+  assert.equal(changed.revision, d.revision)
+})
+test('Licensing isolates procedures, dates and municipal references', async () => {
+  const run = (o: Partial<typeof sheet>) => prepareLicensing(study, compile, { ...sheet, ...o })
+  const licence = await run({})
+  assert.ok(
+    codes(licence).includes('ER') &&
+      !codes(licence).includes('TRER') &&
+      !codes(licence).includes('DO'),
+  )
+  const pip1 = await run({ procedure: 'pip1' })
+  assert.deepEqual(codes(pip1), ['LOC', 'REQ', 'CRP', 'LOCPL', 'MS', 'DES'])
+  assert.equal(pip1.list.at(-1)?.requirement, 'Facultativo')
+  const pip2 = await run({ procedure: 'pip2', start: '2026-11-01', action: '2026-12-28' })
+  assert.ok(codes(pip2).includes('TRER') && !codes(pip2).includes('INE'))
+  const notice = await run({ procedure: 'notice', municipality: ' porto ' })
+  assert.ok(
+    codes(notice).includes('DO') && codes(notice).includes('DFO') && !codes(notice).includes('ER'),
+  )
+  assert.match(notice.list[0]!.condition, /Portal do Munícipe/)
+  assert.ok(notice.issues.some((s) => s.includes('divergente')))
+  assert.ok(!notice.sources.some((r) => r.join(' ').includes('cm-feira')))
+  assert.ok(!notice.areaRows.some((r) => r.label.includes('PDM')))
+  const elsewhere = await prepareLicensing(
+    study.replace('"country":"PT"', '"country":"ES"'),
+    compile,
+  )
+  assert.ok(elsewhere.list.every((r) => r.requirement === 'Interno'))
+  const manual = await run({ municipality: 'Braga', localRules: 'Exemplo de referência local' })
+  assert.match(manual.list[0]!.condition, /Exemplo de referência local/)
+  assert.ok(manual.issues.some((s) => s.includes('Sem perfil local')))
+  for (const action of ['', '2026-12-15', '2027-01-02', '2026-15-10']) {
+    const held = await run({ action })
+    assert.deepEqual(codes(held), ['LOC', 'DATA'])
+    assert.ok(!held.areaRows.some((r) => r.label.includes('PDM')))
+  }
+  const ground = readFileSync('examples/terrain-excavation.arq', 'utf8')
+  const terrain = await prepareLicensing(ground, compile, { ...sheet, procedure: 'terrain' })
+  assert.ok(codes(terrain).includes('EXE') && !codes(terrain).includes('PL'))
+  assert.ok(terrain.areaRows.some((r) => r.label === 'Reaterro' && r.value! > 0))
+  assert.deepEqual(terrain.cost.estimate.map((r) => r.item).sort(), [
+    'site_backfill',
+    'site_cut',
+    'site_excavation',
+    'site_fill',
+  ])
+  assert.equal(terrain.cost.benchmark, null)
+})
+test('Licensing edits preserve source and reject ambiguous or invalid inputs', async () => {
+  const original = study.split('// Simulation')[0]!.trim().replaceAll('\n', '\r\n')
+  const insert = licensingEdit(original, sheet)
+  const updated = original + insert.text
+  assert.ok(insert.text.startsWith('\r\n// @licensing'))
+  assert.deepEqual(readLicensing(updated), sheet)
+  assert.equal(
+    (await prepareLicensing(original, compile, sheet)).draftRevision,
+    await revision(updated),
+  )
+  const d = await prepareLicensing(original, compile)
+  assert.equal(d.areaRows[0]!.value, null)
+  assert.equal(d.cost.gross, 240)
+  assert.throws(() => readLicensing(updated + insert.text), /mais de uma/)
+  assert.throws(() => licensingEdit(study, { ...sheet, dwellings: 1.2 }), /dwellings/)
+  assert.throws(() => licensingEdit(study, { ...sheet, unitEUR: NaN }), /unitEUR/)
+  assert.throws(() => licensingEdit(study, { ...sheet, affordable: 2 }), /fogos/)
+  assert.throws(() => licensingEdit(original + ' '.repeat(262144), sheet), /256 KiB/)
+  await assert.rejects(prepareLicensing('broken', compile, sheet))
+})
+test('Office export binds all four drafts to the same revision and keeps user text inert', async () => {
+  const text = '=2+2 <ensaio> & revisão'
+  const d = await prepareLicensing(study, compile, { ...sheet, applicant: text, costSource: text })
+  const files = licensingFiles(d)
+  assert.equal(Object.keys(files).length, 4)
+  for (const [name, bytes] of Object.entries(files)) {
+    const parts = unzipSync(bytes)
+    const doc = name.endsWith('.docx')
+    assert.ok(parts['_rels/.rels'] && parts['[Content_Types].xml'])
+    const body = strFromU8(parts[doc ? 'word/document.xml' : 'xl/worksheets/sheet1.xml']!)
+    assert.ok(body.includes(d.draftRevision))
+    assert.ok(body.includes('Rascunho'))
+    if (!doc) assert.equal(strFromU8(parts['xl/styles.xml']!).match(/<\/patternFill>/g)?.length, 2)
+    if (doc || name.startsWith('03')) assert.ok(body.includes('=2+2 &lt;ensaio&gt; &amp; revisão'))
+    if (name.startsWith('03')) {
+      assert.doesNotMatch(body, /<f>=?2\+2/)
+      assert.match(body, /<v>300000<\/v>/)
+      const row = body.match(/<c r="G(\d+)"[^>]*><f>ROUND\(D(\d+)\*F(\d+),2\)/)
+      assert.ok(row && row[1] === row[2] && row[1] === row[3])
+    }
+  }
 })

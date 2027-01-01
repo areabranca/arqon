@@ -1,0 +1,191 @@
+.lic-file {
+  width: min(1120px, 96vw);
+  max-width: 96vw;
+  height: min(880px, 94dvh);
+  max-height: 94dvh;
+  padding: 0;
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr) auto;
+  --ink: #125e56;
+}
+.lic-header,
+.lic-footer,
+.lic-tabs {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 14px 22px;
+  border-bottom: 1px solid var(--line);
+  flex-wrap: wrap;
+}
+.lic-header span,
+.lic-file small {
+  color: var(--muted);
+  font-size: 12px;
+  line-height: 1.45;
+  display: block;
+}
+.lic-file button {
+  border: none;
+  border-radius: 6px;
+  cursor: pointer;
+  padding: 9px 13px;
+  font: inherit;
+  font-weight: 600;
+}
+.lic-file button[aria-pressed='true'],
+.lic-file button[data-download-licensing] {
+  background: var(--ink) !important;
+  color: white !important;
+}
+.lic-file button:disabled {
+  opacity: 0.52;
+  cursor: default;
+}
+.lic-file button:enabled:hover {
+  box-shadow: inset 0 0 0 1px var(--green);
+}
+.lic-footer {
+  border-top: 1px solid var(--line);
+}
+.lic-footer :is(small, span) {
+  flex: 1;
+  overflow-wrap: anywhere;
+}
+.lic-footer span {
+  color: #8e3211;
+}
+.lic-body {
+  display: grid;
+  grid-template-columns: min(34%, 324px) minmax(0, 1fr);
+}
+.lic-inputs {
+  background: #f5f8f8;
+  padding: 18px 22px;
+  overflow: auto;
+  border-right: 1px solid var(--line);
+}
+.lic-file label {
+  display: grid;
+  gap: 6px;
+  margin-bottom: 12px;
+  font-size: 12px;
+  font-weight: 600;
+  min-width: 0;
+}
+.lic-file :is(select, input, textarea) {
+  width: 100%;
+  min-width: 0;
+  border: 1px solid #c8d6d5;
+  border-radius: 5px;
+  padding: 8px 6px;
+  font-size: 13px;
+  font-family: inherit;
+  font-weight: 400;
+  color: inherit;
+  background: white;
+}
+.lic-file textarea {
+  resize: vertical;
+  line-height: 1.4;
+}
+.lic-file summary {
+  font-weight: 600;
+  cursor: pointer;
+  padding: 13px 0;
+  color: var(--ink);
+}
+.lic-inputs details {
+  border-top: 1px solid var(--line);
+}
+.lic-pair {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6px;
+  margin-top: 12px;
+}
+.lic-output {
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr);
+  min-height: 0;
+}
+.lic-preview {
+  padding: 18px 26px 26px;
+  overflow: auto;
+  line-height: 1.52;
+  overflow-wrap: anywhere;
+  font-size: 14px;
+}
+.lic-preview[aria-busy='true'] {
+  opacity: 0.6;
+}
+.lic-preview h3 {
+  font-size: 16px;
+  margin: 20px 0 6px;
+  color: var(--ink);
+}
+.lic-preview p {
+  margin: 0 0 12px;
+  white-space: pre-line;
+}
+.lic-notes {
+  background: #fff6e8;
+  border-radius: 6px;
+  padding: 0 14px;
+  margin: 14px 0;
+  font-size: 13px;
+}
+.lic-notes summary {
+  color: #825116;
+  padding: 10px 0;
+}
+.lic-notes a {
+  color: var(--ink);
+  display: inline-block;
+  margin: 0 14px 12px 0;
+}
+.lic-file table {
+  white-space: normal;
+  font-size: 13px;
+}
+.lic-file :is(th, td) {
+  text-align: left;
+  vertical-align: top;
+}
+.lic-file th {
+  color: var(--ink);
+  background: #f0f7f5;
+}
+.lic-file td:nth-child(2) {
+  font-weight: 600;
+}
+.lic-file td small {
+  font-weight: 400;
+}
+@media (max-width: 780px) {
+  .lic-body {
+    display: block;
+    overflow: auto;
+  }
+  .lic-preview,
+  .lic-inputs {
+    overflow: visible;
+    padding: 12px;
+  }
+  .lic-tabs,
+  .lic-header,
+  .lic-footer {
+    gap: 5px;
+    padding: 10px;
+  }
+  .lic-file button {
+    font-size: 12px;
+    padding: 8px;
+  }
+  .lic-footer :is(span, small) {
+    flex-basis: 100%;
+  }
+  .lic-file :is(td, th) {
+    padding: 5px;
+  }
+}

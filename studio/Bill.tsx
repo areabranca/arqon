@@ -2,7 +2,8 @@ import { useRef, useState } from 'react'
 import type { BoxType, Model, PointType, ServiceSystem, ShutterType } from '../sdk/model.js'
 import { billOfQuantities, type BillChapter, type BillItem, type BillRow } from '../sdk/bill.js'
 import { locale, t } from '../web/locale'
-import { boxLabel, pointLabel, shutterLabel, systemLabel } from './services'
+import { boxLabel, pointLabel, shutterLabel } from './services'
+import { systemLabel, translatedSystemLabel } from '../web/labels'
 
 const left = { textAlign: 'left' } as const
 
@@ -33,9 +34,10 @@ function chapterLabel(c: BillChapter) {
   }
   return labels[c]
 }
-export function itemLabel(item: BillItem) {
-  if (item.startsWith('box_')) return boxLabel(item.slice(4) as BoxType)
-  if (item.startsWith('system_')) return systemLabel(item.slice(7) as ServiceSystem)
+const translate = t
+export function itemLabel(item: BillItem, t = translate) {
+  if (item.startsWith('box_')) return boxLabel(item.slice(4) as BoxType, t)
+  if (item.startsWith('system_')) return translatedSystemLabel(item.slice(7) as ServiceSystem, t)
   const labels: Partial<Record<BillItem, string>> = {
     site_excavation: t('Footing and trench excavation', 'Escavação de sapatas e valas'),
     site_backfill: t('Footing and trench backfill', 'Reaterro de sapatas e valas'),
@@ -75,8 +77,8 @@ export function itemLabel(item: BillItem) {
   }
   if (labels[item]) return labels[item]
   if (item.startsWith('shutter_') && item !== 'shutter_motor')
-    return shutterLabel(item.slice(8) as ShutterType)
-  return pointLabel(item as PointType)
+    return shutterLabel(item.slice(8) as ShutterType, t)
+  return pointLabel(item as PointType, t)
 }
 const units = { un: 'un', m: 'm', m2: 'm²', m3: 'm³' }
 

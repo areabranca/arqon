@@ -4,6 +4,16 @@ import { join } from 'node:path'
 import { createRequire } from 'node:module'
 import assert from 'node:assert/strict'
 
+export function checkReadmeLinks(md, name) {
+  for (const [, url] of md.matchAll(/\]\(([^)]+)\)/g)) {
+    assert.match(url, /^https:\/\//, name + ' README needs an HTTPS link: ' + url)
+    const local = url.match(
+      /^https:\/\/github.com\/areabranca\/arqon\/(?:tree|blob)\/main\/([^#]+)/,
+    )
+    if (local) assert.ok(existsSync(local[1]), 'Missing README target ' + url)
+  }
+}
+
 // Use the clean consumer installation, including its exact peer dependency.
 export function checkReadme(cwd) {
   function read(name, source) {
@@ -14,13 +24,7 @@ export function checkReadme(cwd) {
     assert.equal(manifest.readme, md, name + ' missing or stale README metadata')
     assert.equal(md, readFileSync(source, 'utf8'), name + ' README differs from source')
     assert.ok(md.startsWith('# ') && md.includes(name), name + ' missing introduction')
-    for (const [, url] of md.matchAll(/\]\(([^)]+)\)/g)) {
-      assert.match(url, /^https:\/\//)
-      const local = url.match(
-        /^https:\/\/github.com\/areabranca\/arqon\/(?:tree|blob)\/main\/([^#]+)/,
-      )
-      if (local) assert.ok(existsSync(local[1]), 'Missing README target ' + url)
-    }
+    checkReadmeLinks(md, name)
     return md
   }
   const md = read('@areabranca/arqon', 'README.md')

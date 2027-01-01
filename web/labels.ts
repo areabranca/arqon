@@ -2,6 +2,9 @@ import type { ServiceSystem } from '../sdk/model.js'
 import { t } from './locale.js'
 
 export function systemLabel(s: ServiceSystem) {
+  return translatedSystemLabel(s, t)
+}
+export function translatedSystemLabel(s: ServiceSystem, t: (en: string, pt: string) => string) {
   const labels: Record<ServiceSystem, string> = {
     cold_water: t('Cold water', 'Água fria'),
     hot_water: t('Hot water', 'Água quente'),

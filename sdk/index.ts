@@ -1,3 +1,4 @@
+export {prepareLicensing,readLicensing,licensingEdit,type Settings as LicensingSettings,type Dossier as LicensingDossier} from './licensing.js'
 export {foundationEarthworks} from './excavation.js'
 export {surveyDxfLayers,type SurveyLayer} from './survey-dxf.js'
 import {inspectSurvey, type TerrainSurvey} from './survey-import.js'
