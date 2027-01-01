@@ -65,33 +65,6 @@
   color: var(--green);
   border: 1px solid var(--line);
 }
-@media (max-width: 1450px) {
-  .studio header .saved {
-    display: none;
-  }
-}
-@media (max-width: 850px) {
-  .studio[data-pane] > header {
-    grid-template-columns: auto minmax(0, 1fr) auto auto auto;
-    gap: 3px;
-  }
-  .studio header .project {
-    grid-column: 2/5;
-  }
-  .studio header .locale {
-    grid-column: 5;
-  }
-  .studio header .cad-open {
-    grid-row: 2;
-    grid-column: 3;
-  }
-  .studio header .ifc-export {
-    grid-column: 4;
-  }
-  .studio header .primary {
-    grid-column: 5;
-  }
-}
 @media (max-width: 600px) {
   .studio .cad-review {
     padding: 10px;

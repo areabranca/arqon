@@ -13,6 +13,7 @@ const key = (a: number, b: number) => Math.min(a, b) * 10000 + Math.max(a, b)
 // constrainer requires a planar graph with no vertex in the interior of an edge.
 function constraints(points: Point[], paths: SurveyPath[]) {
   const edges: Edge[] = []
+  const pathsWithNodes: SurveyPath[] = []
   const seen = new Set<number>()
   const byX = points.map((_, i) => i).sort((a, b) => points[a]![0] - points[b]![0])
   let work = 0
@@ -20,6 +21,8 @@ function constraints(points: Point[], paths: SurveyPath[]) {
     if (++work > 10000000) throw Error('Reduce DXF constraint density')
   }
   for (const path of paths) {
+    const indices = [path.indices[0]!]
+    pathsWithNodes.push({ ...path, indices })
     for (let i = 1; i < path.indices.length; i++) {
       const u = path.indices[i - 1]!,
         v = path.indices[i]!,
@@ -62,6 +65,8 @@ function constraints(points: Point[], paths: SurveyPath[]) {
         cuts.push(j)
       }
       cuts.sort((x, y) => points[x]![axis] - points[y]![axis])
+      if (cuts[0] !== u) cuts.reverse()
+      indices.push(...cuts.slice(1))
       for (let k = 1; k < cuts.length; k++) {
         const x = cuts[k - 1]!,
           y = cuts[k]!,
@@ -96,12 +101,12 @@ function constraints(points: Point[], paths: SurveyPath[]) {
         )
     }
   }
-  return edges
+  return { edges, pathsWithNodes }
 }
 export function surveyTin(points: Point[], paths: SurveyPath[]) {
   const mesh = Delaunator.from(points)
   if (!mesh.triangles.length) throw Error('Need three non-collinear points')
-  const edges = constraints(points, paths)
+  const { edges, pathsWithNodes } = constraints(points, paths)
   if (edges.length) new Constrainautor(mesh, edges)
   const faces: Point[] = []
   const actual = new Set<number>()
@@ -111,7 +116,8 @@ export function surveyTin(points: Point[], paths: SurveyPath[]) {
       b = indices[i + 1]!,
       c = indices[i + 2]!
     if (!side(points[a]!, points[b]!, points[c]!)) throw Error('Degenerate TIN face')
-    faces.push([a, b, c])
+    // robust-predicates uses a downward screen Y axis. Store CCW in world XY.
+    faces.push(side(points[a]!, points[b]!, points[c]!) < 0 ? [a, b, c] : [a, c, b])
     actual.add(key(a, b)).add(key(b, c)).add(key(c, a))
   }
   if (new Set(indices).size !== points.length || edges.some(([a, b]) => !actual.has(key(a, b))))
@@ -146,7 +152,7 @@ export function surveyTin(points: Point[], paths: SurveyPath[]) {
     }
     return null
   }
-  return { faces, edges, sample }
+  return { faces, edges, sample, paths: pathsWithNodes }
 }
 
 // The residual is linear between grid boundaries and cell diagonals.

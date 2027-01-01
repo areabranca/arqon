@@ -195,7 +195,13 @@ baseLiner = "membrane", id, "host", id, "face", ("west" | "east" | "north" | "so
 perimeterDrain = "perimeterDrain", id, "diameter", length, "gravel", length, [ "geotextile" ],
                  "path", "[", xyzPoint, ",", xyzPoint, { ",", xyzPoint }, "]", "to", id, "/", id ;
 terrain = "terrain", id, "{", "floor", id, "datum", length, "cover", length, "separation", length,
-          "x", gridValues, "y", gridValues, "existing", gridValues, "proposed", gridValues, { buriedRun }, "}" ;
+          ( gridAxes, [ terrainTin ] | terrainTin ), "existing", gridValues, "proposed", gridValues, { buildingPad }, { buriedRun }, "}" ;
+buildingPad = "pad", id, "at", pair, "size", pair, "level", length, "cut", number, "fill", number,
+              { "retain", ("west" | "east" | "south" | "north"), "thickness", length } ;
+gridAxes = "x", gridValues, "y", gridValues ;
+terrainTin = "tin", "{", "points", "[", pair, { ",", pair }, "]",
+             "faces", "[", triangle, { ",", triangle }, "]",
+             { ( "contour" | "breakline" ), "[", vertexIndex, ",", vertexIndex, { ",", vertexIndex }, "]" }, "}" ;
 gridValues = "[", length, ",", length, { ",", length }, "]" ;
 buriedRun = "buried", id, ("water" | "sewer" | "power" | "data" | "gas" | "other"),
             "diameter", length, "path", "[", xyzPoint, ",", xyzPoint, { ",", xyzPoint }, "]" ;

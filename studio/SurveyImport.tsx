@@ -13,6 +13,10 @@ import previousDemo from '../examples/topography-2026-09-10.xyz?raw'
 function message(e: unknown) {
   const raw = e instanceof Error ? e.message : String(e)
   const labels: Record<string, string> = {
+    'TIN topology changed. Review the proposed surface before replacing it.':
+      'A topologia da TIN mudou. Reveja a proposta antes de substituir a superfície.',
+    'Terrain exceeds 256 KiB. Reduce the survey extent.':
+      'O modelo excede 256 KiB. Reduza a área exportada do levantamento.',
     'Select DXF survey layers': 'Selecione as layers do levantamento DXF.',
     'Missing DXF coordinate or elevation': 'Falta uma coordenada ou cota DXF no grupo',
     'Variable elevation on contour': 'Curva de nível com cotas diferentes',
@@ -142,6 +146,8 @@ export function SurveyImport({
   const r = preview?.report
   const [inventory, setInventory] = useState<Layers | null>(null)
   const [selection, choose] = useState<SurveyLayer[]>([])
+  const [storeTin, setTin] = useState(!!grid?.tin)
+  const native = !!grid?.tin || storeTin
   const upload = useRef(0)
   // Never reuse hidden synthetic controls or a demo alignment for a field file.
   const demoFields = useRef(new Set<string>())
@@ -153,6 +159,7 @@ export function SurveyImport({
     }
     demoFields.current.clear()
     const id = ++upload.current
+    setTin(!!grid?.tin || !!file?.name.toLowerCase().endsWith('.dxf'))
     setInventory(null)
     choose([])
     if (!file?.name.toLowerCase().endsWith('.dxf')) return
@@ -164,7 +171,7 @@ export function SurveyImport({
       if (id === upload.current) warn(message(e))
     }
   }
-  async function run(layers = selection) {
+  async function run(layers = selection, useTin = native) {
     const current = ++version.current
     const data = new FormData(form.current!)
     const number = (id: string) => {
@@ -195,6 +202,7 @@ export function SurveyImport({
         source,
         {
           text: await file.text(),
+          storage: useTin ? 'tin' : 'grid',
           ...(dxf ? { dxfLayers: layers } : {}),
           ...(controls.size
             ? {
@@ -226,9 +234,9 @@ export function SurveyImport({
                 create: {
                   floor: String(data.get('floor')),
                   datumM: number('datum'),
-                  columns: number('cols'),
-                  rows: number('rows'),
-                  insetM: number('inset'),
+                  ...(useTin
+                    ? {}
+                    : { columns: number('cols'), rows: number('rows'), insetM: number('inset') }),
                   coverMm: number('cover'),
                   separationMm: number('spacing'),
                 },
@@ -283,7 +291,8 @@ export function SurveyImport({
       input(k).value = v
       demoFields.current.add(k)
     }
-    void run(layers)
+    setTin(dxf || !!grid?.tin)
+    void run(layers, dxf || !!grid?.tin)
   }
   const field = (id: string, label: string, value: number) => (
     <label>
@@ -292,7 +301,7 @@ export function SurveyImport({
     </label>
   )
   return (
-    <details className="topo" open={!grid ? true : undefined}>
+    <details className="topo" data-survey open={!grid ? true : undefined}>
       <summary>
         {t('Import survey · DXF / XYZ / CSV', 'Importar levantamento · DXF / XYZ / CSV')}
       </summary>
@@ -324,6 +333,18 @@ export function SurveyImport({
           required
         />
         <Unit name="unit" />
+        <label className="wide">
+          {t('Storage in .arq', 'Geometria no .arq')}
+          <select
+            name="storage"
+            disabled={!!grid?.tin}
+            value={native ? 'tin' : 'grid'}
+            onChange={(e) => setTin(e.target.value === 'tin')}
+          >
+            <option value="tin">{t('Native TIN', 'TIN nativa')}</option>
+            <option value="grid">{t('Sampled grid', 'Grelha amostrada')}</option>
+          </select>
+        </label>
         {inventory && <LayerPicker info={inventory} selection={selection} change={choose} />}
         <details className="wide">
           <summary>{t('Independent controls', 'Controlos independentes')} · XYZ / CSV</summary>
@@ -376,9 +397,13 @@ export function SurveyImport({
               </select>
             </label>
             {field('datum', t('Datum (m)', 'Cota zero (m)'), 0)}
-            {field('cols', t('Columns', 'Colunas'), 3)}
-            {field('rows', t('Rows', 'Linhas'), 3)}
-            {field('inset', t('Inset (m)', 'Recuo (m)'), 0)}
+            <div className="wide" hidden={native}>
+              <div className="settings">
+                {field('cols', t('Columns', 'Colunas'), 3)}
+                {field('rows', t('Rows', 'Linhas'), 3)}
+                {field('inset', t('Inset (m)', 'Recuo (m)'), 0)}
+              </div>
+            </div>
             {field('cover', t('Cover (mm)', 'Recobrimento (mm)'), 200)}
             {field('spacing', t('Spacing (mm)', 'Afastamento (mm)'), 100)}
           </>
@@ -407,8 +432,13 @@ export function SurveyImport({
       {r && preview && (
         <div className="report" data-survey-result>
           <strong>
-            {r.previousDate ?? (r.created ? t('New grid', 'Nova grelha') : t('Model', 'Modelo'))} →{' '}
-            {r.date}
+            {r.previousDate ??
+              (r.created
+                ? r.storage === 'tin'
+                  ? t('New TIN', 'Nova TIN')
+                  : t('New grid', 'Nova grelha')
+                : t('Model', 'Modelo'))}{' '}
+            → {r.date}
           </strong>
           <small>
             {r.count} {t('points', 'pontos')} · {r.unit} · {r.columns.join(' / ')} · {r.duplicates}{' '}
@@ -419,9 +449,25 @@ export function SurveyImport({
             m · {r.rotationDeg}° · ΔZ {r.offsetM} m
           </small>
           {r.tin && <TinMap report={r} />}
+          {grid?.tin && r.tin && (
+            <small>
+              {t('Contours', 'Curvas')} {grid.tin.contours.length} →{' '}
+              {r.tin.paths.filter((p) => p.role === 'contour').length} ·{' '}
+              {t('Breaklines', 'Linhas de quebra')} {grid.tin.breaklines.length} →{' '}
+              {r.tin.paths.filter((p) => p.role === 'breakline').length}
+            </small>
+          )}
           {r.controls && <Controls controls={r.controls} />}
-          <strong>{t('Grid coverage', 'Cobertura da grelha')}</strong>
-          <MapPreview preview={preview} />
+          {!!r.xs.length && (
+            <>
+              <strong>
+                {r.storage === 'tin'
+                  ? t('Coverage of the proposed grid', 'Cobertura da grelha proposta')
+                  : t('Grid coverage', 'Cobertura da grelha')}
+              </strong>
+              <MapPreview preview={preview} />
+            </>
+          )}
           <span>
             <b style={{ color: '#087964' }}>
               ● {r.measured} {r.tin ? t('matches', 'coincidentes') : t('measured', 'medidos')}
@@ -443,6 +489,12 @@ export function SurveyImport({
               {r.fit.rmsMm === null ? '—' : round(r.fit.rmsMm)} mm · {r.fit.outside}{' '}
               {t('outside grid', 'fora da grelha')}
             </span>
+          )}
+          {r.after && r.storage === 'tin' && (
+            <small>
+              {t('Area compared', 'Área comparada')} {round(r.after.areaM2)} m² · TIN{' '}
+              {round(r.after.existingAreaM2)} m²
+            </small>
           )}
           {r.after && (
             <div className="volumes">
@@ -467,10 +519,15 @@ export function SurveyImport({
                     'Creates both surfaces at the measured levels.',
                     'Cria ambas as superfícies às cotas do levantamento.',
                   )
-                : t(
-                    'Only existing levels will change.',
-                    'Apenas as cotas existentes serão alteradas.',
-                  )}
+                : r.storage === 'tin'
+                  ? t(
+                      'Replaces the surveyed surface and keeps the proposal and services.',
+                      'Substitui a superfície existente e mantém a proposta e as redes.',
+                    )
+                  : t(
+                      'Only existing levels will change.',
+                      'Apenas as cotas existentes serão alteradas.',
+                    )}
             </small>
           )}
           <div className="settings">

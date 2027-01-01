@@ -1,5 +1,13 @@
 import type { Model, TerrainGrid } from './model.js'
-import { along, earthworks, grade, levelShift, stations, type Point } from './terrain-grid.js'
+import {
+  along,
+  earthworks,
+  grade,
+  grading,
+  levelShift,
+  stations,
+  type Point,
+} from './terrain-grid.js'
 import { crawlspaces } from './crawlspace.js'
 import { stormwater } from './stormwater.js'
 
@@ -30,7 +38,7 @@ function profile(t: TerrainGrid, id: string, kind: string, path: Point[], diamet
     const samples = stations(t, a, b).map((point) => {
       const [x, y, z] = point,
         existing = grade(t, x, y, 'existing'),
-        proposed = grade(t, x, y)
+        proposed = grade(t, x, y, 'proposed', true)
       const cover = (g: number | null) => (g === null ? null : g - z - diameter / 2)
       return {
         point,
@@ -115,10 +123,14 @@ export function terrainReview(m: Model) {
       const path = [move(n.floor, p.start), move(n.floor, p.end)]
       // Retain low collectors even outside the survey. A raised collector can
       // also become buried under a proposed embankment.
-      if (path.every(v=>v[2]>0) && !stations(t,path[0]!,path[1]!).some(([x,y,z])=>{
-        const ground=grade(t,x,y)
-        return ground!==null&&ground>=z-p.mm/2
-      })) continue
+      if (
+        path.every((v) => v[2] > 0) &&
+        !stations(t, path[0]!, path[1]!).some(([x, y, z]) => {
+          const ground = grade(t, x, y)
+          return ground !== null && ground >= z - p.mm / 2
+        })
+      )
+        continue
       runs.push(
         profile(
           t,
@@ -129,6 +141,28 @@ export function terrainReview(m: Model) {
         ),
       )
     }
+  const study = grading(t)
+  const pads =
+    study?.pads.map(({ pad, changedM2, cutM3, fillM3, edge, walls }) => ({
+      id: pad.id,
+      at: pad.at,
+      size: pad.size,
+      level: pad.level,
+      cut: pad.cut,
+      fill: pad.fill,
+      changedM2,
+      cutM3,
+      fillM3,
+      edge,
+      walls: walls.map(({ side, thickness, lengthM, maxHeightM, areaM2 }) => ({
+        side,
+        thickness,
+        lengthM,
+        maxHeightM,
+        areaM2,
+        volumeM3: (areaM2 * thickness) / 1000,
+      })),
+    })) ?? []
   const members = (m.routingMm?.foundations ?? []).flatMap((s) =>
     s.members.map((h) => {
       const [x, y, z] = move(s.floor, h.at),
@@ -140,17 +174,25 @@ export function terrainReview(m: Model) {
         [x, y + d, z],
       ]
       const pts = corners.flatMap((p, i) => stations(t, p, corners[(i + 1) % 4]!))
+      if (t.tin && !t.xs.length)
+        for (const [u, v] of t.tin.points)
+          if (u > x && u < x + w && v > y && v < y + d) pts.push([u, v, z])
       for (const u of t.xs)
         if (u > x && u < x + w) for (const v of t.ys) if (v > y && v < y + d) pts.push([u, v, z])
       const levels = pts.map(([u, v]) => grade(t, u, v))
+      if (study) for (const [u, v] of pts) levels.push(grade(t, u, v, 'proposed', true))
       const depths = levels.filter((g): g is number => g !== null).map((g) => g - z)
+      if (study)
+        for (const [u, v, h] of study.mesh.vertices)
+          if (u * 1000 >= x && u * 1000 <= x + w && v * 1000 >= y && v * 1000 <= y + d)
+            depths.push(h * 1000 - z)
       return {
         id: s.id + '/' + h.id,
         baseMm: z,
         absoluteBaseMm: t.datum + z,
         outside: levels.includes(null),
-        minDepthMm: depths.length ? Math.min(...depths) : null,
-        maxDepthMm: depths.length ? Math.max(...depths) : null,
+        minDepthMm: depths.length ? depths.reduce((a, b) => Math.min(a, b)) : null,
+        maxDepthMm: depths.length ? depths.reduce((a, b) => Math.max(a, b)) : null,
       }
     }),
   )
@@ -178,6 +220,16 @@ export function terrainReview(m: Model) {
     cover: t.cover,
     separation: t.separation,
     ...earthworks(t),
+    pads,
+    tin: t.tin
+      ? {
+          vertices: t.tin.points.length,
+          faces: t.tin.faces.length,
+          contours: t.tin.contours.length,
+          breaklines: t.tin.breaklines.length,
+          proposal: study ? 'graded' : t.xs.length ? 'grid' : 'tin',
+        }
+      : null,
     members,
     vents,
     runs,

@@ -1,3 +1,4 @@
+import {Grading} from './Grading'
 import { GridContours } from './SurveyDxf'
 import {SurveyImport} from './SurveyImport'
 import { useEffect, useState } from 'react'
@@ -66,6 +67,8 @@ export function Terrain({
       <strong>
         {s.id} · {n(s.areaM2)} m² · {s.floor} = {n(s.datum / 1000)} m
       </strong>
+      {s.pads.length?<small>{t('Graded proposal','Proposta modelada')} · {s.pads.length} {t('pad(s)','plataforma(s)')}</small>:s.tin&&<small>{t('Proposal','Proposta')} {s.tin.proposal==='grid'?t('grid','em grelha'):'TIN'}</small>}
+      {s.tin&&(s.areaM2+1e-6<s.existingAreaM2||s.areaM2+1e-6<s.proposedAreaM2)&&<p role="alert">{t('Partial coverage. Volumes only include the overlap.','Cobertura parcial. Os volumes abrangem apenas a área comum.')} {n(s.existingAreaM2)} / {n(s.proposedAreaM2)} m²</p>}
       <select
         id="terrain-phase"
         aria-label={t('Surface', 'Superfície')}
@@ -83,6 +86,7 @@ export function Terrain({
         {t('Cut', 'Escavação')} <b>{n(s.cutM3)} m³</b> · {t('Fill', 'Aterro')}{' '}
         <b>{n(s.fillM3)} m³</b>
       </div>
+      <Grading grid={grid} selected={selected} report={s} source={source} compile={compile} disabled={disabled} save={next=>{save(next);change({...view,surface:'proposed'})}}/>
       {d && (
         <>
           <select
@@ -243,7 +247,7 @@ export function Terrain({
         <span key={v.id} style={{ color: v.buried ? '#ad390c' : undefined }}>
           {v.id} ·{' '}
           {v.clearMm === null
-            ? t('Outside grid', 'Fora da grelha')
+            ? t('Outside surface', 'Fora da superfície')
             : (v.buried ? t('Buried', 'Enterrado') : t('Clear', 'Livre')) +
               ' · ' +
               n(v.clearMm) +

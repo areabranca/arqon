@@ -384,7 +384,15 @@ With the proposal unchanged, cut rises from 21 to 30.24 m³ and fill falls from 
 
 [Download the DXF](./models/topography.dxf) · [Independent checkpoint CSV](./models/topography-controls.csv)
 
-Choose **Load demo DXF** on Terrain.arq. Assign COTAS to spot heights, CURVAS to contours and TALUDE to breaklines. Check the 16 constrained triangles against the control file. Two checkpoints fall inside the network and one lies outside. The synthetic example gives a 14.14 mm RMS on the TIN and 30.60 mm on the sampled grid. Review the maximum deviation along the lines before applying. Keep the report and DXF separately. The .arq stores the grid. Expand **Existing grid contours** to inspect the result in plan or 3D.
+Choose **Load demo DXF** on Terrain.arq. Assign COTAS to spot heights, CURVAS to contours and TALUDE to breaklines. Check the 16 constrained triangles against the control file. Two checkpoints fall inside the network and one lies outside. The synthetic example gives a 14.14 mm RMS on the TIN and 30.60 mm on the sampled grid. Studio defaults to **Native TIN** for DXF. Select **Sampled grid** before applying to reproduce the grid comparison. Keep the report and DXF separately.
+
+### Terrain grading and building pads
+
+[Open Terrain-Grading.arq](./models/terrain-grading.arq). Click **Building pads** above the model, or use **Alt+K** and search for **slopes**. Change the local level from −0.10 to −0.20 m and preview. Cut rises from 11.784 to 16.015 m³ and fill falls from 3.416 to 1.512 m³. Check the boundary warning before applying a change. The [terrain guide](./terrain.md) explains the slope ratios, wall geometry and limits of the estimates.
+
+### Native TIN terrain
+
+[Open Terrain-TIN.arq](./models/terrain-tin.arq). Select **Existing** and expand **TIN · Contours and breaklines**. The project keeps all 15 vertices, 16 faces, two contours and one breakline. The proposed grid remains unchanged. Clipping the triangles against that grid gives 41.055 m³ of cut and 16.380 m³ of fill across 168 m². New TIN projects use shared faces with independent proposed levels. IFC4 carries the triangulated surfaces and surveyed linework as 3D polylines in annotations. Check annotation visibility in the receiving application. Use storage set to tin for SDK and MCP previews.
 
 ## Balance occupied rooms
 

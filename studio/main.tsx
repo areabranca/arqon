@@ -1,3 +1,5 @@
+import gradingExample from '../examples/terrain-grading.arq?raw'
+import terrainTinExample from '../examples/terrain-tin.arq?raw'
 import terrainExample from '../examples/terrain.arq?raw'
 import perimeterExample from '../examples/perimeter.arq?raw'
 import foundationExample from '../examples/foundations.arq?raw'
@@ -172,6 +174,8 @@ const examples: Record<string, string> = {
   'Gullies.arq':boxStudy,
   'SingleFlow.arq':singleExample,
   'Terrain.arq':terrainExample,
+  'Terrain-TIN.arq':terrainTinExample,
+  'Terrain-Grading.arq':gradingExample,
   'Perimeter.arq':perimeterExample,
   'Foundations.arq':foundationExample,
   'Crawlspace.arq':crawlExample,
@@ -439,6 +443,18 @@ function Studio() {
   const [buildView,setBuildView]=useState(standardView)
   const currentView=useRef(standardView)
   function changeBuild(view:BuildView){currentView.current=view;setBuildView(view);viewer.current?.construction?.(view)}
+  function openMode(mode:BuildView['mode'],section?:'survey'|'grading'){
+    changeBuild({...standardView,mode,...(section==='grading'?{surface:'proposed' as const}:{})})
+    setTab('Construction')
+    setPane('Inspect')
+    if(section)requestAnimationFrame(()=>{
+      const panel=document.querySelector<HTMLDetailsElement>('[data-'+section+']')
+      if(!panel)return
+      panel.open=true
+      panel.querySelector('summary')?.focus({preventScroll:true})
+      panel.scrollIntoView({block:'start'})
+    })
+  }
   const [layers, setLayers] = useState(allLayers)
   function updateLayers(value: Layers) {
     setLayers(value)
@@ -937,6 +953,8 @@ function Studio() {
         <div className="spacer" />
         <Workspace layout={layout} change={change} actions={[
           ...(!issue&&!previewing?[['CAD 2D · DXF · Drawings',()=>setCad(true)] as [string,()=>void]]:[]),
+          [t('Terrain · Import survey DXF / XYZ / CSV','Terreno · Importar levantamento DXF / XYZ / CSV'),()=>openMode('terrain','survey')],
+          ...(activeModel.routingMm?.terrain?[[t('Terrain · Building pads, slopes and retaining walls','Terreno · Plataformas, taludes e muros de suporte'),()=>openMode('terrain','grading'),'cut fill grading pad TIN cota escavação aterro implantação'] as [string,()=>void,string]]:[]),
           [t('Fit model','Enquadrar modelo'),()=>{setPane('View');host.current?.querySelector<HTMLButtonElement>('#fit')?.click()}],
           [t('Toggle floor plan / 3D','Alternar planta / 3D'),()=>{setPane('View');host.current?.querySelector<HTMLButtonElement>('#plan')?.click()}],
           [t('Source code','Código fonte'),()=>setPane('Code')],
@@ -944,6 +962,7 @@ function Studio() {
             [t('Explorer','Explorador'),t('Library','Biblioteca'),t('Studies','Estudos'),t('AI review','Revisão IA'),t('Portugal · Licensing','Portugal · Licenciamento'),t('Site','Terreno')][i]!,
             ()=>{setTab(name);setPane('Inspect')}
           ]),
+          ...Object.entries(modes).map(([m,label]):[string,()=>void]=>[t('Construction','Construção')+' · '+label,()=>openMode(m as BuildView['mode'])]),
           [t('Restore workspace','Repor área de trabalho'),()=>{change(0);setPane('View')}],
         ]}/>
         <span className="saved">{saved ? t('Draft saved locally', 'Rascunho guardado localmente') : t('Storage unavailable', 'Armazenamento indisponível')}</span>
@@ -1057,7 +1076,8 @@ function Studio() {
           <div className="view-actions">
             {!issue&&data.model.floors.some(f=>f.forms?.some(g=>g.detailing||g.pitch))&&<Authoring viewer={viewer} host={host} source={source} model={data.model} selected={key} hit={pickedSurface} compile={result} preview={showPreview} commit={commit}/>}
             <button className="study-open" aria-pressed={tab==='Studies'} onClick={()=>{setTab(tab==='Studies'?'Explorer':'Studies');setPane('Inspect')}}>{t('Studies','Estudos')}</button>
-            <button className="build-open" aria-pressed={tab==='Construction'} onClick={()=>{setTab(tab==='Construction'?'Explorer':'Construction');setPane('Inspect')}}>{buildView.mode==='architecture'?t('Construction','Construção'):modes[buildView.mode]}</button>
+            {activeModel.routingMm?.terrain&&<button className="study-open" data-open-grading onClick={()=>openMode('terrain','grading')}>{t('Building pads','Plataformas')}</button>}
+            <button className="build-open"  aria-pressed={tab==='Construction'} onClick={()=>{setTab(tab==='Construction'?'Explorer':'Construction');setPane('Inspect')}}>{buildView.mode==='architecture'?t('Construction','Construção'):modes[buildView.mode]}</button>
             {coordinated && !issue && (
               <button
                 className={'clashBadge ' + (clashes.length ? 'conflict' : '')}

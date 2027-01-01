@@ -1,6 +1,6 @@
 import { readSurveyDxf, type SurveyLayer } from './survey-dxf.js'
 import { surveyTin, lineFit } from './survey-tin.js'
-import type { Result, TerrainGrid } from './model.js'
+import type { Result, TerrainGrid, TerrainTin } from './model.js'
 import { declarations } from './source.js'
 import { revision } from './review.js'
 import { grade, earthworks, type Point } from './terrain-grid.js'
@@ -16,14 +16,15 @@ export interface TerrainSurvey extends SurveyFrame {
   text: string
   date: string
   radiusM: number
+  storage?: 'grid' | 'tin'
   dxfLayers?: SurveyLayer[]
   controls?: { text: string; date: string; unit?: SurveyUnit }
   previous?: { text: string; date: string; unit?: SurveyUnit }
   create?: {
     floor: string
     datumM: number
-    columns: number
-    rows: number
+    columns?: number
+    rows?: number
     coverMm: number
     separationMm: number
     insetM?: number
@@ -37,16 +38,15 @@ function validDate(value: string) {
     new Date(value).toISOString().slice(0, 10) === value
   )
 }
-function gridFor(options: TerrainSurvey['create'], points: Point[]): TerrainGrid {
+function gridFor(options: TerrainSurvey['create'], points: Point[], native: boolean): TerrainGrid {
   if (!options) throw Error('Choose a floor, datum and grid for new terrain')
-  const { floor, datumM, columns, rows, coverMm, separationMm, insetM = 0 } = options
+  const { floor, datumM, columns = 0, rows = 0, coverMm, separationMm, insetM = 0 } = options
   if (
     ![columns, rows, coverMm, separationMm].every(Number.isSafeInteger) ||
     !Number.isFinite(datumM) ||
     !Number.isFinite(insetM) ||
     insetM < 0 ||
-    columns < 2 ||
-    rows < 2 ||
+    (!native && (columns < 2 || rows < 2)) ||
     columns > 64 ||
     rows > 64 ||
     coverMm < 0 ||
@@ -66,8 +66,8 @@ function gridFor(options: TerrainSurvey['create'], points: Point[]): TerrainGrid
     datum: Math.round(datumM * 1000),
     cover: coverMm,
     separation: separationMm,
-    xs: axis(0, columns),
-    ys: axis(1, rows),
+    xs: native ? [] : axis(0, columns),
+    ys: native ? [] : axis(1, rows),
     existing: [],
     proposed: [],
     buried: [],
@@ -77,6 +77,20 @@ function edit(source: string, t: TerrainGrid, create: boolean) {
   const spans = declarations(source)
   const newline = source.includes('\r\n') ? '\r\n' : '\n'
   const list = (ns: number[]) => '[' + ns.map((x) => x + ' mm').join(', ') + ']'
+  const tin = t.tin
+  const terrainLines = tin
+    ? [
+        'tin {',
+        '      points [' +
+          tin.points.map(([x, y]) => '(' + x + ' mm,' + y + ' mm)').join(',') +
+          ']',
+        '      faces [' + tin.faces.map((f) => '(' + f.join(',') + ')').join(',') + ']',
+        ...tin.contours.map((path) => '      contour [' + path.join(',') + ']'),
+        ...tin.breaklines.map((path) => '      breakline [' + path.join(',') + ']'),
+        '    }',
+        '    existing ' + list(t.existing),
+      ].join(newline)
+    : ''
   if (create) {
     const building = spans.find((s) => s.kind === 'building')
     if (!building || source[building.end - 1] !== '}') throw Error('Expected a complete building')
@@ -91,9 +105,9 @@ function edit(source: string, t: TerrainGrid, create: boolean) {
         ' mm separation ' +
         t.separation +
         ' mm',
-      '    x ' + list(t.xs),
-      '    y ' + list(t.ys),
-      '    existing ' + list(t.existing),
+      ...(tin
+        ? ['    ' + terrainLines]
+        : ['    x ' + list(t.xs), '    y ' + list(t.ys), '    existing ' + list(t.existing)]),
       '    proposed ' + list(t.proposed),
       '  }',
       '',
@@ -111,6 +125,14 @@ function edit(source: string, t: TerrainGrid, create: boolean) {
   const masked = block.replace(/\/\/[^\r\n]*/g, (c) => ' '.repeat(c.length))
   const match = /\bexisting\s*\[([^\]]*)\]/.exec(masked)
   if (!match) throw Error('Cannot locate existing levels')
+  if (tin) {
+    const from = masked.search(/\btin\s*\{\s*points\s*\[/)
+    const start = from < 0 ? match.index : from,
+      end = match.index + match[0].length
+    if (block.slice(start, end).includes('//'))
+      throw Error('Review comments inside the surface being replaced')
+    return source.slice(0, span.start + start) + terrainLines + source.slice(span.start + end)
+  }
   const start = span.start + match.index + match[0].indexOf('[') + 1
   const parts = match[1]!.split(',')
   if (parts.length !== t.existing.length) throw Error('Review grid expressions')
@@ -168,7 +190,26 @@ export async function inspectSurvey(
       ? null
       : readSurveyDxf(options.text, options.dxfLayers, options, datum)
   const current = dxf ?? readSurveyPoints(options.text, options, datum)
-  const tin = dxf ? surveyTin(dxf.points, dxf.paths) : null
+  const storage = options.storage ?? (old?.tin ? 'tin' : 'grid')
+  if (storage !== 'tin' && storage !== 'grid') throw Error('Unknown terrain storage')
+  const native = storage === 'tin'
+  if (old?.tin && !native) throw Error('Cannot flatten a native TIN')
+  const tin = dxf || native ? surveyTin(current.points, dxf?.paths ?? []) : null
+  const topology: TerrainTin | null =
+    native && tin
+      ? {
+          points: current.points.map(([x, y]) => [x, y]),
+          faces: tin.faces,
+          contours: tin.paths.filter((p) => p.role === 'contour').map((p) => p.indices),
+          breaklines: tin.paths.filter((p) => p.role === 'breakline').map((p) => p.indices),
+        }
+      : null
+  if (old?.tin && topology && !old.xs.length) {
+    const signature = (t: TerrainTin) =>
+      JSON.stringify([t.points, t.faces.map((f) => [...f].sort((a, b) => a - b).join(',')).sort()])
+    if (signature(old.tin) !== signature(topology))
+      throw Error('TIN topology changed. Review the proposed surface before replacing it.')
+  }
   const priorFrame: SurveyFrame = { ...options }
   delete priorFrame.unit
   const prior = previous
@@ -191,21 +232,28 @@ export async function inspectSurvey(
   const xy = new Set(current.points.map(([x, y]) => x + '/' + y))
   if (check?.points.some(([x, y]) => xy.has(x + '/' + y)))
     throw Error('Control overlaps a survey vertex')
-  const grid = old ?? gridFor(create, current.points)
-  const points = grid.ys.flatMap((y) => grid.xs.map((x) => [x, y] as const))
+  const grid = old ?? gridFor(create, current.points, native)
+  const direct = native && !grid.xs.length
+  const points = direct
+    ? topology!.points
+    : grid.ys.flatMap((y) => grid.xs.map((x) => [x, y] as const))
   if (
-    (points.length + (check?.points.length ?? 0)) * current.points.length +
+    ((direct ? 0 : points.length) + (check?.points.length ?? 0)) * current.points.length +
       points.length * (prior?.points.length ?? 0) >
     10000000
   )
     throw Error('Reduce grid or survey density')
   const cells = points.map(([x, y], i) => {
-    const observation = tin
-      ? tin.sample(x, y, radiusM * 1000)
-      : interpolate(current.points, x, y, radiusM * 1000)
+    const observation = direct
+      ? { z: current.points[i]![2], distanceMm: 0, method: 'measured' }
+      : tin
+        ? tin.sample(x, y, radiusM * 1000)
+        : interpolate(current.points, x, y, radiusM * 1000)
     const baseline = prior
       ? (interpolate(prior.points, x, y, radiusM * 1000)?.z ?? null)
-      : (grid.existing[i] ?? null)
+      : grid.tin && !direct
+        ? grade(grid, x, y, 'existing')
+        : (grid.existing[i] ?? null)
     return {
       x,
       y,
@@ -217,16 +265,27 @@ export async function inspectSurvey(
   const heights = cells.flatMap((c) => (c.observation ? [c.observation.z] : []))
   const deltas = cells.flatMap((c) => (c.deltaMm === null ? [] : [c.deltaMm]))
   const missing = points.length - heights.length
-  const updated: TerrainGrid = { ...grid, existing: heights, proposed: old?.proposed ?? heights }
+  const existing = native ? current.points.map((p) => p[2]) : heights
+  const updated: TerrainGrid = {
+    ...grid,
+    ...(topology ? { tin: topology } : {}),
+    existing,
+    proposed: old?.proposed ?? existing,
+  }
   let candidate: string | null = null
   if (!missing) {
     candidate = edit(source, updated, !old)
+    if (new TextEncoder().encode(candidate).length > 262144)
+      throw Error('Terrain exceeds 256 KiB. Reduce the survey extent.')
     const result = compile(candidate)
     if (!result.success) throw Error(result.diagnostics[0]?.message ?? 'Invalid terrain')
     const actual = result.model.routingMm?.terrain
     if (
       !actual ||
-      JSON.stringify(actual.existing) !== JSON.stringify(heights) ||
+      JSON.stringify(actual.existing) !== JSON.stringify(existing) ||
+      JSON.stringify(actual.tin ?? null) !== JSON.stringify(topology) ||
+      JSON.stringify(actual.xs) !== JSON.stringify(grid.xs) ||
+      JSON.stringify(actual.ys) !== JSON.stringify(grid.ys) ||
       JSON.stringify(actual.proposed) !== JSON.stringify(updated.proposed) ||
       JSON.stringify(actual.buried) !== JSON.stringify(updated.buried)
     )
@@ -235,7 +294,7 @@ export async function inspectSurvey(
   const checks = check?.points.map((point) => {
     const [x, y, z] = point
     const tinZ = tin?.sample(x, y)?.z
-    const gridZ = missing ? null : grade(updated, x, y, 'existing')
+    const gridZ = missing || native ? null : grade(updated, x, y, 'existing')
     return {
       point,
       tinDeltaMm: tinZ === undefined ? null : tinZ - z,
@@ -243,20 +302,20 @@ export async function inspectSurvey(
     }
   })
   const report = {
-    tin:
-      tin && dxf
-        ? {
-            vertices: dxf.points,
-            faces: tin.faces,
-            edges: tin.edges,
-            paths: dxf.paths,
-            spots: dxf.spots,
-            inventory: dxf.inventory,
-            omitted: dxf.omitted,
-            selection: options.dxfLayers,
-            gridLineMaxMm: missing ? null : lineFit(updated, dxf.points, tin.edges),
-          }
-        : null,
+    storage,
+    tin: tin
+      ? {
+          vertices: current.points,
+          faces: tin.faces,
+          edges: tin.edges,
+          paths: tin.paths,
+          spots: dxf?.spots ?? current.points.map((_, i) => i),
+          inventory: dxf?.inventory ?? null,
+          omitted: dxf?.omitted ?? 0,
+          selection: options.dxfLayers,
+          gridLineMaxMm: missing || native ? null : lineFit(updated, current.points, tin.edges),
+        }
+      : null,
     controls:
       controls && check && checks
         ? {
@@ -266,7 +325,7 @@ export async function inspectSurvey(
             duplicates: check.duplicates,
             checks,
             tin: tin ? residualStats(checks.map((p) => p.tinDeltaMm)) : null,
-            grid: missing ? null : residualStats(checks.map((p) => p.gridDeltaMm)),
+            grid: missing || native ? null : residualStats(checks.map((p) => p.gridDeltaMm)),
           }
         : null,
     sourceRevision: await revision(source),
@@ -300,7 +359,7 @@ export async function inspectSurvey(
     deltaMaxMm: deltas.length ? Math.max(...deltas) : null,
     before: old ? earthworks(old) : null,
     after: missing ? null : earthworks(updated),
-    fit: missing ? null : residuals(current.points, updated),
+    fit: missing || native ? null : residuals(current.points, updated),
   }
   return {
     report,

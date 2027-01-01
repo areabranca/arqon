@@ -172,10 +172,15 @@ export function TinMap({ report: r }: { report: Report }) {
           : t('Show triangles', 'Mostrar triângulos')}
       </button>
       <small>
-        {t(
-          'Only the sampled grid goes into .arq. Keep the DXF and report.',
-          'Só a grelha amostrada passa ao .arq. Conserve o DXF e o relatório.',
-        )}
+        {r.storage === 'tin'
+          ? t(
+              'The .arq keeps the vertices, faces, contours and breaklines.',
+              'O .arq conserva vértices, faces, curvas e linhas de quebra.',
+            )
+          : t(
+              'Only the sampled grid goes into .arq. Keep the DXF and report.',
+              'Só a grelha amostrada passa ao .arq. Conserve o DXF e o relatório.',
+            )}
         {tin.gridLineMaxMm !== null && (
           <>
             {' '}
@@ -212,7 +217,7 @@ export function Controls({ controls: c }: { controls: NonNullable<Report['contro
             <tr>
               <th>XY (m)</th>
               {c.tin && <th>Δ TIN</th>}
-              <th>Δ {t('grid', 'grelha')}</th>
+              {c.grid && <th>Δ {t('grid', 'grelha')}</th>}
             </tr>
           </thead>
           <tbody>
@@ -222,7 +227,7 @@ export function Controls({ controls: c }: { controls: NonNullable<Report['contro
                   {x / 1000}, {y / 1000}
                 </td>
                 {c.tin && <td>{tinDeltaMm ?? '—'}</td>}
-                <td>{gridDeltaMm ?? '—'}</td>
+                {c.grid && <td>{gridDeltaMm ?? '—'}</td>}
               </tr>
             ))}
           </tbody>
@@ -241,7 +246,13 @@ export function GridContours({
   interval: number
   change: (n: number) => void
 }) {
-  const { xy } = projection(grid.xs, grid.ys)
+  const tin = grid.tin
+  const { xy } = tin
+    ? projection(
+        tin.points.map((p) => p[0]),
+        tin.points.map((p) => p[1]),
+      )
+    : projection(grid.xs, grid.ys)
   const { lo, hi, step, segments } = gridContours(grid, interval || 250)
   const paths = new Map<number, string[]>()
   for (const [a, b] of segments) {
@@ -252,11 +263,35 @@ export function GridContours({
   }
   return (
     <details className="topo">
-      <summary>{t('Existing grid contours', 'Curvas de nível da grelha existente')}</summary>
+      <summary>
+        {tin
+          ? t('TIN · Contours and breaklines', 'TIN · Curvas e linhas de quebra')
+          : t('Existing grid contours', 'Curvas de nível da grelha existente')}
+      </summary>
+      {tin && (
+        <p data-native-tin>
+          {tin.points.length} {t('vertices', 'vértices')} · {tin.faces.length}{' '}
+          {tin.faces.length === 1 ? t('triangle', 'triângulo') : t('triangles', 'triângulos')}
+          <br />
+          <b style={{ color: contour }}>
+            ━ {tin.contours.length}{' '}
+            {tin.contours.length === 1 ? t('contour', 'curva') : t('contours', 'curvas')}
+          </b>{' '}
+          ·{' '}
+          <b style={{ color: breakline }}>
+            ━ {tin.breaklines.length}{' '}
+            {tin.breaklines.length === 1 ? t('breakline', 'quebra') : t('breaklines', 'quebras')}
+          </b>
+        </p>
+      )}
       <label>
         {t('3D · Minimum interval (m)', '3D · Equidistância mínima (m)')}
         <select value={interval} onChange={(e) => change(+e.target.value)}>
-          <option value="0">{t('Hide in 3D', 'Ocultar em 3D')}</option>
+          <option value="0">
+            {tin
+              ? t('Survey lines only', 'Apenas linhas do levantamento')
+              : t('Hide in 3D', 'Ocultar em 3D')}
+          </option>
           {[0.1, 0.25, 0.5, 1, 2, 5].map((h) => (
             <option key={h} value={h * 1000}>
               {h}
@@ -267,7 +302,7 @@ export function GridContours({
       <small>
         {(lo + grid.datum) / 1000} … {(hi + grid.datum) / 1000} m · Δ {step / 1000} m
       </small>
-      {paths.size ? (
+      {paths.size || tin ? (
         <svg
           className="topoMap"
           viewBox="0 0 300 208"
@@ -277,13 +312,29 @@ export function GridContours({
             <path
               key={z}
               d={lines.join('')}
-              stroke={contour}
+              stroke={tin ? '#9eb6b4' : contour}
               strokeWidth={Number.isInteger(z) ? 2 : 1}
               fill="none"
             >
               <title>{+z.toFixed(3)} m</title>
             </path>
           ))}
+          {tin &&
+            [tin.contours, tin.breaklines].map((lines, k) =>
+              lines.map((path, i) => (
+                <polyline
+                  key={k + '-' + i}
+                  points={path.map((j) => xy([...tin.points[j]!, grid.existing[j]!])).join(' ')}
+                  stroke={k ? breakline : contour}
+                  strokeWidth="2"
+                  fill="none"
+                >
+                  <title>
+                    {path.map((j) => (grid.existing[j]! + grid.datum) / 1000).join(' → ')} m
+                  </title>
+                </polyline>
+              )),
+            )}
         </svg>
       ) : (
         <p>{t('No contours at this interval', 'Sem curvas para esta equidistância')}</p>

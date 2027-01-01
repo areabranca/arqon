@@ -734,8 +734,10 @@ export interface TerrainGrid {
   existing: number[]
   floor: string
   id: string
+  pads?: BuildingPad[] | null
   proposed: number[]
   separation: number
+  tin?: TerrainTin | null
   xs: number[]
   ys: number[]
 }
@@ -744,6 +746,35 @@ export interface BuriedRun {
   id: string
   kind: string
   path: [number, number, number][]
+}
+export interface BuildingPad {
+  /**
+   * @minItems 2
+   * @maxItems 2
+   */
+  at: [number, number]
+  cut: number
+  endLine: number
+  fill: number
+  id: string
+  level: number
+  line: number
+  /**
+   * @minItems 2
+   * @maxItems 2
+   */
+  size: [number, number]
+  walls: PadWall[]
+}
+export interface PadWall {
+  side: string
+  thickness: number
+}
+export interface TerrainTin {
+  breaklines: number[][]
+  contours: number[][]
+  faces: [number, number, number][]
+  points: [number, number][]
 }
 export interface Ventilation {
   ducts: AirDuct[]

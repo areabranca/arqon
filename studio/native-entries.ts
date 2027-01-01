@@ -34,7 +34,7 @@ export function nativeEntries(text: string, model: Model, spans: Span[]) {
         }
       }
       for (const token of block.matchAll(
-        /\b(node|pipe|duct|vent|zone|buried|passage|member|opening|membrane|perimeterDrain)\s+([A-Za-z][A-Za-z0-9_]*)\b/g,
+        /\b(node|pipe|duct|vent|zone|pad|buried|passage|member|opening|membrane|perimeterDrain)\s+([A-Za-z][A-Za-z0-9_]*)\b/g,
       )) {
         const start = parent.start + token.index
         const kind = token[1]!,
@@ -60,7 +60,8 @@ export function nativeEntries(text: string, model: Model, spans: Span[]) {
   }
   const grid=model.routingMm?.terrain
   if(grid){
-    add(grid.floor,'terrain',grid.id,grid.id,'terrain',{Datum:grid.datum/1000+' m',Grid:grid.xs.length+' × '+grid.ys.length})
+    add(grid.floor,'terrain',grid.id,grid.id,'terrain',{Datum:grid.datum/1000+' m',...(grid.tin?{TIN:grid.tin.points.length+' / '+grid.tin.faces.length,Contours:String(grid.tin.contours.length),Breaklines:String(grid.tin.breaklines.length)}:{Grid:grid.xs.length+' × '+grid.ys.length})})
+    for(const p of grid.pads??[])add(grid.floor,'terrain',grid.id,p.id,'pad',{Size:p.size.map(v=>v/1000).join(' × ')+' m',Level:p.level/1000+' m',Cut:p.cut+'H:1V',Fill:p.fill+'H:1V'},'pad')
     for(const d of grid.buried)add(grid.floor,'terrain',grid.id,d.id,'buried',{Service:d.kind,Diameter:d.diameter+' mm',Cover:grid.cover+' mm'},'buried')
   }
   for(const s of perimeterReview(model)){

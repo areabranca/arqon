@@ -1,6 +1,7 @@
 import {attachSiteWalls} from './site-walls.js'
 import {attachSkylights} from './skylights.js'
 import {attachPlacements,placement} from './placement.js'
+import {grading} from './terrain-grid.js'
 import { attachMembranes } from './membranes.js'
 import type { Model, Result, Wall } from './model.js'
 import { thermal, insulation } from './thermal.js'
@@ -222,6 +223,7 @@ export function withReturns(raw: (s: string) => Result) {
     )
       return r
     try {
+      if(r.model.routingMm?.terrain?.pads?.length)grading(r.model.routingMm.terrain)
       attachMembranes(r.model, s)
       attachSiteWalls(r.model,s)
       attachSkylights(r.model,s)
@@ -254,7 +256,7 @@ export function withReturns(raw: (s: string) => Result) {
         diagnostics: [
           {
             line: Number(message.match(/at line (\d+)/)?.[1] ?? 1),
-            code: message.includes('@siteWall') ? 'W060' : message.includes('@skylight') ? 'K058' : message.includes('@placement') ? 'F055' : message.includes('@masonry') ? 'M053' : message.includes('@rainfall')
+            code: message.includes('grading') ? 'P073' : message.includes('@siteWall') ? 'W060' : message.includes('@skylight') ? 'K058' : message.includes('@placement') ? 'F055' : message.includes('@masonry') ? 'M053' : message.includes('@rainfall')
               ? 'H052'
               : message.includes('@stormwater')
                 ? 'S051'

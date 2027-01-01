@@ -14,6 +14,7 @@ mod materials;
 pub mod model;
 mod physical;
 mod routing;
+mod tin;
 mod shutters;
 mod sills;
 mod slats;

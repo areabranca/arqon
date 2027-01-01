@@ -1,4 +1,4 @@
-# Importação e reconciliação de levantamentos · RC.18.73
+# Importação e reconciliação de levantamentos · RC.18.74
 
 ## Levantamento DXF do ZWCAD
 
@@ -11,7 +11,9 @@ Abra [Terrain.arq](../examples/terrain.arq) no Studio e escolha **Terreno → Te
 | TALUDE | Linhas de quebra | POLYLINE 3D com cota variável |
 | LEGENDA | Ignorar | Texto de anotação |
 
-O mapa mostra 15 vértices, 16 triângulos, curvas a verde, a quebra a laranja e controlos interiores a roxo. Mude TALUDE para **Curvas de nível** e volte a pré-visualizar para confirmar o bloqueio por cota variável. Reponha **Linhas de quebra**. A grelha de 3 × 3 tem seis coincidências e três interpolações. O desvio vertical máximo ao longo das linhas é 83,33 mm. Num modelo novo com a mesma origem, cota zero e recuo nulo, experimente 13 colunas e 3 linhas. Neste ensaio as linhas coincidem então com as colunas e o desvio nas linhas desaparece.
+O mapa mostra 15 vértices, 16 triângulos, curvas a verde, a quebra a laranja e controlos interiores a roxo. Mude TALUDE para **Curvas de nível** e volte a pré-visualizar para confirmar o bloqueio por cota variável. Reponha **Linhas de quebra**. O Studio seleciona **TIN nativa** ao carregar o DXF. Os seis pontos coincidentes e as três interpolações verificam a cobertura da grelha proposta. A superfície existente conserva os 16 triângulos. Compare o [resultado em .arq](../examples/terrain-tin.arq) com a [descrição da TIN](./terrain.md).
+
+Para reproduzir o ensaio da versão anterior, escolha **Grelha amostrada** antes de aplicar e volte a pré-visualizar. Na grelha de 3 × 3 o desvio vertical máximo ao longo das linhas é 83,33 mm. Num modelo novo com a mesma origem, cota zero e recuo nulo, experimente 13 colunas e 3 linhas. Neste ensaio as linhas coincidem então com as colunas e o desvio nas linhas desaparece.
 
 ### Preparar a entrega do topógrafo
 
@@ -20,14 +22,14 @@ O mapa mostra 15 vértices, 16 triângulos, curvas a verde, a quebra a laranja e
 3. Classifique apenas as layers pretendidas. Na mesma layer pode selecionar pontos e linhas separadamente. Separe curvas e quebras em layers distintas. Use POINT com Z explícito, LWPOLYLINE com elevação no grupo 38, POLYLINE 2D com elevação no grupo 30 do cabeçalho, POLYLINE 3D com Z por vértice ou LINE com Z nas duas extremidades. São aceites linhas abertas e fechadas. As curvas têm cota constante ao milímetro.
 4. Para um talude ou muro selecione as linhas de topo e de pé com posições XY distintas. A superfície admite uma altura por XY. Corrija cotas contraditórias, segmentos degenerados e cruzamentos sem nó comum no desenho de origem. Nos encontros, a altura do vértice deve ser compatível com a interpolação do segmento. Para arcos ou entidades inclinadas fora do plano XY de referência, prepare segmentos retos em coordenadas mundiais. Não há leitura de DWG binário, cotas de blocos, textos, splines ou geometria em papel.
 5. Em **Controlos independentes**, carregue um XYZ ou CSV separado com data e unidade próprias no mesmo referencial. Os controlos não entram na construção da rede triangular irregular (TIN). O importador rejeita coincidências com vértices do levantamento. Confirme a independência das medições em campo.
-6. Pré-visualize e descarregue o relatório JSON. Reveja a cobertura, os desvios e as quantidades antes de aplicar. O relatório conserva as revisões, a seleção, os vértices locais em mm e as ligações por índices de base zero. Guarde-o com o DXF e os controlos. A fonte .arq recebe a grelha amostrada. A TIN e as linhas originais ficam no relatório. A grelha pode suavizar desníveis, inclusive no IFC e nos volumes calculados.
-7. Após aplicar, abra **Curvas de nível da grelha existente**. Passe o cursor sobre as curvas para consultar cotas absolutas. Para as ver em 3D escolha a equidistância mínima e mostre a superfície existente ou ambas. O intervalo aumenta automaticamente para limitar a vista a 40 níveis.
+6. Pré-visualize e descarregue o relatório JSON. Reveja a cobertura, os desvios e as quantidades antes de aplicar. O relatório conserva as revisões, a seleção, os vértices locais em mm e as ligações por índices de base zero. Guarde-o com o DXF e os controlos. Em **TIN nativa**, o .arq recebe posições, cotas, faces e percursos por índices. Os nomes de layers, o alinhamento e os controlos ficam no relatório. Em **Grelha amostrada**, o .arq recebe as cotas interpoladas e pode haver perda de detalhe na representação, nos volumes e no IFC.
+7. Após aplicar, abra **TIN · Curvas e linhas de quebra** ou **Curvas de nível da grelha existente**, conforme o modo escolhido. Passe o cursor sobre as curvas para consultar cotas absolutas. Para as ver em 3D escolha a equidistância mínima e mostre a superfície existente ou ambas. O intervalo aumenta automaticamente para limitar a vista a 40 níveis.
 
 ### Conferir a superfície
 
-A triangulação de Delaunay com restrições conserva as curvas e quebras como arestas, subdivididas quando há vértices intermédios. Em cada nó da grelha, o raio limita a distância aos vértices com peso na interpolação. Sem cobertura integral, a aplicação fica bloqueada. A TIN ocupa o invólucro convexo dos dados e não recorta vazios, a parcela ou áreas sem levantamento no interior. Verifique os triângulos sobre valas e zonas pouco amostradas.
+A triangulação de Delaunay com restrições conserva as curvas e quebras como arestas, subdivididas quando há vértices intermédios. Em cada nó da grelha, o raio limita a distância aos vértices com peso na interpolação. A aplicação exige cobertura de todos os nós de uma grelha preexistente. Ao criar uma TIN sem grelha, usam-se diretamente os vértices do levantamento. O raio não recorta triângulos. A TIN importada ocupa o invólucro convexo dos dados e não recorta vazios, a parcela ou áreas sem levantamento no interior. Verifique os triângulos sobre valas e zonas pouco amostradas.
 
-O controlo compara a TIN completa e a grelha resultante em separado. Δ é a cota da superfície menos a observação, ao milímetro. O RMS exclui os pontos exteriores. O ajuste nos próprios vértices e o desvio nas linhas medem a perda de representação na grelha. Nenhum destes indicadores certifica a precisão do levantamento.
+O controlo compara a TIN completa e, se optar pela amostragem, também a grelha existente reconstruída. Δ é a cota da superfície menos a observação, ao milímetro. O RMS exclui os pontos exteriores. O ajuste nos próprios vértices e o desvio nas linhas medem a perda de representação na grelha. Nenhum destes indicadores certifica a precisão do levantamento.
 
 | Controlo | XY local (m) | Δ TIN | Δ grelha |
 | --- | --- | ---: | ---: |
@@ -80,7 +82,7 @@ C;150007;50010;124,500
 
 ## Criar um terreno
 
-Sem um bloco terrain, selecione o piso, a cota absoluta do seu zero, as dimensões da grelha e o recuo ao retângulo envolvente dos pontos. Escolha também os objetivos de recobrimento e afastamento. A grelha é regular e as duas superfícies começam iguais. Modele a proposta depois da importação. Se o limite do levantamento for irregular, reveja os cantos e o recuo. Um recuo reduz a área modelada.
+Sem um bloco terrain, escolha **TIN nativa** para iniciar ambas as fases com a mesma triangulação. Para uma grelha, selecione o piso, a cota absoluta do seu zero, as dimensões da grelha e o recuo ao retângulo envolvente dos pontos. Escolha também os objetivos de recobrimento e afastamento. A grelha é regular e as duas superfícies começam iguais. Modele a proposta depois da importação. Se o limite do levantamento for irregular, reveja os cantos e o recuo. Um recuo reduz a área modelada.
 
 ## Interpretar a pré-visualização
 
@@ -117,7 +119,7 @@ import { surveyDxfLayers, previewTerrainSurvey } from '@areabranca/arqon'
 
 console.table(surveyDxfLayers(dxf).layers)
 const { report } = await previewTerrainSurvey(source, {
-  text: dxf, date: '2026-12-10', origin: [50000, 150000],
+  storage: 'tin', text: dxf, date: '2026-12-10', origin: [50000, 150000],
   vertical: 'absolute', radiusM: 8,
   dxfLayers: [
     { layer: 'COTAS', role: 'points' },
@@ -126,7 +128,9 @@ const { report } = await previewTerrainSurvey(source, {
   ],
   controls: { text: csvControls, date: '2026-12-11' }
 })
-console.log(report.tin?.gridLineMaxMm, report.controls)
+console.log(report.tin?.faces, report.after, report.controls)
 ```
+
+No SDK e no MCP, indique storage igual a tin para importar a triangulação nativa. Por compatibilidade, a ausência da opção mantém o modo de grelha nos projetos anteriores. Uma TIN existente não se converte implicitamente em grelha. Para uma nova TIN no SDK, create recebe floor, datumM, coverMm e separationMm. O MCP analisa apenas terrenos já declarados.
 
 Consulte também [o guia do terreno e das redes enterradas](./terrain.md).

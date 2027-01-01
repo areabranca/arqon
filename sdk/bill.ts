@@ -54,7 +54,7 @@ export const billChapters = [
 export type BillChapter = (typeof billChapters)[number]
 /** Items that are not a point, a box or a system. */
 export type BillItem =
-  | 'foundation' | 'service_opening' | 'sleeve' | 'site_cut' | 'site_fill' | 'buried_run' | 'base_liner' | 'perimeter_drain' | 'drain_gravel' | 'geotextile'
+  | 'foundation' | 'service_opening' | 'sleeve' | 'site_cut' | 'site_fill' | 'pad_wall' | 'buried_run' | 'base_liner' | 'perimeter_drain' | 'drain_gravel' | 'geotextile'
   | PointType
   | `box_${BoxType}`
   | `system_${ServiceSystem}`
@@ -393,6 +393,8 @@ export function billOfQuantities(model: Model): BillRow[] {
   }
   const earth=terrainReview(model)
   if(earth){
+    for(const pad of earth.pads)for(const wall of pad.walls)if(wall.volumeM3>0)
+      add('structure','pad_wall',earth.floor,'m3',wall.volumeM3,[earth.id,pad.id,wall.side].join('/'))
     add('structure','site_cut',earth.floor,'m3',earth.cutM3,earth.id)
     add('structure','site_fill',earth.floor,'m3',earth.fillM3,earth.id)
     for(const d of earth.runs)if(d.id.startsWith('Buried/'))add('tubes','buried_run',earth.floor,'m',d.lengthM,d.id,{detail:d.kind+' · Ø '+d.diameter+' mm'})

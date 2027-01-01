@@ -75,6 +75,7 @@ const tools = [
             unit:{enum:['m','cm','mm']},vertical:{enum:['absolute','relative']},
             origin:{type:'array',items:{type:'number'},minItems:2,maxItems:2,description:'Grid origin in metres'},
             rotationDeg:{type:'number'},offsetM:{type:'number'},radiusM:{type:'number',exclusiveMinimum:0},
+            storage:{enum:['tin','grid']},
             dxfLayers:{type:'array',minItems:1,items:object({layer:{type:'string'},role:{enum:['points','contour','breakline']}})},
             controls:object({text:{type:'string',maxLength:1048576,description:'Independent inline XYZ or CSV, excluded from the TIN'},date:{type:'string'},unit:{enum:['m','cm','mm']}},['text','date']),
             previous:object({text:{type:'string',maxLength:1048576},date:{type:'string'},unit:{enum:['m','cm','mm']}},['text','date']),
@@ -271,7 +272,7 @@ async function call(name: string, args: ChangeRequest) {
     if('terrainSurvey' in args){
       const o=args.terrainSurvey
       if(Object.keys(args).length!==1||!o||typeof o!=='object'||Array.isArray(o)||
-        Object.keys(o).some(k=>!['text','date','unit','vertical','origin','rotationDeg','offsetM','radiusM','previous','dxfLayers','controls'].includes(k)))
+        Object.keys(o).some(k=>!['text','date','unit','vertical','origin','rotationDeg','offsetM','radiusM','previous','dxfLayers','controls','storage'].includes(k)))
         throw Error('Use terrainSurvey alone with inline point data')
       if('previous' in o&&(!o.previous||typeof o.previous!=='object'||Array.isArray(o.previous)||Object.keys(o.previous).some(k=>!['text','date','unit'].includes(k))))
         throw Error('Invalid previous survey')
@@ -402,7 +403,7 @@ for await (const line of createInterface({ input: process.stdin, crlfDelay: Infi
       result: {
         protocolVersion: versions.mcp,
         capabilities: { tools: {} },
-        serverInfo: { name: 'arqon', version: '1.0.0-rc.18.73' },
+        serverInfo: { name: 'arqon', version: '1.0.0-rc.18.75' },
       },
     })
   else if (method === 'ping') send(id, { result: {} })

@@ -1590,29 +1590,43 @@ dialog button {
 .studio header .project {min-width:0}
 .studio header .project select {max-width:18vw}
 .studio header>button,.studio header .locale {flex-shrink:0}
+@media(max-width:1490px){
+ .studio header .saved {display:none}
+}
 @media(max-width:1350px){
- .studio header .saved,.quick kbd {display:none}
+ .quick kbd {display:none}
 }
 @media(max-width:1100px){
  .studio header .open span {display:none}
  .studio header .project {margin-left:0;padding-left:9px}
 }
+@media(min-width:851px) and (max-width:960px){
+ .studio header .brand-text {display:none}
+}
 @media(max-width:850px){
  .studio {grid-template-rows:92px 38px minmax(0,1fr) 30px}
- .studio[data-pane]>header {display:grid;grid-template-columns:auto minmax(0,1fr) auto auto;gap:4px 7px;padding:5px 10px}
- .studio header .project {border:none;margin:0;padding:0;max-width:none;grid-column:2/4}
+ .studio[data-pane]>header {display:grid;grid-template-columns:auto minmax(0,1fr) auto auto auto auto;gap:4px 5px;padding:5px 9px}
+ .studio header .project {border:none;margin:0;padding:0;max-width:none;grid-column:2/6}
  .studio header .project select {width:100%;max-width:100%}
  .studio header .spacer,.studio header .project svg {display:none}
- .studio header .locale {grid-row:1;grid-column:4}
+ .studio header .locale {grid-row:1;grid-column:6}
  .studio header .quick {grid-row:2;grid-column:1;justify-self:start}
- .studio header .quick svg {display:block}
+ .studio header .quick svg,.studio header .command-menu button svg {display:block}
  .studio header button:not(.monaco-editor *) {padding:0 6px!important}
  .studio header .open {grid-column:2}
  .studio header .brand-text {display:none}
- .studio header .ifc-export {grid-column:3}
- .studio header .primary {grid-column:4}
+ .studio header .cad-open {grid-column:3}
+ .studio header .ifc-export {grid-column:4}
+ .studio header .ifc-export+.ifc-export {grid-column:5}
+ .studio header .primary {grid-column:6}
+ .studio header>button {grid-row:2}
+ .studio .command-menu section button:not(.monaco-editor *) {height:auto;min-height:40px;text-align:left;white-space:normal}
  .studio:not([data-pane='Code']) .source,.studio:not([data-pane='View']) .viewer,.studio:not([data-pane='Inspect']) aside {height:100%}
  .studio .status {overflow-x:auto}
+}
+@media(max-width:375px){
+ .studio[data-pane]>header {gap:4px 3px;padding-inline:5px}
+ .studio[data-pane]>header>button:not(.monaco-editor *) {padding-inline:3px!important;font-size:11px}
 }
 @media(max-width:480px){
  .studio .viewerbar {padding:0 5px!important;gap:4px}
@@ -1685,3 +1699,9 @@ dialog button {
 .topo .controlList th {text-align:right}
 .topo .topoMap {display:block;width:100%;background:#f4f9f8;border-radius:8px}
 .topo .report {grid-template-columns:minmax(0,1fr)}
+@media(max-width:1250px){.studio header .quick span {display:none}}
+.topo[data-grading] {scroll-margin-top:10px}
+.topo[data-grading] .padPlan {display:block;width:100%;height:145px;background:#f4f9f8}
+.topo[data-grading] small {display:block;line-height:1.45}
+.topo[data-grading] .pad-cut {color:#95410c}
+.topo[data-grading] .pad-fill {color:#00634f}

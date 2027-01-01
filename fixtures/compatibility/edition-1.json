@@ -337,17 +337,18 @@
   },
   "schemas": {
     "./changes.schema.json": "8ac3c5fb8badb927c026154fbdd9cf77dfa2207af790a7260ea219e4adbc2590",
-    "./model.schema.json": "fb68e6c9f4f82350b5264ecbf78e819ebb6cf64ae30b5bab17e6b7447f40b816",
-    "./result.schema.json": "9b6e575d0a1eb37c3b3b1573255e0bdfd901c3f0208816778a905733caeb1990"
+    "./model.schema.json": "ce601d2a5ed6aa07891a1b4df8667c99becec14e7c362b8969677fe3b8b30979",
+    "./result.schema.json": "21a6c048c43b1afae0b98e78688f744522c783d8fbdee030dfda17baa0dd6bc4"
   },
   "declarations": {
-    "dist/sdk/index.d.ts": "34d3887165fa33d7179f243eedc4d60a35771d6fe70a1b8d631cefab2f319608",
+    "dist/sdk/index.d.ts": "8db12257e3d9bb27be004a4c851af2a609d72af9b54793ab11baef72360ebd8a",
     "dist/sdk/survey-dxf.d.ts": "993fc75ba8a8a9ae13f4124c6e29606f4526c0f12de2ca4cac2ce70a1b453e15",
     "dist/sdk/survey-points.d.ts": "9292e464b73b444d70a60b23d0d89a42030b282aa169d65af801281d3fb31ff9",
-    "dist/sdk/terrain-grid.d.ts": "b0d00c59b1a7ec540b549d9c02f84c5c5a280aa082f2f5225ea12f6d6c313b04",
-    "dist/sdk/model.d.ts": "a975f75d416fc1fbc5c679549dcadb08cb3b1ba569a2a95c36d75b3c0ca5c7e3",
-    "dist/sdk/survey-import.d.ts": "65a55c4416e744a0dfeed2607d0b5f8a5eb8986c1378f6b3f760fa9ccf419597",
-    "dist/sdk/terrain.d.ts": "9964e12dede92f04eacbcef738e2a0fda1f1e9be0dab5b5d65a557c82aa282ad",
+    "dist/sdk/terrain-grid.d.ts": "bb42c8c64a447e6f53e4f9f97a4e89a34b74b0deeaefdec713adf58f85134c01",
+    "dist/sdk/model.d.ts": "879f3b16fe7f9161d68ef936ec70f52bc24637e898064278614a38b4bfe0dc33",
+    "dist/sdk/grading.d.ts": "3b64d2f844db1c1fb667e3d7b332a83cc8ba6d7527883e258cbce364eee177b5",
+    "dist/sdk/survey-import.d.ts": "0162227586cd2b18b7431c11320049109d37fbc93bce15847d991c05f9ac0c89",
+    "dist/sdk/terrain.d.ts": "4ddb169fc556fb34c0047ff36cb18ec02bca27f8ca9836cfb69ae04c4d1be998",
     "dist/sdk/perimeter.d.ts": "3a9aac5ed8e2b46ed39096f1d9062c8fdb377e2dfed0b3ea05267343401f10c6",
     "dist/sdk/foundation-geometry.d.ts": "20ff9759348afe146b20ce07a9c571c157888d00d473fae910ff250167829685",
     "dist/sdk/studies.d.ts": "3e5071375d4eff3954fcca58275a1e772b81b8698dfad30a422df552d767bebf",
@@ -364,7 +365,7 @@
     "dist/sdk/interior.d.ts": "a5a7817e3358064a14b360363a548b58e06792c75437784a39f1fda802aadb87",
     "dist/sdk/installation.d.ts": "ce0223b55adc8e183581f4960e3895831a9f59d204480cbeb0212d8d64aea061",
     "dist/sdk/surfaces.d.ts": "853151aaf95ed40428fc18115d98ef56d5845e1a3dc87e7d751c9959ffbc7657",
-    "dist/sdk/bill.d.ts": "5d208336f305d69661a0183958ad3b589dab147a45eef5717f94bf54eea64cb4",
+    "dist/sdk/bill.d.ts": "3591ecd86f6603813c986c41b5e64dc1b5ab1eb0367990b9315a621cb39fb570",
     "dist/sdk/slats.d.ts": "62eba573e1b33101102419bc9060c8209adee5129169a016e0e48c3c6a0c18a8",
     "dist/sdk/circuits.d.ts": "fae373a5778a9c75b6af78b64dbb7a01eabe946e13ebf2d9eecdcffba664b908",
     "dist/sdk/ifc.d.ts": "533b2f424dc5d2ac2cf57c553c76dfe917756daf049a1087f069b491f92643d3",
@@ -402,5 +403,5 @@
     "dist/sdk/vite.d.ts": "4bca8b411515b00255b389733a741a68a74edc71983aadba5820050cc8f9a127",
     "dist/sdk/arq.d.ts": "b8d0bb1f9ae3eb877095ab4b177232d5f23d9105b7a71e30de27d29180757051"
   },
-  "grammar": "5f2f851e16d6e6e6b7a68e008f81129c12ce468899ca8bd19fdc135a7879d73e"
+  "grammar": "cca92657e9c3e72a5c89ce3d7940e56bb2ab350dca754685bd38a535f17cd352"
 }

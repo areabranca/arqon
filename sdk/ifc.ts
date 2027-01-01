@@ -1,4 +1,4 @@
-import {terrainMesh,earthworks} from './terrain-grid.js'
+import {terrainMesh,earthworks,grading} from './terrain-grid.js'
 import {perimeterReview} from "./perimeter.js"
 import {foundations} from './foundations.js'
 import {foundationMesh} from './foundation-geometry.js'
@@ -404,8 +404,39 @@ export async function exportIFC(model: Model, options: IfcOptions = {}): Promise
       for(const stage of ['existing','proposed'] as const){
         const id='Terrain/'+grid.id+'/'+stage
         const part=product('GEOGRAPHICELEMENT',id,place(base),tessellation(false,terrainMesh(grid,stage)),'.TERRAIN.')
-        properties(id,part,{Stage:stage,FloorDatum:grid.datum/1000,PlanArea:quantities.areaM2,
+        properties(id,part,{Stage:stage,FloorDatum:grid.datum/1000,PlanArea:stage==='existing'?quantities.existingAreaM2:quantities.proposedAreaM2,
+          ...(grid.tin?{ComparisonArea:quantities.areaM2,Surface:stage==='existing'||!grid.xs.length?'TIN':'Grid'}:{}),
+          ...(stage==='proposed'&&grid.pads?.length?{Surface:'Graded TIN',BuildingPads:grid.pads.map(p=>p.id).join(', ')}:{}),
           CutVolume:stage==='proposed'?quantities.cutM3:null,FillVolume:stage==='proposed'?quantities.fillM3:null})
+      }
+      if(grid.tin && (grid.tin.contours.length || grid.tin.breaklines.length)){
+        const context=add('GEOMETRICREPRESENTATIONSUBCONTEXT',"'Annotation','Model',*,*,*,*,"+ctx+',$,.MODEL_VIEW.,$')
+        const tin=grid.tin
+        const coords=new Map<number,string>()
+        function vertex(i:number){
+          let ref=coords.get(i)
+          if(!ref){
+            const [x,y]=tin.points[i]!
+            ref=point(x/1000,y/1000,grid!.existing[i]!/1000)
+            coords.set(i,ref)
+          }
+          return ref
+        }
+        for(const [role,paths] of [['Contour',tin.contours],['Breakline',tin.breaklines]] as const){
+          if(!paths.length)continue
+          const id='Terrain/'+grid.id+'/existing/'+role
+          const lines=paths.map(path=>add('POLYLINE',list(path.map(vertex))))
+          const rep=add('SHAPEREPRESENTATION',context+",'Annotation','Curve3D',"+list(lines))
+          const shape=add('PRODUCTDEFINITIONSHAPE','$,$,('+rep+')')
+          const ref=root('ANNOTATION',id,id,[text(role),place(base),shape].join(','))
+          elements.push(ref)
+          properties(id,ref,{Host:'Terrain/'+grid.id+'/existing',Role:role,FloorDatum:grid.datum/1000})
+        }
+      }
+      for(const study of grading(grid)?.pads??[]) for(const w of study.walls)if(w.pieces.length){
+        const id='Terrain/'+grid.id+'/Pad/'+study.pad.id+'/'+w.side
+        const part=product('WALL',id,place(base),bodyMesh(...w.pieces),'.USERDEFINED.',true,text('Retaining wall'))
+        properties(id,part,{Host:study.pad.id,Side:w.side,Thickness:w.thickness/1000,MaxHeight:w.maxHeightM,NetArea:w.areaM2,NetVolume:w.areaM2*w.thickness/1000})
       }
       for(const d of grid.buried)for(const [i,p] of d.path.slice(1).entries()){
         const id='Buried/'+d.id+'/'+i

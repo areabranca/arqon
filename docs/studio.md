@@ -6,6 +6,14 @@ A local IFC can be opened in Studio as a measured reference. Converted walls and
 
 This document specifies that studio use. It separates the intended operating model from what the current release already supports.
 
+## Finding a construction tool
+
+Use **Search** or **Alt+K** to open any of the 20 construction views, import a terrain survey or edit building pads directly. Search accepts words in any order and ignores accents. For a project with terrain, **Building pads** above the 3D view opens the proposed surface and the editor in one action. Follow the [grading exercise](terrain.md) to compare a level change before applying it.
+
+Previously, a user looking for a pad or a drain had to know which inspector and mode contained the tool. A permanent button for every mode would obscure the model. Studio keeps the contextual pad button and makes the full set searchable. The survey importer remains separate from the CAD preview. The narrow layout keeps file actions and navigation on separate rows.
+
+For the office trial, ask a first-time user to find survey import, compare two pad levels, cancel an edit and locate a buried pipe. Record time to first preview, wrong panels opened, whether they distinguish relative and absolute levels and whether they notice a truncated slope. Compare these tasks with the previous build before drawing conclusions about time saved.
+
 ## Shared files and design studies
 
 Use **Project files** to review separate component, architecture, structure and services files together. Each combined draft is a snapshot. Use **Studies** for responsibility assignments, dimensions, north, sun and column loads. [Review the workflow and calculation assumptions](studies.md).

@@ -39,7 +39,8 @@ Point MCP at one complete compilable `.arq` file. For team analysis pass the exp
 
 ## Language rules
 
-- For elevation points use read_project with terrainSurvey and explicit inline data. Confirm units, dates and the local frame. Keep the report with the input revision. Never infer survey accuracy from reconstruction residuals. For DXF select layers explicitly, separate TIN and grid residuals, and report omitted entities, outside controls and gridLineMaxMm. See docs/topography.md.
+- For elevation points use read_project with terrainSurvey and explicit inline data. Confirm units, dates and the local frame. Keep the report with the input revision. Never infer survey accuracy from reconstruction residuals. For DXF select layers explicitly. Use storage tin for native survey geometry. Report omitted entities, outside controls and the common area of existing and proposed surfaces. Report gridLineMaxMm for sampled grids. Preserve tin points, faces, contours and breaklines. If axes precede tin they apply only to proposed heights. See docs/topography.md.
+- Declare each terrain pad after proposed and before buried. Keep the survey and base proposal unchanged. Compare project cut and fill against existing terrain and each pad against the base proposal. Flag boundary truncation and unresolved wall engineering.
 - Use terrain in read_project to compare cut and fill, outside-grid samples, vent levels and buried services. Distinguish project targets from regulations. Report remaining and truncated conflicts.
 - Check perimeter in read_project for membrane seams and downstream issues. A nominal outfall can still be blocked. Never assume a discharge is approved or adequately sized.
 - Compare foundations and crawlspaces in read_project. Report host, bore, sleeve, radial clearance and unresolved structural or sealing reviews. Never infer approval from a geometric fit.

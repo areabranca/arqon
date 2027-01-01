@@ -269,6 +269,65 @@
       ],
       "type": "string"
     },
+    "BuildingPad": {
+      "additionalProperties": false,
+      "properties": {
+        "at": {
+          "items": {
+            "type": "integer"
+          },
+          "maxItems": 2,
+          "minItems": 2,
+          "type": "array"
+        },
+        "cut": {
+          "type": "number"
+        },
+        "endLine": {
+          "minimum": 0,
+          "type": "integer"
+        },
+        "fill": {
+          "type": "number"
+        },
+        "id": {
+          "type": "string"
+        },
+        "level": {
+          "type": "integer"
+        },
+        "line": {
+          "minimum": 0,
+          "type": "integer"
+        },
+        "size": {
+          "items": {
+            "type": "integer"
+          },
+          "maxItems": 2,
+          "minItems": 2,
+          "type": "array"
+        },
+        "walls": {
+          "items": {
+            "$ref": "#/definitions/PadWall"
+          },
+          "type": "array"
+        }
+      },
+      "required": [
+        "at",
+        "cut",
+        "endLine",
+        "fill",
+        "id",
+        "level",
+        "line",
+        "size",
+        "walls"
+      ],
+      "type": "object"
+    },
     "BuriedRun": {
       "additionalProperties": false,
       "properties": {
@@ -1562,6 +1621,22 @@
         "door"
       ],
       "type": "string"
+    },
+    "PadWall": {
+      "additionalProperties": false,
+      "properties": {
+        "side": {
+          "type": "string"
+        },
+        "thickness": {
+          "type": "integer"
+        }
+      },
+      "required": [
+        "side",
+        "thickness"
+      ],
+      "type": "object"
     },
     "PerimeterDrain": {
       "additionalProperties": false,
@@ -2946,6 +3021,15 @@
         "id": {
           "type": "string"
         },
+        "pads": {
+          "items": {
+            "$ref": "#/definitions/BuildingPad"
+          },
+          "type": [
+            "array",
+            "null"
+          ]
+        },
         "proposed": {
           "items": {
             "type": "integer"
@@ -2954,6 +3038,16 @@
         },
         "separation": {
           "type": "integer"
+        },
+        "tin": {
+          "anyOf": [
+            {
+              "$ref": "#/definitions/TerrainTin"
+            },
+            {
+              "type": "null"
+            }
+          ]
         },
         "xs": {
           "items": {
@@ -2979,6 +3073,61 @@
         "separation",
         "xs",
         "ys"
+      ],
+      "type": "object"
+    },
+    "TerrainTin": {
+      "additionalProperties": false,
+      "properties": {
+        "breaklines": {
+          "items": {
+            "items": {
+              "minimum": 0,
+              "type": "integer"
+            },
+            "type": "array"
+          },
+          "type": "array"
+        },
+        "contours": {
+          "items": {
+            "items": {
+              "minimum": 0,
+              "type": "integer"
+            },
+            "type": "array"
+          },
+          "type": "array"
+        },
+        "faces": {
+          "items": {
+            "items": {
+              "minimum": 0,
+              "type": "integer"
+            },
+            "maxItems": 3,
+            "minItems": 3,
+            "type": "array"
+          },
+          "type": "array"
+        },
+        "points": {
+          "items": {
+            "items": {
+              "type": "integer"
+            },
+            "maxItems": 2,
+            "minItems": 2,
+            "type": "array"
+          },
+          "type": "array"
+        }
+      },
+      "required": [
+        "breaklines",
+        "contours",
+        "faces",
+        "points"
       ],
       "type": "object"
     },

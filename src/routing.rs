@@ -216,29 +216,40 @@ impl Parser {
         if cover < 0 || separation < 0 {
             return Err(self.error("P071", "Expected nonnegative cover and separation targets"));
         }
-        self.take("x")?;
-        let xs = self.physical_list(64, Self::length)?;
-        self.take("y")?;
-        let ys = self.physical_list(64, Self::length)?;
-        if [&xs, &ys]
-            .iter()
-            .any(|a| a.len() < 2 || a.windows(2).any(|p| p[0] >= p[1]))
-        {
-            return Err(self.error(
-                "P071",
-                "Use at least two strictly increasing coordinates per axis",
-            ));
-        }
+        let (xs, ys) = if self.peek() == "x" {
+            self.take("x")?;
+            let xs = self.physical_list(64, Self::length)?;
+            self.take("y")?;
+            let ys = self.physical_list(64, Self::length)?;
+            if [&xs, &ys].iter().any(|a| a.len() < 2 || a.windows(2).any(|p| p[0] >= p[1])) {
+                return Err(self.error("P071", "Use at least two strictly increasing coordinates per axis"));
+            }
+            (xs, ys)
+        } else {
+            (vec![], vec![])
+        };
+        let tin = if xs.is_empty() || self.peek() == "tin" {
+            Some(self.terrain_tin()?)
+        } else {
+            None
+        };
+        let count = tin.as_ref().map_or(xs.len() * ys.len(), |t| t.points.len());
         self.take("existing")?;
-        let existing = self.physical_list(4096, Self::length)?;
-        self.take("proposed")?;
-        let proposed = self.physical_list(4096, Self::length)?;
-        if existing.len() != xs.len() * ys.len() || proposed.len() != existing.len() {
-            return Err(self.error(
-                "P071",
-                "Expected one height per grid vertex in both surfaces",
-            ));
+        let existing = self.physical_list(10000, Self::length)?;
+        if existing.len() != count {
+            return Err(self.error("P071", "Expected one existing height per vertex"));
         }
+        if let Some(t) = &tin {
+            if t.contours.iter().any(|path| path.iter().any(|&i| existing[i] != existing[path[0]])) {
+                return Err(self.error("P072", "A contour must have a constant existing elevation"));
+            }
+        }
+        self.take("proposed")?;
+        let proposed = self.physical_list(10000, Self::length)?;
+        if proposed.len() != if xs.is_empty() { count } else { xs.len() * ys.len() } {
+            return Err(self.error("P071", "Expected one proposed height per vertex"));
+        }
+        let pads = self.building_pads(tin.as_ref(), &xs, &ys)?;
         let mut buried = Vec::new();
         let mut ids = BTreeSet::new();
         while self.peek() == "buried" {
@@ -269,6 +280,8 @@ impl Parser {
         }
         self.take("}")?;
         Ok(TerrainGrid {
+            pads,
+            tin,
             id,
             floor,
             datum,

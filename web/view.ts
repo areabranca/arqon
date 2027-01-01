@@ -9,7 +9,7 @@ import {placement} from '../sdk/placement.js'
 import {frameJunctions} from '../sdk/frame-junctions.js'
 import {infill,masonry} from '../sdk/masonry.js'
 import {rainfall} from '../sdk/rainfall.js'
-import {terrainMesh,gridContours} from '../sdk/terrain-grid.js'
+import {terrainMesh,gridContours,grading} from '../sdk/terrain-grid.js'
 import {terrainReview} from '../sdk/terrain.js'
 import {perimeterReview} from '../sdk/perimeter.js'
 import {stormwater,pipe as drainMesh} from '../sdk/stormwater.js'
@@ -1958,6 +1958,36 @@ export function mount(
               const data=terrainMesh(grid,phase),color=phase==='existing'?0xa76b36:0x148b70
               drawSitePart(data,key,color,phase==='existing'&&stage==='both'?.09:.26)
               drawSitePart(data,key,color,.65,true)
+              if(phase==='proposed'&&!hidden.has(key))for(const {pad,walls} of grading(grid)?.pads??[]){
+                const id=key+'/pad/'+pad.id
+                if(hidden.has(id))continue
+                for(const wall of walls)for(const piece of wall.pieces)drawSitePart(piece,id,0x92745b)
+                const [x,y]=pad.at,[w,h]=pad.size
+                const geom=new T.BufferGeometry().setFromPoints([[x,y],[x+w,y],[x+w,y+h],[x,y+h]].map(([u,v])=>new T.Vector3(u!/1000,pad.level/1000+.003,-v!/1000)))
+                const line=new T.LineLoop(geom,new T.LineBasicMaterial({color:0xe37c17}))
+                line.position.y=base
+                group.add(line)
+                sections.push(line)
+              }
+              if(phase==='existing' && grid.tin && !hidden.has(key)){
+                for(const [paths,color] of [[grid.tin.contours,0x126a64],[grid.tin.breaklines,0xc34314]] as const){
+                  if(!paths.length)continue
+                  const coords:number[]=[]
+                  for(const path of paths)for(let k=1;k<path.length;k++){
+                    for(const index of [path[k-1]!,path[k]!]){
+                      const [x,y,z]=data.vertices[index]!
+                      coords.push(x,z,-y)
+                    }
+                  }
+                  const geometry=new T.BufferGeometry()
+                  geometry.setAttribute('position',new T.Float32BufferAttribute(coords,3))
+                  const lines=new T.LineSegments(geometry,new T.LineBasicMaterial({color,transparent:true,depthWrite:false}))
+                  lines.renderOrder=3
+                  lines.position.y=base
+                  group.add(lines)
+                  sections.push(lines)
+                }
+              }
               if(phase==='existing' && construction.contourMm && !hidden.has(key)){
                 const {segments}=gridContours(grid,construction.contourMm)
                 const coords=new Float32Array(segments.length*6)
@@ -1969,7 +1999,7 @@ export function mount(
                 }
                 const geometry=new T.BufferGeometry()
                 geometry.setAttribute('position',new T.BufferAttribute(coords,3))
-                const lines=new T.LineSegments(geometry,new T.LineBasicMaterial({color:0x126a64}))
+                const lines=new T.LineSegments(geometry,new T.LineBasicMaterial({color:grid.tin?0x729194:0x126a64}))
                 lines.position.y=base
                 group.add(lines)
                 sections.push(lines)

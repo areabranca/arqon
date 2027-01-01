@@ -248,3 +248,19 @@ assert.equal(topo.tin.faces.length,16)
 assert.equal(topo.controls.tin.maxMm,20)
 assert.equal(topo.controls.grid.outside,1)
 console.log('Packaged DXF survey and controls passed')
+const nativeTerrain=JSON.parse(execFileSync(process.execPath, server.args, {
+  input:JSON.stringify({jsonrpc:'2.0',id:1,...call('read_project',{source:readFileSync('examples/terrain-tin.arq','utf8')})})+'\n',cwd,encoding:'utf8'
+}))
+const nativeStudy=JSON.parse(nativeTerrain.result.content[0].text).terrain
+assert.equal(nativeStudy.tin.faces,16)
+assert.equal(nativeStudy.tin.breaklines,1)
+assert.ok(Math.abs(nativeStudy.cutM3-41.055)<1e-8)
+console.log('Packaged native TIN passed')
+const gradingTerrain=JSON.parse(execFileSync(process.execPath, server.args, {
+  input:JSON.stringify({jsonrpc:'2.0',id:1,...call('read_project',{source:readFileSync('examples/terrain-grading.arq','utf8')})})+'\n',cwd,encoding:'utf8'
+}))
+const gradingStudy=JSON.parse(gradingTerrain.result.content[0].text).terrain
+assert.equal(gradingStudy.pads[0].id,'House')
+assert.equal(gradingStudy.pads[0].walls[0].volumeM3,0.875)
+assert.ok(Math.abs(gradingStudy.fillM3-3.41625)<1e-8)
+console.log('Packaged terrain grading passed')

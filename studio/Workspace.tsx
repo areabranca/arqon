@@ -21,7 +21,7 @@ export function useLayout() {
   return { layout, change }
 }
 
-type Action = [string, () => void]
+type Action = [string, () => void, string?]
 export function Workspace({
   layout,
   change,
@@ -64,7 +64,13 @@ export function Workspace({
       .normalize('NFD')
       .replace(/[\u0300-\u036f]/g, '')
       .toLowerCase()
-  const items = actions.filter(([name]) => normalize(name).includes(normalize(query.trim())))
+  const words=normalize(query.trim()).split(/\s+/)
+  const items=actions.filter(([name,_,terms])=>{
+    const haystack=normalize(name+' '+(terms??''))
+    return words.every(word=>haystack.includes(word))
+  })
+  const exact=items.findIndex(([name])=>normalize(name)===normalize(query.trim()))
+  if(exact>0)items.unshift(...items.splice(exact,1))
   function run(action: Action) {
     dialog.current?.close()
     action[1]()
@@ -95,7 +101,7 @@ export function Workspace({
         aria-keyshortcuts="Alt+K"
       >
         <Search />
-        <kbd>Alt K</kbd>
+        <span>{t('Search','Pesquisar')}</span> <kbd>Alt K</kbd>
       </button>
       <dialog ref={dialog} className="command-menu" aria-label={label}>
         <div>

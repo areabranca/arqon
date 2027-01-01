@@ -159,3 +159,64 @@ test('paired half-mm IFC faces retain odd thickness on the original integer wall
   assert.deepEqual(w.end, [8428, 370])
   assert.equal(w.volume, 0.400267)
 })
+
+test('IFC4 reopens the native surveyed faces, contour and breakline paths in metres', async () => {
+  const W = await import('web-ifc')
+  const result = compile(readFileSync('examples/terrain-tin.arq','utf8'))
+  assert.ok(result.success)
+  const grid = result.model.routingMm.terrain
+  const ifc = await exportIFC(result.model)
+  const api = new W.IfcAPI()
+  await api.Init()
+  const file = api.OpenModel(bytes(ifc))
+  try {
+    const shapes = new Map()
+    for (const type of [W.IFCGEOGRAPHICELEMENT, W.IFCANNOTATION]) {
+      const ids = api.GetLineIDsWithType(file,type)
+      for (let i=0;i<ids.size();i++) {
+        const product = api.GetLine(file,ids.get(i),true)
+        shapes.set(product.Name.value,product.Representation.Representations[0].Items)
+      }
+    }
+    const coords = p => p.map(n=>n.value)
+    const points = grid.tin.points.map(([x,y],i)=>[x/1000,y/1000,grid.existing[i]/1000])
+    const [existing] = shapes.get('Terrain/Site/existing')
+    assert.deepEqual(existing.Coordinates.CoordList.map(coords),points)
+    assert.deepEqual(existing.CoordIndex.map(f=>f.map(i=>i.value-1)),grid.tin.faces)
+    assert.equal(shapes.get('Terrain/Site/proposed')[0].CoordIndex.length,8)
+    for (const [name,paths] of [['Contour',grid.tin.contours],['Breakline',grid.tin.breaklines]]) {
+      const curves = shapes.get('Terrain/Site/existing/'+name)
+      assert.deepEqual(curves.map(l=>l.Points.map(p=>coords(p.Coordinates))),paths.map(path=>path.map(i=>points[i])))
+    }
+    assert.match(ifc,/IFCVOLUMEMEASURE\(41\.055\)/)
+    assert.match(ifc,/IFCVOLUMEMEASURE\(16\.38\)/)
+  } finally { api.CloseModel(file) }
+})
+
+test('IFC4 reopens graded terrain and a separate closed retaining wall',async()=>{
+ const W=await import('web-ifc')
+ const {terrainMesh}=await import('../dist/sdk/terrain-grid.js')
+ const r=compile(readFileSync('examples/terrain-grading.arq','utf8'))
+ assert.ok(r.success)
+ const mesh=terrainMesh(r.model.routingMm.terrain,'proposed')
+ const api=new W.IfcAPI()
+ await api.Init()
+ const file=api.OpenModel(bytes(await exportIFC(r.model)))
+ try{
+   function parts(type,id){
+     const ids=api.GetLineIDsWithType(file,type)
+     for(let i=0;i<ids.size();i++){
+       const product=api.GetLine(file,ids.get(i),true)
+       if(product.Name.value===id)return product.Representation.Representations[0].Items
+     }
+     assert.fail('Missing '+id)
+   }
+   const [design]=parts(W.IFCGEOGRAPHICELEMENT,'Terrain/Site/proposed')
+   assert.deepEqual(design.CoordIndex.map(f=>f.map(i=>i.value-1)),mesh.faces)
+   for(const [i,p] of design.Coordinates.CoordList.entries())
+     for(const [j,z] of p.entries())assert.ok(Math.abs(z.value-mesh.vertices[i][j])<1e-8)
+   const wall=parts(W.IFCWALL,'Terrain/Site/Pad/House/west')
+   assert.ok(wall.length>0)
+   for(const piece of wall)assert.ok(piece.Closed.value===true||piece.Closed.value==='T')
+ }finally{api.CloseModel(file)}
+})

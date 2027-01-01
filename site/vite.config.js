@@ -11,6 +11,8 @@ const resources = [
   ]),
   ...[
     'terrain',
+    'terrain-tin',
+    'terrain-grading',
     'perimeter',
     'foundations',
     'crawlspace',

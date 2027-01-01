@@ -2,13 +2,21 @@
 
 The [roadmap](ROADMAP.md) covers the longer term. This plan tracks one working milestone and its successor. At each handoff, record what passed, move incomplete work forward explicitly and update both files.
 
+## v1.0.0-rc.18.75 · Terrain grading and building pads
+
+Run the [grading exercise](docs/terrain.md) and check the proposed TIN, wall profiles and separate volumes. Use [Studio search](docs/studio.md) to open the inspector directly. Compare the warning at the second level with the survey boundary.
+
+### Next · Field validation and Studio trial
+
+Check first-use navigation with an architect. Compare a real ZWCAD survey with independent field controls. Review datum, omitted entities, grid resolution and departures at retaining walls with the project team.
+
+## v1.0.0-rc.18.74 · Native TIN terrain
+
+Replay [the native terrain example](docs/terrain.md). Verify the stored faces, both sets of lines, the common area and the IFC4 annotations. Compare shared TIN proposals with retained grid proposals.
+
 ## v1.0.0-rc.18.73 · DXF terrain contours and breaklines
 
-Replay [the DXF example](docs/topography.md). Check the constrained TIN, control residuals, missing coverage and line deviations after resampling. Verify existing grid contours in Studio.
-
-### Next · Field validation
-
-Compare a real ZWCAD survey with independent field controls. Review datum, omitted entities, grid resolution and departures at retaining walls with the project team.
+Replay [the DXF example](docs/topography.md) in sampled grid mode. Check control residuals, missing coverage and line deviations after resampling.
 
 ## v1.0.0-rc.18.72 · Survey import and terrain reconciliation
 
