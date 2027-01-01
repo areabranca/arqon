@@ -1,12 +1,45 @@
-# Elementos físicos nativos e redes · proposta
+# Elementos físicos nativos · RC.18.65
 
-Na RC.18.64, o compilador Rust trata linhas iniciadas por // como comentários. O SDK lê diretivas como `// @skylight` e `// @siteWall` numa segunda passagem em sdk/returns.ts. Os editores de Studio também escrevem estas linhas. Removê-las pode eliminar elementos do 3D. Conservar as diretivas até estar disponível uma migração validada.
+Em **Construção** no Studio, abrir Skylights.arq, Catchments.arq ou SiteWalls.arq. Escolher Bacias pluviais e claraboias ou Muros e vedações. As edições mantêm o formato da declaração de origem. O editor recompõe o bloco alterado com valores em milímetros. Expressões paramétricas nesse bloco podem passar a valores literais. Rever o diff antes de aceitar.
 
-## RC.18.65 · Claraboias, muros e vedações
+## Declarações
 
-1. Definir declarações tipadas na gramática e no modelo serializado. Dar a cada elemento identidade estável, unidades explícitas, localização no código e referências validadas. Incluir os anfitriões necessários, desde o plano de cobertura até ao limite da parcela. Separar as notas livres do conteúdo que altera geometria, quantidades ou ligações.
-2. Ler projetos antigos e novos para a mesma representação. Rejeitar IDs duplicados entre as duas sintaxes. Oferecer pré-visualização da migração, preservar notas e IDs e gravar numa cópia apenas após confirmação. Conservar as versões históricas do LegUp.
-3. Reproduzir examples/skylights.arq e examples/site-walls.arq. Comparar área descontada da cobertura, aro, remates, cotas, portões, fundações, quantidades e desenhos antes e depois. Testar serialização JSON, remoção de comentários livres após migração, edição no Studio, CLI e MCP. Verificar os contratos públicos e indicar perdas de intercâmbio explicitamente.
+Colocar os elementos dentro de building, depois do último piso. O limite do terreno, quando existe, deve vir primeiro. Declarar a cobertura antes das claraboias que a referenciam. A [gramática](../rfcs/edition-1.ebnf) define a ordem dos campos e aceita m, cm, mm e expressões de comprimento. Os índices começam em zero.
+
+```arq
+  skylight Studio {
+    host Twin
+    at (4.8 m, 500 mm)
+    size (1.2 m, 80 cm)
+    curb 220 mm insulation 60 mm flashing 100 mm
+  }
+```
+
+O excerto requer a cobertura Twin do [exemplo de claraboia](../examples/native-skylights.arq). Para uma cobertura plana de compartimento usar `host Ground/Hall`. Omitir o modo ou usar `fixed` para vidro fixo. `open` cria um vão sem vidro. A geometria do remate precisa de caber numa única face, sem intercetar saídas de água.
+
+O [exemplo de terreno](../examples/native-site-walls.arq) define quatro sistemas e três portões. Escolher uma aresta com `edge 0 inset 350 mm` ou dois pontos com `from (0 m, 0 m) to (8 m, 0 m)`. A opção por aresta exige siteBoundary. A posição dos vértices tem de coincidir com @parcel quando os dois são usados nos muros. Não remover @parcel se forem necessários cálculos urbanísticos. Os portões pertencem ao muro e ainda não têm ID independente.
+
+## Migração sem alterar o original
+
+```sh
+npm run build:ts
+node tools/audit-directives.mjs examples/skylights.arq
+node tools/migrate-physical.mjs examples/skylights.arq
+node tools/migrate-physical.mjs examples/skylights.arq nova.arq
+node dist/sdk/language-cli.js "$PWD/nova.arq"
+```
+
+O primeiro comando de migração pré-visualiza a fonte. O segundo só cria um ficheiro novo depois de compilar as duas versões e comparar os parâmetros, malhas e quantidades dos elementos migrados. Não escreve por cima de ficheiros. Usar um modelo autónomo sem imports. IDs antigos fora da gramática, vértices com precisão inferior ao milímetro ou terreno inválido exigem revisão manual. A ferramenta recusa converter uma fonte com @fieldReview. Preservar revisões e aprovações históricas no LegUp.
+
+A migração abrange @catchment, @skylight e @siteWall. Os formatos antigos continuam disponíveis no SDK. Um ID repetido no mesmo tipo falha, mesmo entre formatos. Só as declarações nativas entram diretamente no Rust e no WebAssembly. As diretivas de estudo e restantes sistemas ainda requerem a fonte. Ver a [auditoria completa](directives.md).
+
+## Modelo e intercâmbio
+
+O campo opcional `model.physicalMm` guarda parâmetros em milímetros inteiros e intervalos de linhas. O restante modelo mantém as unidades anteriores. O Rust valida sintaxe, limites e referências nativas. O SDK calcula as malhas, verifica interseções e compatibilidade com os elementos existentes, e alimenta as medições, Studio e IFC. Usar o SDK para a validação geométrica completa.
+
+Para JSON de confiança, `restorePhysical(model, source)` devolve um Result com as malhas derivadas reconstruídas numa cópia. O argumento source é opcional para geometria inteiramente nativa e necessário para outras diretivas. Validar entradas externas com isModel e recompilar a fonte original antes de aprovar. O MCP read_project expõe physicalMm e o relatório thermal inclui os detalhes calculados.
+
+Os testes comparam as três migrações, o modelo sem comentários, a serialização, os desenhos e o IFC. A correspondência de geometria IFC não demonstra uma sincronização bidirecional num PLN real.
 
 ## RC.18.66 · Percursos técnicos e tubos de queda
 

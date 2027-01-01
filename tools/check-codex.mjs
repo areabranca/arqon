@@ -175,3 +175,9 @@ assert.equal(render.content[1].mimeType, 'image/png')
 assert.equal(JSON.parse(render.content[0].text).revision, revision)
 assert.equal(Buffer.from(render.content[1].data, 'base64').subarray(1, 4).toString(), 'PNG')
 console.log('Packaged Codex PNG preview passed')
+const physicalSource = readFileSync('examples/native-skylights.arq','utf8')
+const native = JSON.parse(execFileSync(process.execPath, server.args, {
+  input:JSON.stringify({jsonrpc:'2.0',id:1,...call('read_project',{source:physicalSource})})+'\n',cwd,encoding:'utf8'
+}))
+assert.equal(JSON.parse(native.result.content[0].text).physicalMm.skylights[0].spec.roof,'Twin')
+console.log('Packaged native skylight host passed')

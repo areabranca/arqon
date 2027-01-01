@@ -1,7 +1,7 @@
 (* Arqon edition 1. Braces repeat, brackets make a phrase optional.
    Quoted text is literal. See 0021-language.md for lexical and semantic rules. *)
 project = { binding }, catalog, "building", id, "{", { binding }, catalog,
-          { component }, { installation }, floor, { floor }, "}" ;
+          { component }, { installation }, floor, { floor }, [ siteBoundary ], { physicalElement }, "}" ;
 binding = "let", id, "=", expression ;
 catalog = { material }, { assembly } ;
 material = "material", id, "{", { property }, "}" ;
@@ -126,3 +126,23 @@ hosted = "fill", ("door" | "window"), "frame", length, "depth", length,
 pitchedRoof = "roof", ("hip" | "cross"), "at", pair, "size", pair,
               "eaves", length, "rise", length, "depth", length,
               [ "overhang", length ], [ "gutter", length, "downpipe", length ] ;
+
+(* Physical geometry follows all floors. Indices are zero-based. *)
+siteBoundary = "siteBoundary", "[", pair, ",", pair, ",", pair, { ",", pair }, "]" ;
+physicalElement = catchment | siteWall | skylight ;
+catchment = "catchment", id, "{", "floor", id, "thickness", length,
+            "points", "[", xyzPoint, { ",", xyzPoint }, "]",
+            "faces", "[", triangle, { ",", triangle }, "]",
+            "outlets", "[", [ vertexIndex, { ",", vertexIndex } ], "]", "}" ;
+vertexIndex = ? unsigned integer ? ;
+xyzPoint = "(", length, ",", length, ",", length, ")" ;
+triangle = "(", vertexIndex, ",", vertexIndex, ",", vertexIndex, ")" ;
+skylight = "skylight", id, "{", "host", id, [ "/", id ], "at", pair, "size", pair,
+           "curb", length, "insulation", length, "flashing", length, [ "open" | "fixed" ], "}" ;
+siteWall = "siteWall", id, "{", "floor", id,
+           "kind", ( "masonry" | "concrete" | "stone" | "metal" | "wood" | "mesh" ),
+           ( "edge", vertexIndex, "inset", length | "from", pair, "to", pair ),
+           "trim", length, "levels", "[", length, ",", length, { ",", length }, "]",
+           "height", length, "thickness", length, "post", length, "spacing", length,
+           "footing", pair, "cap", length, [ "retained", length ], { siteGate }, "}" ;
+siteGate = "gate", ( "pedestrian" | "swing" | "sliding" ), "at", length, "width", length ;

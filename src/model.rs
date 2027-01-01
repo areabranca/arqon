@@ -321,7 +321,28 @@ record!(Installation {
     networks: Vec<ServiceSystem>,
     wires: u32
 });
+// Source-faithful parameters, in integer mm, separate from metre-based meshes.
+choices!(SiteKind{Masonry=>"masonry",Concrete=>"concrete",Stone=>"stone",Metal=>"metal",Wood=>"wood",Mesh=>"mesh"});
+choices!(GateKind{Pedestrian=>"pedestrian",Swing=>"swing",Sliding=>"sliding"});
+record!(SiteGate { #[serde(rename="type")] kind:GateKind, at:i64, width:i64 });
+record!(SiteWallSpec {
+ id:String, floor:String, kind:SiteKind,
+ #[serde(skip_serializing_if="Option::is_none")] edge:Option<usize>,
+ #[serde(skip_serializing_if="Option::is_none")] inset:Option<i64>,
+ #[serde(skip_serializing_if="Option::is_none")] line:Option<[[i64;2];2]>,
+ trim:i64, levels:Vec<i64>, height:i64,width:i64,post:i64,spacing:i64,footing:[i64;2],cap:i64,
+ #[serde(skip_serializing_if="Option::is_none")] retained:Option<i64>,
+ #[serde(skip_serializing_if="Vec::is_empty",default)] gates:Vec<SiteGate>
+});
+record!(RoofOpeningSpec {id:String,roof:String,x:i64,y:i64,width:i64,length:i64,curb:i64,insulation:i64,flashing:i64,
+ #[serde(skip_serializing_if="Option::is_none")] open:Option<bool>});
+record!(CatchmentSpec {id:String,floor:String,mm:i64,points:Vec<[i64;3]>,faces:Vec<[usize;3]>,outlets:Vec<usize>});
+record!(NativeSkylight {line:usize,end_line:usize,spec:RoofOpeningSpec});
+record!(NativeSiteWall {line:usize,end_line:usize,spec:SiteWallSpec});
+record!(NativeCatchment {line:usize,end_line:usize,spec:CatchmentSpec});
+record!(PhysicalMm {site_boundary:Vec<[i64;2]>,skylights:Vec<NativeSkylight>,site_walls:Vec<NativeSiteWall>,catchments:Vec<NativeCatchment>});
 record!(Model {
+    #[serde(skip_serializing_if="Option::is_none")] physical_mm:Option<PhysicalMm>,
     #[serde(skip_serializing_if="Option::is_none")] installations: Option<Vec<Installation>>,
     version: Version,
     building: String,

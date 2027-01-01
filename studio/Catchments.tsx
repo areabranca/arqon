@@ -1,3 +1,4 @@
+import { editPhysical } from '../sdk/native-physical'
 import { skylights } from '../sdk/skylights'
 import { assemblySheet, lightSections, sectionDXF } from '../sdk/sections'
 import { useState } from 'react'
@@ -29,8 +30,8 @@ export function Catchments(props: Props) {
     return (
       <section>
         {t(
-          'Open Catchments.arq or add @catchment to your project.',
-          'Abra Catchments.arq ou adicione @catchment ao projeto.',
+          'Open Catchments.arq or add catchment to your project.',
+          'Abra Catchments.arq ou adicione catchment ao projeto.',
         )}
       </section>
     )
@@ -63,10 +64,7 @@ function Editor({ source, compile, save, disabled, c }: Props & { c: Study }) {
   const x = (n: number) => 145 + (n - left - width / 2) * scale,
     y = (n: number) => 84 + (top - n - height / 2) * scale
   function apply(outlets: number[], points = spec.points) {
-    const sep = source.includes('\r\n') ? '\r\n' : '\n',
-      lines = source.split(sep)
-    lines[c.line - 1] = '// @catchment ' + JSON.stringify({ ...spec, points, outlets })
-    const next = lines.join(sep),
+    const next = editPhysical(source, c.line, { ...spec, points, outlets }),
       check = compile(next)
     if (!check.success) {
       setError(check.diagnostics[0]?.message ?? 'C050')
@@ -232,9 +230,7 @@ function Light({
     flashing: t('Apron', 'Rufo'),
   }
   function apply() {
-    const lines = source.split(/\r?\n/)
-    lines[l.line - 1] = '// @skylight ' + JSON.stringify(spec)
-    const next = lines.join(source.includes('\r\n') ? '\r\n' : '\n')
+    const next = editPhysical(source, l.line, spec)
     const r = compile(next)
     if (!r.success) return warn(r.diagnostics[0]?.message ?? 'K058')
     warn('')

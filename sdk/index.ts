@@ -97,3 +97,8 @@ export * from './profiles.js'
 export * from './connections.js'
 export * from './authoring.js'
 export * from './operation.js'
+
+/** Rebuild derived meshes for a trusted, serialized native model. Legacy directives still require their source. */
+export function restorePhysical(model: import('./model.js').Model, source = ''): Result {
+  return withReturns(() => ({ success: true, model: structuredClone(model), diagnostics: [] }))(source)
+}

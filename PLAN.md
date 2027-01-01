@@ -2,13 +2,17 @@
 
 The [roadmap](ROADMAP.md) covers the longer term. This plan tracks one working milestone and its successor. At each handoff, record what passed, move incomplete work forward explicitly and update both files.
 
+## v1.0.0-rc.18.65 · Native physical elements
+
+Use the [migration guide](docs/native-elements.md) and [directive inventory](docs/directives.md). Preserve roof cuts, opening hosts, gate exclusions, IFC and DXF. Keep valid projects readable and review remaining comment dependencies explicitly. Desktop validation remains pending.
+
+### Next · RC.18.66 Service routing and rainwater downpipes
+
+Migrate @drainage and @stormwater to typed routes. Compare embedded, shaft and external installation, transitions, penetrations, discharge paths and access. Keep rainfall scenarios independent of physical routing. Reuse the route model for WC extraction, VMC and subfloor vents.
+
 ## v1.0.0-rc.18.64 · Architectural quality intelligence
 
 Replay the [three options](docs/quality.md) in Studio and MCP. Check that C has the shortest entrance to kitchen route and still crosses the living room. Missing garage evidence must remain unknown. Preserve approval A. Site privacy, actual daylight, accessible paths and desktop Archicad validation remain open.
-
-### Next · RC.18.65 Native physical elements
-
-Follow the [migration and services plan](docs/native-elements.md). Start with skylights and site walls and compare geometry after serialization before adding new service routes.
 
 ## v1.0.0-rc.18.63 · Briefing, design alternatives and approvals
 

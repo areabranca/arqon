@@ -1,3 +1,4 @@
+import {physicalRows} from './native-physical.js'
 import type { Model } from './model.js'
 import { readParcel } from './planning.js'
 import { stormwater } from './stormwater.js'
@@ -50,7 +51,7 @@ export type Run = ReturnType<typeof build>
 const integer = (v: number) => Number.isSafeInteger(v) && Math.abs(v) <= 1000000
 const pair = (v: Point) => Array.isArray(v) && v.length === 2 && v.every(integer)
 const round = (v: number) => +v.toFixed(8)
-function build(m: Model, s: SiteSpec, line: number, parcel: ReturnType<typeof readParcel>) {
+function build(m: Model, s: SiteSpec, line: number, parcel: {boundary:Point[]}|null) {
   if (
     !m.floors.some((f) => f.name === s?.floor) ||
     typeof s.id !== 'string' ||
@@ -366,11 +367,13 @@ function build(m: Model, s: SiteSpec, line: number, parcel: ReturnType<typeof re
 export function attachSiteWalls(m: Model, source: string) {
   const rows: Run[] = []
   let count = 0
-  for (const [i, t] of source.split('\n').entries()) {
-    const match = t.match(/^\s*\/\/\s*@siteWall\b(.*)$/)
-    if (!match) continue
+  for (const {i,read} of physicalRows(m,source,'siteWall')) {
     try {
-      const r = build(m, JSON.parse(match[1]!), i + 1, readParcel(source))
+      const parcel=readParcel(source)
+      const boundary=m.physicalMm?.siteBoundary.map(([x,y]):Point=>[x/1000,y/1000])
+      if(boundary?.length&&parcel&&JSON.stringify(boundary)!==JSON.stringify(parcel.boundary))
+        throw Error('siteBoundary and @parcel disagree. Reconcile before editing.')
+      const r = build(m, read(), i + 1, boundary?.length?{boundary}:parcel)
       count += r.pieces.length
       if (count > 4000 || rows.length >= 64 || rows.some((q) => q.spec.id === r.spec.id))
         throw Error('Duplicate ID or site geometry limit')

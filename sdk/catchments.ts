@@ -1,3 +1,4 @@
+import {physicalRows} from './native-physical.js'
 import type { Model } from './model.js'
 import { formMesh } from './forms.js'
 type V = [number, number, number]
@@ -294,11 +295,9 @@ const cache = new WeakMap<Model, ReturnType<typeof build>[]>()
 export const catchments = (m: Model) => cache.get(m) ?? []
 export function attachCatchments(m: Model, source: string) {
   const result: ReturnType<typeof build>[] = []
-  for (const [i, text] of source.split(/\r?\n/).entries()) {
-    const match = text.match(/^\s*\/\/\s*@catchment\b(.*)$/)
-    if (!match) continue
+  for (const {i,read} of physicalRows(m,source,'catchment')) {
     try {
-      const s: Spec = JSON.parse(match[1]!)
+      const s: Spec = read()
       if (result.length >= 16 || result.some((r) => r.spec.id === s.id))
         throw Error('Use up to 16 unique roofs')
       result.push(build(m, s, i + 1))

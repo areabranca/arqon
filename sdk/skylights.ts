@@ -1,3 +1,4 @@
+import {physicalRows} from './native-physical.js'
 import type { Model } from './model.js'
 import { formMesh } from './forms.js'
 import { catchments } from './catchments.js'
@@ -222,12 +223,10 @@ function build(m: Model, s: Spec, line: number) {
 }
 export function attachSkylights(m: Model, source: string) {
   const list: ReturnType<typeof build>[] = []
-  for (const [i, t] of source.split('\n').entries()) {
-    const match = t.match(/^\s*\/\/\s*@skylight\b(.*)$/)
-    if (!match) continue
+  for (const {i,read} of physicalRows(m,source,'skylight')) {
     try {
       if (list.length >= 64) throw Error('Maximum 64 openings')
-      const row = build(m, JSON.parse(match[1]!), i + 1)
+      const row = build(m, read(), i + 1)
       const s = row.spec
       for (const q of list) {
         if (q.spec.id === s.id) throw Error('Duplicate skylight ID')

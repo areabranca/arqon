@@ -13,6 +13,13 @@ fn normalize(v: &mut Value) {
                 let keys = fields
                     .keys()
                     .filter(|k| {
+                        if k.as_str() == "physicalMm" { return false; }
+                        if fields.contains_key("curb") && fields.contains_key("flashing") {
+                            return k.as_str() != "open";
+                        }
+                        if fields.contains_key("levels") && fields.contains_key("gates") {
+                            return !matches!(k.as_str(), "edge" | "line" | "inset" | "retained" | "gates");
+                        }
                         if k.as_str()=="frame" && fields.contains_key("innerStart"){return true;}
                         !matches!(
                             k.as_str(),
@@ -72,7 +79,7 @@ fn normalize(v: &mut Value) {
             // JSON Schema validators do not need Rust-specific number formats.
             if matches!(
                 map.get("format").and_then(Value::as_str),
-                Some("double" | "uint" | "uint32" | "uint64")
+                Some("double" | "int64" | "uint" | "uint32" | "uint64")
             ) {
                 map.remove("format");
             }

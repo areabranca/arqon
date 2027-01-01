@@ -1628,3 +1628,66 @@ test('garden proposal separates model evidence from pending coordination', () =>
   assert.ok(result.reviewPrompts.every((p: { evidence: unknown }) => p.evidence === null))
   assert.throws(() => run('12'))
 })
+
+import { restorePhysical } from '../sdk/index.js'
+import { editPhysical } from '../sdk/native-physical.js'
+const nativeLights = readFileSync('examples/native-skylights.arq','utf8')
+const nativeWalls = readFileSync('examples/native-site-walls.arq','utf8')
+const withoutNotes = (s:string)=>s.replace(/\/\/[^\r\n]*/g,'')
+test('physical migration is repeatable and preserves roof cuts, gate exclusions and complete drawings',()=>{
+  for(const name of ['site-walls','skylights','catchments']){
+    const migrated = readFileSync('examples/native-'+name+'.arq','utf8')
+    for(const prefix of ['', 'native-']){
+      assert.equal(execFileSync(process.execPath,['tools/migrate-physical.mjs','examples/'+prefix+name+'.arq'],{encoding:'utf8'}),migrated)
+    }
+  }
+  assert.deepEqual(billOfQuantities(model(nativeLights)),billOfQuantities(model(skyText)))
+  assert.deepEqual(runsFor(boundary).map(r=>siteDrawing(r).dxf),runsFor(nativeWalls).map(r=>siteDrawing(r).dxf))
+  assert.equal(runsFor(withoutNotes(nativeWalls)).reduce((a,r)=>a+r.netMm,0),45600)
+  assert.equal(skylights(model(withoutNotes(nativeLights)))[0]?.surfaceM2,0.966887294)
+})
+test('native specs survive serialization and rebuild geometry without comments',()=>{
+  for(const text of [nativeLights,nativeWalls]){
+    const m=model(withoutNotes(text))
+    const result=restorePhysical(JSON.parse(JSON.stringify(m)))
+    assert.ok(result.success)
+    assert.deepEqual(thermal(result.model).siteWalls,thermal(m).siteWalls)
+    assert.deepEqual(skylights(result.model),skylights(m))
+    assert.deepEqual(billOfQuantities(result.model),billOfQuantities(m))
+  }
+})
+test('native editing retains source comments, handles CRLF and rejects conflicting hosts and IDs',()=>{
+  const text=nativeLights.replace('host Twin','host Twin // preserve').replaceAll('\n','\r\n')
+  const l=skylights(model(text))[0]!
+  const changed=editPhysical(text,l.line,{...l.spec,curb:260})
+  assert.ok(changed.includes('// preserve\r\n')&&!changed.includes('@skylight'))
+  assert.equal(skylights(model(changed))[0]?.spec.curb,260)
+  const w=runsFor(nativeWalls)[0]!
+  assert.equal(runsFor(editPhysical(nativeWalls,w.line,{...w.spec,height:1800}))[0]?.spec.height,1800)
+  for(const bad of [
+    nativeLights.replace('host Twin','host Lost'),
+    nativeLights.replace('4800 mm, 500 mm)', '4800 mm, 10 mm)'),
+    nativeLights+'\n// @skylight '+JSON.stringify(l.spec),
+    nativeWalls.replace('edge 0','edge 8'),
+    nativeWalls.replace('siteWall East','siteWall Front'),
+    nativeWalls.replace('[-3,-5]', '[-4,-5]'),
+    nativeWalls+'\n// @siteWall '+JSON.stringify(w.spec),
+  ])assert.equal(compile(bad).success,false,bad.slice(-100))
+})
+
+test('migration preserves IFC4 entity geometry and identity with a fixed timestamp', async () => {
+  const options = { timestamp: new Date(0) }
+  for (const [before, after] of [[skyText, nativeLights], [boundary, nativeWalls]] as const) {
+    const original = await junctionIFC(model(before), options)
+    assert.ok(original === await junctionIFC(model(after), options))
+  }
+})
+
+test('directive audit classifies remaining annotations without disclosing their values', () => {
+  const report = JSON.parse(execFileSync(process.execPath, [
+    'tools/audit-directives.mjs', 'examples/native-site-walls.arq',
+  ], { encoding: 'utf8' }))
+  assert.equal(report.directives.find((x: {key:string}) => x.key==='siteWall').count,0)
+  assert.equal(report.directives.find((x: {key:string}) => x.key==='stormwater').count,1)
+  assert.ok(!JSON.stringify(report).includes('Santa Maria da Feira'))
+})

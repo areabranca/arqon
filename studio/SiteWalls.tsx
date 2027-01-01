@@ -1,3 +1,4 @@
+import { editPhysical } from '../sdk/native-physical'
 import { useState } from 'react'
 import { siteWalls, type Run } from '../sdk/site-walls'
 import { siteDrawing } from '../sdk/site-drawing'
@@ -20,7 +21,7 @@ export function SiteWalls(props: Props) {
   if (!r)
     return (
       <p>
-        {t('Open SiteWalls.arq or add @siteWall.', 'Abra SiteWalls.arq ou adicione @siteWall.')}
+        {t('Open SiteWalls.arq or add siteWall.', 'Abra SiteWalls.arq ou adicione siteWall.')}
       </p>
     )
   return (
@@ -54,9 +55,7 @@ function Editor({ r, view, change, source, compile, save, disabled }: Props & { 
     box: t('Chamber conflict', 'Conflito com caixa'),
   }
   function apply() {
-    const lines = source.split(/\r?\n/)
-    lines[r.line - 1] = '// @siteWall ' + JSON.stringify(s)
-    const text = lines.join(source.includes('\r\n') ? '\r\n' : '\n'),
+    const text = editPhysical(source, r.line, s),
       result = compile(text)
     if (!result.success) return warn(result.diagnostics[0]?.message ?? 'W060')
     warn('')

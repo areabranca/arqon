@@ -296,6 +296,7 @@ async function call(name: string, args: ChangeRequest) {
     }
     return {
       contracts: versions,
+      ...(model.physicalMm ? {physicalMm:model.physicalMm} : {}),
       revision: await revision(source),
       ...(/^[ \t]*\/\/[ \t]*@(?:parcel|pdm|survey)\b/m.test(source)
         ? { planning: await siteScreen() }
@@ -357,7 +358,7 @@ for await (const line of createInterface({ input: process.stdin, crlfDelay: Infi
       result: {
         protocolVersion: versions.mcp,
         capabilities: { tools: {} },
-        serverInfo: { name: 'arqon', version: '1.0.0-rc.18.64' },
+        serverInfo: { name: 'arqon', version: '1.0.0-rc.18.65' },
       },
     })
   else if (method === 'ping') send(id, { result: {} })

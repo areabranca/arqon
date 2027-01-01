@@ -106,6 +106,8 @@ export type OpeningFamily = 'single' | 'double'
 export type RouteLevel = 'ceiling' | 'floor'
 export type Texture = 'plain' | 'wood' | 'stone' | 'tile'
 export type Unit = 'm' | 'm2' | 'm3'
+export type GateKind = 'pedestrian' | 'swing' | 'sliding'
+export type SiteKind = 'masonry' | 'concrete' | 'stone' | 'metal' | 'wood' | 'mesh'
 export type Usage = 'wall' | 'finish' | 'ceiling'
 
 export interface Model {
@@ -114,6 +116,7 @@ export interface Model {
   floors: Floor[]
   installations?: Installation[] | null
   materials: Material[]
+  physicalMm?: PhysicalMm | null
   quantities: Takeoff[]
   version: 4
 }
@@ -441,6 +444,78 @@ export interface Material {
   tileSize?: [number, number] | null
   unit: Unit
   waste?: number | null
+}
+export interface PhysicalMm {
+  catchments: NativeCatchment[]
+  siteBoundary: [number, number][]
+  siteWalls: NativeSiteWall[]
+  skylights: NativeSkylight[]
+}
+export interface NativeCatchment {
+  endLine: number
+  line: number
+  spec: CatchmentSpec
+}
+export interface CatchmentSpec {
+  faces: [number, number, number][]
+  floor: string
+  id: string
+  mm: number
+  outlets: number[]
+  points: [number, number, number][]
+}
+export interface NativeSiteWall {
+  endLine: number
+  line: number
+  spec: SiteWallSpec
+}
+export interface SiteWallSpec {
+  cap: number
+  edge?: number | null
+  floor: string
+  /**
+   * @minItems 2
+   * @maxItems 2
+   */
+  footing: [number, number]
+  gates?: SiteGate[]
+  height: number
+  id: string
+  inset?: number | null
+  kind: SiteKind
+  levels: number[]
+  /**
+   * @minItems 2
+   * @maxItems 2
+   */
+  line?: [[number, number], [number, number]] | null
+  post: number
+  retained?: number | null
+  spacing: number
+  trim: number
+  width: number
+}
+export interface SiteGate {
+  at: number
+  type: GateKind
+  width: number
+}
+export interface NativeSkylight {
+  endLine: number
+  line: number
+  spec: RoofOpeningSpec
+}
+export interface RoofOpeningSpec {
+  curb: number
+  flashing: number
+  id: string
+  insulation: number
+  length: number
+  open?: boolean | null
+  roof: string
+  width: number
+  x: number
+  y: number
 }
 export interface Takeoff {
   area: number

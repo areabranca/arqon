@@ -57,6 +57,7 @@ const hints: Record<string, string> = {
   H002: 'Check spacing, margin and zone size. The pipes must lie below the finished floor, such as elevation -60 mm.',
   H003: 'Give each loop its own zone and keep it clear of stairwells.',
   H004: 'Declare a point of type manifold with heating_flow and heating_return on this floor.',
+  P065: 'Check the physical ID, floor, site edge, host order, dimensions and zero-based indices.',
   F004: 'Allow room for the slab below the next finished floor.',
 }
 export function diagnosticHint(code: string) {

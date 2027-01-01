@@ -10,7 +10,7 @@
     },
     {
       "name": "keyword.control.arqon",
-      "match": "\\b(building|material|assembly|floor|room|wall|opening|form|roof|slab|stair|door|window|component|instance|import|let|column|beam|pipe|duct|at|size|height|thickness|width|elevation|above|boundary|side|offset|sill|system|construction)\\b"
+      "match": "\\b(siteBoundary|catchment|siteWall|skylight|gate|building|material|assembly|floor|room|wall|opening|form|roof|slab|stair|door|window|component|instance|import|let|column|beam|pipe|duct|at|size|height|thickness|width|elevation|above|boundary|side|offset|sill|system|construction)\\b"
     },
     { "name": "constant.numeric.arqon", "match": "-?\\b[0-9]+(?:\\.[0-9]+)?\\b" },
     { "name": "storage.type.arqon", "match": "\\b(mm|cm|m|m2|m3|kg|EUR)\\b" }

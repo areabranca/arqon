@@ -1,0 +1,34 @@
+// @arqon 1
+// Construction > Catchments. Inspect the glazed curb and the flow review at the opening.
+building RoofLights {
+  material Render { color "#f2eee5" }
+  material Cork { color "#c5a57a" }
+  material Block { color "#b5846f" }
+  material EPDM { color "#246498" price 12 EUR/m2 }
+  material Zinc { color "#857967" }
+  material VapourFilm { color "#8866ab" }
+  assembly Shell { layers { Render 15 mm Cork 80 mm Block 190 mm Render 15 mm } }
+  floor Ground {
+    height 3 m slab 200 mm exterior Shell
+    room Hall { at (0 m,0 m) size (8 m,6 m) }
+    wall Front { side Hall south }
+    wall East { side Hall east }
+    wall Back { side Hall north }
+    wall West { side Hall west }
+    roof flat thickness 220 mm
+  }
+
+  catchment Twin {
+    floor Ground thickness 100 mm
+    points [(0 mm, 0 mm, 3680 mm), (3000 mm, 0 mm, 3680 mm), (8000 mm, 0 mm, 3680 mm), (8000 mm, 6000 mm, 3680 mm), (3000 mm, 6000 mm, 3680 mm), (0 mm, 6000 mm, 3680 mm), (1500 mm, 3000 mm, 3320 mm), (5500 mm, 3000 mm, 3320 mm)]
+    faces [(0, 1, 6), (1, 4, 6), (4, 5, 6), (5, 0, 6), (1, 2, 7), (2, 3, 7), (3, 4, 7), (4, 1, 7)]
+    outlets [6, 7]
+  }
+  skylight Studio {
+    host Twin
+    at (4800 mm, 500 mm)
+    size (1200 mm, 800 mm)
+    curb 220 mm insulation 60 mm flashing 100 mm
+  }
+}
+// @insulation Cork

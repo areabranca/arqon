@@ -71,6 +71,59 @@
       ],
       "type": "string"
     },
+    "CatchmentSpec": {
+      "additionalProperties": false,
+      "properties": {
+        "faces": {
+          "items": {
+            "items": {
+              "minimum": 0,
+              "type": "integer"
+            },
+            "maxItems": 3,
+            "minItems": 3,
+            "type": "array"
+          },
+          "type": "array"
+        },
+        "floor": {
+          "type": "string"
+        },
+        "id": {
+          "type": "string"
+        },
+        "mm": {
+          "type": "integer"
+        },
+        "outlets": {
+          "items": {
+            "minimum": 0,
+            "type": "integer"
+          },
+          "type": "array"
+        },
+        "points": {
+          "items": {
+            "items": {
+              "type": "integer"
+            },
+            "maxItems": 3,
+            "minItems": 3,
+            "type": "array"
+          },
+          "type": "array"
+        }
+      },
+      "required": [
+        "faces",
+        "floor",
+        "id",
+        "mm",
+        "outlets",
+        "points"
+      ],
+      "type": "object"
+    },
     "Ceiling": {
       "additionalProperties": false,
       "properties": {
@@ -461,6 +514,14 @@
         "volume"
       ],
       "type": "object"
+    },
+    "GateKind": {
+      "enum": [
+        "pedestrian",
+        "swing",
+        "sliding"
+      ],
+      "type": "string"
     },
     "Hosted": {
       "additionalProperties": false,
@@ -884,6 +945,72 @@
       ],
       "type": "string"
     },
+    "NativeCatchment": {
+      "additionalProperties": false,
+      "properties": {
+        "endLine": {
+          "minimum": 0,
+          "type": "integer"
+        },
+        "line": {
+          "minimum": 0,
+          "type": "integer"
+        },
+        "spec": {
+          "$ref": "#/definitions/CatchmentSpec"
+        }
+      },
+      "required": [
+        "endLine",
+        "line",
+        "spec"
+      ],
+      "type": "object"
+    },
+    "NativeSiteWall": {
+      "additionalProperties": false,
+      "properties": {
+        "endLine": {
+          "minimum": 0,
+          "type": "integer"
+        },
+        "line": {
+          "minimum": 0,
+          "type": "integer"
+        },
+        "spec": {
+          "$ref": "#/definitions/SiteWallSpec"
+        }
+      },
+      "required": [
+        "endLine",
+        "line",
+        "spec"
+      ],
+      "type": "object"
+    },
+    "NativeSkylight": {
+      "additionalProperties": false,
+      "properties": {
+        "endLine": {
+          "minimum": 0,
+          "type": "integer"
+        },
+        "line": {
+          "minimum": 0,
+          "type": "integer"
+        },
+        "spec": {
+          "$ref": "#/definitions/RoofOpeningSpec"
+        }
+      },
+      "required": [
+        "endLine",
+        "line",
+        "spec"
+      ],
+      "type": "object"
+    },
     "Opening": {
       "additionalProperties": false,
       "properties": {
@@ -961,6 +1088,47 @@
         "door"
       ],
       "type": "string"
+    },
+    "PhysicalMm": {
+      "additionalProperties": false,
+      "properties": {
+        "catchments": {
+          "items": {
+            "$ref": "#/definitions/NativeCatchment"
+          },
+          "type": "array"
+        },
+        "siteBoundary": {
+          "items": {
+            "items": {
+              "type": "integer"
+            },
+            "maxItems": 2,
+            "minItems": 2,
+            "type": "array"
+          },
+          "type": "array"
+        },
+        "siteWalls": {
+          "items": {
+            "$ref": "#/definitions/NativeSiteWall"
+          },
+          "type": "array"
+        },
+        "skylights": {
+          "items": {
+            "$ref": "#/definitions/NativeSkylight"
+          },
+          "type": "array"
+        }
+      },
+      "required": [
+        "catchments",
+        "siteBoundary",
+        "siteWalls",
+        "skylights"
+      ],
+      "type": "object"
     },
     "Pitch": {
       "additionalProperties": false,
@@ -1088,6 +1256,56 @@
         "downpipe",
         "gutter",
         "overhang"
+      ],
+      "type": "object"
+    },
+    "RoofOpeningSpec": {
+      "additionalProperties": false,
+      "properties": {
+        "curb": {
+          "type": "integer"
+        },
+        "flashing": {
+          "type": "integer"
+        },
+        "id": {
+          "type": "string"
+        },
+        "insulation": {
+          "type": "integer"
+        },
+        "length": {
+          "type": "integer"
+        },
+        "open": {
+          "type": [
+            "boolean",
+            "null"
+          ]
+        },
+        "roof": {
+          "type": "string"
+        },
+        "width": {
+          "type": "integer"
+        },
+        "x": {
+          "type": "integer"
+        },
+        "y": {
+          "type": "integer"
+        }
+      },
+      "required": [
+        "curb",
+        "flashing",
+        "id",
+        "insulation",
+        "length",
+        "roof",
+        "width",
+        "x",
+        "y"
       ],
       "type": "object"
     },
@@ -1334,6 +1552,138 @@
         "thickness",
         "top",
         "wall",
+        "width"
+      ],
+      "type": "object"
+    },
+    "SiteGate": {
+      "additionalProperties": false,
+      "properties": {
+        "at": {
+          "type": "integer"
+        },
+        "type": {
+          "$ref": "#/definitions/GateKind"
+        },
+        "width": {
+          "type": "integer"
+        }
+      },
+      "required": [
+        "at",
+        "type",
+        "width"
+      ],
+      "type": "object"
+    },
+    "SiteKind": {
+      "enum": [
+        "masonry",
+        "concrete",
+        "stone",
+        "metal",
+        "wood",
+        "mesh"
+      ],
+      "type": "string"
+    },
+    "SiteWallSpec": {
+      "additionalProperties": false,
+      "properties": {
+        "cap": {
+          "type": "integer"
+        },
+        "edge": {
+          "minimum": 0,
+          "type": [
+            "integer",
+            "null"
+          ]
+        },
+        "floor": {
+          "type": "string"
+        },
+        "footing": {
+          "items": {
+            "type": "integer"
+          },
+          "maxItems": 2,
+          "minItems": 2,
+          "type": "array"
+        },
+        "gates": {
+          "items": {
+            "$ref": "#/definitions/SiteGate"
+          },
+          "type": "array"
+        },
+        "height": {
+          "type": "integer"
+        },
+        "id": {
+          "type": "string"
+        },
+        "inset": {
+          "type": [
+            "integer",
+            "null"
+          ]
+        },
+        "kind": {
+          "$ref": "#/definitions/SiteKind"
+        },
+        "levels": {
+          "items": {
+            "type": "integer"
+          },
+          "type": "array"
+        },
+        "line": {
+          "items": {
+            "items": {
+              "type": "integer"
+            },
+            "maxItems": 2,
+            "minItems": 2,
+            "type": "array"
+          },
+          "maxItems": 2,
+          "minItems": 2,
+          "type": [
+            "array",
+            "null"
+          ]
+        },
+        "post": {
+          "type": "integer"
+        },
+        "retained": {
+          "type": [
+            "integer",
+            "null"
+          ]
+        },
+        "spacing": {
+          "type": "integer"
+        },
+        "trim": {
+          "type": "integer"
+        },
+        "width": {
+          "type": "integer"
+        }
+      },
+      "required": [
+        "cap",
+        "floor",
+        "footing",
+        "height",
+        "id",
+        "kind",
+        "levels",
+        "post",
+        "spacing",
+        "trim",
         "width"
       ],
       "type": "object"
@@ -1882,6 +2232,16 @@
         "$ref": "#/definitions/Material"
       },
       "type": "array"
+    },
+    "physicalMm": {
+      "anyOf": [
+        {
+          "$ref": "#/definitions/PhysicalMm"
+        },
+        {
+          "type": "null"
+        }
+      ]
     },
     "quantities": {
       "items": {
