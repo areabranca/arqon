@@ -3,7 +3,7 @@ import { notices } from './notices.mjs'
 import { defineConfig } from 'vite'
 const resources = [
   ...['topography.dxf','topography-controls.csv','topography-2026-09-10.xyz','topography-2026-12-10.csv'].map(name=>['models/'+name,readFileSync('../examples/'+name)]),
-  ...['topography', 'terrain', 'perimeter', 'foundations', 'crawlspace', 'ventilation', 'routing', 'native-elements', 'directives'].map((id) => [
+  ...['licenciamento-pt', 'topography', 'terrain', 'perimeter', 'foundations', 'crawlspace', 'ventilation', 'routing', 'native-elements', 'directives'].map((id) => [
     id + '.md',
     readFileSync('../docs/' + id + '.md', 'utf8')
       .replaceAll('../examples/', './models/')
@@ -16,6 +16,7 @@ const resources = [
     'terrain-polygon',
     'terrain-multislope',
     'terrain-walls',
+    'terrain-excavation',
     'terrain-wall-details',
     'perimeter',
     'foundations',

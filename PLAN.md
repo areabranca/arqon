@@ -2,13 +2,17 @@
 
 The [roadmap](ROADMAP.md) covers the longer term. This plan tracks one working milestone and its successor. At each handoff, record what passed, move incomplete work forward explicitly and update both files.
 
-## v1.0.0-rc.18.79 · Retaining wall foundations and drainage
+## v1.0.0-rc.18.80 · Terrain excavation and foundation earthworks
 
-The [wall details exercise](docs/terrain.md) checks two strip footings at a re-entrant corner, waterproofed faces, opposite drain directions, offset cover, quantities and IFC4 meshes. Review the second drain against the project cover target. Both drains need downstream connection and discharge review.
+The [earthworks exercise](docs/terrain.md) tests partial coverage, sloping trenches, overlapping corners, net excavation and backfill. Compare the three Studio phases and the two net bill rows. The [Portugal review](docs/licenciamento-pt.md) distinguishes procedure dates, pending files and the December filing amendments.
 
 ### Next · Field validation and Studio trial
 
 Check first-use navigation with an architect. Compare a real ZWCAD survey with independent field controls. Review datum, omitted entities, grid resolution and departures at retaining walls with the project team.
+
+## v1.0.0-rc.18.79 · Retaining wall foundations and drainage
+
+The [wall details exercise](docs/terrain.md) checks two strip footings at a re-entrant corner, waterproofed faces, opposite drain directions, offset cover, quantities and IFC4 meshes. Review the second drain against the project cover target. Both drains need downstream connection and discharge review.
 
 ## v1.0.0-rc.18.78 · Advanced retaining walls
 

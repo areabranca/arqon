@@ -149,3 +149,41 @@ export function editPad(source: string, terrain: TerrainGrid, id: string, next: 
     source.slice(at)
   )
 }
+
+// Keep the survey, proposed surface and authored pad statements untouched.
+export function editExcavation(source: string, terrain: TerrainGrid, mm: [number, number, number]) {
+  if (mm.length !== 3 || !mm.every((n) => Number.isSafeInteger(n) && n >= 0))
+    throw Error('Use non-negative whole millimetres')
+  const block = declarations(source).find((s) => s.kind === 'terrain' && s.name === terrain.id)
+  if (!block) throw Error('Cannot locate terrain block')
+  const body = source.slice(block.start, block.end)
+  const masked = body.replace(/\/\/[^\r\n]*/g, (c) => ' '.repeat(c.length))
+  const proposal = /\bproposed\s*\[[^\]]*\]/.exec(masked)
+  if (!proposal) throw Error('Cannot locate proposed heights')
+  const after = proposal.index + proposal[0].length
+  const old = /^\s*(excavation\s*\([^()]*\))/.exec(masked.slice(after))
+  const statement = 'excavation (' + mm.map((n) => n + ' mm').join(',') + ')'
+  if (old) {
+    const end = block.start + after + old[0].length
+    const start = end - old[1]!.length
+    if (source.slice(start, end).includes('//'))
+      throw Error('Keep comments outside excavation dimensions')
+    return source.slice(0, start) + statement + source.slice(end)
+  }
+  if (terrain.excavation) throw Error('Cannot locate excavation dimensions')
+  const rest = masked.slice(after)
+  const index = rest.search(/\S/)
+  if (index < 0) throw Error('Incomplete terrain block')
+  const at = block.start + after + index
+  const prefix = source.slice(0, at)
+  const indent = prefix.match(/(?:^|\n)([ \t]*)$/)?.[1]
+  const nl = source.includes('\r\n') ? '\r\n' : '\n'
+  return (
+    prefix +
+    (indent === undefined ? nl + '    ' : rest[index] === '}' ? '  ' : '') +
+    statement +
+    nl +
+    (indent ?? '    ') +
+    source.slice(at)
+  )
+}

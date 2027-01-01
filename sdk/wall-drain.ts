@@ -52,6 +52,9 @@ export function wallDrain(d: WallDrain, a: Point, b: Point) {
     )
   return {
     drain,
+    get envelope() {
+      return d.gravel ? sweep(square) : drain
+    },
     gravel,
     fabric,
     lengthM,

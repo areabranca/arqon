@@ -1,6 +1,45 @@
-# Terreno e redes enterradas · RC.18.79
+# Terreno e redes enterradas · RC.18.80
 
 Abra [Terrain.arq](../examples/terrain.arq) no Studio. O exemplo usa cotas fictícias e objetivos de coordenação escolhidos para o ensaio. Há uma colisão entre o abastecimento Supply e o dreno Ring, dois conflitos independentes na rede pluvial e um respiro abaixo do terreno proposto.
+
+## Escavação de sapatas e valas
+
+Abra [Terrain-Excavation.arq](../examples/terrain-excavation.arq) e carregue em **Escavação** na vista do Studio. Em ecrãs estreitos, passe de **Inspecionar** para **Vista** para ver o resultado. O painel **Sapatas e valas · 3D** também está disponível em **Construção → Terreno e redes enterradas**. O botão aparece em modelos com terreno e pelo menos uma sapata ou dreno abrangido.
+
+1. Em **Escavação**, veja a laranja o volume líquido a remover a partir da superfície já modelada.
+2. Em **Sobreposição**, veja a violeta o espaço comum às escavações. Em cruzamentos triplos, o volume repetido é deduzido duas vezes. A vista conserva o enquadramento para facilitar a comparação.
+3. Em **Reaterro**, veja a verde o espaço restante depois da construção. Use o corte do Studio para examinar o interior.
+4. Altere as três folgas. As quantidades mostram a pré-visualização e o 3D conserva o rascunho até escolher **Aplicar ao rascunho**. Volte à superfície proposta para examinar as redes e os conflitos.
+
+O terreno aceita uma declaração opcional entre a lista de cotas propostas e a primeira plataforma ou rede.
+
+```arq
+excavation (300 mm,150 mm,50 mm)
+```
+
+As duas primeiras medidas acrescentam espaço de trabalho em cada lado e em cada extremo das sapatas e das valas, respetivamente. A terceira baixa o fundo de ambas. Os valores do exemplo são hipóteses de estudo. As dimensões têm de ser não negativas. A omissão equivale a três zeros e mantém o cálculo automático.
+
+### Quantidades no canto reentrante do exemplo
+
+| Medição | m³ |
+| --- | ---: |
+| Sapatas, escavação bruta | 6,267 |
+| Valas, escavação bruta | 1,404 |
+| Sobreposição a deduzir | 2,614 |
+| **Escavação líquida** | **5,057** |
+| Volume ocupado dentro da escavação | 1,746 |
+| **Reaterro geométrico** | **3,310** |
+
+A medição usa os valores completos antes de arredondar. No mapa e no CSV, apenas a escavação líquida e o reaterro entram como novos artigos. A escavação geral de 13,331 m³ e o aterro geral de 4,377 m³ continuam a comparar a proposta com o levantamento. Os trabalhos temporários pressupõem a execução após essa terraplenagem. Rever o faseamento antes de orçamentar, especialmente se as fundações forem executadas antes do aterro.
+
+### O que é medido
+
+- Aberturas de paredes verticais para as sapatas contínuas dos muros das plataformas, incluindo retornos, e para os membros de fundação do tipo `pad` e `strip`. Cada troço contínuo usa a largura integral antes do recorte dos encontros. As cotas de outros pisos são referidas ao piso do terreno.
+- Valas para os drenos dos muros e cada troço de `perimeterDrain`. O fundo acompanha a queda do tubo e a envolvente de brita. A folga prolonga o plano do fundo. A ferramenta não abre valas para todas as redes enterradas.
+- Cada face da proposta é recortada até à interseção com o fundo. As aberturas cruzadas são reunidas pelo volume comum, mesmo a profundidades diferentes. Fora da área comum à proposta e ao levantamento, o painel assinala medições parciais. O volume de reaterro desconta apenas as partes dos muros, fundações, membranas e envolventes dos drenos dentro das aberturas. Os membros de fundação usam o volume exterior, sem preencher atravessamentos técnicos com terra. Para tubo sem brita usa-se a secção do modelo de 32 lados.
+- As medições são geométricas. Não incluem empolamento, compactação, substituição de solos, betão de limpeza, transporte, escoramento ou taludes temporários. O terreno permanente e o IFC4 de coordenação mantêm a geometria de projeto. A profundidade e as condições de execução exigem revisão técnica. Consulte a [nota de licenciamento em Portugal](licenciamento-pt.md).
+
+No SDK, `foundationEarthworks(model)` fornece as malhas `excavation`, `shared` e `backfill` em metros locais e o respetivo relatório. Em `read_project`, `terrain.excavation` contém os totais em m³ e a cobertura por origem em `sources`. Verifique `outside`. A soma das origens é bruta. Use `excavationM3` e `backfillM3` para os movimentos líquidos.
 
 ## Sapatas, impermeabilização e drenagem de muros
 
@@ -34,7 +73,7 @@ A TIN fictícia é a mesma do exercício de muros de altura variável. Os dois m
 | Brita descontando o tubo | 0,166 m³ | IfcBuildingElementProxy |
 | Geotêxtil | 3,040 m² | IfcCovering, superfície aberta |
 
-O cálculo recorta as projeções das sapatas nos encontros e separa o volume do fuste enterrado, já incluído no volume do muro. A membrana mede-se pela área média do sólido, sem sobreposições ou desperdícios. A medição do dreno usa o comprimento inclinado. A quantidade de brita desconta a secção circular nominal à secção quadrada da envolvente. O IFC aproxima a circunferência com 32 lados. O geotêxtil mede as quatro faces longitudinais. Os detalhes construtivos mantêm a superfície de terraplenagem. A escavação de valas e fundações fica fora destes volumes.
+O cálculo recorta as projeções das sapatas nos encontros e separa o volume do fuste enterrado, já incluído no volume do muro. A membrana mede-se pela área média do sólido, sem sobreposições ou desperdícios. A medição do dreno usa o comprimento inclinado. A quantidade de brita desconta a secção circular nominal à secção quadrada da envolvente. O IFC aproxima a circunferência com 32 lados. O geotêxtil mede as quatro faces longitudinais. Os detalhes construtivos mantêm a superfície de terraplenagem. A escavação de valas e fundações é calculada em separado no painel **Sapatas e valas · 3D**.
 
 O relatório `terrain.pads[].walls[].construction` inclui quantidades, cotas locais e extremos do dreno em metros, bem como avisos em `issues`. O recobrimento mede-se sobre o eixo até à superfície proposta, descontando o tubo e a camada de brita. Nas descontinuidades considera-se o lado mais baixo. No exemplo, o primeiro dreno tem 416 mm de recobrimento mínimo. O segundo tem 180 mm, menos 20 mm do que o objetivo de 200 mm declarado no terreno. Este valor é um objetivo do projeto. Os dois drenos ficam com o destino por resolver.
 

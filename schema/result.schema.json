@@ -3255,6 +3255,17 @@
         "datum": {
           "type": "integer"
         },
+        "excavation": {
+          "items": {
+            "type": "integer"
+          },
+          "maxItems": 3,
+          "minItems": 3,
+          "type": [
+            "array",
+            "null"
+          ]
+        },
         "existing": {
           "items": {
             "type": "integer"

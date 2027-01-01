@@ -2,7 +2,7 @@ import type { Model, FoundationMember, BaseLiner } from './model.js'
 import { axes, crossings } from './foundation-geometry.js'
 import { stormwater } from './stormwater.js'
 
-function face(h: FoundationMember, l: BaseLiner) {
+export function linerFace(h: FoundationMember, l: BaseLiner) {
   const axis =
     l.face === 'west' || l.face === 'east'
       ? 'x'
@@ -21,7 +21,7 @@ function face(h: FoundationMember, l: BaseLiner) {
   )
   return { skin, bounds, grossM2: (h.size[i] * h.size[j]) / 1e6 }
 }
-type Face = ReturnType<typeof face>
+type Face = ReturnType<typeof linerFace>
 function edge(a: Face, b: Face) {
   const overlap = a.bounds.map(
     ([lo, hi], i) => Math.min(hi, b.bounds[i]![1]) - Math.max(lo, b.bounds[i]![0]),
@@ -32,7 +32,7 @@ export function perimeterReview(model: Model) {
   return (model.routingMm?.foundations ?? []).map((s) => {
     const parts = (s.liners ?? []).map((l) => {
       const h = s.members.find((q) => q.id === l.host)!
-      const f = face(h, l)
+      const f = linerFace(h, l)
       const holes = h.axis === f.skin.axis ? s.openings.filter((o) => o.host === h.id) : []
       const areaM2 = f.grossM2 - holes.reduce((n, o) => n + Math.PI * (o.diameter / 2000) ** 2, 0)
       return { ...l, ...f, holes, areaM2 }

@@ -1,3 +1,4 @@
+import { foundationEarthworks } from './excavation.js'
 import { padRing, padZ, signedArea, padTriangles } from './pad-geometry.js'
 import type { Model, TerrainGrid } from './model.js'
 import {
@@ -224,6 +225,7 @@ export function terrainReview(m: Model) {
     cover: t.cover,
     separation: t.separation,
     ...earthworks(t),
+    excavation: foundationEarthworks(m)?.report ?? null,
     pads,
     tin: t.tin
       ? {

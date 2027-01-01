@@ -1,3 +1,4 @@
+import {foundationEarthworks} from '../sdk/excavation.js'
 import {padRing,padZ,padDiagonals} from '../sdk/pad-geometry.js'
 import {foundations} from '../sdk/foundations.js'
 import {foundationMesh} from '../sdk/foundation-geometry.js'
@@ -289,7 +290,7 @@ export function mount(
     annotations?.update(canvas,camera,meshes,m=>keyOf(owners.get(m)),plan||!!layers.section||$('#cut').checked||$('#ceiling').checked||(!$('#explode').disabled&&$('#explode').ariaPressed==='true'))
   }
   function updateVisual(){
-    visual?.configure(viewStudy,meshes,o=>keyOf(owners.get(o)),selected)
+    visual?.configure(excavationBounds.isEmpty()?viewStudy:{...viewStudy,dimensions:'off'},meshes,o=>keyOf(owners.get(o)),selected)
   }
   const furniture=furnitureLayer(scene)
   let staging:{items:Placement[];level:string}={items:[],level:''}
@@ -463,7 +464,12 @@ export function mount(
       }
     }
   }
-  function fit() {frameBounds(new T.Box3().setFromObject(group).expandByObject(siteLayer))}
+  const excavationBounds=new T.Box3()
+  function fit() {
+    frameBounds(excavationBounds.isEmpty()
+      ? new T.Box3().setFromObject(group).expandByObject(siteLayer)
+      : excavationBounds.clone().expandByScalar(.35))
+  }
   function frameBounds(bounds:T.Box3) {
     if (bounds.isEmpty()) return
     const center = bounds.getCenter(new T.Vector3())
@@ -1854,6 +1860,7 @@ export function mount(
     return count
   }
   function draw() {
+    excavationBounds.makeEmpty()
     remaining=3000
     fallback=0
     const mode=construction.mode
@@ -1947,22 +1954,36 @@ export function mount(
         const grid=model.routingMm?.terrain
         if(grid?.floor===floor.name && (mode==='terrain'||mode==='services'||(mode==='architecture'&&requested.services&&!plan))){
           const key=floor.name+'.@terrain/'+grid.id
-          function drawSitePart(part:ReturnType<typeof formMesh>,id:string,color:number,opacity=1,wireframe=false){
+          function drawSitePart(part:ReturnType<typeof formMesh>,id:string,color:number,opacity=1,wireframe=false,flatShading=false){
             const g=new T.BufferGeometry()
             g.setAttribute('position',new T.Float32BufferAttribute(part.vertices.flatMap(([x,y,z])=>[x,z,-y]),3))
             g.setIndex(part.faces.flat());g.computeVertexNormals()
-            native(new T.Mesh(g,new T.MeshStandardMaterial({color,side:T.DoubleSide,wireframe,transparent:opacity<1,opacity,depthWrite:opacity===1})),id)
+            native(new T.Mesh(g,new T.MeshStandardMaterial({color,side:T.DoubleSide,wireframe,flatShading,transparent:opacity<1,opacity,depthWrite:opacity===1})),id)
           }
           if(mode==='terrain'){
             const stage=construction.surface??'both'
-            for(const phase of ['existing','proposed'] as const)if(stage===phase||stage==='both'){
+            const working=stage==='excavation'||stage==='backfill'||stage==='shared'
+            if(working&&!hidden.has(key)){
+              const work=foundationEarthworks(model)
+              if(work){
+                // Keep one camera frame when comparing the three volumes.
+                for(const [x,y,z] of work.excavation.vertices)
+                  excavationBounds.expandByPoint(new T.Vector3(x,base+z,-y))
+                const mass=work[stage]
+                if(mass.faces.length){
+                  const color={excavation:0xe28338,backfill:0x259c88,shared:0x9a5bb8}[stage]
+                  drawSitePart(mass,key,color,1,false,true)
+                }
+              }
+            }
+            for(const phase of ['existing','proposed'] as const)if(stage===phase||stage==='both'||(working&&phase==='proposed')){
               const data=terrainMesh(grid,phase),color=phase==='existing'?0xa76b36:0x148b70
-              drawSitePart(data,key,color,phase==='existing'&&stage==='both'?.09:.26)
-              drawSitePart(data,key,color,.65,true)
+              drawSitePart(data,key,color,working?.055:phase==='existing'&&stage==='both'?.09:.26)
+              drawSitePart(data,key,color,working?.13:.65,true)
               if(phase==='proposed'&&!hidden.has(key))for(const {pad,walls} of grading(grid)?.pads??[]){
                 const id=key+'/pad/'+pad.id
                 if(hidden.has(id))continue
-                for(const wall of walls){
+                if(!working||stage==='backfill')for(const wall of walls){
                   for(const piece of wall.pieces)drawSitePart(piece,id,0x92745b)
                   for(const [role,color,opacity] of [['footing',0x85909b,1],['membrane',0x164940,1],['drain',0x146abc,1],['gravel',0xc69c62,.28],['fabric',0x36af95,.15]] as const)
                     for(const piece of wall.layers[role])drawSitePart(piece,id,color,opacity)
@@ -1970,7 +1991,7 @@ export function mount(
                 const ring=padRing(pad)
                 const vertices=ring.map(([u,v])=>new T.Vector3(u/1000,padZ(pad,[u,v])/1000+.003,-v/1000))
                 const geom=new T.BufferGeometry().setFromPoints(vertices)
-                if(pad.vertexLevels&&vertices.length>3){
+                if(!working&&pad.vertexLevels&&vertices.length>3){
                   const diagonals=padDiagonals(ring).flatMap(([a,b])=>[vertices[a]!,vertices[b]!])
                   const folds=new T.LineSegments(new T.BufferGeometry().setFromPoints(diagonals),new T.LineBasicMaterial({color:0xc07730}))
                   folds.position.y=base
@@ -2019,13 +2040,13 @@ export function mount(
               }
             }
             const review=terrainReview(model)!
-            for(const run of review.runs){
+            if(!working)for(const run of review.runs){
               const id=run.id.startsWith('Buried/')?key+'/buried/'+run.id.slice(7):key
               for(const p of run.segments)drawSitePart(drainMesh(p.a,p.b,run.diameter),id,run.id===construction.route?0x075bc6:run.low?0xc58521:0x256874)
             }
-            for(const network of stormwater(model))if(network.floor===grid.floor)
+            if(!working)for(const network of stormwater(model))if(network.floor===grid.floor)
               for(const box of network.boxes)drawSitePart(box.mesh,key,0x516671,.72)
-            for(const hit of review.clashes.results){
+            if(!working)for(const hit of review.clashes.results){
               const dot=new T.Mesh(new T.SphereGeometry(.14,16,10),new T.MeshStandardMaterial({color:hit.status==='collision'?0xd33928:0xf8a52a}))
               const [x,y,z]=hit.first
               dot.position.set(x/1000,z/1000,-y/1000)
@@ -2768,7 +2789,12 @@ export function mount(
     snapshot() {
       return capture()
     },
-    construction(view){construction=view;draw()},
+    construction(view){
+      const focused=!excavationBounds.isEmpty()
+      construction=view
+      draw()
+      if(focused===excavationBounds.isEmpty()&&canvas.clientWidth&&canvas.clientHeight)fit()
+    },
     layers(next) {
       requested = next
       draw()

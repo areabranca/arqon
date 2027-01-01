@@ -732,6 +732,11 @@ export interface TerrainGrid {
   buried: BuriedRun[]
   cover: number
   datum: number
+  /**
+   * @minItems 3
+   * @maxItems 3
+   */
+  excavation?: [number, number, number] | null
   existing: number[]
   floor: string
   id: string

@@ -389,7 +389,7 @@ record!(BuildingPad{
     #[serde(skip_serializing_if="Option::is_none")] slope:Option<[f64;2]>,
     #[serde(skip_serializing_if="Option::is_none")] edge_slopes:Option<Vec<PadSlope>>,
     id:String,line:usize,end_line:usize,at:[i64;2],size:[i64;2],level:i64,cut:f64,fill:f64,walls:Vec<PadWall>});
-record!(TerrainGrid{#[serde(skip_serializing_if="Option::is_none")] pads:Option<Vec<BuildingPad>>,#[serde(skip_serializing_if="Option::is_none")] tin:Option<TerrainTin>,id:String,floor:String,datum:i64,cover:i64,separation:i64,xs:Vec<i64>,ys:Vec<i64>,existing:Vec<i64>,proposed:Vec<i64>,buried:Vec<BuriedRun>});
+record!(TerrainGrid{#[serde(skip_serializing_if="Option::is_none")] excavation:Option<[i64;3]>,#[serde(skip_serializing_if="Option::is_none")] pads:Option<Vec<BuildingPad>>,#[serde(skip_serializing_if="Option::is_none")] tin:Option<TerrainTin>,id:String,floor:String,datum:i64,cover:i64,separation:i64,xs:Vec<i64>,ys:Vec<i64>,existing:Vec<i64>,proposed:Vec<i64>,buried:Vec<BuriedRun>});
 record!(RoutingMm {#[serde(skip_serializing_if="Option::is_none")] terrain:Option<TerrainGrid>,#[serde(skip_serializing_if="Option::is_none")] foundations:Option<Vec<Foundation>>,#[serde(skip_serializing_if="Option::is_none")] crawlspaces:Option<Vec<Crawlspace>>,#[serde(skip_serializing_if="Option::is_none")] ventilation:Option<Vec<Ventilation>>,shafts:Vec<ServiceShaft>,networks:Vec<RainNetwork>,sheets:Vec<RoofSheet>,drains:Vec<RoofDrain>});
 record!(Model {
     #[serde(skip_serializing_if="Option::is_none")] routing_mm:Option<RoutingMm>,

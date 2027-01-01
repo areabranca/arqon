@@ -1,3 +1,4 @@
+import { Excavation } from './Excavation'
 import {Grading} from './Grading'
 import { GridContours } from './SurveyDxf'
 import {SurveyImport} from './SurveyImport'
@@ -80,12 +81,18 @@ export function Terrain({
         <option value="both">{t('Compare surfaces', 'Comparar superfícies')}</option>
         <option value="existing">{t('Existing', 'Existente')}</option>
         <option value="proposed">{t('Proposed', 'Proposto')}</option>
+        {s.excavation&&<>
+          <option value="excavation">{t('Footing and trench excavation','Escavação de sapatas e valas')}</option>
+          <option value="shared">{t('Overlapping excavation','Sobreposição de escavações')}</option>
+          <option value="backfill">{t('Backfill','Reaterro')}</option>
+        </>}
         <option value="off">{t('Hide surfaces', 'Ocultar superfícies')}</option>
       </select>
       <div data-room>
         {t('Cut', 'Escavação')} <b>{n(s.cutM3)} m³</b> · {t('Fill', 'Aterro')}{' '}
         <b>{n(s.fillM3)} m³</b>
       </div>
+      {s.excavation&&<Excavation key={source} {...{model,source,view,change,compile,save,disabled}}/>}
       <Grading rooms={model.floors.find(f=>f.name===grid.floor)?.rooms??[]} grid={grid} selected={selected} report={s} source={source} compile={compile} disabled={disabled} save={next=>{save(next);change({...view,surface:'proposed'})}}/>
       {d && (
         <>

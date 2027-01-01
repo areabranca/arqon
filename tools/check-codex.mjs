@@ -298,3 +298,12 @@ assert.ok(Math.abs(builtWalls[0].construction.footingM3-.7065)<1e-8)
 assert.deepEqual(builtWalls[1].construction.issues,['outlet','cover'])
 assert.equal(builtWalls[0].layers,undefined)
 console.log('Packaged retaining wall footing, membrane and drain passed')
+const excavationResponse=JSON.parse(execFileSync(process.execPath, server.args, {
+  input:JSON.stringify({jsonrpc:'2.0',id:1,...call('read_project',{source:readFileSync('examples/terrain-excavation.arq','utf8')})})+'\n',cwd,encoding:'utf8'
+}))
+const cuts=JSON.parse(excavationResponse.result.content[0].text).terrain.excavation
+assert.ok(Math.abs(cuts.excavationM3-5.056573045157966)<1e-8)
+assert.ok(Math.abs(cuts.backfillM3-3.3102681685640443)<1e-8)
+assert.equal(cuts.sources.length,4)
+assert.equal(cuts.outside,false)
+console.log('Packaged foundation and trench earthworks passed')

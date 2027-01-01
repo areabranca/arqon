@@ -139,6 +139,25 @@ function overlay(t: TerrainGrid, triangle: Point[], visit: (poly: Point[]) => vo
     }
   }
 }
+// With a partial TIN under a proposed grid the displayed grid can extend
+// beyond survey data. Restrict foundation quantities to the same common
+// area as general earthworks, including the grid's internal diagonals.
+export function surveyedProposal(t: TerrainGrid): Mesh {
+  if (!t.tin || !t.xs.length || t.pads?.length) return terrainMesh(t, 'proposed')
+  const mesh: Mesh = { vertices: [], faces: [] }
+  const vertices = t.tin.points.map(([x, y]): Point => [x, y, 0])
+  for (const [a, b, c] of t.tin.faces) {
+    overlay(t, [vertices[a]!, vertices[b]!, vertices[c]!], (poly) => {
+      if (poly.length < 3) return
+      const start = mesh.vertices.length
+      for (const [x, y] of poly)
+        mesh.vertices.push([x / 1000, y / 1000, baseGrade(t, x, y)! / 1000])
+      for (let j = 2; j < poly.length; j++) mesh.faces.push([start, start + j - 1, start + j])
+    })
+    if (mesh.faces.length > 100000) throw Error('Reduce excavation complexity')
+  }
+  return mesh
+}
 function planArea(a: Point, b: Point, c: Point) {
   return Math.abs((b[0] - a[0]) * (c[1] - a[1]) - (c[0] - a[0]) * (b[1] - a[1])) / 2e6
 }

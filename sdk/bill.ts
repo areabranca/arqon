@@ -54,7 +54,7 @@ export const billChapters = [
 export type BillChapter = (typeof billChapters)[number]
 /** Items that are not a point, a box or a system. */
 export type BillItem =
-  | 'foundation' | 'service_opening' | 'sleeve' | 'site_cut' | 'site_fill' | 'pad_wall' | 'pad_footing' | 'pad_membrane' | 'pad_drain' | 'buried_run' | 'base_liner' | 'perimeter_drain' | 'drain_gravel' | 'geotextile'
+  | 'foundation' | 'service_opening' | 'sleeve' | 'site_cut' | 'site_fill' | 'site_excavation' | 'site_backfill' | 'pad_wall' | 'pad_footing' | 'pad_membrane' | 'pad_drain' | 'buried_run' | 'base_liner' | 'perimeter_drain' | 'drain_gravel' | 'geotextile'
   | PointType
   | `box_${BoxType}`
   | `system_${ServiceSystem}`
@@ -405,6 +405,11 @@ export function billOfQuantities(model: Model): BillRow[] {
         add('structure','drain_gravel',earth.floor,'m3',q.gravelM3,id+'/gravel')
         add('structure','geotextile',earth.floor,'m2',q.fabricM2,id+'/fabric')
       }
+    }
+    if(earth.excavation){
+      // Gross sources include shared trenches. Charge only the two net movements.
+      add('structure','site_excavation',earth.floor,'m3',earth.excavation.excavationM3,earth.id+'/excavation')
+      add('structure','site_backfill',earth.floor,'m3',earth.excavation.backfillM3,earth.id+'/backfill')
     }
     add('structure','site_cut',earth.floor,'m3',earth.cutM3,earth.id)
     add('structure','site_fill',earth.floor,'m3',earth.fillM3,earth.id)

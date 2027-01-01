@@ -1,9 +1,9 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
-import { compile, terrainReview, billOfQuantities } from '../sdk/index.js'
+import { compile, terrainReview, billOfQuantities, foundationEarthworks } from '../sdk/index.js'
 import { grade, grading, stations, terrainMesh, earthworks } from '../sdk/terrain-grid.js'
-import { editPad } from '../sdk/grading-edit.js'
+import { editPad, editExcavation } from '../sdk/grading-edit.js'
 import { exportIFC } from '../sdk/ifc.js'
 
 const example = readFileSync('examples/terrain-grading.arq', 'utf8')
@@ -691,4 +691,168 @@ test('reject invalid retaining construction and details without a solid host', (
     ['level 1 m', 'level 0 m'],
   ] as const)
     assert.equal(compile(flat(detailedPad.replace(before, after))).success, false, after)
+})
+
+const excavationExample = readFileSync('examples/terrain-excavation.arq', 'utf8')
+const seatPad =
+  pad.replace('level 1 m', 'level 0 m') +
+  ' retain west thickness 200 mm heights (1 m,1 m) footing (800 mm,300 mm) inset 200 mm embed 300 mm'
+const seatDrain = ' drain outside diameter 100 mm gravel 75 mm fall 0'
+
+test('working clearances and contained trenches give analytical excavation and backfill', () => {
+  for (const kind of ['grid', 'tin', 'mixed']) {
+    const src = flat(seatPad + seatDrain, kind)
+    const m = model(src)
+    const s = terrainReview(m)!
+    close(s.cutM3, 0)
+    close(s.fillM3, 0)
+    const a = s.excavation!
+    close(a.footingM3, 2 * 0.8 * 0.6)
+    close(a.trenchM3, 2 * 0.25 * 0.3)
+    close(a.overlapM3, a.trenchM3)
+    close(a.excavationM3, a.footingM3)
+    close(a.occupiedM3, 2 * (0.8 * 0.3 + 0.2 * 0.3 + 0.25 ** 2))
+    close(a.backfillM3, 0.235)
+    const next = editExcavation(src, m.routingMm!.terrain!, [100, 100, 50])
+    const wide = model(next)
+    const b = terrainReview(wide)!.excavation!
+    close(b.excavationM3, 2.2 * 1 * 0.65)
+    close(b.backfillM3, 0.705)
+    close(b.trenchM3, 2.2 * 0.45 * 0.35)
+    close(b.overlapM3, b.trenchM3)
+    close(b.occupiedM3, a.occupiedM3)
+    assert.equal(b.outside, false)
+    const bill = billOfQuantities(wide)
+    close(bill.find((r) => r.item === 'site_excavation')!.quantity, 1.43)
+    close(bill.find((r) => r.item === 'site_backfill')!.quantity, 0.705)
+    assert.deepEqual(
+      terrainMesh(wide.routingMm!.terrain!, 'proposed'),
+      terrainMesh(m.routingMm!.terrain!, 'proposed'),
+    )
+  }
+})
+test('overlapping corners, triple intersections, solids and displayed volumes share geometry', () => {
+  const m = model(excavationExample)
+  const { report, excavation, shared, backfill } = foundationEarthworks(m)!
+  const signed = (mesh: typeof excavation) =>
+    mesh.faces.reduce((sum, f) => {
+      const a = mesh.vertices[f[0]]!,
+        b = mesh.vertices[f[1]]!,
+        c = mesh.vertices[f[2]]!
+      return (
+        sum +
+        (a[0]! * (b[1]! * c[2]! - b[2]! * c[1]!) +
+          a[1]! * (b[2]! * c[0]! - b[0]! * c[2]!) +
+          a[2]! * (b[0]! * c[1]! - b[1]! * c[0]!)) /
+          6
+      )
+    }, 0)
+  close(signed(excavation), report.excavationM3)
+  close(signed(backfill), report.backfillM3)
+  close(signed(shared), report.overlapM3)
+  close(report.excavationM3 + report.overlapM3, report.footingM3 + report.trenchM3)
+  close(report.backfillM3 + report.occupiedM3, report.excavationM3)
+  assert.equal(report.sources.length, 4)
+  assert.ok(report.overlapM3 > report.trenchM3)
+  assert.equal(JSON.stringify(terrainReview(m)!.excavation).includes('vertices'), false)
+  m.routingMm!.terrain!.pads![0]!.walls.reverse()
+  const reversed = foundationEarthworks(m)!.report
+  close(reversed.excavationM3, report.excavationM3)
+  close(reversed.backfillM3, report.backfillM3)
+  m.routingMm!.terrain!.excavation = [0, 0, 0]
+  assert.ok(foundationEarthworks(m)!.report.excavationM3 < report.excavationM3)
+})
+test('temporary cuts stop at daylight and survey edge and do not infer cuts from a pad alone', () => {
+  assert.equal(foundationEarthworks(model(flat(pad))), null)
+  const g = model(flat('excavation (5 m,0 m,0 m) ' + seatPad))
+  const e = terrainReview(g)!.excavation!
+  assert.equal(e.outside, true)
+  close(e.sources[0]!.surveyedM2, 9.2 * 10)
+  close(e.excavationM3, 9.2 * 10 * 0.6)
+  const src = flat(
+    seatPad.replace('embed 300 mm', 'embed 0 mm').replace('inset 200 mm', 'inset 0 mm'),
+  )
+  const daylight = model(src.replace('proposed [0 m,0 m,0 m,0 m]', 'proposed [-4 m,6 m,6 m,-4 m]'))
+  close(terrainReview(daylight)!.excavation!.excavationM3, 0.3 * 0.3)
+})
+test('strip and pad foundations with perimeter drains use terrain coordinates and surface clipping', () => {
+  const src = readFileSync('examples/terrain.arq', 'utf8')
+  const m = model(src)
+  const q = foundationEarthworks(m)!.report
+  close(q.footingM3, 0.6 * 6 * 1.2)
+  assert.equal(q.sources.length, 4)
+  assert.ok(q.overlapM3 > 0 && q.backfillM3 > 0)
+  const f = m.routingMm!.foundations![0]!
+  f.members.find((v) => v.kind === 'strip')!.kind = 'pad'
+  close(foundationEarthworks(m)!.report.footingM3, q.footingM3)
+  const g = m.routingMm!.terrain!
+  g.excavation = [0, 2000, 0]
+  assert.equal(foundationEarthworks(m)!.report.outside, true)
+})
+test('excavation writer preserves all other declarations, line endings and trailing comments', () => {
+  const src = flat(seatPad)
+    .replace('proposed [0 m,0 m,0 m,0 m]', 'proposed [0 m,0 m,0 m,0 m] // excavation (ignore)')
+    .replaceAll('\n', '\r\n')
+  const next = editExcavation(src, terrain(src), [300, 150, 50])
+  assert.equal(next.replace('excavation (300 mm,150 mm,50 mm)\r\n', ''), src)
+  assert.deepEqual(terrain(next).excavation, [300, 150, 50])
+  const changed = editExcavation(next, terrain(next), [0, 0, 10])
+  assert.equal(changed, next.replace('300 mm,150 mm,50 mm', '0 mm,0 mm,10 mm'))
+  assert.throws(() => editExcavation(src, terrain(src), [-1, 0, 0]))
+  assert.throws(() => editExcavation(src, terrain(src), [0, 0.1, 0]))
+  assert.equal(compile(next.replace('300 mm,150 mm,50 mm', '300 mm,-1 mm,50 mm')).success, false)
+})
+
+test('mixed survey without pads clips the foundation to measured land only', () => {
+  const m = model(readFileSync('examples/terrain.arq', 'utf8')),
+    g = m.routingMm!.terrain!
+  g.tin = {
+    points: [
+      [0, -7000],
+      [10000, -7000],
+      [10000, 7000],
+      [0, 7000],
+    ],
+    faces: [
+      [0, 1, 2],
+      [0, 2, 3],
+    ],
+    contours: [],
+    breaklines: [],
+  }
+  g.existing = [0, 0, 0, 0]
+  const e = foundationEarthworks(m)!.report
+  close(e.footingM3, 0.5 * 6 * 1.2)
+  assert.ok(e.outside && e.sources[0]!.outside)
+  close(e.sources[0]!.surveyedM2, 3)
+})
+test('crossing sloped trenches integrate the shallower common part through the crossing plane', () => {
+  const m = model(readFileSync('examples/terrain.arq', 'utf8')),
+    f = m.routingMm!.foundations![0]!
+  f.members = []
+  f.liners = []
+  const one = f.perimeter![0]!
+  f.perimeter = [
+    {
+      ...one,
+      path: [
+        [-1000, 0, -500],
+        [9000, 0, -1500],
+      ],
+    },
+    {
+      ...one,
+      path: [
+        [4000, -5000, -500],
+        [4000, 5000, -1500],
+      ],
+    },
+  ]
+  const e = foundationEarthworks(m)!.report
+  // The mean of min(x,y) on a centred square of width w is -w/6.
+  close(e.overlapM3, 0.3 ** 2 * (0.9 + 0.15 * Math.hypot(1, 0.1) - (0.1 * 0.3) / 6))
+  f.perimeter.reverse()
+  const reversed = foundationEarthworks(m)!.report
+  close(e.backfillM3, reversed.backfillM3)
+  close(e.excavationM3, reversed.excavationM3)
 })

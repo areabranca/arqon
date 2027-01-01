@@ -1,5 +1,6 @@
 import multiSlopeExample from '../examples/terrain-multislope.arq?raw'
 import wallExample from '../examples/terrain-walls.arq?raw'
+import excavationExample from '../examples/terrain-excavation.arq?raw'
 import wallDetailsExample from '../examples/terrain-wall-details.arq?raw'
 import polygonExample from '../examples/terrain-polygon.arq?raw'
 import gradingExample from '../examples/terrain-grading.arq?raw'
@@ -183,6 +184,7 @@ const examples: Record<string, string> = {
   'Terrain-Polygon.arq':polygonExample,
   'Terrain-MultiSlope.arq':multiSlopeExample,
   'Terrain-Walls.arq':wallExample,
+  'Terrain-Excavation.arq':excavationExample,
   'Terrain-WallDetails.arq':wallDetailsExample,
   'Perimeter.arq':perimeterExample,
   'Foundations.arq':foundationExample,
@@ -451,8 +453,8 @@ function Studio() {
   const [buildView,setBuildView]=useState(standardView)
   const currentView=useRef(standardView)
   function changeBuild(view:BuildView){currentView.current=view;setBuildView(view);viewer.current?.construction?.(view)}
-  function openMode(mode:BuildView['mode'],section?:'survey'|'grading'){
-    changeBuild({...standardView,mode,...(section==='grading'?{surface:'proposed' as const}:{})})
+  function openMode(mode:BuildView['mode'],section?:'survey'|'grading'|'excavation'){
+    changeBuild({...standardView,mode,...(section==='grading'?{surface:'proposed' as const}:section==='excavation'?{surface:'excavation' as const}:{})})
     setTab('Construction')
     setPane('Inspect')
     if(section)requestAnimationFrame(()=>{
@@ -475,6 +477,9 @@ function Studio() {
   const [proposal, setProposal] = useState<typeof data.model | null>(null)
   const previewing = !!proposal
   const activeModel = proposal ?? data.model
+  const routing=activeModel.routingMm
+  const hasExcavation=routing?.terrain && (routing.terrain.pads?.some(p=>p.walls.some(w=>w.footing||w.drain)) ||
+    routing.foundations?.some(f=>f.perimeter?.length||f.members.some(h=>h.kind==='strip'||h.kind==='pad')))
   const [contextVisible, setContextVisible] = useState(true)
   const [storey,setStorey]=useState<string|null>(null)
   const [focusWalls,focusOn]=useState<Set<string>|null>(null)
@@ -970,6 +975,7 @@ function Studio() {
             [t('Explorer','Explorador'),t('Library','Biblioteca'),t('Studies','Estudos'),t('AI review','Revisão IA'),t('Portugal · Licensing','Portugal · Licenciamento'),t('Site','Terreno')][i]!,
             ()=>{setTab(name);setPane('Inspect')}
           ]),
+          ...(hasExcavation?[[t('Terrain · Footing and trench excavation','Terreno · Escavação de sapatas e valas'),()=>openMode('terrain','excavation'),'earthworks reaterro sobreposição folgas backfill'] as [string,()=>void,string]]:[]),
           ...Object.entries(modes).map(([m,label]):[string,()=>void]=>[t('Construction','Construção')+' · '+label,()=>openMode(m as BuildView['mode'])]),
           [t('Restore workspace','Repor área de trabalho'),()=>{change(0);setPane('View')}],
         ]}/>
@@ -1084,6 +1090,7 @@ function Studio() {
           <div className="view-actions">
             {!issue&&data.model.floors.some(f=>f.forms?.some(g=>g.detailing||g.pitch))&&<Authoring viewer={viewer} host={host} source={source} model={data.model} selected={key} hit={pickedSurface} compile={result} preview={showPreview} commit={commit}/>}
             <button className="study-open" aria-pressed={tab==='Studies'} onClick={()=>{setTab(tab==='Studies'?'Explorer':'Studies');setPane('Inspect')}}>{t('Studies','Estudos')}</button>
+            {hasExcavation&&<button className="study-open" data-open-excavation onClick={()=>openMode('terrain','excavation')}>{t('Excavation','Escavação')}</button>}
             {activeModel.routingMm?.terrain&&<button className="study-open" data-open-grading onClick={()=>openMode('terrain','grading')}>{t('Building pads','Plataformas')}</button>}
             <button className="build-open"  aria-pressed={tab==='Construction'} onClick={()=>{setTab(tab==='Construction'?'Explorer':'Construction');setPane('Inspect')}}>{buildView.mode==='architecture'?t('Construction','Construção'):modes[buildView.mode]}</button>
             {coordinated && !issue && (

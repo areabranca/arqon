@@ -195,7 +195,8 @@ baseLiner = "membrane", id, "host", id, "face", ("west" | "east" | "north" | "so
 perimeterDrain = "perimeterDrain", id, "diameter", length, "gravel", length, [ "geotextile" ],
                  "path", "[", xyzPoint, ",", xyzPoint, { ",", xyzPoint }, "]", "to", id, "/", id ;
 terrain = "terrain", id, "{", "floor", id, "datum", length, "cover", length, "separation", length,
-          ( gridAxes, [ terrainTin ] | terrainTin ), "existing", gridValues, "proposed", gridValues, { buildingPad }, { buriedRun }, "}" ;
+          ( gridAxes, [ terrainTin ] | terrainTin ), "existing", gridValues, "proposed", gridValues,
+          [ "excavation", xyzPoint ], { buildingPad }, { buriedRun }, "}" ;
 buildingPad = "pad", id, ( "at", pair, "size", pair, padPlane | polygon, (padPlane | "levels", gridValues) ), padRatios,
               { "retain", ("west" | "east" | "south" | "north" | "edge", vertexIndex), "thickness", length, [ "heights", pair ],
                 [ "footing", pair, [ "inset", length ], [ "embed", length ] ],

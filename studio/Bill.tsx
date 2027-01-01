@@ -37,6 +37,8 @@ export function itemLabel(item: BillItem) {
   if (item.startsWith('box_')) return boxLabel(item.slice(4) as BoxType)
   if (item.startsWith('system_')) return systemLabel(item.slice(7) as ServiceSystem)
   const labels: Partial<Record<BillItem, string>> = {
+    site_excavation: t('Footing and trench excavation', 'Escavação de sapatas e valas'),
+    site_backfill: t('Footing and trench backfill', 'Reaterro de sapatas e valas'),
     pad_footing:t('Retaining wall footing','Sapata de muro de suporte'),pad_membrane:t('Wall waterproofing','Impermeabilização de muro'),pad_drain:t('Wall drain','Dreno de muro'),
     pad_wall:t('Pad retaining wall','Muro de suporte da plataforma'),site_cut:t('Cut','Escavação'),site_fill:t('Fill','Aterro'),buried_run:t('Buried service','Rede enterrada'),
     base_liner:t('Membrane','Membrana'),perimeter_drain:t('Perimeter drain','Dreno periférico'),drain_gravel:t('Gravel','Brita'),geotextile:t('Geotextile','Geotêxtil'),

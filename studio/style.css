@@ -1705,3 +1705,25 @@ dialog button {
 .topo[data-grading] small {display:block;line-height:1.45}
 .topo[data-grading] .pad-cut {color:#95410c}
 .topo[data-grading] .pad-fill {color:#00634f}
+
+.earth-panel { border-block:1px solid #d5e4e1; padding-block:10px }
+.earth-panel summary { font-weight:650;cursor:pointer;color:#164f48 }
+.earth-panel small { display:block;line-height:1.45;color:#486367 }
+.earth-panel .earth-modes,.earth-panel .earth-inputs { display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px;width:100% }
+.earth-panel .earth-modes { margin:10px 0 7px;grid-template-columns:1fr 1.24fr 1fr }
+.studio .earth-modes button:not(.monaco-editor *) {padding:6px 2px;font-size:11px;border-bottom:3px solid var(--earth-color);border-radius:4px}
+.earth-modes [data-earth=excavation]{--earth-color:#cf7029}
+.earth-modes [data-earth=shared]{--earth-color:#9656b7}
+.earth-modes [data-earth=backfill]{--earth-color:#147d6d}
+.studio .earth-modes [aria-pressed=true]:not(.monaco-editor *){background:#e5efee;color:#153a38;font-weight:650}
+.earth-panel form{margin-top:12px}
+.routeReview[data-air] .earth-inputs label { display:grid;min-width:0;gap:3px }
+.earth-inputs input{width:100%;min-width:0;box-sizing:border-box}
+[data-excavation-totals]{width:100%;background:#f2f7f6;padding:8px;border-radius:6px;font-variant-numeric:tabular-nums}
+[data-excavation-totals]>div {display:flex;justify-content:space-between;gap:6px;padding:4px 0}
+[data-excavation-totals]>div:nth-of-type(even):nth-of-type(n+4){border-top:1px solid #bed3ce;font-weight:650;color:#10534b}
+
+.licensing-check { display:grid;gap:8px;margin-top:8px;font-size:13px }
+.licensing-check strong { background:#edf6f5;padding:8px;border-radius:4px }
+.licensing-check details label { display:flex;align-items:flex-start;gap:6px;padding-top:8px;line-height:1.45 }
+.ptPanel .licensing-check input[type=checkbox]{width:15px;min-width:15px;height:15px;margin-top:3px}

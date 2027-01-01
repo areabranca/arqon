@@ -388,6 +388,8 @@ Choose **Load demo DXF** on Terrain.arq. Assign COTAS to spot heights, CURVAS to
 
 ### Draw a sloping building pad
 
+[Open Terrain-Excavation.arq](./models/terrain-excavation.arq) and choose **Excavation**. Review the [earthworks](./terrain.md) and adjust working clearances. Use **PT** to review [licensing dates for Portugal](./licenciamento-pt.md).
+
 [Open Terrain-WallDetails.arq](./models/terrain-wall-details.arq) and select **Building pads → Edit in plan → Wall details**. Compare the midpoint sections of the two recessed walls. The second drain has 180 mm of minimum cover against a 200 mm project target. Both ends need connection review. Check the [wall takeoff and IFC4 components](./terrain.md).
 
 [Open Terrain-Walls.arq](./models/terrain-walls.arq) to try two retaining walls in a recess. In **Building pads → Edit in plan** select a wall and drag its profile handles. Compare the effective height with the minimum at each end and review the volume before applying.

@@ -249,6 +249,16 @@ impl Parser {
         if proposed.len() != if xs.is_empty() { count } else { xs.len() * ys.len() } {
             return Err(self.error("P071", "Expected one proposed height per vertex"));
         }
+        let excavation = if self.peek() == "excavation" {
+            self.take("excavation")?;
+            let clearances = self.routing_xyz()?;
+            if clearances.iter().any(|&v| v < 0) {
+                return Err(self.error("P071", "Use non-negative footing, trench and bottom clearances"));
+            }
+            Some(clearances)
+        } else {
+            None
+        };
         let pads = self.building_pads(tin.as_ref(), &xs, &ys)?;
         let mut buried = Vec::new();
         let mut ids = BTreeSet::new();
@@ -280,6 +290,7 @@ impl Parser {
         }
         self.take("}")?;
         Ok(TerrainGrid {
+            excavation,
             pads,
             tin,
             id,

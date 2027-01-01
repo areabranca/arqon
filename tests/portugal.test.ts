@@ -1,3 +1,4 @@
+import { licensingDates } from '../studio/licensing-dates.js'
 import { readFileSync } from 'node:fs'
 import { execFileSync } from 'node:child_process'
 import test from 'node:test'
@@ -226,4 +227,19 @@ test('PT evidence is typed and printable output escapes details', async () => {
   assert.match(html, /Projeção considerada 150 mm/)
   assert.match(html, /&lt;script&gt;/)
   assert.doesNotMatch(html, /<script>/)
+})
+
+test('Portuguese filing dates distinguish prior acts, preliminary review and the amended forms', () => {
+  const review = licensingDates
+  assert.equal(review('', '2026-12-29', 'unknown'), 'missing')
+  assert.equal(review('2026-11-31', '2026-12-29', 'unknown'), 'missing')
+  assert.equal(review('2026-12-30', '2026-12-29', 'unknown'), 'invalid')
+  assert.equal(review('2026-09-10', '2026-09-15', 'preliminary'), 'prior')
+  assert.equal(review('2026-09-10', '2026-12-29', 'unknown'), 'stage')
+  assert.equal(review('2026-09-10', '2026-12-29', 'later'), 'prior')
+  assert.equal(review('2026-09-10', '2026-12-29', 'preliminary'), 'amended')
+  assert.equal(review('2026-10-01', '2026-12-29', 'unknown'), 'boundary')
+  assert.equal(review('2026-10-02', '2026-12-28', 'unknown'), 'original')
+  assert.equal(review('2026-10-02', '2026-12-29', 'unknown'), 'amended')
+  assert.equal(review('2026-12-31', '2027-01-02', 'unknown'), 'future')
 })
