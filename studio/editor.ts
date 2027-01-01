@@ -27,7 +27,7 @@ monaco.languages.setMonarchTokensProvider('arq', {
       [/\/\/.*$/, 'comment'],
       [/"[^"]*"/, 'string'],
       [
-        /\b(foundation|member|sleeve|sealed|waterproof|crawlspace|zone|vent|passage|ventilation|transfer|serviceShaft|roofSheet|drainage|stormwater|node|siteBoundary|skylight|catchment|siteWall|gate|beam|column|deck|duct|pipe|box|point|underfloor|installation|tiling|shutter|form|path|curve|trim|opening|join|fill|lintel|bearing|hip|cross|eaves|rise|overhang|gutter|downpipe|swing|arc|recess|shift|sweep|segments|building|component|floor|room|terrace|pool|wall|door|window|roof|stair|instance|material|assembly|let)\b/,
+        /\b(foundation|membrane|perimeterDrain|gravel|geotextile|lap|member|sleeve|sealed|waterproof|crawlspace|zone|vent|passage|ventilation|transfer|serviceShaft|roofSheet|drainage|stormwater|node|siteBoundary|skylight|catchment|siteWall|gate|beam|column|deck|duct|pipe|box|point|underfloor|installation|tiling|shutter|form|path|curve|trim|opening|join|fill|lintel|bearing|hip|cross|eaves|rise|overhang|gutter|downpipe|swing|arc|recess|shift|sweep|segments|building|component|floor|room|terrace|pool|wall|door|window|roof|stair|instance|material|assembly|let)\b/,
         'keyword',
       ],
       [

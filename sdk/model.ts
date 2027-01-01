@@ -597,8 +597,20 @@ export interface RoofDrain {
 export interface Foundation {
   floor: string
   id: string
+  liners?: BaseLiner[] | null
   members: FoundationMember[]
   openings: ServiceOpening[]
+  perimeter?: PerimeterDrain[] | null
+}
+export interface BaseLiner {
+  face: string
+  host: string
+  id: string
+  join: string | null
+  lap: number
+  line: number
+  material: string
+  thickness: number
 }
 export interface FoundationMember {
   /**
@@ -628,6 +640,16 @@ export interface ServiceOpening {
   line: number
   sealed: boolean
   sleeve: number
+}
+export interface PerimeterDrain {
+  chamber: string
+  diameter: number
+  fabric: boolean
+  gravel: number
+  id: string
+  line: number
+  network: string
+  path: [number, number, number][]
 }
 export interface RainNetwork {
   blocked: string[]

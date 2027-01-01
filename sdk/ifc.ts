@@ -1,3 +1,4 @@
+import {perimeterReview} from "./perimeter.js"
 import {foundations} from './foundations.js'
 import {foundationMesh} from './foundation-geometry.js'
 import {crawlspaces,crawlDucts} from "./crawlspace.js"
@@ -9,7 +10,7 @@ import {placement} from './placement.js'
 import {frameJunctions} from './frame-junctions.js'
 import {renderFrame} from './junctions.js'
 import {infill} from './masonry.js'
-import {stormwater} from './stormwater.js'
+import {stormwater,pipe as drainMesh} from './stormwater.js'
 import {catchments} from './catchments.js'
 import {drainage} from './drainage.js'
 import {runs} from './membranes.js'
@@ -187,6 +188,7 @@ export interface IfcOptions {
 
 /** IFC4 STEP, local coordinates in metres, all storeys. */
 export async function exportIFC(model: Model, options: IfcOptions = {}): Promise<string> {
+  const protection=perimeterReview(model)
   const foundationStudies=foundations(model)
   if (model.version !== 4 || !model.floors.length)
     throw Error('Expected an Arqon IR 4 building with storeys.')
@@ -392,6 +394,18 @@ export async function exportIFC(model: Model, options: IfcOptions = {}): Promise
         p.role==='footing'?['FOOTING','.STRIP_FOOTING.']:p.role==='post'?['COLUMN','.COLUMN.']:p.role==='wall'?['WALL','.SOLIDWALL.']:p.role==='panel'?['RAILING','.GUARDRAIL.']:['BUILDINGELEMENTPROXY','.USERDEFINED.']
         const part=product(type!,id,place(base),bodyMesh(p.mesh),tag!,true,text(p.role))
         properties(id,part,{Host:w.spec.id,Role:p.role,Construction:w.spec.kind,Operation:p.gate?.type,RetainedHeight:(w.spec.retained??0)/1000,NetVolume:p.volume})
+      }
+    }
+    for(const s of protection)if(s.floor===f){
+      for(const l of s.liners){
+        const id='Membrane/'+s.id+'/'+l.id
+        const part=product('COVERING',id,place(base),bodyMesh(foundationMesh(l.skin,l.holes)),'.MEMBRANE.')
+        properties(id,part,{Host:l.host,Face:l.face,Material:l.material,NetArea:l.areaM2,LapArea:l.lapM2,Join:l.join,Review:l.issues.join(', ')})
+      }
+      for(const d of s.drains)for(const [i,p] of d.segments.entries()){
+        const id='Perimeter/'+s.id+'/'+d.id+'/'+i
+        const part=product('PIPESEGMENT',id,place(base),bodyMesh(drainMesh(p.a,p.b,d.diameter)),'.RIGIDSEGMENT.')
+        properties(id,part,{Diameter:d.diameter/1000,GravelCover:d.gravel/1000,Geotextile:String(d.fabric),FallPercent:p.fallPercent,Destination:d.network+'/'+d.chamber,Review:d.issues.join(', ')})
       }
     }
     for(const s of foundationStudies)if(s.floor===f)for(const h of s.members){

@@ -186,7 +186,11 @@ crawlOpening = ( "passage", id, crawlFace, "to", id
                | "vent", id, crawlFace, "mount", ( "direct" | "external", "top", length
                | "embedded", id, "/", id, "top", length ), [ "grade", length ] ), [ "blocked" ] ;
 
-foundation = "foundation", id, "{", "floor", id, foundationMember, { foundationMember }, { serviceOpening }, "}" ;
+foundation = "foundation", id, "{", "floor", id, foundationMember, { foundationMember }, { serviceOpening }, { baseLiner }, { perimeterDrain }, "}" ;
 foundationMember = "member", id, ("pad" | "strip" | "beam" | "raft" | "retaining"),
                    "at", xyzPoint, "size", xyzPoint, "axis", ("x" | "y" | "z"), [ "waterproof" ] ;
 serviceOpening = "opening", id, "host", id, "at", pair, "diameter", length, [ "sleeve", length ], [ "sealed" ] ;
+baseLiner = "membrane", id, "host", id, "face", ("west" | "east" | "north" | "south" | "top" | "bottom"),
+            "material", id, "thickness", length, [ "join", id, "lap", length ] ;
+perimeterDrain = "perimeterDrain", id, "diameter", length, "gravel", length, [ "geotextile" ],
+                 "path", "[", xyzPoint, ",", xyzPoint, { ",", xyzPoint }, "]", "to", id, "/", id ;

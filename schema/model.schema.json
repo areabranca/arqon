@@ -215,6 +215,50 @@
       ],
       "type": "object"
     },
+    "BaseLiner": {
+      "additionalProperties": false,
+      "properties": {
+        "face": {
+          "type": "string"
+        },
+        "host": {
+          "type": "string"
+        },
+        "id": {
+          "type": "string"
+        },
+        "join": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "lap": {
+          "type": "integer"
+        },
+        "line": {
+          "minimum": 0,
+          "type": "integer"
+        },
+        "material": {
+          "type": "string"
+        },
+        "thickness": {
+          "type": "integer"
+        }
+      },
+      "required": [
+        "face",
+        "host",
+        "id",
+        "join",
+        "lap",
+        "line",
+        "material",
+        "thickness"
+      ],
+      "type": "object"
+    },
     "BoxType": {
       "enum": [
         "chamber",
@@ -814,6 +858,15 @@
         "id": {
           "type": "string"
         },
+        "liners": {
+          "items": {
+            "$ref": "#/definitions/BaseLiner"
+          },
+          "type": [
+            "array",
+            "null"
+          ]
+        },
         "members": {
           "items": {
             "$ref": "#/definitions/FoundationMember"
@@ -825,6 +878,15 @@
             "$ref": "#/definitions/ServiceOpening"
           },
           "type": "array"
+        },
+        "perimeter": {
+          "items": {
+            "$ref": "#/definitions/PerimeterDrain"
+          },
+          "type": [
+            "array",
+            "null"
+          ]
         }
       },
       "required": [
@@ -1468,6 +1530,55 @@
         "door"
       ],
       "type": "string"
+    },
+    "PerimeterDrain": {
+      "additionalProperties": false,
+      "properties": {
+        "chamber": {
+          "type": "string"
+        },
+        "diameter": {
+          "type": "integer"
+        },
+        "fabric": {
+          "type": "boolean"
+        },
+        "gravel": {
+          "type": "integer"
+        },
+        "id": {
+          "type": "string"
+        },
+        "line": {
+          "minimum": 0,
+          "type": "integer"
+        },
+        "network": {
+          "type": "string"
+        },
+        "path": {
+          "items": {
+            "items": {
+              "type": "integer"
+            },
+            "maxItems": 3,
+            "minItems": 3,
+            "type": "array"
+          },
+          "type": "array"
+        }
+      },
+      "required": [
+        "chamber",
+        "diameter",
+        "fabric",
+        "gravel",
+        "id",
+        "line",
+        "network",
+        "path"
+      ],
+      "type": "object"
     },
     "PhysicalMm": {
       "additionalProperties": false,

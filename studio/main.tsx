@@ -1,3 +1,4 @@
+import perimeterExample from '../examples/perimeter.arq?raw'
 import foundationExample from '../examples/foundations.arq?raw'
 import crawlExample from '../examples/crawlspace.arq?raw'
 import singleExample from '../examples/single-flow.arq?raw'
@@ -169,6 +170,7 @@ const examples: Record<string, string> = {
   'DecisionImpact.arq':decisionExample,
   'Gullies.arq':boxStudy,
   'SingleFlow.arq':singleExample,
+  'Perimeter.arq':perimeterExample,
   'Foundations.arq':foundationExample,
   'Crawlspace.arq':crawlExample,
   'Ventilation.arq':airExample,
@@ -612,7 +614,7 @@ function Studio() {
       const family=id.split('.@')[1]?.split('/')[0]??''
       const views:Record<string,BuildView['mode']>={foundation:'foundation',crawlspace:'crawlspace',ventilation:'ventilation',serviceShaft:'ventilation',siteWall:'siteWalls',skylight:'catchments',catchment:'catchments',stormwater:'stormwater',roofSheet:'drainage',drainage:'drainage'}
       const active=currentView.current.mode
-      const next=family==='serviceShaft'&&active==='stormwater'?active:views[family]??(Object.values(views).includes(active)?'architecture':active)
+      const next=family==='foundation'&&/\/(membrane|perimeterDrain)\//.test(id)?'perimeter':family==='serviceShaft'&&active==='stormwater'?active:views[family]??(Object.values(views).includes(active)?'architecture':active)
       if(active!==next)changeBuild({...standardView,mode:next})
     }
     activeKey.current = id

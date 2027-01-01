@@ -2,13 +2,14 @@ import { readFileSync } from 'node:fs'
 import { notices } from './notices.mjs'
 import { defineConfig } from 'vite'
 const resources = [
-  ...['foundations', 'crawlspace', 'ventilation', 'routing', 'native-elements', 'directives'].map((id) => [
+  ...['perimeter', 'foundations', 'crawlspace', 'ventilation', 'routing', 'native-elements', 'directives'].map((id) => [
     id + '.md',
     readFileSync('../docs/' + id + '.md', 'utf8')
       .replaceAll('../examples/', './models/')
       .replaceAll('../rfcs/', 'https://github.com/areabranca/arqon/blob/main/rfcs/'),
   ]),
   ...[
+    'perimeter',
     'foundations',
     'crawlspace',
     'wc-extraction',

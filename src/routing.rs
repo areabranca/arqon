@@ -180,6 +180,21 @@ impl Parser {
                 }
             }
         }
+        for system in data.foundations.iter().flatten() {
+            for drain in system.perimeter.iter().flatten() {
+                if !data.networks.iter().any(|n| {
+                    n.roof == drain.network
+                        && n.nodes
+                            .iter()
+                            .any(|v| v.id == drain.chamber && v.kind == RainNodeKind::Chamber)
+                        && n.boxes.iter().any(|b| b.node == drain.chamber)
+                }) {
+                    return Err(
+                        self.error("P070", "Expected a stormwater chamber with box geometry")
+                    );
+                }
+            }
+        }
         Ok(Some(data))
     }
     fn air_flow(&mut self) -> Result<f64> {
@@ -309,8 +324,107 @@ impl Parser {
                 sealed,
             });
         }
+        let mut liners = Vec::<BaseLiner>::new();
+        let mut faces = BTreeSet::new();
+        while self.peek() == "membrane" {
+            let line = self.tokens[self.pos].0;
+            self.take("membrane")?;
+            let key = self.name()?;
+            self.take("host")?;
+            let host = self.name()?;
+            self.take("face")?;
+            let face = self.name()?;
+            if !keys.insert(key.clone())
+                || liners.len() >= 256
+                || !members.iter().any(|m| m.id == host)
+                || !matches!(
+                    face.as_str(),
+                    "west" | "east" | "south" | "north" | "bottom" | "top"
+                )
+                || !faces.insert((host.clone(), face.clone()))
+            {
+                return Err(self.error("P070", "Expected a unique membrane on a known member face"));
+            }
+            self.take("material")?;
+            let material = self.surface_material()?;
+            let thickness = self.dim("thickness")?;
+            let (join, lap) = if self.peek() == "join" {
+                self.take("join")?;
+                let other = self.name()?;
+                if !liners.iter().any(|p| p.id == other) {
+                    return Err(self.error("P070", "Join requires an earlier membrane"));
+                }
+                (Some(other), self.dim("lap")?)
+            } else {
+                (None, 0)
+            };
+            if thickness <= 0 || lap < 0 {
+                return Err(self.error("P070", "Expected positive thickness and nonnegative lap"));
+            }
+            liners.push(BaseLiner {
+                id: key,
+                line,
+                host,
+                face,
+                material,
+                thickness,
+                join,
+                lap,
+            });
+        }
+        let mut perimeter = Vec::new();
+        while self.peek() == "perimeterDrain" {
+            let line = self.tokens[self.pos].0;
+            self.take("perimeterDrain")?;
+            let key = self.name()?;
+            let diameter = self.dim("diameter")?;
+            let gravel = self.dim("gravel")?;
+            let fabric = self.peek() == "geotextile";
+            if fabric {
+                self.take("geotextile")?;
+            }
+            if !keys.insert(key.clone()) || perimeter.len() >= 64 || diameter <= 0 || gravel < 0 {
+                return Err(self.error(
+                    "P070",
+                    "Expected unique drain with positive diameter and nonnegative gravel cover",
+                ));
+            }
+            self.take("path")?;
+            self.take("[")?;
+            let mut path = vec![self.routing_xyz()?];
+            while self.peek() == "," {
+                self.take(",")?;
+                let next = self.routing_xyz()?;
+                if path.len() >= 128 || path.last().unwrap()[..2] == next[..2] {
+                    return Err(
+                        self.error("P070", "Expected a horizontal run and at most 128 points")
+                    );
+                }
+                path.push(next);
+            }
+            self.take("]")?;
+            if path.len() < 2 {
+                return Err(self.error("P070", "Expected at least two drain points"));
+            }
+            self.take("to")?;
+            let network = self.name()?;
+            self.take("/")?;
+            let chamber = self.name()?;
+            perimeter.push(PerimeterDrain {
+                id: key,
+                line,
+                diameter,
+                gravel,
+                fabric,
+                path,
+                network,
+                chamber,
+            });
+        }
         self.take("}")?;
         Ok(Foundation {
+            liners: (!liners.is_empty()).then_some(liners),
+            perimeter: (!perimeter.is_empty()).then_some(perimeter),
             id,
             floor,
             members,

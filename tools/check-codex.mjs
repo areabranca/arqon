@@ -211,3 +211,10 @@ const baseResult=JSON.parse(execFileSync(process.execPath, server.args, {
 const crossingReport=JSON.parse(baseResult.result.content[0].text).foundations[0]
 assert.equal(crossingReport.members[1].crossings[0].status,'undersized')
 assert.equal(crossingReport.members[1].crossings[0].clearMm,-10)
+const perimeterResult=JSON.parse(execFileSync(process.execPath, server.args, {
+  input:JSON.stringify({jsonrpc:'2.0',id:1,...call('read_project',{source:readFileSync('examples/perimeter.arq','utf8')})})+'\n',cwd,encoding:'utf8'
+}))
+const underground=JSON.parse(perimeterResult.result.content[0].text).perimeter[0]
+assert.deepEqual(underground.drains[0].pathToOutfall,['J','Silt','Main'])
+assert.deepEqual(underground.liners[1].issues,['noLap'])
+console.log('Packaged perimeter review passed')

@@ -1,3 +1,4 @@
+import {perimeterReview} from '../sdk/perimeter.js'
 import { foundations } from '../sdk/foundations.js'
 import type { Entry, Span } from './navigation.js'
 import type { Model } from '../sdk/model.js'
@@ -33,7 +34,7 @@ export function nativeEntries(text: string, model: Model, spans: Span[]) {
         }
       }
       for (const token of block.matchAll(
-        /\b(node|pipe|duct|vent|zone|passage|member|opening)\s+([A-Za-z][A-Za-z0-9_]*)\b/g,
+        /\b(node|pipe|duct|vent|zone|passage|member|opening|membrane|perimeterDrain)\s+([A-Za-z][A-Za-z0-9_]*)\b/g,
       )) {
         const start = parent.start + token.index
         const kind = token[1]!,
@@ -56,6 +57,10 @@ export function nativeEntries(text: string, model: Model, spans: Span[]) {
     const source = child && parent ? (element(parent, child, name) ?? parent) : parent
     const key = floor + '.@' + group + '/' + id + (child ? '/' + child + '/' + name : '')
     rows.push({ floor, kind, name, key, source, facts })
+  }
+  for(const s of perimeterReview(model)){
+    for(const l of s.liners)add(s.floor,'foundation',s.id,l.id,'membrane',{Host:l.host,Material:l.material,Area:l.areaM2.toFixed(2)+' m²',Lap:l.lap+' mm'},'membrane')
+    for(const d of s.drains)add(s.floor,'foundation',s.id,d.id,'perimeterDrain',{Length:d.lengthM.toFixed(2)+' m',Diameter:d.diameter+' mm',Network:d.network+'/'+d.chamber},'perimeterDrain')
   }
   for (const s of foundations(model))
     for (const h of s.members) {

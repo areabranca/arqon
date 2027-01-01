@@ -9,7 +9,8 @@ import {placement} from '../sdk/placement.js'
 import {frameJunctions} from '../sdk/frame-junctions.js'
 import {infill,masonry} from '../sdk/masonry.js'
 import {rainfall} from '../sdk/rainfall.js'
-import {stormwater} from '../sdk/stormwater.js'
+import {perimeterReview} from '../sdk/perimeter.js'
+import {stormwater,pipe as drainMesh} from '../sdk/stormwater.js'
 import {stormMeshes} from './storm-view.js'
 import {catchments} from '../sdk/catchments.js'
 import {roofMeshes} from './catchment-view.js'
@@ -1068,7 +1069,7 @@ export function mount(
   const reviewMembers=new Set<string>()
   let activeHost='', activeLeaf=0, leafStart=0
   function drawWall(w: Wall, floor: Floor) {
-    if(construction.mode==='foundation'||construction.mode==='crawlspace'||construction.mode==='ventilation'||construction.mode==='siteWalls'||construction.mode==='rainfall'||construction.mode==='stormwater'||construction.mode==='catchments')return
+    if(construction.mode==='perimeter'||construction.mode==='foundation'||construction.mode==='crawlspace'||construction.mode==='ventilation'||construction.mode==='siteWalls'||construction.mode==='rainfall'||construction.mode==='stormwater'||construction.mode==='catchments')return
     const limit =
       (plan
         ? Math.min(1.2, floor.height * 0.7)
@@ -1853,7 +1854,7 @@ export function mount(
     remaining=3000
     fallback=0
     const mode=construction.mode
-    const isolated=mode==='foundation'||mode==='crawlspace'||mode==='ventilation'||mode==='siteWalls'||mode==='rainfall'||mode==='stormwater'||mode==='catchments'||mode==='drainage'||mode==='insulation'||mode==='waterproofing'
+    const isolated=mode==='perimeter'||mode==='foundation'||mode==='crawlspace'||mode==='ventilation'||mode==='siteWalls'||mode==='rainfall'||mode==='stormwater'||mode==='catchments'||mode==='drainage'||mode==='insulation'||mode==='waterproofing'
     const mappedWalls=masonry(model)
     const active=mappedWalls.find(r=>r.spec.host===construction.junctionHost)??mappedWalls[0]
     activeHost=active?.spec.host??''
@@ -1904,7 +1905,7 @@ export function mount(
     let slabArea = 0,
       area = 0,
       count = 0
-    const footings=foundations(model)
+    const footings=foundations(model),protection=perimeterReview(model)
     const clashes = findClashes(model)
     model.floors.forEach((floor, index) => {
       if (!all && index !== focus) return
@@ -1940,7 +1941,7 @@ export function mount(
           native(mesh,floor.name+'.@siteWall/'+r.spec.id)
         }
       }
-        if(mode==='foundation'||mode==='structure'||mode==='crawlspace'||(mode==='architecture'&&layers.structure&&!plan)){
+        if(mode==='perimeter'||mode==='foundation'||mode==='structure'||mode==='crawlspace'||(mode==='architecture'&&layers.structure&&!plan)){
           for(const s of footings)if(s.floor===floor.name)for(const h of s.members){
             const prefix=floor.name+'.@foundation/'+s.id+'/'
             function solid(key:string,m:ReturnType<typeof formMesh>,color:number,opacity=1){
@@ -1950,9 +1951,25 @@ export function mount(
               const mesh=new T.Mesh(g,new T.MeshStandardMaterial({color,side:T.DoubleSide,transparent:opacity<1,opacity,depthWrite:opacity===1}))
               native(mesh,prefix+key)
             }
+            if(h===s.members[0]){
+              const review=protection.find(q=>q.id===s.id)!
+              for(const l of review.liners)solid('membrane/'+l.id,foundationMesh(l.skin,l.holes),l.issues.length?0xe56427:0x068779)
+              for(const d of review.drains)for(const p of d.segments){
+                const key='perimeterDrain/'+d.id
+                solid(key,drainMesh(p.a,p.b,d.diameter),d.issues.length?0xda4223:0x0272b4)
+                const width=d.diameter+2*d.gravel
+                if(mode==='perimeter'&&d.gravel)solid(key,drainMesh(p.a,p.b,width,width),d.fabric?0x39847f:0xc1aa72,.22)
+              }
+              if(mode==='perimeter')for(const network of stormwater(model))if(network.floor===floor.name){
+                for(const d of review.drains.filter(d=>d.network===network.spec.roof)){
+                  for(const b of network.boxes)if(d.pathToOutfall.includes(b.id))solid('perimeterDrain/'+d.id,b.mesh,0x6a8188,.65)
+                  for(const p of network.pipes)if(d.pathToOutfall.includes(p.from))solid('perimeterDrain/'+d.id,p.mesh,0x375979)
+                }
+              }
+            }
             const conflict=h.crossings.some(c=>c.status!=='fits')
             const color={retaining:0x98b1b2,pad:0x847983,strip:0x948977,beam:0x647e91,raft:0xc2b7a5}[h.kind]
-            solid('member/'+h.id,foundationMesh(h,h.holes),mode==='foundation'&&conflict?0xcb7056:color,mode==='crawlspace'?.27:1)
+            solid('member/'+h.id,foundationMesh(h,h.holes),mode==='foundation'&&conflict?0xcb7056:color,mode==='perimeter'?.33:mode==='crawlspace'?.27:1)
             for(const o of h.holes){
               const bad=h.crossings.some(c=>c.opening===o.id&&c.status!=='fits')
               if(o.sleeve)solid('opening/'+o.id,foundationMesh(h,[o],'sleeve'),bad?0xe43820:o.issues.length?0xe29837:0x007665)

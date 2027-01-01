@@ -368,7 +368,9 @@ choices!(FoundationKind{Pad=>"pad",Strip=>"strip",Beam=>"beam",Raft=>"raft",Reta
 choices!(OpeningAxis{X=>"x",Y=>"y",Z=>"z"});
 record!(FoundationMember{id:String,kind:FoundationKind,at:[i64;3],size:[i64;3],axis:OpeningAxis,waterproof:bool});
 record!(ServiceOpening{id:String,line:usize,host:String,at:[i64;2],diameter:i64,sleeve:i64,sealed:bool});
-record!(Foundation{id:String,floor:String,members:Vec<FoundationMember>,openings:Vec<ServiceOpening>});
+record!(BaseLiner{id:String,line:usize,host:String,face:String,material:String,thickness:i64,join:Option<String>,lap:i64});
+record!(PerimeterDrain{id:String,line:usize,diameter:i64,gravel:i64,fabric:bool,path:Vec<[i64;3]>,network:String,chamber:String});
+record!(Foundation{#[serde(skip_serializing_if="Option::is_none")] liners:Option<Vec<BaseLiner>>,#[serde(skip_serializing_if="Option::is_none")] perimeter:Option<Vec<PerimeterDrain>>,id:String,floor:String,members:Vec<FoundationMember>,openings:Vec<ServiceOpening>});
 record!(RoutingMm {#[serde(skip_serializing_if="Option::is_none")] foundations:Option<Vec<Foundation>>,#[serde(skip_serializing_if="Option::is_none")] crawlspaces:Option<Vec<Crawlspace>>,#[serde(skip_serializing_if="Option::is_none")] ventilation:Option<Vec<Ventilation>>,shafts:Vec<ServiceShaft>,networks:Vec<RainNetwork>,sheets:Vec<RoofSheet>,drains:Vec<RoofDrain>});
 record!(Model {
     #[serde(skip_serializing_if="Option::is_none")] routing_mm:Option<RoutingMm>,

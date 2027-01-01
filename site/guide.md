@@ -335,6 +335,22 @@ Try a 900 mm bore. The host is only 800 mm high, so Studio rejects the edit. App
 
 Keep sealing separate from geometric fit. Mark it only when documented. The checks use axis-aligned members, circular holes and conservative route envelopes. Review reinforcement, moisture protection and air flow separately.
 
+## Trace a perimeter drain
+
+[Download Perimeter.arq](./models/perimeter.arq) · [Guia em português](./perimeter.md)
+
+Find **Return** in the Explorer. Open **Construction → Foundation waterproofing and drainage**. The orange membrane meets Screen along a 6 m edge. Enter 100 mm for the overlap and apply. The additional 0.60 m² increases the total from 55.76 to 56.36 m². This is a demonstration value. Check the specified product and joint detail separately.
+
+Select **Ring** to compare the trench section and the axis profile. Follow the proposed path from chamber J through Silt to Main.
+
+| Change in the source | Expected result |
+| --- | --- |
+| Move the last Y from −650 to −651 mm | Ring misses the north face of J |
+| Restore the endpoint and set the second Z to −230 mm | The first run rises |
+| Restore the levels and add blocked [Silt] after the last box in stormwater | The named downstream route includes a blockage |
+
+Review the proposed destination and the findings together. The check does not add groundwater flow to the hydraulic model or certify the discharge.
+
 ## Balance occupied rooms
 
 [Local WC fan](./models/wc-extraction.arq) · [Single flow](./models/single-flow.arq) · [Double flow](./models/ventilation.arq) · [Guia em português](./ventilation.md)
@@ -355,4 +371,4 @@ Select **Studio** in the skylight example to inspect its host roof. In the site 
 
 ## Hand a review to an assistant
 
-Ask Codex to read the saved file through read_project. Request the revision, the affected element IDs, the findings and any assumptions. Compare the foundations, crawlspaces, ventilation and routeReview fields separately. An IFC snapshot carries selected geometry and properties. Keep the .arq file for editing, decisions and reproducible review.
+Ask Codex to read the saved file through read_project. Request the revision, the affected element IDs, the findings and any assumptions. Compare the perimeter, foundations, crawlspaces, ventilation and routeReview fields separately. An IFC snapshot carries selected geometry and properties. Keep the .arq file for editing, decisions and reproducible review.

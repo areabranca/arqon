@@ -1,3 +1,4 @@
+import {perimeterReview} from "./perimeter.js"
 import {foundations} from "./foundations.js"
 import {crawlspaces} from "./crawlspace.js"
 import {ventilation} from './ventilation.js'
@@ -52,7 +53,7 @@ export const billChapters = [
 export type BillChapter = (typeof billChapters)[number]
 /** Items that are not a point, a box or a system. */
 export type BillItem =
-  | 'foundation' | 'service_opening' | 'sleeve'
+  | 'foundation' | 'service_opening' | 'sleeve' | 'base_liner' | 'perimeter_drain' | 'drain_gravel' | 'geotextile'
   | PointType
   | `box_${BoxType}`
   | `system_${ServiceSystem}`
@@ -388,6 +389,15 @@ export function billOfQuantities(model: Model): BillRow[] {
     for(const [role,volume] of [['wall',w.wallM3],['cap',w.capM3],['footing',w.footingM3],['post',w.postM3],['panel',w.panelM3]] as const)
       add(role==='footing'||role==='post'?'structure':'walls',role==='footing'?'slab':role==='post'?'column':'profile_wall',w.spec.floor,'m3',volume,id,{detail:id+' · '+role+' · '+w.spec.kind})
     for(const g of w.spec.gates??[])add('openings','door',w.spec.floor,'un',1,id+'/'+g.at,{detail:g.type+' · '+g.width+' mm'})
+  }
+  for(const s of perimeterReview(model)){
+    for(const l of s.liners)add('structure','base_liner',s.floor,'m2',l.areaM2+l.lapM2,'Membrane/'+s.id+'/'+l.id,{material:l.material,detail:l.thickness+' mm'})
+    for(const d of s.drains){
+      const id='Perimeter/'+s.id+'/'+d.id
+      add('tubes','perimeter_drain',s.floor,'m',d.lengthM,id,{detail:'Ø '+d.diameter+' mm'})
+      add('structure','drain_gravel',s.floor,'m3',d.gravelM3,id)
+      add('structure','geotextile',s.floor,'m2',d.fabricM2,id)
+    }
   }
   for(const s of foundations(model))for(const h of s.members){
     const id="Foundation/"+s.id+"/"+h.id

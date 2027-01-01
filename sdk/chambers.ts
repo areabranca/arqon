@@ -23,6 +23,7 @@ export function chambers(
   nodes: Map<string, Node>,
   links: Link[],
   issue: (code: string, id: string) => void,
+  drains: {name:string, drain:import('./model.js').PerimeterDrain}[] = [],
 ) {
   if (!Array.isArray(rows) || rows.length > 64) throw Error('Use up to 64 chamber details')
   const ids = new Set<string>(),
@@ -108,6 +109,20 @@ export function chambers(
         point: [x + r * Math.sign(dx), y + r * Math.sign(dy), invert + mm / 2],
       })
     }
+    // A drain must terminate on the outside face, normal to it in plan.
+    const extra: Port[] = []
+    for(const {name,drain:d} of drains){
+      if(d.chamber!==n.id)continue
+      const end=d.path.at(-1)!, prev=d.path.at(-2)!
+      const dx=end[0]-x,dy=end[1]-y
+      const side=dx>0?'E':dx<0?'W':dy>0?'N':'S'
+      const invert=end[2]-d.diameter/2
+      if(!((Math.abs(dx)===r&&dy===0&&prev[1]===y&&(prev[0]-end[0])*dx>0)||
+           (Math.abs(dy)===r&&dx===0&&prev[0]===x&&(prev[1]-end[1])*dy>0)) ||
+        d.diameter>=2*inner || invert<=bottom+wall || invert+d.diameter>=rim-30 || ports.some(p=>p.side===side)) continue
+      extra.push({other:name,side,invert,mm:d.diameter,point:end,out:false})
+    }
+    for(const p of extra)if(extra.filter(q=>q.side===p.side).length===1)ports.push(p)
     const outlet = ports.find((p) => p.out)
     if (!outlet) throw Error('Detailed chamber needs an outlet at ' + n.id)
     if (ports.some((p) => !p.out && p.invert < outlet.invert)) issue('raisedOutlet', n.id)

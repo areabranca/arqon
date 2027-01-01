@@ -131,7 +131,9 @@ function build(m: Model, spec: StormSpec, c: Study, line: number) {
   }
   if (links.some((l) => !Array.isArray(l) || l.length !== 3))
     throw Error('Expected [from,to,diameter]')
-  const boxes = chambers(spec.boxes === undefined ? [] : spec.boxes, byId, links, issue)
+  const drains = (m.routingMm?.foundations ?? []).flatMap(s=>s.floor!==c.spec.floor?[]:
+    (s.perimeter??[]).filter(d=>d.network===spec.roof).map(drain=>({name:s.id+'/'+drain.id,drain})))
+  const boxes = chambers(spec.boxes === undefined ? [] : spec.boxes, byId, links, issue, drains)
   for (const node of byId.values()) {
     const { id, kind } = node
     if (kind === 'bend' || kind === 'inlet') continue

@@ -67,6 +67,7 @@ import {crawlspaces,exportIFC} from '../sdk/index.js'
 const voidSource=readFileSync('examples/crawlspace.arq','utf8')
 test('native Explorer keys are unique and resolve to the declaration even with duplicate local names',()=>{
  for(const [file,name,kind] of [
+ ['perimeter','Return','membrane'],['perimeter','Ring','perimeterDrain'],
  ['foundations','EastBore','opening'],['foundations','Divider','member'],
  ['crawlspace','Link','passage'],['ventilation','Branch','duct'],['native-site-walls','Garden','siteWall'],
  ['native-skylights','Studio','skylight'],['route-installation','Drop','pipe'],['native-drainage','downpipe','drainage'],
@@ -138,4 +139,40 @@ test('divider movement updates zones and invalid foundation geometry is rejected
  assert.equal(crawlspaces(moved)[0]!.zones[0]!.size[0],3800)
  for(const [a,b] of [['Base/Divider','Base/Pier'],['host EastWall','host Unknown'],['160 mm sleeve','900 mm sleeve'],['160 mm sleeve','20 mm sleeve'],['200 mm,6 m,800','0 mm,6 m,800']] as const)
  assert.equal(compile(baseSource.replace(a,b)).success,false,a)
+})
+
+import {perimeterReview,billOfQuantities} from '../sdk/index.js'
+const perimeterText=readFileSync('examples/perimeter.arq','utf8')
+const checkBase=(a:string,b:string)=>perimeterReview(parse(perimeterText.replace(a,b)))[0]!
+test('membranes subtract bores and count only declared, touching laps',async()=>{
+ const model=parse(perimeterText)
+ const f=perimeterReview(model)[0]!
+ assert.deepEqual(f.liners[1]!.issues,['noLap'])
+ assert.equal(f.liners[1]!.seamMm,6000)
+ assert.ok(Math.abs(f.areaM2-(55.8-Math.PI*.11**2))<1e-8)
+ const review=checkBase('lap 0','lap 100')
+ assert.deepEqual(review.liners.flatMap(p=>p.issues),[])
+ assert.ok(Math.abs(review.areaM2-f.areaM2-.6)<1e-8)
+ assert.ok(checkBase('strip at (-100','strip at (-120').liners[1]!.issues.includes('gap'))
+ assert.ok(checkBase(' sealed','').liners[0]!.issues.includes('seal/Vent'))
+ assert.ok(checkBase(' join Screen lap 0 mm','').liners[1]!.issues.includes('unjoined/Screen'))
+ const ifc=await exportIFC(model)
+ assert.equal(ifc.match(/IFCCOVERING\([^;]*\.MEMBRANE\.\);/g)?.length,4)
+ assert.ok(ifc.includes('Perimeter/Base/Ring/2'))
+ const bill=billOfQuantities(model)
+ assert.equal(bill.find(r=>r.item==='drain_gravel')?.quantity,.932)
+ assert.equal(bill.find(r=>r.item==='geotextile')?.quantity,13.621)
+})
+test('perimeter drains connect to the free face and follow the downstream route',()=>{
+ const d=perimeterReview(parse(perimeterText))[0]!.drains[0]!
+ assert.equal(d.side,'N')
+ assert.equal(d.invert,-440)
+ assert.deepEqual(d.pathToOutfall,['J','Silt','Main'])
+ assert.deepEqual(d.issues,[])
+ for(const [a,b,issue] of [['-650 mm','-651 mm','port'],['-390 mm','-700 mm','port'],['-310 mm','-230 mm','fall/1'],[' geotextile','', 'fabric'],['gravel 100','gravel 0','gravel'],['\n  }\n  foundation','\n    blocked [Silt]\n  }\n  foundation','blocked/Silt']] as const)
+ assert.ok(checkBase(a,b).drains[0]!.issues.includes(issue),issue)
+})
+test('reject invalid membrane, chamber and perimeter drain references',()=>{
+ for(const [a,b] of [['join Screen','join Missing'],['to Twin/J','to Twin/Yard'],['face west','face left'],['host Wall face','host Invalid face'],['thickness 4 mm','thickness 0 mm'],['gravel 100','gravel -1'],['(-1200 mm,-450 mm','(-1200 mm,6 m']] as const)
+ assert.equal(compile(perimeterText.replace(a,b)).success,false,a)
 })
