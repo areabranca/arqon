@@ -1,3 +1,4 @@
+export {surveyDxfLayers,type SurveyLayer} from './survey-dxf.js'
 import {inspectSurvey, type TerrainSurvey} from './survey-import.js'
 export type {TerrainSurvey} from './survey-import.js'
 export {readSurveyPoints,sampleContourLines} from './survey-points.js'

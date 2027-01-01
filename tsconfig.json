@@ -19,6 +19,7 @@
     "noUnusedLocals": true,
     "noUnusedParameters": true,
     "paths": {
+      "@kninnug/constrainautor": ["./sdk/constrainautor.d.ts"],
       "#viewer": ["./web/view.ts"],
       "#runtime": ["./sdk/runtime.ts"]
     }

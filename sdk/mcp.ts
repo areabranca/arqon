@@ -70,11 +70,13 @@ const tools = [
       object(
         {
           terrainSurvey: object({
-            text:{type:'string',maxLength:1048576,description:'Inline XYZ or CSV points, never a path. Preview on existing grid only.'},
+            text:{type:'string',maxLength:8388608,description:'Inline XYZ, CSV or text DXF (with dxfLayers), never a path. Preview on existing grid only.'},
             date:{type:'string',description:'YYYY-MM-DD'},
             unit:{enum:['m','cm','mm']},vertical:{enum:['absolute','relative']},
             origin:{type:'array',items:{type:'number'},minItems:2,maxItems:2,description:'Grid origin in metres'},
             rotationDeg:{type:'number'},offsetM:{type:'number'},radiusM:{type:'number',exclusiveMinimum:0},
+            dxfLayers:{type:'array',minItems:1,items:object({layer:{type:'string'},role:{enum:['points','contour','breakline']}})},
+            controls:object({text:{type:'string',maxLength:1048576,description:'Independent inline XYZ or CSV, excluded from the TIN'},date:{type:'string'},unit:{enum:['m','cm','mm']}},['text','date']),
             previous:object({text:{type:'string',maxLength:1048576},date:{type:'string'},unit:{enum:['m','cm','mm']}},['text','date']),
           },['text','date','vertical','radiusM']),
           quality: { type: 'boolean', description: 'Room and door adjacency and exterior window ratios. For named routes and zones use compare_alternatives.' },
@@ -269,10 +271,14 @@ async function call(name: string, args: ChangeRequest) {
     if('terrainSurvey' in args){
       const o=args.terrainSurvey
       if(Object.keys(args).length!==1||!o||typeof o!=='object'||Array.isArray(o)||
-        Object.keys(o).some(k=>!['text','date','unit','vertical','origin','rotationDeg','offsetM','radiusM','previous'].includes(k)))
+        Object.keys(o).some(k=>!['text','date','unit','vertical','origin','rotationDeg','offsetM','radiusM','previous','dxfLayers','controls'].includes(k)))
         throw Error('Use terrainSurvey alone with inline point data')
       if('previous' in o&&(!o.previous||typeof o.previous!=='object'||Array.isArray(o.previous)||Object.keys(o.previous).some(k=>!['text','date','unit'].includes(k))))
         throw Error('Invalid previous survey')
+      if('controls' in o&&(!o.controls||typeof o.controls!=='object'||Array.isArray(o.controls)||Object.keys(o.controls).some(k=>!['text','date','unit'].includes(k))))
+        throw Error('Invalid control file')
+      if('dxfLayers' in o&&(!Array.isArray(o.dxfLayers)||o.dxfLayers.some(s=>!s||typeof s!=='object'||Object.keys(s).some(k=>!['layer','role'].includes(k)))))
+        throw Error('Invalid DXF layers')
       const {report}=await previewTerrainSurvey(source,o as TerrainSurvey)
       return {revision:report.sourceRevision,terrainSurvey:report}
     }
@@ -396,7 +402,7 @@ for await (const line of createInterface({ input: process.stdin, crlfDelay: Infi
       result: {
         protocolVersion: versions.mcp,
         capabilities: { tools: {} },
-        serverInfo: { name: 'arqon', version: '1.0.0-rc.18.72' },
+        serverInfo: { name: 'arqon', version: '1.0.0-rc.18.73' },
       },
     })
   else if (method === 'ping') send(id, { result: {} })

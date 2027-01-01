@@ -1,3 +1,4 @@
+import { GridContours } from './SurveyDxf'
 import {SurveyImport} from './SurveyImport'
 import { useEffect, useState } from 'react'
 import { terrainReview } from '../sdk/terrain'
@@ -61,6 +62,7 @@ export function Terrain({
   return (
     <div className="routeReview" data-air={s.id} data-terrain={s.id}>
       {survey}
+      <GridContours grid={grid} interval={view.contourMm??0} change={contourMm=>change({...view,contourMm})}/>
       <strong>
         {s.id} · {n(s.areaM2)} m² · {s.floor} = {n(s.datum / 1000)} m
       </strong>

@@ -5,7 +5,7 @@
 ## Documentation
 
 - [Studio field guide](https://arqon.areabranca.pt/#systems)
-- [Survey import and terrain reconciliation](./topography.md) · [XYZ](./models/topography-2026-09-10.xyz) · [CSV](./models/topography-2026-12-10.csv)
+- [Survey import and terrain reconciliation](./topography.md) · [DXF](./models/topography.dxf) · [Controls](./models/topography-controls.csv) · [XYZ](./models/topography-2026-09-10.xyz) · [CSV](./models/topography-2026-12-10.csv)
 - [Terrain and buried services](./terrain.md) · [Example](./models/terrain.arq)
 - [Foundation waterproofing and perimeter drainage](./perimeter.md) · [Example](./models/perimeter.arq)
 - [Foundations and service openings](./foundations.md) · [Example](./models/foundations.arq)

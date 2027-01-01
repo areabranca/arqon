@@ -16,7 +16,7 @@ const notices = [
   '../node_modules/web-ifc/LICENSE.md',
   '../LICENSE',
   '../THIRD-PARTY-NOTICES.txt',
-  ...['three', 'react', 'react-dom', 'scheduler', 'monaco-editor', 'lucide-react', 'dompurify'].map(
+  ...['@kninnug/constrainautor', 'delaunator', 'three', 'react', 'react-dom', 'scheduler', 'monaco-editor', 'lucide-react', 'dompurify'].map(
     (name) => '../node_modules/' + name + '/LICENSE',
   ),
   ...['proj4', 'mgrs', 'wkt-parser', 'polygon-clipping', 'robust-predicates', 'splaytree'].map(

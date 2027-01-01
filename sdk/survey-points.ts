@@ -50,13 +50,7 @@ function axis(text: string) {
     unit: token[2] as SurveyUnit | undefined,
   }
 }
-export function readSurveyPoints(text: string, frame: SurveyFrame, datumMm: number) {
-  if (
-    typeof text !== 'string' ||
-    new TextEncoder().encode(text).length > 1048576 ||
-    text.includes('\0')
-  )
-    throw Error('Use a text file up to 1 MiB')
+export function surveyTransform(frame: SurveyFrame, datumMm: number, unit: SurveyUnit) {
   const { origin = [0, 0], rotationDeg = 0, vertical, offsetM = 0 } = frame
   if (
     !Array.isArray(origin) ||
@@ -66,6 +60,31 @@ export function readSurveyPoints(text: string, frame: SurveyFrame, datumMm: numb
     !['absolute', 'relative'].includes(vertical)
   )
     throw Error('Invalid origin, rotation or height reference')
+  if (!Object.hasOwn(factors, unit)) throw Error('Specify consistent m, cm or mm units')
+  return (raw: Point, location: string) => {
+    const [x, y, z] = raw.map((v) => (v * factors[unit]) / 1000) as Point
+    const [u, v] = toLocal([x, y], { origin, rotationDeg })
+    const p = [u, v, z + offsetM - (vertical === 'absolute' ? datumMm / 1000 : 0)].map((n) =>
+      Math.round(n * 1000),
+    ) as Point
+    if (!p.every((n) => Number.isSafeInteger(n) && Math.abs(n) <= 100000000))
+      throw Error('Check origin and units at ' + location)
+    return p
+  }
+}
+export function readSurveyPoints(text: string, frame: SurveyFrame, datumMm: number) {
+  return parsePoints(text, frame, datumMm, false)
+}
+export function readControls(text: string, frame: SurveyFrame, datumMm: number) {
+  return parsePoints(text, frame, datumMm, true)
+}
+function parsePoints(text: string, frame: SurveyFrame, datumMm: number, controls: boolean) {
+  if (
+    typeof text !== 'string' ||
+    new TextEncoder().encode(text).length > 1048576 ||
+    text.includes('\0')
+  )
+    throw Error('Use a text file up to 1 MiB')
   const rows = text
     .replace(/^\uFEFF/, '')
     .split(/\r\n?|\n/)
@@ -97,6 +116,7 @@ export function readSurveyPoints(text: string, frame: SurveyFrame, datumMm: numb
     [...units].some((u) => u !== unit)
   )
     throw Error('Specify consistent m, cm or mm units')
+  const local = surveyTransform(frame, datumMm, unit)
   const points: Point[] = [],
     seen = new Map<string, number>()
   let duplicates = 0
@@ -108,14 +128,9 @@ export function readSurveyPoints(text: string, frame: SurveyFrame, datumMm: numb
       const v = separator === ',' ? values[i]! : values[i]!.replace(',', '.')
       if (!/^[+-]?(?:\d+(?:\.\d*)?|\.\d+)(?:e[+-]?\d+)?$/i.test(v) || !Number.isFinite(Number(v)))
         throw Error('Invalid coordinate at line ' + line)
-      return (Number(v) * factors[unit]) / 1000
+      return Number(v)
     }) as Point
-    const [u, v] = toLocal([x, y], { origin, rotationDeg })
-    const p = [u, v, z + offsetM - (vertical === 'absolute' ? datumMm / 1000 : 0)].map((n) =>
-      Math.round(n * 1000),
-    ) as Point
-    if (!p.every((n) => Number.isSafeInteger(n) && Math.abs(n) <= 100000000))
-      throw Error('Check origin and units at line ' + line)
+    const p = local([x, y, z], 'line ' + line)
     const key = p[0] + '/' + p[1]
     if (seen.has(key)) {
       if (seen.get(key) !== p[2]) throw Error('Conflicting XY at line ' + line)
@@ -126,10 +141,12 @@ export function readSurveyPoints(text: string, frame: SurveyFrame, datumMm: numb
     points.push(p)
   }
   const [a, b] = points
+  if (!points.length) throw Error('No survey points')
   if (
-    !a ||
-    !b ||
-    !points.some((p) => (p[0] - a[0]) * (b[1] - a[1]) !== (p[1] - a[1]) * (b[0] - a[0]))
+    !controls &&
+    (!a ||
+      !b ||
+      !points.some((p) => (p[0] - a[0]) * (b[1] - a[1]) !== (p[1] - a[1]) * (b[0] - a[0])))
   )
     throw Error('Need three non-collinear points')
   points.sort((a, b) => a[0] - b[0] || a[1] - b[1])

@@ -1,8 +1,46 @@
-# Importação e reconciliação de levantamentos · RC.18.72
+# Importação e reconciliação de levantamentos · RC.18.73
 
-## Experimentar em dois minutos
+## Levantamento DXF do ZWCAD
 
-Abra [Terrain.arq](../examples/terrain.arq) no Arqon Studio. Em **Terreno → Terreno e redes enterradas → Importar levantamento**, escolha **Usar exemplo**. Este botão carrega dois levantamentos fictícios e preenche o alinhamento. O projeto só é alterado quando escolher **Aplicar levantamento**.
+Abra [Terrain.arq](../examples/terrain.arq) no Studio e escolha **Terreno → Terreno e redes enterradas → Importar levantamento → Usar exemplo DXF**. A demonstração carrega um [DXF fictício](../examples/topography.dxf) de 10/12/2026 e um [CSV de controlo](../examples/topography-controls.csv) de 11/12/2026. A origem é (50000, 150000) m, com rotação e ajuste Z nulos, cotas absolutas, zero do piso Ground a 125 m e raio de 8 m.
+
+| Layer | Seleção | Geometria do ensaio |
+| --- | --- | --- |
+| COTAS | Pontos cotados | Seis POINT com Z |
+| CURVAS | Curvas de nível | LWPOLYLINE a 125,400 m e POLYLINE 2D a 124,600 m |
+| TALUDE | Linhas de quebra | POLYLINE 3D com cota variável |
+| LEGENDA | Ignorar | Texto de anotação |
+
+O mapa mostra 15 vértices, 16 triângulos, curvas a verde, a quebra a laranja e controlos interiores a roxo. Mude TALUDE para **Curvas de nível** e volte a pré-visualizar para confirmar o bloqueio por cota variável. Reponha **Linhas de quebra**. A grelha de 3 × 3 tem seis coincidências e três interpolações. O desvio vertical máximo ao longo das linhas é 83,33 mm. Num modelo novo com a mesma origem, cota zero e recuo nulo, experimente 13 colunas e 3 linhas. Neste ensaio as linhas coincidem então com as colunas e o desvio nas linhas desaparece.
+
+### Preparar a entrega do topógrafo
+
+1. No ZWCAD, exporte em DXF de texto com coordenadas de modelo, em m, cm ou mm. Conserve o original. Use UTF-8 para nomes acentuados. Peça ao topógrafo o referencial planimétrico e altimétrico, a data e os pontos de controlo reservados. Um texto com uma cota pode estar deslocado da posição medida.
+2. Escolha o DXF em **Levantamento atual**. Use **Cabeçalho** para ler $INSUNITS (4, 5 ou 6). Se estiver ausente ou for zero, selecione a unidade. Confirme a data, a origem em metros, rotação e ajuste em **Levantamento anterior e alinhamento**. Confirme se as alturas são absolutas ou relativas. A importação topográfica é independente da pré-visualização CAD e do limite cadastral.
+3. Classifique apenas as layers pretendidas. Na mesma layer pode selecionar pontos e linhas separadamente. Separe curvas e quebras em layers distintas. Use POINT com Z explícito, LWPOLYLINE com elevação no grupo 38, POLYLINE 2D com elevação no grupo 30 do cabeçalho, POLYLINE 3D com Z por vértice ou LINE com Z nas duas extremidades. São aceites linhas abertas e fechadas. As curvas têm cota constante ao milímetro.
+4. Para um talude ou muro selecione as linhas de topo e de pé com posições XY distintas. A superfície admite uma altura por XY. Corrija cotas contraditórias, segmentos degenerados e cruzamentos sem nó comum no desenho de origem. Nos encontros, a altura do vértice deve ser compatível com a interpolação do segmento. Para arcos ou entidades inclinadas fora do plano XY de referência, prepare segmentos retos em coordenadas mundiais. Não há leitura de DWG binário, cotas de blocos, textos, splines ou geometria em papel.
+5. Em **Controlos independentes**, carregue um XYZ ou CSV separado com data e unidade próprias no mesmo referencial. Os controlos não entram na construção da rede triangular irregular (TIN). O importador rejeita coincidências com vértices do levantamento. Confirme a independência das medições em campo.
+6. Pré-visualize e descarregue o relatório JSON. Reveja a cobertura, os desvios e as quantidades antes de aplicar. O relatório conserva as revisões, a seleção, os vértices locais em mm e as ligações por índices de base zero. Guarde-o com o DXF e os controlos. A fonte .arq recebe a grelha amostrada. A TIN e as linhas originais ficam no relatório. A grelha pode suavizar desníveis, inclusive no IFC e nos volumes calculados.
+7. Após aplicar, abra **Curvas de nível da grelha existente**. Passe o cursor sobre as curvas para consultar cotas absolutas. Para as ver em 3D escolha a equidistância mínima e mostre a superfície existente ou ambas. O intervalo aumenta automaticamente para limitar a vista a 40 níveis.
+
+### Conferir a superfície
+
+A triangulação de Delaunay com restrições conserva as curvas e quebras como arestas, subdivididas quando há vértices intermédios. Em cada nó da grelha, o raio limita a distância aos vértices com peso na interpolação. Sem cobertura integral, a aplicação fica bloqueada. A TIN ocupa o invólucro convexo dos dados e não recorta vazios, a parcela ou áreas sem levantamento no interior. Verifique os triângulos sobre valas e zonas pouco amostradas.
+
+O controlo compara a TIN completa e a grelha resultante em separado. Δ é a cota da superfície menos a observação, ao milímetro. O RMS exclui os pontos exteriores. O ajuste nos próprios vértices e o desvio nas linhas medem a perda de representação na grelha. Nenhum destes indicadores certifica a precisão do levantamento.
+
+| Controlo | XY local (m) | Δ TIN | Δ grelha |
+| --- | --- | ---: | ---: |
+| A | 1,5 / 0 | −20 mm | −28 mm |
+| B | 6 / 0 | 0 mm | +33 mm |
+| C | 12 / 0 | Fora | Fora |
+| RMS interior | 2 observações | 14,14 mm | 30,60 mm |
+
+O DXF admite até 8 MiB, 400 000 pares de grupos e 25 000 registos de entidades, incluindo vértices clássicos. O limite é 10 000 vértices únicos selecionados. Em desenhos densos reduza a zona exportada se as verificações de interseção excederem 10 milhões de comparações. O orçamento de amostragem inclui os controlos.
+
+## Comparar dois levantamentos XYZ e CSV
+
+Abra [Terrain.arq](../examples/terrain.arq) no Arqon Studio. Em **Terreno → Terreno e redes enterradas → Importar levantamento**, escolha **Usar exemplo CSV**. Este botão carrega dois levantamentos fictícios e preenche o alinhamento. O projeto só é alterado quando escolher **Aplicar levantamento**.
 
 Para reproduzir o ensaio manualmente, use os dois ficheiros seguintes.
 
@@ -48,11 +86,11 @@ Sem um bloco terrain, selecione o piso, a cota absoluta do seu zero, as dimensõ
 
 Os pontos pequenos representam observações locais. Verde indica uma coincidência direta com um vértice, laranja indica interpolação e uma cruz indica ausência de suporte. As etiquetas mostram Z relativo ao piso, em milímetros. Passe sobre os vértices para consultar coordenadas e variação.
 
-O motor procura apoio dentro do raio indicado. Usa uma medição coincidente, interpolação linear entre pontos opostos ou um triângulo local que contém o vértice. Não extrapola para além do suporte dos pontos. Não reconhece automaticamente muros, quebras de declive ou vazios interiores. Um raio excessivo pode ligar margens de uma vala ou lados de um muro. Confirme os dados de campo.
+Para XYZ e CSV, o motor procura apoio dentro do raio indicado. Usa uma medição coincidente, interpolação linear entre pontos opostos ou um triângulo local que contém o vértice. Não extrapola para além do suporte dos pontos. Não reconhece automaticamente muros, quebras de declive ou vazios interiores. Um raio excessivo pode ligar margens de uma vala ou lados de um muro. Confirme os dados de campo.
 
 Sem ficheiro anterior, a comparação usa as cotas existentes do projeto, se disponíveis. Com duas datas, compara apenas vértices com apoio em ambas. Os volumes comparam o modelo antes e depois de atualizar o levantamento atual, mantendo a proposta. O erro quadrático médio (RMS) compara as observações interiores com a superfície reconstruída. Um erro nulo nos próprios pontos não valida a precisão do levantamento.
 
-Cada ficheiro admite até 1 MiB e 10 000 pontos. São necessários pelo menos três pontos não colineares. Cada eixo da grelha admite 2 a 64 vértices. O produto do número de vértices pelo total de pontos únicos das duas épocas não pode exceder 10 milhões.
+Cada ficheiro XYZ ou CSV admite até 1 MiB e 10 000 pontos. São necessários pelo menos três pontos não colineares. Cada eixo da grelha admite 2 a 64 vértices. O produto do número de vértices pelo total de pontos únicos das duas épocas não pode exceder 10 milhões.
 
 ## SDK e Codex
 
@@ -72,6 +110,23 @@ console.log(preview.report)
 const nextSource = preview.apply(currentSource)
 ```
 
-O MCP aceita as mesmas observações em read_project com a opção terrainSurvey numa grelha existente. Envie o texto dos pontos, sem caminhos locais. O MCP devolve apenas o relatório. O relatório inclui identificadores de revisão, datas, parâmetros, cotas e métodos por vértice. Não é uma assinatura profissional. O SDK inclui sampleContourLines para amostrar polilinhas já descodificadas. A leitura direta de curvas DXF está prevista para a fase seguinte.
+O MCP aceita as mesmas observações em read_project com a opção terrainSurvey numa grelha existente. Envie o texto dos pontos, sem caminhos locais. O MCP devolve apenas o relatório. O relatório inclui identificadores de revisão, datas, parâmetros, cotas e métodos por vértice. Não é uma assinatura profissional. Para DXF, consulte as layers no SDK antes de enviar a seleção em terrainSurvey.
+
+```ts
+import { surveyDxfLayers, previewTerrainSurvey } from '@areabranca/arqon'
+
+console.table(surveyDxfLayers(dxf).layers)
+const { report } = await previewTerrainSurvey(source, {
+  text: dxf, date: '2026-12-10', origin: [50000, 150000],
+  vertical: 'absolute', radiusM: 8,
+  dxfLayers: [
+    { layer: 'COTAS', role: 'points' },
+    { layer: 'CURVAS', role: 'contour' },
+    { layer: 'TALUDE', role: 'breakline' }
+  ],
+  controls: { text: csvControls, date: '2026-12-11' }
+})
+console.log(report.tin?.gridLineMaxMm, report.controls)
+```
 
 Consulte também [o guia do terreno e das redes enterradas](./terrain.md).

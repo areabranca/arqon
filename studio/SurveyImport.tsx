@@ -1,3 +1,7 @@
+import { Controls, LayerPicker, TinMap, type Layers } from './SurveyDxf'
+import { surveyDxfLayers, type SurveyLayer } from '../sdk/survey-dxf'
+import dxfDemo from '../examples/topography.dxf?raw'
+import controlDemo from '../examples/topography-controls.csv?raw'
 import { useEffect, useRef, useState } from 'react'
 import { inspectSurvey } from '../sdk/survey-import'
 import type { SurveyUnit } from '../sdk/survey-points'
@@ -9,6 +13,17 @@ import previousDemo from '../examples/topography-2026-09-10.xyz?raw'
 function message(e: unknown) {
   const raw = e instanceof Error ? e.message : String(e)
   const labels: Record<string, string> = {
+    'Select DXF survey layers': 'Selecione as layers do levantamento DXF.',
+    'Missing DXF coordinate or elevation': 'Falta uma coordenada ou cota DXF no grupo',
+    'Variable elevation on contour': 'Curva de nível com cotas diferentes',
+    'Use straight DXF geometry in world XY': 'Use segmentos retos no plano XY mundial',
+    'Crossing DXF lines need a shared vertex': 'As linhas DXF cruzam-se sem vértice comum',
+    'Elevation conflict on segment': 'Cota incompatível com o segmento',
+    'Conflicting XY (mm)': 'Cotas diferentes na posição XY (mm)',
+    'Invalid control date': 'Indique a data dos pontos de controlo.',
+    'Control overlaps a survey vertex':
+      'Um controlo coincide com um vértice do levantamento. Use pontos independentes.',
+    'Unsupported DXF units': 'Exporte o DXF em m, cm ou mm.',
     'Specify consistent m, cm or mm units':
       'Confirme a unidade de cada ficheiro (m, cm ou mm). Sem cabeçalho, selecione a unidade manualmente.',
     'Use ISO dates in chronological order':
@@ -125,7 +140,31 @@ export function SurveyImport({
   }
   useEffect(invalidate, [source])
   const r = preview?.report
-  async function run() {
+  const [inventory, setInventory] = useState<Layers | null>(null)
+  const [selection, choose] = useState<SurveyLayer[]>([])
+  const upload = useRef(0)
+  // Never reuse hidden synthetic controls or a demo alignment for a field file.
+  const demoFields = useRef(new Set<string>())
+  const input = (key: string) => form.current!.elements.namedItem(key) as HTMLInputElement
+  async function scan(file?: File) {
+    for (const name of demoFields.current) {
+      const el = input(name)
+      el.value = el instanceof HTMLSelectElement ? el.options[0]!.value : el.defaultValue
+    }
+    demoFields.current.clear()
+    const id = ++upload.current
+    setInventory(null)
+    choose([])
+    if (!file?.name.toLowerCase().endsWith('.dxf')) return
+    try {
+      if (file.size > 8388608) throw Error(t('DXF limit is 8 MiB', 'O limite do DXF é 8 MiB'))
+      const info = surveyDxfLayers(await file.text())
+      if (id === upload.current) setInventory(info)
+    } catch (e) {
+      if (id === upload.current) warn(message(e))
+    }
+  }
+  async function run(layers = selection) {
     const current = ++version.current
     const data = new FormData(form.current!)
     const number = (id: string) => {
@@ -136,17 +175,36 @@ export function SurveyImport({
     }
     const units = (id: string) => (data.get(id) ? { unit: data.get(id) as SurveyUnit } : {})
     const file = data.get('file') as File,
-      old = data.get('previous') as File
+      old = data.get('previous') as File,
+      controls = data.get('controls') as File,
+      dxf = file.name.toLowerCase().endsWith('.dxf')
     wait(true)
     warn('')
     setPreview(null)
     try {
-      if (!file?.size || file.size > 1048576 || old.size > 1048576)
+      if (dxf && file.size > 8388608)
+        throw Error(t('DXF limit is 8 MiB', 'O limite do DXF é 8 MiB'))
+      if (
+        !file?.size ||
+        (!dxf && file.size > 1048576) ||
+        old.size > 1048576 ||
+        controls.size > 1048576
+      )
         throw Error(t('Select a point file up to 1 MiB', 'Escolha um ficheiro de pontos até 1 MiB'))
       const proposal = await inspectSurvey(
         source,
         {
           text: await file.text(),
+          ...(dxf ? { dxfLayers: layers } : {}),
+          ...(controls.size
+            ? {
+                controls: {
+                  text: await controls.text(),
+                  date: String(data.get('controlDate')),
+                  ...units('controlUnit'),
+                },
+              }
+            : {}),
           date: String(data.get('date')),
           ...units('unit'),
           vertical: data.get('vertical') === 'absolute' ? 'absolute' : 'relative',
@@ -186,19 +244,32 @@ export function SurveyImport({
       if (current === version.current) wait(false)
     }
   }
-  function example() {
-    const input = (key: string) => form.current!.elements.namedItem(key) as HTMLInputElement
+  function example(dxf = false) {
+    ++upload.current
+    const layers: SurveyLayer[] = dxf
+      ? [
+          { layer: 'COTAS', role: 'points' },
+          { layer: 'CURVAS', role: 'contour' },
+          { layer: 'TALUDE', role: 'breakline' },
+        ]
+      : []
+    setInventory(dxf ? surveyDxfLayers(dxfDemo) : null)
+    choose(layers)
+    demoFields.current = new Set(['previous', 'controls'])
     for (const [id, file, text] of [
-      ['file', '2026-12-10.csv', demo],
-      ['previous', '2026-09-10.xyz', previousDemo],
+      ['file', dxf ? 'topography.dxf' : '2026-12-10.csv', dxf ? dxfDemo : demo],
+      ['previous', '2026-09-10.xyz', dxf ? '' : previousDemo],
+      ['controls', 'controls.csv', dxf ? controlDemo : ''],
     ] as const) {
       const dt = new DataTransfer()
-      dt.items.add(new File([text], file))
+      if (text) dt.items.add(new File([text], file))
       input(id).files = dt.files
     }
     for (const [k, v] of Object.entries({
       date: '2026-12-10',
-      earlier: '2026-09-10',
+      earlier: dxf ? '' : '2026-09-10',
+      controlDate: dxf ? '2026-12-11' : '',
+      controlUnit: '',
       unit: '',
       oldUnit: 'm',
       x: '50000',
@@ -208,9 +279,11 @@ export function SurveyImport({
       vertical: 'absolute',
       radius: '8',
       ...(!grid ? { datum: '125', cols: '3', rows: '3', inset: '0' } : {}),
-    }))
+    })) {
       input(k).value = v
-    void run()
+      demoFields.current.add(k)
+    }
+    void run(layers)
   }
   const field = (id: string, label: string, value: number) => (
     <label>
@@ -220,10 +293,15 @@ export function SurveyImport({
   )
   return (
     <details className="topo" open={!grid ? true : undefined}>
-      <summary>{t('Import survey · XYZ / CSV', 'Importar levantamento · XYZ / CSV')}</summary>
+      <summary>
+        {t('Import survey · DXF / XYZ / CSV', 'Importar levantamento · DXF / XYZ / CSV')}
+      </summary>
       <form
         ref={form}
-        onChange={invalidate}
+        onChangeCapture={(e) => {
+          demoFields.current.delete(e.target.name)
+          invalidate()
+        }}
         onSubmit={(e) => {
           e.preventDefault()
           void run()
@@ -231,7 +309,13 @@ export function SurveyImport({
       >
         <label className="wide">
           {t('Current survey', 'Levantamento atual')}
-          <input type="file" name="file" required accept=".xyz,.csv,.txt" />
+          <input
+            type="file"
+            name="file"
+            required
+            accept=".dxf,.xyz,.csv,.txt"
+            onChange={(e) => void scan(e.target.files?.[0])}
+          />
         </label>
         <input
           aria-label={t('Survey date', 'Data do levantamento')}
@@ -240,6 +324,22 @@ export function SurveyImport({
           required
         />
         <Unit name="unit" />
+        {inventory && <LayerPicker info={inventory} selection={selection} change={choose} />}
+        <details className="wide">
+          <summary>{t('Independent controls', 'Controlos independentes')} · XYZ / CSV</summary>
+          <div className="settings">
+            <label className="wide">
+              {t('Control file', 'Ficheiro de controlo')}
+              <input type="file" name="controls" accept=".xyz,.csv,.txt" />
+            </label>
+            <input
+              aria-label={t('Control date', 'Data de controlo')}
+              name="controlDate"
+              type="date"
+            />
+            <Unit name="controlUnit" />
+          </div>
+        </details>
         <details className="wide">
           <summary>
             {t('Earlier survey and alignment', 'Levantamento anterior e alinhamento')}
@@ -283,10 +383,23 @@ export function SurveyImport({
             {field('spacing', t('Spacing (mm)', 'Afastamento (mm)'), 100)}
           </>
         )}
-        <button type="button" data-demo-survey disabled={disabled || busy} onClick={example}>
-          {t('Load demo', 'Usar exemplo')}
+        <button
+          type="button"
+          data-demo-survey
+          disabled={disabled || busy}
+          onClick={() => example()}
+        >
+          {t('Load demo', 'Usar exemplo')} CSV
         </button>
-        <button className="primary" data-preview-survey disabled={disabled || busy}>
+        <button
+          type="button"
+          data-demo-dxf
+          disabled={disabled || busy}
+          onClick={() => example(true)}
+        >
+          {t('Load demo', 'Usar exemplo')} DXF
+        </button>
+        <button className="primary wide" data-preview-survey disabled={disabled || busy}>
           {t('Preview', 'Pré-visualizar')}
         </button>
       </form>
@@ -301,10 +414,17 @@ export function SurveyImport({
             {r.count} {t('points', 'pontos')} · {r.unit} · {r.columns.join(' / ')} · {r.duplicates}{' '}
             {t('duplicates', 'duplicados')}
           </small>
+          <small>
+            {r.floor} · {t('Datum', 'Cota zero')} {r.datumMm / 1000} m · XY ({r.origin.join(', ')})
+            m · {r.rotationDeg}° · ΔZ {r.offsetM} m
+          </small>
+          {r.tin && <TinMap report={r} />}
+          {r.controls && <Controls controls={r.controls} />}
+          <strong>{t('Grid coverage', 'Cobertura da grelha')}</strong>
           <MapPreview preview={preview} />
           <span>
             <b style={{ color: '#087964' }}>
-              ● {r.measured} {t('measured', 'medidos')}
+              ● {r.measured} {r.tin ? t('matches', 'coincidentes') : t('measured', 'medidos')}
             </b>{' '}
             ·{' '}
             <b style={{ color: '#a9650a' }}>
@@ -319,7 +439,8 @@ export function SurveyImport({
           )}
           {r.fit && (
             <span>
-              RMS {r.fit.rmsMm === null ? '—' : round(r.fit.rmsMm)} mm · {r.fit.outside}{' '}
+              {t('Grid fit', 'Ajuste da grelha')} · RMS{' '}
+              {r.fit.rmsMm === null ? '—' : round(r.fit.rmsMm)} mm · {r.fit.outside}{' '}
               {t('outside grid', 'fora da grelha')}
             </span>
           )}

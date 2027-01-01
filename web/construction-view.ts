@@ -21,7 +21,7 @@ export type BuildMode =
   | 'services'
   | 'exploded'
   | 'sequence'
-export type BuildView = { mode: BuildMode; surface?:'existing'|'proposed'|'both'|'off'; route?:string; gate?:number; phase: number; gap: number; junctionHost?: string; leaf?:number; travel?:{target:string,percent:number} }
+export type BuildView = { mode: BuildMode; contourMm?:number; surface?:'existing'|'proposed'|'both'|'off'; route?:string; gate?:number; phase: number; gap: number; junctionHost?: string; leaf?:number; travel?:{target:string,percent:number} }
 export const standardView: BuildView = { mode: 'architecture', phase: 3, gap: 100 }
 export function shown(material: string, ids: Set<string>, view: BuildView) {
   const insulated =

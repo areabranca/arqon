@@ -1679,3 +1679,9 @@ dialog button {
 .topo label,.routeReview[data-air] .topo label {display:grid;gap:3px;min-width:0;font-size:12px}
 .topo .volumes {background:#e8f5ef;color:#075d51;border-radius:6px;padding:8px;line-height:1.55}
 .topo [role=alert] {color:#963910;overflow-wrap:anywhere}
+.topo .dxfLayers,.topo .controlList {max-height:230px;overflow:auto;overflow-wrap:anywhere}
+.topo .dxfLayers {display:grid;gap:6px;align-content:start}
+.topo .controlList table {width:100%;text-align:right;font-size:12px}
+.topo .controlList th {text-align:right}
+.topo .topoMap {display:block;width:100%;background:#f4f9f8;border-radius:8px}
+.topo .report {grid-template-columns:minmax(0,1fr)}

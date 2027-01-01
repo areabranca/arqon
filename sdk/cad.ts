@@ -1,3 +1,4 @@
+import {dxfRecords,dxfNumber as number,maxBytes} from './dxf-records.js'
 import { serviceDiscipline } from './services.js'
 import type { Floor } from './model.js'
 
@@ -25,7 +26,6 @@ const units = {
   in: [1, 0.0254],
   ft: [2, 0.3048],
 } as const
-const maxBytes = 8 * 1024 * 1024
 function check(value: unknown, reason: string): asserts value {
   if (!value) throw Error(reason)
 }
@@ -75,78 +75,15 @@ function validate(e: Entity) {
 function omit(d: Drawing, key: string) {
   d.omitted[key] = (Object.hasOwn(d.omitted, key) ? d.omitted[key]! : 0) + 1
 }
-type Pair = [number, string]
-function number(s: string) {
-  check(
-    /^[+-]?(?:\d+\.?\d*|\.\d+)(?:[eE][+-]?\d+)?$/.test(s) && Number.isFinite(+s),
-    'Invalid DXF number',
-  )
-  return +s
-}
 export function importDXF(text: string, origin: XY = [0, 0]): Drawing {
   point(origin)
-  check(
-    text.length <= maxBytes &&
-      new TextEncoder().encode(text).length <= maxBytes &&
-      !text.includes('\0'),
-    'Expected text DXF up to 8 MiB',
-  )
-  const lines = text
-    .replace(/^\uFEFF/, '')
-    .trimEnd()
-    .split(/\r\n?|\n/)
-  check(lines.length % 2 === 0 && lines.length <= 800000, 'Incomplete or oversized DXF')
-  const pairs: Pair[] = []
-  for (let i = 0; i < lines.length; i += 2) {
-    const code = lines[i]!.trim()
-    check(/^\d{1,4}$/.test(code), 'Invalid DXF group')
-    if (+code !== 999) pairs.push([+code, lines[i + 1]!.trim()])
-  }
-  const d: Drawing = { unit: 'm', origin: [...origin], entities: [], omitted: {} }
-  let section = '',
-    seen = false,
-    ended = false,
-    scale = 0,
-    vertices = 0
-  const records: Pair[][] = []
-  for (let i = 0; i < pairs.length; ) {
-    const [code, type] = pairs[i++]!
-    check(code === 0 && !ended, 'Invalid DXF structure')
-    if (type === 'SECTION') {
-      const name = pairs[i++]
-      check(!section && name?.[0] === 2 && name[1], 'Invalid section')
-      section = name[1]
-      if (section === 'ENTITIES') {
-        check(!seen, 'Duplicate ENTITIES')
-        seen = true
-      }
-    } else if (type === 'ENDSEC') {
-      check(section, 'Unexpected ENDSEC')
-      section = ''
-      continue
-    } else if (type === 'EOF') {
-      check(!section, 'Unclosed section')
-      ended = true
-      continue
-    } else check(section && type, 'Missing section or entity type')
-    const start = i
-    while (i < pairs.length && pairs[i]![0] !== 0) {
-      const field = pairs[i++]!
-      if (section === 'HEADER' && field[0] === 9 && field[1] === '$INSUNITS') {
-        const value = pairs[i]
-        check(!scale && value?.[0] === 70, 'Invalid INSUNITS')
-        const unit = (Object.keys(units) as Unit[]).find((k) => units[k][0] === number(value[1]))
-        check(unit, 'Unsupported drawing units')
-        d.unit = unit
-        scale = units[unit][1]
-      }
-    }
-    if (section === 'ENTITIES' && type !== 'SECTION') {
-      check(records.length < 25000, 'Too many entities')
-      records.push(pairs.slice(start - 1, i))
-    }
-  }
-  check(ended && seen && scale, 'Require ENTITIES, EOF and explicit $INSUNITS')
+  const {records,insunits} = dxfRecords(text)
+  check(insunits !== undefined, 'Require ENTITIES, EOF and explicit $INSUNITS')
+  const unit = (Object.keys(units) as Unit[]).find((k) => units[k][0] === insunits)
+  check(unit, 'Unsupported drawing units')
+  const scale = units[unit][1]
+  const d: Drawing = { unit, origin: [...origin], entities: [], omitted: {} }
+  let vertices = 0
   for (const record of records) {
     const kind = record[0]![1]
     if (!['LINE', 'LWPOLYLINE', 'CIRCLE', 'ARC', 'INSERT'].includes(kind)) {

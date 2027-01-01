@@ -26,6 +26,8 @@ for (const path of [
 ])
   cpSync(path, plugin + '/' + path.split('/').pop())
 for (const path of [
+  '@kninnug/constrainautor/LICENSE',
+  'delaunator/LICENSE',
   'mgrs/license.md',
   'polygon-clipping/LICENSE.md',
   'proj4/LICENSE.md',

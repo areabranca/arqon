@@ -1,3 +1,5 @@
+import { readSurveyDxf, type SurveyLayer } from './survey-dxf.js'
+import { surveyTin, lineFit } from './survey-tin.js'
 import type { Result, TerrainGrid } from './model.js'
 import { declarations } from './source.js'
 import { revision } from './review.js'
@@ -5,6 +7,7 @@ import { grade, earthworks, type Point } from './terrain-grid.js'
 import {
   interpolate,
   readSurveyPoints,
+  readControls,
   type SurveyFrame,
   type SurveyUnit,
 } from './survey-points.js'
@@ -13,6 +16,8 @@ export interface TerrainSurvey extends SurveyFrame {
   text: string
   date: string
   radiusM: number
+  dxfLayers?: SurveyLayer[]
+  controls?: { text: string; date: string; unit?: SurveyUnit }
   previous?: { text: string; date: string; unit?: SurveyUnit }
   create?: {
     floor: string
@@ -122,14 +127,21 @@ function edit(source: string, t: TerrainGrid, create: boolean) {
   return source.slice(0, start) + next.join(',') + source.slice(start + match[1]!.length)
 }
 function residuals(points: Point[], t: TerrainGrid) {
-  const errors = points.flatMap(([x, y, z]) => {
-    const g = grade(t, x, y, 'existing')
-    return g === null ? [] : [g - z]
-  })
+  return residualStats(
+    points.map(([x, y, z]) => {
+      const g = grade(t, x, y, 'existing')
+      return g === null ? null : g - z
+    }),
+  )
+}
+function residualStats(values: (number | null)[]) {
+  const errors = values.filter((v): v is number => v !== null)
   return {
     inside: errors.length,
-    outside: points.length - errors.length,
-    rmsMm: errors.length ? Math.sqrt(errors.reduce((a, b) => a + b * b, 0) / errors.length) : null,
+    outside: values.length - errors.length,
+    rmsMm: errors.length
+      ? Math.sqrt(errors.reduce((sum, e) => sum + e * e, 0) / errors.length)
+      : null,
     maxMm: errors.length ? Math.max(...errors.map(Math.abs)) : null,
   }
 }
@@ -151,7 +163,12 @@ export async function inspectSurvey(
   if (!old && !r.model.floors.some((f) => f.name === create?.floor))
     throw Error('Select an existing floor')
   const datum = old?.datum ?? Math.round(create!.datumM * 1000)
-  const current = readSurveyPoints(options.text, options, datum)
+  const dxf =
+    options.dxfLayers === undefined
+      ? null
+      : readSurveyDxf(options.text, options.dxfLayers, options, datum)
+  const current = dxf ?? readSurveyPoints(options.text, options, datum)
+  const tin = dxf ? surveyTin(dxf.points, dxf.paths) : null
   const priorFrame: SurveyFrame = { ...options }
   delete priorFrame.unit
   const prior = previous
@@ -161,12 +178,31 @@ export async function inspectSurvey(
         datum,
       )
     : null
+  const controls = options.controls
+  if (controls !== undefined && (!controls || !validDate(controls.date)))
+    throw Error('Invalid control date')
+  const check = controls
+    ? readControls(
+        controls.text,
+        { ...priorFrame, ...(controls.unit ? { unit: controls.unit } : {}) },
+        datum,
+      )
+    : null
+  const xy = new Set(current.points.map(([x, y]) => x + '/' + y))
+  if (check?.points.some(([x, y]) => xy.has(x + '/' + y)))
+    throw Error('Control overlaps a survey vertex')
   const grid = old ?? gridFor(create, current.points)
   const points = grid.ys.flatMap((y) => grid.xs.map((x) => [x, y] as const))
-  if (points.length * (current.points.length + (prior?.points.length ?? 0)) > 10000000)
+  if (
+    (points.length + (check?.points.length ?? 0)) * current.points.length +
+      points.length * (prior?.points.length ?? 0) >
+    10000000
+  )
     throw Error('Reduce grid or survey density')
   const cells = points.map(([x, y], i) => {
-    const observation = interpolate(current.points, x, y, radiusM * 1000)
+    const observation = tin
+      ? tin.sample(x, y, radiusM * 1000)
+      : interpolate(current.points, x, y, radiusM * 1000)
     const baseline = prior
       ? (interpolate(prior.points, x, y, radiusM * 1000)?.z ?? null)
       : (grid.existing[i] ?? null)
@@ -196,7 +232,43 @@ export async function inspectSurvey(
     )
       throw Error('Terrain verification failed')
   }
+  const checks = check?.points.map((point) => {
+    const [x, y, z] = point
+    const tinZ = tin?.sample(x, y)?.z
+    const gridZ = missing ? null : grade(updated, x, y, 'existing')
+    return {
+      point,
+      tinDeltaMm: tinZ === undefined ? null : tinZ - z,
+      gridDeltaMm: gridZ === null ? null : Math.round(gridZ) - z,
+    }
+  })
   const report = {
+    tin:
+      tin && dxf
+        ? {
+            vertices: dxf.points,
+            faces: tin.faces,
+            edges: tin.edges,
+            paths: dxf.paths,
+            spots: dxf.spots,
+            inventory: dxf.inventory,
+            omitted: dxf.omitted,
+            selection: options.dxfLayers,
+            gridLineMaxMm: missing ? null : lineFit(updated, dxf.points, tin.edges),
+          }
+        : null,
+    controls:
+      controls && check && checks
+        ? {
+            revision: await revision(controls.text),
+            date: controls.date,
+            unit: check.unit,
+            duplicates: check.duplicates,
+            checks,
+            tin: tin ? residualStats(checks.map((p) => p.tinDeltaMm)) : null,
+            grid: missing ? null : residualStats(checks.map((p) => p.gridDeltaMm)),
+          }
+        : null,
     sourceRevision: await revision(source),
     candidateRevision: candidate ? await revision(candidate) : null,
     surveyRevision: await revision(options.text),

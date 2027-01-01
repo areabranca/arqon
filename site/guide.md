@@ -369,7 +369,7 @@ Enter heights relative to the named floor, with X varying fastest in each Y row.
 
 [Open Terrain.arq](./models/terrain.arq) · [Earlier XYZ](./models/topography-2026-09-10.xyz) · [Current CSV](./models/topography-2026-12-10.csv) · [Guia em português](./topography.md)
 
-Open **Site → Terrain and buried services → Import survey**. Choose **Load demo** to preview two synthetic surveys. The project keeps its original levels until you apply the update. Download the JSON report first.
+Open **Site → Terrain and buried services → Import survey**. Choose **Load demo CSV** to preview two synthetic surveys. The project keeps its original levels until you apply the update. Download the JSON report first.
 
 | Search radius | Coverage | Review |
 | --- | --- | --- |
@@ -379,6 +379,12 @@ Open **Site → Terrain and buried services → Import survey**. Choose **Load d
 The sample origin is X 50000 m, Y 150000 m. Use absolute levels with the floor at 125 m. Select metres for the headerless XYZ. The CSV identifies its own units. Confirm origin, rotation, units and survey coverage before applying your own data. Increasing the radius can bridge real discontinuities.
 
 With the proposal unchanged, cut rises from 21 to 30.24 m³ and fill falls from 21 to 13.44 m³. A new grid starts with identical existing and proposed levels. The SDK exposes previewTerrainSurvey. The read_project tool accepts terrainSurvey for read-only comparisons on an existing grid.
+
+### DXF contours and breaklines
+
+[Download the DXF](./models/topography.dxf) · [Independent checkpoint CSV](./models/topography-controls.csv)
+
+Choose **Load demo DXF** on Terrain.arq. Assign COTAS to spot heights, CURVAS to contours and TALUDE to breaklines. Check the 16 constrained triangles against the control file. Two checkpoints fall inside the network and one lies outside. The synthetic example gives a 14.14 mm RMS on the TIN and 30.60 mm on the sampled grid. Review the maximum deviation along the lines before applying. Keep the report and DXF separately. The .arq stores the grid. Expand **Existing grid contours** to inspect the result in plan or 3D.
 
 ## Balance occupied rooms
 

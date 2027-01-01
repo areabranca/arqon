@@ -59,7 +59,7 @@ Try [roof slopes and drainage](https://github.com/areabranca/arqon/blob/main/doc
 
 Explore [building envelope and waterproofing](https://github.com/areabranca/arqon/blob/main/docs/waterproofing.md) in Studio with the [six-path example](https://github.com/areabranca/arqon/blob/main/examples/waterproofing.arq). Review a gap, edit the overlap and compare quantities with IFC and DXF.
 
-Import XYZ and CSV points in [the survey walkthrough](https://arqon.areabranca.pt/topography.md). Compare two dates and inspect missing coverage before applying new levels.
+Import DXF spot heights, contours and breaklines or XYZ and CSV points in [the survey walkthrough](https://arqon.areabranca.pt/topography.md). Compare two dates and inspect missing coverage before applying new levels.
 
 Try [Terrain.arq](https://github.com/areabranca/arqon/blob/main/examples/terrain.arq) in Studio. Lower Supply and compare the profile, remaining clashes and earthworks in [the terrain guide](https://arqon.areabranca.pt/terrain.md).
 
@@ -169,7 +169,7 @@ It also connects to design tools. IFC4 carries the approved model to Archicad, S
 Once both packages are public, install the matching pair. The viewer consumes a compiled model from Vite or your server.
 
 ```sh
-npm install --save-exact @areabranca/arqon@1.0.0-rc.18.72 @areabranca/arqon-viewer@1.0.0-rc.18.72
+npm install --save-exact @areabranca/arqon@1.0.0-rc.18.73 @areabranca/arqon-viewer@1.0.0-rc.18.73
 ```
 
 ## An AI-oriented language
@@ -379,7 +379,7 @@ Install Node 22.12+ and run `npm run setup`. The checked-in WASM binary supports
 - `npm test` builds TypeScript and runs the regression suite.
 - `npm start` serves the classic playground.
 - `npm run standalone` writes `Arqon.html`.
-- `npm pack` builds the package. Then run `node dist/tools/check-package.js areabranca-arqon-1.0.0-rc.18.72.tgz`.
+- `npm pack` builds the package. Then run `node dist/tools/check-package.js areabranca-arqon-1.0.0-rc.18.73.tgz`.
 
 For public model changes, edit `src/model.rs`, run `npm run generate`, and commit the generated contracts with the rebuilt WASM. Rust changes need Rust 1.85.0 and the `wasm32-unknown-unknown` target.
 

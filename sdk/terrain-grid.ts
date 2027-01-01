@@ -94,3 +94,37 @@ export function stations(t: TerrainGrid, a: Point, b: Point) {
   }
   return [...cuts].sort((a, b) => a - b).map((f) => along(a, b, f))
 }
+
+// Horizontal sections of the existing surface, in local mm. Levels are
+// multiples of the interval in absolute Z. Bound the number of planes per view.
+export function gridContours(grid: TerrainGrid, minimumMm: number) {
+  if (!Number.isSafeInteger(minimumMm) || minimumMm < 1) throw Error('Invalid contour interval')
+  const lo = Math.min(...grid.existing),
+    hi = Math.max(...grid.existing)
+  const step = minimumMm * Math.max(1, Math.ceil((hi - lo) / (40 * minimumMm)))
+  const segments: [Point, Point][] = []
+  const width = grid.xs.length
+  const vertex = (i: number): Point => [
+    grid.xs[i % width]!,
+    grid.ys[Math.floor(i / width)]!,
+    grid.existing[i]!,
+  ]
+  for (const face of terrainMesh(grid, 'existing').faces) {
+    const tri = face.map(vertex).sort((p, q) => p[2] - q[2])
+    const a = tri[0]!,
+      b = tri[1]!,
+      c = tri[2]!
+    // Half-open intervals avoid dividing by zero on horizontal edges.
+    for (let n = Math.floor((a[2] + grid.datum) / step) + 1; n * step <= c[2] + grid.datum; n++) {
+      const z = n * step - grid.datum
+      const cut = (p: Point, q: Point): Point => {
+        const [x, y] = along(p, q, (z - p[2]) / (q[2] - p[2]))
+        return [x, y, z]
+      }
+      const u = cut(a, c),
+        v = z <= b[2] ? cut(a, b) : cut(b, c)
+      if (u[0] !== v[0] || u[1] !== v[1]) segments.push([u, v])
+    }
+  }
+  return { lo, hi, step, segments }
+}

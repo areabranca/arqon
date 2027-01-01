@@ -9,7 +9,7 @@ import {placement} from '../sdk/placement.js'
 import {frameJunctions} from '../sdk/frame-junctions.js'
 import {infill,masonry} from '../sdk/masonry.js'
 import {rainfall} from '../sdk/rainfall.js'
-import {terrainMesh} from '../sdk/terrain-grid.js'
+import {terrainMesh,gridContours} from '../sdk/terrain-grid.js'
 import {terrainReview} from '../sdk/terrain.js'
 import {perimeterReview} from '../sdk/perimeter.js'
 import {stormwater,pipe as drainMesh} from '../sdk/stormwater.js'
@@ -1958,6 +1958,22 @@ export function mount(
               const data=terrainMesh(grid,phase),color=phase==='existing'?0xa76b36:0x148b70
               drawSitePart(data,key,color,phase==='existing'&&stage==='both'?.09:.26)
               drawSitePart(data,key,color,.65,true)
+              if(phase==='existing' && construction.contourMm && !hidden.has(key)){
+                const {segments}=gridContours(grid,construction.contourMm)
+                const coords=new Float32Array(segments.length*6)
+                let i=0
+                for(const segment of segments)for(const [x,y,z] of segment){
+                  coords[i++]=x/1000
+                  coords[i++]=z/1000
+                  coords[i++]=-y/1000
+                }
+                const geometry=new T.BufferGeometry()
+                geometry.setAttribute('position',new T.BufferAttribute(coords,3))
+                const lines=new T.LineSegments(geometry,new T.LineBasicMaterial({color:0x126a64}))
+                lines.position.y=base
+                group.add(lines)
+                sections.push(lines)
+              }
             }
             const review=terrainReview(model)!
             for(const run of review.runs){

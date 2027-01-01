@@ -235,3 +235,16 @@ assert.equal(fieldPreview.measured,8)
 assert.equal(fieldPreview.deltaMinMm,100)
 assert.equal(fieldPreview.missing,0)
 console.log('Packaged survey preview passed')
+
+const dxfPreview=JSON.parse(execFileSync(process.execPath, server.args, {
+  input:JSON.stringify({jsonrpc:'2.0',id:1,...call('read_project',{source:readFileSync('examples/terrain.arq','utf8'),terrainSurvey:{
+    text:readFileSync('examples/topography.dxf','utf8'),date:'2026-12-10',origin:[50000,150000],vertical:'absolute',radiusM:8,
+    dxfLayers:[{layer:'COTAS',role:'points'},{layer:'CURVAS',role:'contour'},{layer:'TALUDE',role:'breakline'}],
+    controls:{text:readFileSync('examples/topography-controls.csv','utf8'),date:'2026-12-11'}
+  }})})+'\n',cwd,encoding:'utf8'
+}))
+const topo=JSON.parse(dxfPreview.result.content[0].text).terrainSurvey
+assert.equal(topo.tin.faces.length,16)
+assert.equal(topo.controls.tin.maxMm,20)
+assert.equal(topo.controls.grid.outside,1)
+console.log('Packaged DXF survey and controls passed')

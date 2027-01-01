@@ -2,13 +2,17 @@
 
 The [roadmap](ROADMAP.md) covers the longer term. This plan tracks one working milestone and its successor. At each handoff, record what passed, move incomplete work forward explicitly and update both files.
 
+## v1.0.0-rc.18.73 · DXF terrain contours and breaklines
+
+Replay [the DXF example](docs/topography.md). Check the constrained TIN, control residuals, missing coverage and line deviations after resampling. Verify existing grid contours in Studio.
+
+### Next · Field validation
+
+Compare a real ZWCAD survey with independent field controls. Review datum, omitted entities, grid resolution and departures at retaining walls with the project team.
+
 ## v1.0.0-rc.18.72 · Survey import and terrain reconciliation
 
 Replay [the two-epoch example](docs/topography.md). Verify gaps, preview revisions, proposed levels and buried services. A surveyed field case with independent controls is pending.
-
-### Proposed next · RC.18.73 DXF terrain contours and breaklines
-
-Select CAD layers and inspect contour elevations. Preserve breaklines and compare a triangulated surface with independent checkpoints before resampling.
 
 ## v1.0.0-rc.18.71 · Terrain and buried service coordination
 
