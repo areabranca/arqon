@@ -471,3 +471,64 @@ test('a shared wall cannot substitute for a door, and missing evidence remains u
     quality(aligned.model, briefCase().quality).sightlines.some((x) => x.room === 'Ground.Quarto1'),
   )
 })
+
+import { ventilation, exportIFC, billOfQuantities } from '../sdk/index.js'
+const airSource = readFileSync('examples/ventilation.arq', 'utf8')
+function airReport(source: string) {
+  const result = compile(source)
+  assert.ok(result.success, JSON.stringify(result.diagnostics))
+  return ventilation(result.model)[0]!
+}
+test('VMC separates extract and supply, measures both sections and exports IFC4', async () => {
+  const s = airReport(airSource)
+  assert.deepEqual(s.issues, [])
+  assert.deepEqual(s.totals, { supply: 60, extract: 60 })
+  assert.equal(s.runs[1]!.velocity.toFixed(3), '0.833')
+  assert.equal(s.runs[0]!.velocity.toFixed(3), '0.829')
+  const result = compile(airSource)
+  assert.ok(result.success)
+  const ifc = await exportIFC(result.model)
+  assert.equal(ifc.match(/IFCDUCTSEGMENT\(/g)?.length, 6)
+  assert.equal(ifc.match(/IFCAIRTERMINAL\(/g)?.length, 4)
+  assert.ok(JSON.stringify(billOfQuantities(result.model)).includes('Ventilation/Home/Branch'))
+})
+test('equal terminal totals cannot hide missing room transfer', () => {
+  const s = airReport(airSource.replace('transfer Living to WC flow 60 m3/h', ''))
+  assert.deepEqual(s.balances.map(b=>b.net), [60,-60])
+  assert.deepEqual(s.issues.map(i=>i.code), ['transfer','transfer'])
+})
+test('single flow conserves at tee, local fan needs make-up air and access', () => {
+  const single = readFileSync('examples/single-flow.arq','utf8')
+  assert.deepEqual(airReport(single).issues, [])
+  assert.equal(airReport(single).totals.extract, 75)
+  assert.ok(airReport(single.replace('flow 30','flow 32')).issues.some(i=>i.target==='Join/extract'))
+  const fan = readFileSync('examples/wc-extraction.arq','utf8')
+  assert.deepEqual(airReport(fan).issues, [])
+  assert.deepEqual(airReport(fan.replace(' access','').replace(/transfer outside.*/, '')).issues.map(i=>i.code), ['access','transfer'])
+})
+test('air graph flags bypass, disconnected nodes, cycles, location, balance and clearance', () => {
+  for (const [a,b,code] of [
+    ['from Grille to Turn','from Grille to Roof','bypass'],
+    ['duct Intake','node Idle junction at (2 m,2 m,2 m) duct Intake','disconnected'],
+    ['from Turn to AHU','from Turn to Turn2 diameter 125 mm flow 60 m3/h mount exposed duct Reverse extract from Turn2 to Turn','cycle'],
+    ['extract WC','extract Living','room'],
+    ['height 100 mm','height 700 mm','plenum'],
+    ['height 100 mm flow 60','height 100 mm flow 80','balance'],
+  ] as const) {
+    let source = airSource.replace(a,b)
+    if(code==='cycle')source=source.replace('duct Intake','node Turn2 junction at (3 m,1 m,2 m) duct Intake')
+    assert.ok(airReport(source).issues.some(i=>i.code===code),code)
+  }
+  assert.ok(airReport(airSource.replace('400 mm, 400 mm','200 mm, 200 mm')).runs.at(-1)!.findings.some(i=>i.code==='shaftFit'))
+})
+test('air parser rejects invalid dimensions, streams, endpoints, units and hosts', () => {
+  for(const [a,b] of [['height 100 mm','height 0 mm'],['from Fresh','from Missing'],['to Lounge','to Grille'],['flow 60','flow 0'],['m3/h','m3'],['extract WC','extract Unknown'],['shaft Core','shaft Gone'],['duct Return','duct Intake']] as const)
+    assert.equal(compile(airSource.replace(a,b)).success,false,a)
+})
+test('a balanced transfer loop without a fresh-air path still needs review',()=>{
+  const fan=readFileSync('examples/wc-extraction.arq','utf8')
+  const s=airReport(fan.replace('  }\n  ventilation','    room A { at east WC size (2 m, 2 m) }\n    room B { at east A size (2 m, 2 m) }\n  }\n  ventilation')
+    .replace('transfer outside','transfer A to B flow 20 m3/h transfer B to A flow 20 m3/h transfer outside'))
+  assert.ok(s.balances.every(b=>b.net===0))
+  assert.ok(s.issues.some(v=>v.code==='path'&&v.target==='A/B'))
+})

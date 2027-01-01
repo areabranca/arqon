@@ -1,3 +1,4 @@
+import {ventilation} from './ventilation.js'
 import {siteWalls} from './site-walls.js'
 import {skylights} from './skylights.js'
 import {placement} from './placement.js'
@@ -384,6 +385,9 @@ export function billOfQuantities(model: Model): BillRow[] {
     for(const [role,volume] of [['wall',w.wallM3],['cap',w.capM3],['footing',w.footingM3],['post',w.postM3],['panel',w.panelM3]] as const)
       add(role==='footing'||role==='post'?'structure':'walls',role==='footing'?'slab':role==='post'?'column':'profile_wall',w.spec.floor,'m3',volume,id,{detail:id+' · '+role+' · '+w.spec.kind})
     for(const g of w.spec.gates??[])add('openings','door',w.spec.floor,'un',1,id+'/'+g.at,{detail:g.type+' · '+g.width+' mm'})
+  }
+  for(const s of ventilation(model))for(const d of s.runs){
+    add('ducts','duct',s.floor,'m',d.lengthM,'Ventilation/'+s.id+'/'+d.id,{detail:(d.height?d.width+' × '+d.height:'Ø '+d.width)+' mm · '+d.stream+' · '+d.mode})
   }
   for(const n of stormwater(model)){
     const id='Stormwater/'+n.spec.roof+'/'

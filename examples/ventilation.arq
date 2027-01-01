@@ -1,0 +1,29 @@
+// @arqon 1
+// Illustrative airflows only. Review openings and equipment with the specialist.
+building AirHouse {
+  material Board { color "#DBE6E4" }
+  floor Ground {
+    height 3 m
+    room Living { at (0 m, 0 m) size (5 m, 4 m) }
+    room WC { at east Living size (3 m, 4 m) }
+    ceiling Plenum { room Living height 2.45 m thickness 20 mm material Board }
+  }
+  serviceShaft Core { at (6.8 m, 3.3 m, 0 m) size (400 mm, 400 mm, 3.8 m) access }
+  ventilation Home {
+    floor Ground type double
+    node Fresh intake at (-300 mm, 3 m, 2.7 m)
+    node AHU unit at (3 m, 3 m, 2.7 m) access
+    node Lounge supply Living at (1 m, 1 m, 2.7 m)
+    node Grille extract WC at (7 m, 2 m, 2.7 m)
+    node Turn junction at (3 m, 2 m, 2.7 m)
+    node Rise junction at (7 m, 3.5 m, 2.7 m)
+    node Roof discharge at (7 m, 3.5 m, 3.6 m)
+    duct Intake supply from Fresh to AHU diameter 160 mm flow 60 m3/h mount exposed
+    duct Branch supply from AHU to Lounge width 200 mm height 100 mm flow 60 m3/h mount ceiling Plenum clearance 20 mm
+    duct Return extract from Grille to Turn diameter 125 mm flow 60 m3/h mount exposed
+    duct Link extract from Turn to AHU diameter 125 mm flow 60 m3/h mount ceiling Plenum
+    duct Outlet extract from AHU to Rise diameter 160 mm flow 60 m3/h mount exposed
+    duct Riser extract from Rise to Roof diameter 160 mm flow 60 m3/h mount shaft Core clearance 30 mm
+    transfer Living to WC flow 60 m3/h
+  }
+}

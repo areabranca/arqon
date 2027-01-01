@@ -111,6 +111,10 @@ export type SiteKind = 'masonry' | 'concrete' | 'stone' | 'metal' | 'wood' | 'me
 export type Usage = 'wall' | 'finish' | 'ceiling'
 export type RainNodeKind = 'bend' | 'chamber' | 'gully' | 'trap' | 'overflow' | 'outfall'
 export type RouteMode = 'unspecified' | 'embedded' | 'shaft' | 'external' | 'buried'
+export type AirMount = 'ceiling' | 'embedded' | 'shaft' | 'external' | 'exposed'
+export type AirStream = 'supply' | 'extract'
+export type AirSystem = 'local' | 'single' | 'double'
+export type AirRole = 'intake' | 'supply' | 'extract' | 'discharge' | 'junction' | 'unit'
 
 export interface Model {
   assemblies: Assembly[]
@@ -535,6 +539,7 @@ export interface RoutingMm {
   networks: RainNetwork[]
   shafts: ServiceShaft[]
   sheets: RoofSheet[]
+  ventilation?: Ventilation[] | null
 }
 export interface RoofDrain {
   diameter: number
@@ -622,6 +627,43 @@ export interface RoofSheet {
    */
   range: [number, number] | null
   strips: [number, number][]
+}
+export interface Ventilation {
+  ducts: AirDuct[]
+  floor: string
+  id: string
+  kind: AirSystem
+  nodes: AirNode[]
+  transfers: AirTransfer[]
+}
+export interface AirDuct {
+  clearance: number
+  flow: number
+  from: string
+  height: number | null
+  host: string | null
+  id: string
+  line: number
+  mode: AirMount
+  stream: AirStream
+  to: string
+  width: number
+}
+export interface AirNode {
+  access: boolean
+  id: string
+  /**
+   * @minItems 3
+   * @maxItems 3
+   */
+  point: [number, number, number]
+  role: AirRole
+  room: string | null
+}
+export interface AirTransfer {
+  flow: number
+  from: string | null
+  to: string
 }
 export interface Diagnostic {
   code: string

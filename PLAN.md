@@ -2,13 +2,17 @@
 
 The [roadmap](ROADMAP.md) covers the longer term. This plan tracks one working milestone and its successor. At each handoff, record what passed, move incomplete work forward explicitly and update both files.
 
+## v1.0.0-rc.18.67 · WC extraction and mechanical ventilation
+
+Replay the [three air networks](docs/ventilation.md) and review flow, access and routing separately. Office validation, physical transfer openings, port connectivity and pressure losses remain pending.
+
+### Next · RC.18.68 Ventilated crawl spaces
+
+Model foundation compartments, subfloor openings and external or embedded routes to the roof. Flag isolated zones and blocked paths independently of occupied-space ventilation.
+
 ## v1.0.0-rc.18.66 · Native service routing and rainwater downpipes
 
 Replay [Downpipes.arq](docs/routing.md). Review all three drops, verify port-to-port lengths and compare the blocked inlet with the blocked overflow. Retain the clearance, host and identity through Studio and IFC. Layer-specific cavities, automatic sleeves, terrain cover and desktop validation remain pending.
-
-### Next · RC.18.67 WC extraction and mechanical ventilation
-
-Reuse the route envelope for duct sections. Separate local extraction, supply and exhaust. Link terminals and equipment to spaces, trace air paths and compare declared airflow with transfer paths and maintenance access. Preserve the rainwater regressions.
 
 ## v1.0.0-rc.18.65 · Native physical elements
 

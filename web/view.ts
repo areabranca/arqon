@@ -1,3 +1,4 @@
+import {airGeometry,ventilation} from '../sdk/ventilation.js'
 import {siteWalls} from '../sdk/site-walls.js'
 import {sillSolids} from '../sdk/sill-drain.js'
 import {skylights} from '../sdk/skylights.js'
@@ -1056,7 +1057,7 @@ export function mount(
   const reviewMembers=new Set<string>()
   let activeHost='', activeLeaf=0, leafStart=0
   function drawWall(w: Wall, floor: Floor) {
-    if(construction.mode==='siteWalls'||construction.mode==='rainfall'||construction.mode==='stormwater'||construction.mode==='catchments')return
+    if(construction.mode==='ventilation'||construction.mode==='siteWalls'||construction.mode==='rainfall'||construction.mode==='stormwater'||construction.mode==='catchments')return
     const limit =
       (plan
         ? Math.min(1.2, floor.height * 0.7)
@@ -1422,7 +1423,7 @@ export function mount(
     pipe.position.set(x, y, z)
     register(pipe, m)
   }
-  const sections: (T.LineSegments<T.BufferGeometry, T.LineBasicMaterial> | T.InstancedMesh)[] = []
+  const sections: (T.LineLoop<T.BufferGeometry, T.LineBasicMaterial> | T.LineSegments<T.BufferGeometry, T.LineBasicMaterial> | T.InstancedMesh)[] = []
   function clearSections() {
     for (const line of sections) {
       line.geometry.dispose()
@@ -1841,7 +1842,7 @@ export function mount(
     remaining=3000
     fallback=0
     const mode=construction.mode
-    const isolated=mode==='siteWalls'||mode==='rainfall'||mode==='stormwater'||mode==='catchments'||mode==='drainage'||mode==='insulation'||mode==='waterproofing'
+    const isolated=mode==='ventilation'||mode==='siteWalls'||mode==='rainfall'||mode==='stormwater'||mode==='catchments'||mode==='drainage'||mode==='insulation'||mode==='waterproofing'
     const mappedWalls=masonry(model)
     const active=mappedWalls.find(r=>r.spec.host===construction.junctionHost)??mappedWalls[0]
     activeHost=active?.spec.host??''
@@ -1927,7 +1928,36 @@ export function mount(
           meshes.push(mesh);group.add(mesh)
         }
       }
-        if(mode==='stormwater'&&index===(all?0:focus)){
+        if(mode==='ventilation'){
+          for(const room of floor.rooms){
+            const outline=new T.Shape(room.boundary.map(([x,y])=>new T.Vector2(x,y)))
+            const plate=new T.Mesh(new T.ShapeGeometry(outline),new T.MeshStandardMaterial({color:0xa9c5c6,transparent:true,opacity:.38,side:T.DoubleSide,depthWrite:false}))
+            plate.rotation.x=-Math.PI/2
+            plate.userData.buildWall=true
+            plate.raycast=()=>{}
+            meshes.push(plate);group.add(plate)
+            const line=new T.LineLoop(new T.BufferGeometry().setFromPoints(room.boundary.map(([x,y])=>new T.Vector3(x,0,-y))),new T.LineBasicMaterial({color:0x729295}))
+            sections.push(line)
+            group.add(line)
+          }
+        }
+        if(mode==='ventilation'||(layers.services&&enabled('HVAC'))){
+          for(const s of ventilation(model))if(s.floor===floor.name)for(const p of airGeometry(s)){
+            if(mode!=='ventilation'&&(layers.pointsOnly||layers.tubes===false)&&(p.duct||p.role==='junction'))continue
+            const g=new T.BufferGeometry()
+            g.setAttribute('position',new T.Float32BufferAttribute(p.mesh.faces.flatMap(face=>face.flatMap(i=>{
+              const [x,y,z]=p.mesh.vertices[i]!
+              return [x,z,-y]
+            })),3))
+            g.computeVertexNormals()
+            const color=p.role==='unit'?0x39435d:p.role==='junction'?0x8699a2:['intake','supply'].includes(p.role)?0x009d9f:0xe37839
+            const mesh=new T.Mesh(g,new T.MeshStandardMaterial({color,side:T.DoubleSide}))
+            mesh.userData.buildWall=true
+            mesh.raycast=()=>{}
+            meshes.push(mesh);group.add(mesh)
+          }
+        }
+        if((mode==='ventilation'||mode==='stormwater')&&index===(all?0:focus)){
           for(const s of model.routingMm?.shafts??[]){
             const [x,y,z]=s.at,[w,d,h]=s.size
             const mesh=new T.Mesh(new T.BoxGeometry(w/1000,h/1000,d/1000),new T.MeshStandardMaterial({color:0x008878,transparent:true,opacity:.18,depthWrite:false,side:T.DoubleSide}))

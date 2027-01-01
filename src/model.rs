@@ -351,7 +351,15 @@ record!(RainBox {node:String,size:i64,wall:i64,rim:i64,bottom:i64,inverts:std::c
 record!(RainNetwork {line:usize,end_line:usize,roof:String,nodes:Vec<RainNode>,pipes:Vec<ServiceRoute>,boxes:Vec<RainBox>,blocked:Vec<String>,rain:Option<f64>});
 record!(RoofSheet {line:usize,end_line:usize,id:String,host:String,material:String,mm:i64,path:Vec<[i64;2]>,strips:Vec<[i64;2]>,range:Option<[i64;2]>,lap:i64});
 record!(RoofDrain {line:usize,end_line:usize,roof:String,slope:f64,gutter_slope:f64,low:i64,outlet:Option<i64>,width:i64,diameter:i64,discharge:i64});
-record!(RoutingMm {shafts:Vec<ServiceShaft>,networks:Vec<RainNetwork>,sheets:Vec<RoofSheet>,drains:Vec<RoofDrain>});
+choices!(AirSystem{Local=>"local",Single=>"single",Double=>"double"});
+choices!(AirMount{Ceiling=>"ceiling",Embedded=>"embedded",Shaft=>"shaft",External=>"external",Exposed=>"exposed"});
+choices!(AirStream{Supply=>"supply",Extract=>"extract"});
+choices!(AirRole{Intake=>"intake",Supply=>"supply",Extract=>"extract",Discharge=>"discharge",Junction=>"junction",Unit=>"unit"});
+record!(AirNode {id:String,role:AirRole,point:[i64;3],room:Option<String>,access:bool});
+record!(AirDuct {line:usize,id:String,from:String,to:String,stream:AirStream,width:i64,height:Option<i64>,flow:f64,mode:AirMount,host:Option<String>,clearance:i64});
+record!(AirTransfer {from:Option<String>,to:String,flow:f64});
+record!(Ventilation {id:String,floor:String,kind:AirSystem,nodes:Vec<AirNode>,ducts:Vec<AirDuct>,transfers:Vec<AirTransfer>});
+record!(RoutingMm {#[serde(skip_serializing_if="Option::is_none")] ventilation:Option<Vec<Ventilation>>,shafts:Vec<ServiceShaft>,networks:Vec<RainNetwork>,sheets:Vec<RoofSheet>,drains:Vec<RoofDrain>});
 record!(Model {
     #[serde(skip_serializing_if="Option::is_none")] routing_mm:Option<RoutingMm>,
     #[serde(skip_serializing_if="Option::is_none")] physical_mm:Option<PhysicalMm>,

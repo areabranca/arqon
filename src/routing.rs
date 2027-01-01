@@ -33,6 +33,7 @@ impl Parser {
             return Ok(None);
         }
         let mut data = RoutingMm {
+            ventilation: None,
             shafts: vec![],
             networks: vec![],
             sheets: vec![],
@@ -48,6 +49,10 @@ impl Parser {
             }
             self.take("{")?;
             match tag.as_str() {
+                "ventilation" => {
+                    let air = self.ventilation(id, floors, &data.shafts)?;
+                    data.ventilation.get_or_insert_with(Vec::new).push(air);
+                }
                 "serviceShaft" => {
                     self.take("at")?;
                     let at = self.routing_xyz()?;
@@ -160,6 +165,199 @@ impl Parser {
             }
         }
         Ok(Some(data))
+    }
+    fn air_flow(&mut self) -> Result<f64> {
+        let q = self.number()?;
+        self.take("m3")?;
+        self.take("/")?;
+        self.take("h")?;
+        if q <= 0.0 {
+            return Err(self.error("P067", "Expected positive air flow"));
+        }
+        Ok(q)
+    }
+    fn air_room(&mut self, f: &Floor) -> Result<String> {
+        let id = self.name()?;
+        if !f
+            .rooms
+            .iter()
+            .any(|r| r.name == id && r.kind == SpaceKind::Room)
+        {
+            return Err(self.error("P067", "Unknown ventilation room"));
+        }
+        Ok(id)
+    }
+    fn ventilation(
+        &mut self,
+        id: String,
+        floors: &[Floor],
+        shafts: &[ServiceShaft],
+    ) -> Result<Ventilation> {
+        self.take("floor")?;
+        let floor = self.name()?;
+        let f = floors
+            .iter()
+            .find(|f| f.name == floor)
+            .ok_or_else(|| self.error("P067", "Unknown ventilation floor"))?;
+        self.take("type")?;
+        let kind = AirSystem::from_token(&self.name()?)
+            .ok_or_else(|| self.error("P067", "Expected local, single or double"))?;
+        let mut nodes = Vec::<AirNode>::new();
+        let mut ducts = Vec::new();
+        let mut transfers = Vec::new();
+        let mut keys = BTreeSet::new();
+        while self.peek() == "node" {
+            self.take("node")?;
+            let key = self.name()?;
+            if !keys.insert(key.clone()) || nodes.len() >= 256 {
+                return Err(self.error("P067", "Duplicate air node or limit exceeded"));
+            }
+            let role = AirRole::from_token(&self.name()?)
+                .ok_or_else(|| self.error("P067", "Invalid air terminal"))?;
+            let room = if matches!(role, AirRole::Supply | AirRole::Extract) {
+                Some(self.air_room(f)?)
+            } else {
+                None
+            };
+            self.take("at")?;
+            let point = self.routing_xyz()?;
+            let access = role == AirRole::Unit && self.peek() == "access";
+            if access {
+                self.take("access")?;
+            }
+            nodes.push(AirNode {
+                id: key,
+                role,
+                room,
+                point,
+                access,
+            });
+        }
+        let count = |r| nodes.iter().filter(|n| n.role == r).count();
+        if count(AirRole::Unit) != 1
+            || count(AirRole::Extract) == 0
+            || count(AirRole::Discharge) == 0
+            || (kind == AirSystem::Local && count(AirRole::Extract) != 1)
+            || [AirRole::Intake, AirRole::Supply]
+                .iter()
+                .any(|r| (count(*r) > 0) != (kind == AirSystem::Double))
+        {
+            return Err(self.error("P067","Provide one unit, extraction and discharge. Only double flow needs intake and supply"));
+        }
+        while self.peek() == "duct" {
+            let line = self.tokens[self.pos].0;
+            self.take("duct")?;
+            let key = self.name()?;
+            if !keys.insert(key.clone()) || ducts.len() >= 512 {
+                return Err(self.error("P067", "Duplicate duct or limit exceeded"));
+            }
+            let stream = AirStream::from_token(&self.name()?)
+                .ok_or_else(|| self.error("P067", "Expected supply or extract stream"))?;
+            self.take("from")?;
+            let from = self.name()?;
+            self.take("to")?;
+            let to = self.name()?;
+            let node = |key: &str| {
+                nodes
+                    .iter()
+                    .find(|n| n.id == key)
+                    .ok_or_else(|| self.error("P067", "Unknown duct endpoint"))
+            };
+            let (a, b) = (node(&from)?, node(&to)?);
+            let (start, end) = if stream == AirStream::Supply {
+                (AirRole::Intake, AirRole::Supply)
+            } else {
+                (AirRole::Extract, AirRole::Discharge)
+            };
+            if a.point == b.point
+                || (stream == AirStream::Supply && kind != AirSystem::Double)
+                || ![start, AirRole::Unit, AirRole::Junction].contains(&a.role)
+                || ![end, AirRole::Unit, AirRole::Junction].contains(&b.role)
+            {
+                return Err(self.error("P067", "Invalid duct direction, stream or length"));
+            }
+            let (width, height) = if self.peek() == "diameter" {
+                (self.dim("diameter")?, None)
+            } else {
+                (self.dim("width")?, Some(self.dim("height")?))
+            };
+            self.take("flow")?;
+            let flow = self.air_flow()?;
+            self.take("mount")?;
+            let mode = AirMount::from_token(&self.name()?)
+                .ok_or_else(|| self.error("P067", "Invalid duct mount"))?;
+            let host = match mode {
+                AirMount::Embedded => Some(self.wall_host(floors)?),
+                AirMount::Shaft => {
+                    let s = self.name()?;
+                    if !shafts.iter().any(|v| v.id == s) {
+                        return Err(self.error("P067", "Unknown shaft"));
+                    }
+                    Some(s)
+                }
+                AirMount::Ceiling => {
+                    let s = self.name()?;
+                    if !f.ceilings.iter().flatten().any(|v| v.id == s) {
+                        return Err(self.error("P067", "Unknown suspended ceiling"));
+                    }
+                    Some(s)
+                }
+                _ => None,
+            };
+            let clearance = if self.peek() == "clearance" {
+                self.dim("clearance")?
+            } else {
+                0
+            };
+            if width <= 0 || height.unwrap_or(width) <= 0 || clearance < 0 {
+                return Err(self.error("P067", "Check duct dimensions and clearance"));
+            }
+            ducts.push(AirDuct {
+                line,
+                id: key,
+                from,
+                to,
+                stream,
+                width,
+                height,
+                flow,
+                mode,
+                host,
+                clearance,
+            });
+        }
+        while self.peek() == "transfer" {
+            self.take("transfer")?;
+            let from = if self.peek() == "outside" {
+                self.take("outside")?;
+                None
+            } else {
+                Some(self.air_room(f)?)
+            };
+            self.take("to")?;
+            let to = self.air_room(f)?;
+            if from.as_ref() == Some(&to) || transfers.len() >= 256 {
+                return Err(self.error("P067", "Invalid transfer or limit exceeded"));
+            }
+            self.take("flow")?;
+            transfers.push(AirTransfer {
+                from,
+                to,
+                flow: self.air_flow()?,
+            });
+        }
+        self.take("}")?;
+        if ducts.is_empty() {
+            return Err(self.error("P067", "Expected air ducts"));
+        }
+        Ok(Ventilation {
+            id,
+            floor,
+            kind,
+            nodes,
+            ducts,
+            transfers,
+        })
     }
     fn network(
         &mut self,

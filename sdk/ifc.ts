@@ -1,3 +1,4 @@
+import {ventilation,airGeometry} from "./ventilation.js"
 import {siteWalls} from './site-walls.js'
 import {skylights,grossRoof} from './skylights.js'
 import {sillSolids} from './sill-drain.js'
@@ -387,6 +388,15 @@ export async function exportIFC(model: Model, options: IfcOptions = {}): Promise
         p.role==='footing'?['FOOTING','.STRIP_FOOTING.']:p.role==='post'?['COLUMN','.COLUMN.']:p.role==='wall'?['WALL','.SOLIDWALL.']:p.role==='panel'?['RAILING','.GUARDRAIL.']:['BUILDINGELEMENTPROXY','.USERDEFINED.']
         const part=product(type!,id,place(base),bodyMesh(p.mesh),tag!,true,text(p.role))
         properties(id,part,{Host:w.spec.id,Role:p.role,Construction:w.spec.kind,Operation:p.gate?.type,RetainedHeight:(w.spec.retained??0)/1000,NetVolume:p.volume})
+      }
+    }
+    for(const s of ventilation(model))if(s.floor===f){
+      for(const p of airGeometry(s)){
+        const id='Ventilation/'+s.id+'/'+p.id
+        const d=p.duct
+        const type=d?'DUCTSEGMENT':p.role==='unit'?(s.kind==='double'?'UNITARYEQUIPMENT':'FAN'):p.role==='junction'?'DUCTFITTING':'AIRTERMINAL'
+        const part=product(type,id,place(base),bodyMesh(p.mesh),d?'.RIGIDSEGMENT.':'.NOTDEFINED.')
+        properties(id,part,{System:s.id,Role:p.role,...(d?{From:d.from,To:d.to,Length:d.lengthM,FlowM3h:d.flow,Mount:d.mode,Host:d.host??undefined,Clearance:d.clearance/1000,...(d.height?{Width:d.width/1000,Height:d.height/1000}:{Diameter:d.width/1000})}:{Room:s.nodes.find(n=>n.id===p.id)?.room??undefined})})
       }
     }
     for(const n of stormwater(model))if(n.floor===f){

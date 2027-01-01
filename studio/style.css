@@ -1660,3 +1660,11 @@ dialog button {
 .alternatives .quality select{max-width:100%;min-width:0;width:100%;font-size:12px}
 .alternatives .quality b{color:#a34123}
 .alternatives .quality details{margin-top:8px}
+
+.routeReview[data-air] { display:grid; gap:9px; margin-block:12px; overflow-wrap:anywhere }
+.routeReview[data-air] p { margin:0 }
+.routeReview[data-air] [data-room] { padding:8px 10px; background:#edf6f5; border-radius:6px; line-height:1.55 }
+.routeReview[data-air] [data-issue] { padding:6px 9px; color:#8d390e; background:#fff3e4; border-radius:5px }
+.routeReview[data-air] form { display:flex; align-items:end; gap:8px; flex-wrap:wrap }
+.routeReview[data-air] label { flex:1; min-width:118px }
+.routeReview[data-air] #air-save { background:#087968; color:white; padding:7px 10px; border-radius:6px }

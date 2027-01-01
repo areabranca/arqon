@@ -190,3 +190,11 @@ assert.equal(routing.routingMm.networks[0].pipes.length,14)
 assert.equal(routing.routeReview[0].transitions.length,6)
 assert.equal(routing.routeReview[0].pipes[1].installation.host,'Ground/Front')
 console.log('Packaged native service routing passed')
+const airResult=JSON.parse(execFileSync(process.execPath, server.args, {
+  input:JSON.stringify({jsonrpc:'2.0',id:1,...call('read_project',{source:readFileSync('examples/ventilation.arq','utf8')})})+'\n',cwd,encoding:'utf8'
+}))
+const air=JSON.parse(airResult.result.content[0].text).ventilation[0]
+assert.equal(air.runs.length,6)
+assert.deepEqual(air.totals,{supply:60,extract:60})
+assert.deepEqual(air.issues,[])
+console.log('Packaged ventilation passed')

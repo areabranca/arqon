@@ -1,0 +1,16 @@
+// @arqon 1
+building Guest {
+  floor Ground {
+    height 3 m
+    room WC { at (0 m, 0 m) size (3 m, 2 m) }
+  }
+  ventilation Fan {
+    floor Ground type local
+    node Grille extract WC at (1 m, 1 m, 2.6 m)
+    node Motor unit at (2 m, 1 m, 2.6 m) access
+    node Facade discharge at (3.4 m, 1 m, 2.6 m)
+    duct In extract from Grille to Motor diameter 100 mm flow 35 m3/h mount exposed
+    duct Out extract from Motor to Facade diameter 100 mm flow 35 m3/h mount exposed
+    transfer outside to WC flow 35 m3/h
+  }
+}

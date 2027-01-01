@@ -1,3 +1,6 @@
+import singleExample from '../examples/single-flow.arq?raw'
+import airExample from '../examples/ventilation.arq?raw'
+import fanExample from '../examples/wc-extraction.arq?raw'
 import routingExample from '../examples/route-installation.arq?raw'
 import briefingExample from '../examples/briefing-a.arq?raw'
 import decisionExample from '../examples/decision-impact.arq?raw'
@@ -163,6 +166,9 @@ const examples: Record<string, string> = {
   'Briefing.arq':briefingExample,
   'DecisionImpact.arq':decisionExample,
   'Gullies.arq':boxStudy,
+  'SingleFlow.arq':singleExample,
+  'Ventilation.arq':airExample,
+  'WC.arq':fanExample,
   'Downpipes.arq':routingExample,
   'Stormwater.arq':stormExample,
   'Skylights.arq':skyExample,

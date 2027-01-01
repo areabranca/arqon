@@ -2,6 +2,160 @@
   "$schema": "http://json-schema.org/draft-07/schema#",
   "additionalProperties": false,
   "definitions": {
+    "AirDuct": {
+      "additionalProperties": false,
+      "properties": {
+        "clearance": {
+          "type": "integer"
+        },
+        "flow": {
+          "type": "number"
+        },
+        "from": {
+          "type": "string"
+        },
+        "height": {
+          "type": [
+            "integer",
+            "null"
+          ]
+        },
+        "host": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "id": {
+          "type": "string"
+        },
+        "line": {
+          "minimum": 0,
+          "type": "integer"
+        },
+        "mode": {
+          "$ref": "#/definitions/AirMount"
+        },
+        "stream": {
+          "$ref": "#/definitions/AirStream"
+        },
+        "to": {
+          "type": "string"
+        },
+        "width": {
+          "type": "integer"
+        }
+      },
+      "required": [
+        "clearance",
+        "flow",
+        "from",
+        "height",
+        "host",
+        "id",
+        "line",
+        "mode",
+        "stream",
+        "to",
+        "width"
+      ],
+      "type": "object"
+    },
+    "AirMount": {
+      "enum": [
+        "ceiling",
+        "embedded",
+        "shaft",
+        "external",
+        "exposed"
+      ],
+      "type": "string"
+    },
+    "AirNode": {
+      "additionalProperties": false,
+      "properties": {
+        "access": {
+          "type": "boolean"
+        },
+        "id": {
+          "type": "string"
+        },
+        "point": {
+          "items": {
+            "type": "integer"
+          },
+          "maxItems": 3,
+          "minItems": 3,
+          "type": "array"
+        },
+        "role": {
+          "$ref": "#/definitions/AirRole"
+        },
+        "room": {
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      },
+      "required": [
+        "access",
+        "id",
+        "point",
+        "role",
+        "room"
+      ],
+      "type": "object"
+    },
+    "AirRole": {
+      "enum": [
+        "intake",
+        "supply",
+        "extract",
+        "discharge",
+        "junction",
+        "unit"
+      ],
+      "type": "string"
+    },
+    "AirStream": {
+      "enum": [
+        "supply",
+        "extract"
+      ],
+      "type": "string"
+    },
+    "AirSystem": {
+      "enum": [
+        "local",
+        "single",
+        "double"
+      ],
+      "type": "string"
+    },
+    "AirTransfer": {
+      "additionalProperties": false,
+      "properties": {
+        "flow": {
+          "type": "number"
+        },
+        "from": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "to": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "flow",
+        "from",
+        "to"
+      ],
+      "type": "object"
+    },
     "Aperture": {
       "additionalProperties": false,
       "properties": {
@@ -1701,6 +1855,15 @@
             "$ref": "#/definitions/RoofSheet"
           },
           "type": "array"
+        },
+        "ventilation": {
+          "items": {
+            "$ref": "#/definitions/Ventilation"
+          },
+          "type": [
+            "array",
+            "null"
+          ]
         }
       },
       "required": [
@@ -2435,6 +2598,47 @@
         "ceiling"
       ],
       "type": "string"
+    },
+    "Ventilation": {
+      "additionalProperties": false,
+      "properties": {
+        "ducts": {
+          "items": {
+            "$ref": "#/definitions/AirDuct"
+          },
+          "type": "array"
+        },
+        "floor": {
+          "type": "string"
+        },
+        "id": {
+          "type": "string"
+        },
+        "kind": {
+          "$ref": "#/definitions/AirSystem"
+        },
+        "nodes": {
+          "items": {
+            "$ref": "#/definitions/AirNode"
+          },
+          "type": "array"
+        },
+        "transfers": {
+          "items": {
+            "$ref": "#/definitions/AirTransfer"
+          },
+          "type": "array"
+        }
+      },
+      "required": [
+        "ducts",
+        "floor",
+        "id",
+        "kind",
+        "nodes",
+        "transfers"
+      ],
+      "type": "object"
     },
     "Wall": {
       "additionalProperties": false,

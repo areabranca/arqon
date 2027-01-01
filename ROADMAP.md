@@ -2,7 +2,7 @@
 
 Arqon aims to let architects, engineers and AI tools work on the same reviewable building description. The browser should show how a proposed change affects geometry, quantities and other disciplines before anyone accepts it.
 
-See the [implementation plan](PLAN.md) for the next tasks and checks. Versions after v1.0.0-rc.18.66 are proposals. Sequence depends on the evidence at each milestone.
+See the [implementation plan](PLAN.md) for the next tasks and checks. Versions after v1.0.0-rc.18.67 are proposals. Sequence depends on the evidence at each milestone.
 
 ## Implemented in the source tree
 
@@ -119,6 +119,7 @@ See the [implementation plan](PLAN.md) for the next tasks and checks. Versions a
 | 1.0.0-rc.18.64 | [Architectural quality](docs/quality.md) with door routes, room zoning, threshold visibility, furniture and exterior window indicators |
 | 1.0.0-rc.18.65 | [Native physical elements](docs/native-elements.md), typed catchments, skylights, site boundaries, walls, fences and gates, migration and [directive audit](docs/directives.md) |
 | 1.0.0-rc.18.66 | [Native service routing and rainwater downpipes](docs/routing.md), shaft and wall checks, native rain networks, roof drainage, Studio and IFC |
+| 1.0.0-rc.18.67 | [WC extraction and VMC](docs/ventilation.md), directed ducts, room balances, Studio, MCP, quantities and IFC4 |
 
 ## Proposed milestones
 
@@ -126,7 +127,6 @@ See the [Areabranca decision workflow](docs/architectural-intelligence.md) for p
 
 | Version | Outcome                 | Demonstration required                                                                                                                                  |
 | ------- | ----------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| 1.0.0-rc.18.67 | WC extraction and mechanical ventilation (VMC) | Trace extract and supply branches, airflows and maintenance access |
 | 1.0.0-rc.18.68 | Ventilated crawl spaces | Trace subfloor vents through walls or externally to roof terminals and review blocked paths |
 | Later | Native construction details | Migrate standalone foundations, masonry, frame placement, membranes, returns and insulation roles with quantity reconciliation |
 | Later | Typed modules and project metadata | Separate module parameters, model context, calculations and revision-bound evidence as described in the directive audit |

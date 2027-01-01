@@ -1,3 +1,4 @@
+import {Ventilation} from './Ventilation'
 import {SiteWalls} from './SiteWalls'
 import { FrameJunctions } from './FrameJunctions'
 import { Masonry } from './Masonry'
@@ -23,6 +24,7 @@ export const modes: Record<BuildMode, string> = {
   masonry: t('Frame and masonry','Pórtico e alvenaria'),
   rainfall: t('Rainfall and capacity', 'Precipitação e capacidade'),
   siteWalls:t('Site walls and fences','Muros e vedações'),
+  ventilation:t('WC extraction and ventilation','Extração de WC e VMC'),
   stormwater: t('Stormwater network', 'Rede de águas pluviais'),
   catchments: t('Catchments & skylights', 'Bacias pluviais e claraboias'),
   drainage: t('Roof drainage', 'Drenagem pluvial'),
@@ -259,6 +261,7 @@ export function ConstructionPanel({
         <Rainfall model={model} source={source} compile={compile} save={save} disabled={disabled} />
       )}
       {view.mode==='siteWalls'&&<SiteWalls model={model} view={view} change={change} source={source} save={save} compile={compile} disabled={disabled}/>}
+      {view.mode==='ventilation'&&<Ventilation model={model} source={source} save={save} compile={compile} disabled={disabled}/>}
       {view.mode === 'stormwater' && (
         <Stormwater
           model={model}

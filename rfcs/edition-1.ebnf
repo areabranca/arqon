@@ -147,7 +147,7 @@ siteWall = "siteWall", id, "{", "floor", id,
            "footing", pair, "cap", length, [ "retained", length ], { siteGate }, "}" ;
 siteGate = "gate", ( "pedestrian" | "swing" | "sliding" ), "at", length, "width", length ;
 
-routingDeclaration = serviceShaft | roofSheet | roofDrain | stormwater ;
+routingDeclaration = serviceShaft | roofSheet | roofDrain | stormwater | ventilation ;
 serviceShaft = "serviceShaft", id, "{", "at", xyzPoint, "size", xyzPoint, [ "access" ], "}" ;
 roofSheet = "roofSheet", id, "{", "host", id, "/", id, "material", id,
             "thickness", length, "path", "[", pair, ",", pair, "]",
@@ -164,3 +164,15 @@ serviceRoute = "pipe", id, "from", id, "to", id, "diameter", length, "mount",
                [ "clearance", length ] ;
 rainBox = "box", id, "size", length, "wall", length, "rim", length, "bottom", length,
           { "invert", id, length }, [ "basin", id, "area", number, "m2", "coefficient", number ] ;
+
+ventilation = "ventilation", id, "{", "floor", id, "type", ("local" | "single" | "double"),
+              airNode, { airNode }, airDuct, { airDuct }, { airTransfer }, "}" ;
+airNode = "node", id, ( "unit", "at", xyzPoint, [ "access" ]
+        | ( "supply" | "extract" ), id, "at", xyzPoint
+        | ( "intake" | "discharge" | "junction" ), "at", xyzPoint ) ;
+airFlow = "flow", number, "m3", "/", "h" ;
+airDuct = "duct", id, ( "supply" | "extract" ), "from", id, "to", id,
+          ( "diameter", length | "width", length, "height", length ), airFlow,
+          "mount", ( "exposed" | "external" | "embedded", id, "/", id | "shaft", id | "ceiling", id ),
+          [ "clearance", length ] ;
+airTransfer = "transfer", ( "outside" | id ), "to", id, airFlow ;

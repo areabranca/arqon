@@ -47,6 +47,8 @@ Consultar o [guia de percursos técnicos e tubos de queda](routing.md).
 
 ## RC.18.67 · Extração de WC e VMC
 
+Consultar o [guia de ventilação](ventilation.md) e os três exemplos nativos.
+
 Distinguir extração local das instalações sanitárias e ventilação mecânica controlada de simples ou duplo fluxo. Modelar terminais de insuflação e extração, grelhas de transferência, ramais, ventiladores, unidade, admissão e rejeição. Registar caudais de projeto com proveniência. Testar ligações em falta, cruzamentos com tetos falsos e acessibilidade aos filtros. Manter as redes de ar e águas separadas.
 
 ## RC.18.68 · Desvão sanitário ventilado

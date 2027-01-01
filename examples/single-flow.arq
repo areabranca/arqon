@@ -1,0 +1,25 @@
+// @arqon 1
+// Two branches feed the central fan. Flows are illustrative.
+building Apartment {
+  floor Ground {
+    height 3 m
+    room Hall { at (0 m, 0 m) size (6 m, 2 m) }
+    room WC { at north Hall size (3 m, 3 m) }
+    room Bath { at east WC size (3 m, 3 m) }
+  }
+  ventilation Central {
+    floor Ground type single
+    node Toilet extract WC at (1 m, 3 m, 2.6 m)
+    node Shower extract Bath at (5 m, 3 m, 2.6 m)
+    node Join junction at (2.5 m, 3 m, 2.6 m)
+    node Fan unit at (2.5 m, 4 m, 2.6 m) access
+    node Roof discharge at (2.5 m, 4 m, 3.6 m)
+    duct Left extract from Toilet to Join diameter 100 mm flow 30 m3/h mount exposed
+    duct Right extract from Shower to Join diameter 125 mm flow 45 m3/h mount exposed
+    duct Main extract from Join to Fan width 180 mm height 120 mm flow 75 m3/h mount exposed
+    duct Exit extract from Fan to Roof diameter 160 mm flow 75 m3/h mount exposed
+    transfer outside to Hall flow 75 m3/h
+    transfer Hall to WC flow 30 m3/h
+    transfer Hall to Bath flow 45 m3/h
+  }
+}

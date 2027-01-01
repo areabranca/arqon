@@ -22,7 +22,7 @@ const round = (x: number) => +x.toFixed(8)
 const valid = (x: number) => Number.isSafeInteger(x) && Math.abs(x) <= 1000000
 const distance = (a: Point, b: Point) => Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2])
 // Nominal coordination envelopes, centred on the authored axes.
-function pipe(a: Point, b: Point, diameter: number): Mesh {
+export function pipe(a: Point, b: Point, diameter: number, height?:number|null): Mesh {
   const length = distance(a, b)
   const [x, y, z] = b.map((v, i) => (v - a[i]!) / length) as Point
   const h = Math.hypot(x, y)
@@ -36,7 +36,7 @@ function pipe(a: Point, b: Point, diameter: number): Mesh {
     depth: length / 1000,
     volume: 0,
     cuts: [],
-    boundary: Array.from({ length: 16 }, (_, i) => [
+    boundary: height ? [[-diameter/2000,-height/2000],[diameter/2000,-height/2000],[diameter/2000,height/2000],[-diameter/2000,height/2000]] : Array.from({ length: 16 }, (_, i) => [
       (diameter / 2000) * Math.cos((i * Math.PI) / 8),
       (diameter / 2000) * Math.sin((i * Math.PI) / 8),
     ]),
@@ -48,7 +48,7 @@ function pipe(a: Point, b: Point, diameter: number): Mesh {
   ])
   return mesh
 }
-function box(p: Point, size: number) {
+export function box(p: Point, size: number) {
   const [x, y, z] = p.map((n) => n / 1000) as Point,
     r = size / 2
   return formMesh({

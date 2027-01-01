@@ -39,6 +39,8 @@ Point MCP at one complete compilable `.arq` file. For team analysis pass the exp
 
 ## Language rules
 
+- For ventilation, preserve author-declared airflow and room transfer paths. Read docs/ventilation.md. Separate topology, balance and access findings from physical coordination. Never infer equipment capacity from a balanced model.
+
 - Declare serviceShaft before stormwater, after floors and native geometry. Use explicit installation modes only when supported by the project. Preserve unresolved runs as unspecified. See docs/routing.md.
 
 - Use ASCII names that start with a letter. Keep issued names stable.
