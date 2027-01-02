@@ -124,3 +124,121 @@ test('every shipped example gives a bill', () => {
   }
   assert.equal(project(readFileSync('examples/points.arq', 'utf8')).query('tiling').length, 2)
 })
+
+const finishStudy = (work: string, width = '2.6 m', height = '3 m') =>
+  model(`
+building Finish {
+  material Panel { price 50 EUR/m2 tile (1200 mm, 2800 mm) waste 12 }
+  floor Ground {
+    height ${height} thickness 200 mm
+    room Bath { at (0 m,0 m) size (${width},3 m) finish Panel }
+    wall Front { side Bath south }
+    ${work}
+  }
+}`)
+const facing = 'tiling Face { room Bath side south material Panel }'
+
+test('purchases keep net measurements, add 5% after cutting and price the order', () => {
+  const m = finishStudy(facing)
+  const [wall] = billOfQuantities(m, {}).filter((r) => r.item === 'wall_tiles')
+  assert.deepEqual(
+    wall!.layouts?.map((l) => [l.room, l.edge, l.topTrimMm, l.cuts, l.pieces]),
+    [['Bath', 0, 200, 2, 4]],
+  )
+  assert.equal(wall!.quantity, 7.2)
+  assert.equal(wall!.marginPercent, 5)
+  assert.equal(wall!.withWaste, 7.56)
+  assert.equal(wall!.pieces, 5)
+  assert.equal(wall!.purchaseArea, 16.8)
+  assert.equal(wall!.costEUR, 840)
+  // Two top strips both need the original lower edge. The second requires fresh stock.
+  const order = billOfQuantities(m, { marginPercent: 0, reuseCompatibleCuts: true }).find(
+    (r) => r.item === 'wall_tiles',
+  )!
+  assert.equal(order.pieces, 4)
+  assert.equal(order.layouts![0]!.reused, 0)
+  assert.equal(
+    billOfQuantities(m, { useMaterialWaste: true }).find((r) => r.item === 'wall_tiles')!
+      .marginPercent,
+    12,
+  )
+  assert.equal(
+    billOfQuantities(m, { marginPercent: 7.5 }).find((r) => r.item === 'wall_tiles')!.withWaste,
+    7.74,
+  )
+  for (const n of [-1, 101, NaN, Infinity])
+    assert.throws(() => billOfQuantities(m, { marginPercent: n }), RangeError)
+})
+test('only opposite edges that fit may share a panel alongside an opening', () => {
+  function beside(offset: number, width: number, reuse: boolean) {
+    const m = finishStudy(
+      `door D { host Front offset ${offset} mm width ${width} mm height 2.1 m } ${facing.replace('material Panel', 'height 2.1 m material Panel')}`,
+    )
+    const rows = billOfQuantities(m, { marginPercent: 0, reuseCompatibleCuts: reuse })
+    assert.equal(rows.find((r) => r.item === 'door')!.withWaste, 1)
+    return rows.find((r) => r.item === 'wall_tiles')!
+  }
+  // Full-height strips next to the opening each need an opposite factory edge.
+  const full = (width: number, reuse: boolean) => {
+    const m = finishStudy(
+      `door D { host Front offset 500 mm width ${width} mm height 2.8 m } ${facing.replace('material Panel', 'height 2.8 m material Panel')}`,
+    )
+    return billOfQuantities(m, { marginPercent: 0, reuseCompatibleCuts: reuse }).find(
+      (r) => r.item === 'wall_tiles',
+    )!
+  }
+  assert.equal(full(1600, false).pieces, 2)
+  assert.equal(full(1600, true).pieces, 1)
+  assert.equal(full(1600, true).layouts![0]!.reused, 1)
+  assert.equal(full(900, true).pieces, 2)
+  // Each corner requires cuts in two directions and cannot be paired as a full strip.
+  assert.equal(beside(500, 1600, true).pieces, 2)
+})
+test('top strips use visible, tiled height and keep the specified purchase extent', () => {
+  const layout = (s: string) =>
+    billOfQuantities(finishStudy(s), {}).find((r) => r.item === 'wall_tiles')!.layouts![0]!
+  assert.equal(layout('ceiling Low { room Bath height 2.8 m } ' + facing).topTrimMm, 0)
+  const l = layout('ceiling Low { room Bath height 2.9 m } ' + facing)
+  assert.equal(l.topTrimMm, 100)
+  assert.equal(l.heightMm, 3000)
+  assert.equal(layout(facing.replace('material Panel', 'base 200 mm material Panel')).topTrimMm, 0)
+  assert.equal(layout(facing.replace('material Panel', 'height 1.2 m material Panel')).topTrimMm, 0)
+})
+test('a notched piece remains single, and fully open cells do not consume stock', () => {
+  const m = finishStudy(
+    'window View { host Front offset 300 mm width 500 mm height 1 m sill 1 m } ' + facing,
+  )
+  const r = billOfQuantities(m, { marginPercent: 0 }).find((r) => r.item === 'wall_tiles')!
+  assert.equal(r.layouts![0]!.pieces, 4)
+  close(r.quantity, 6.7)
+  const door = finishStudy('door D { host Front offset 100 mm width 1.2 m height 2.8 m } ' + facing)
+  const d = billOfQuantities(door, { marginPercent: 0 }).find((r) => r.item === 'wall_tiles')!
+  assert.equal(d.pieces, 3)
+})
+test('floor tile layout respects an orthogonal recess and keeps integer millimetres', () => {
+  const m = model(`building Ground {
+    material Stone { tile (1 m,1 m) }
+    floor Main { height 3 m thickness 200 mm
+      room A { boundary [(0 m,0 m),(3.2 m,0 m),(3.2 m,2.2 m),(2.2 m,2.2 m),(2.2 m,3.2 m),(0 m,3.2 m)] finish Stone }
+    }
+  }`)
+  const floor = billOfQuantities(m, { marginPercent: 0 }).find((r) => r.item === 'floor_finish')!
+  assert.equal(floor.quantity, 8)
+  assert.equal(floor.layouts![0]!.pieces, 8)
+  assert.equal(floor.pieces, 8)
+})
+test('a shared finish includes stock for both orthogonal and oblique rooms', () => {
+  const m = model(`building Ground {
+    material Stone { tile (1 m,1 m) }
+    floor Main { height 3 m thickness 200 mm
+      room A { at (0 m,0 m) size (2.3 m,2.3 m) finish Stone }
+      room B { boundary [(4 m,0 m),(8 m,0 m),(7 m,3 m),(4 m,3 m)] finish Stone }
+    }
+  }`)
+  const floor = billOfQuantities(m, { marginPercent: 0 }).find((r) => r.item === 'floor_finish')!
+  const [a, b] = floor.layouts!
+  assert.equal(a!.pieces, 9)
+  assert.equal(b!.areaOnly, true)
+  assert.equal(b!.pieces, Math.ceil(floor.quantity - 2.1 * 2.1))
+  assert.equal(floor.pieces, 9 + b!.pieces)
+})

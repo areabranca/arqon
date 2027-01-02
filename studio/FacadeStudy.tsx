@@ -1,3 +1,4 @@
+import { materialLabel, systemName } from '../web/labels.js'
 import { useState } from 'react'
 import { choices, facade, systems, swatches, type System } from '../sdk/facade'
 import type { Result } from '../sdk/model'
@@ -23,21 +24,6 @@ export function FacadeStudy({
 }) {
   const [system, setSystem] = useState<System>('masonry')
   const [error, setError] = useState('')
-  const names = {
-    RenderCoat: t('Render', 'Reboco'),
-    FacadeEPS: 'EPS',
-    ClayBlock: t('Clay block', 'Bloco cerâmico'),
-    InteriorPlaster: t('Plaster', 'Estuque'),
-    CementBoard: t('Cement board', 'Placa cimentícia'),
-    SteelStudZone: t('Steel stud zone', 'Zona de perfis de aço'),
-    ServiceZone: t('Service cavity', 'Caixa técnica'),
-    GypsumBoard: t('Plasterboard', 'Gesso cartonado'),
-    ReinforcedCore: t('Reinforced concrete', 'Betão armado'),
-    TimberStudZone: t('Timber frame', 'Estrutura de madeira'),
-    Sheathing: t('Sheathing', 'Placa de revestimento'),
-    CrossLaminated: 'CLT',
-    CastCore: t('Concrete core', 'Núcleo de betão'),
-  }
   const layers = systems[system]
   const total = layers.reduce((sum, [, mm]) => sum + mm, 0)
   function compare(areas = false, heat = false) {
@@ -130,13 +116,7 @@ export function FacadeStudy({
         >
           {choices.map((k) => (
             <option key={k} value={k}>
-              {k === 'timber'
-                ? t('Timber frame', 'Madeira')
-                : k === 'concrete'
-                  ? t('Reinforced concrete', 'Betão armado')
-                  : k === 'masonry'
-                    ? t('Masonry', 'Alvenaria')
-                    : k.toUpperCase()}
+              {systemName(k)}
             </option>
           ))}
         </select>
@@ -146,7 +126,7 @@ export function FacadeStudy({
         {layers.map(([id, mm], i) => (
           <span
             key={i}
-            title={names[id] + ' · ' + mm + ' mm'}
+            title={materialLabel(id) + ' · ' + mm + ' mm'}
             style={{
               width: mm / 3.2 + '%',
               background: swatches[id],
@@ -158,7 +138,7 @@ export function FacadeStudy({
       </div>
       {layers.map(([id, mm], i) => (
         <div className="study-title" key={i}>
-          <span>{names[id]}</span>
+          <span>{materialLabel(id)}</span>
           <span>{mm} mm</span>
         </div>
       ))}

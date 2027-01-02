@@ -43,7 +43,7 @@ import {
   type InstallationRow,
   type InstallationSchedule,
 } from '../sdk/installation.js'
-import { systemLabel } from './labels.js'
+import { materialLabel, systemLabel } from './labels.js'
 import { tiledSurfaces } from '../sdk/surfaces.js'
 import { CURTAIN, curtainOffset, slabs, detailSchedule, openingDetail } from '../sdk/details.js'
 import {authored} from '../sdk/return-data.js'
@@ -369,6 +369,17 @@ export function mount(
   controls.addEventListener('change', render)
   let model: Model,
     plan = false
+  const heightField = root.querySelector<HTMLInputElement>('#plan-height')
+  const heights = new Map<string, number>()
+  const planHeight = (f: Floor) => Math.min(f.height, heights.get(f.name) ?? Math.min(1.2, f.height * 0.7))
+  if (heightField) heightField.onchange = () => {
+    const floor = model.floors.find((f) => f.name === $('#level').value)
+    if (!plan || !floor) return
+    const n = heightField.valueAsNumber
+    if (Number.isFinite(n)) heights.set(floor.name, Math.max(0.001, Math.min(floor.height, Math.round(n * 1000) / 1000)))
+    else heights.delete(floor.name)
+    draw()
+  }
   const colors = ['#d8b588', '#a0c4bb', '#abc2d7', '#dac7af']
   // Planning geometry is outside the picking and quantity collections.
   const siteLayer = new T.Group()
@@ -770,7 +781,7 @@ export function mount(
       const m = materials.get(g.material)!
       const tr = document.createElement('tr')
       const values = [
-        g.material,
+        materialLabel(g.material),
         g.kind,
         fmt(g.area),
         fmt(g.volume),
@@ -1043,7 +1054,7 @@ export function mount(
         band.style.flex = String(layer.thickness)
         band.style.background = materials.get(layer.material)!.color
         bar.append(band)
-        legend.push(layer.material + ' ' + fmt(layer.thickness * 1000) + ' mm')
+        legend.push(materialLabel(layer.material) + ' ' + fmt(layer.thickness * 1000) + ' mm')
       }
       $('#info').append(bar, legend.join(' / '))
     }
@@ -1081,7 +1092,7 @@ export function mount(
     if(construction.mode==='terrain'||construction.mode==='perimeter'||construction.mode==='foundation'||construction.mode==='crawlspace'||construction.mode==='ventilation'||construction.mode==='siteWalls'||construction.mode==='rainfall'||construction.mode==='stormwater'||construction.mode==='catchments')return
     const limit =
       (plan
-        ? Math.min(1.2, floor.height * 0.7)
+        ? planHeight(floor)
         : $('#cut').checked
           ? floor.height * 0.4
           : floor.height) - (w.baseOffset ?? 0)
@@ -1524,7 +1535,7 @@ export function mount(
   }
   function slatsMesh(floor: Floor, s: Slats) {
     const cut = plan
-      ? Math.min(1.2, floor.height * 0.7)
+      ? planHeight(floor)
       : $('#cut').checked
         ? floor.height * 0.4
         : Infinity
@@ -1550,7 +1561,7 @@ export function mount(
     const w = floor.walls.find((w) => w.id === s.wall)
     if (!w) return
     const cut = plan
-      ? Math.min(1.2, floor.height * 0.7)
+      ? planHeight(floor)
       : $('#cut').checked
         ? floor.height * 0.4
         : Infinity
@@ -1593,7 +1604,7 @@ export function mount(
     const base = w.baseOffset ?? 0,
       head = base + o.sill + o.height
     const cut = plan
-      ? Math.min(1.2, floor.height * 0.7)
+      ? planHeight(floor)
       : $('#cut').checked
         ? floor.height * 0.4
         : Infinity
@@ -1635,7 +1646,7 @@ export function mount(
   }
   /** Thin tiled faces, with the door and window openings cut out. */
   function tilingMesh(floor: Floor, tiling: Tiling) {
-    const cut = plan ? Math.min(1.2, floor.height * 0.7) : $('#cut').checked ? floor.height * 0.4 : floor.height
+    const cut = plan ? planHeight(floor) : $('#cut').checked ? floor.height * 0.4 : floor.height
     const top = Math.min(tiling.base + tiling.height, cut)
     if (top <= tiling.base) return
     for (const { edge, holes } of tiledSurfaces(floor, tiling)) {
@@ -1910,6 +1921,12 @@ export function mount(
       0,
       model.floors.findIndex((f) => f.name === $('#level').value),
     )
+    if (heightField) {
+      heightField.parentElement!.hidden = !plan
+      const floor = model.floors[focus]!
+      heightField.max = String(floor.height)
+      heightField.value = String(Number(planHeight(floor).toFixed(3)))
+    }
     $('#site').disabled = $('#explode').ariaPressed === 'true'
     $('#explode').disabled = $('#ghost').disabled = !all || model.floors.length === 1
     const spread = all && $('#explode').ariaPressed === 'true'
@@ -2224,7 +2241,7 @@ export function mount(
         for(const g of floor.forms??[]){
           if(g.role==='roof'&&!$('#roof').checked)continue
           const renderPart = (mesh: ReturnType<typeof formMesh>, color: string | number, glass = false) => {
-            const cut = plan ? Math.min(1.2, floor.height * 0.7) : 1.2
+            const cut = plan ? planHeight(floor) : 1.2
             let clip = plan || $('#cut').checked
             if (plan && g.role === 'wall') {
               const section = planSection(mesh, cut)
@@ -2257,6 +2274,7 @@ export function mount(
           for(const {frame,panel,lintel,fill,opening} of hostedParts(g)){
             for(const piece of frame)renderPart(piece,0x354549)
             if(fill.swing&&g.detailing){
+              if (plan && (planHeight(floor) <= opening.sill || planHeight(floor) >= opening.head)) continue
               const d=g.detailing
               const center=(i:number)=>{
                 const a=d.layers[0]!.stations[i]!,b=d.layers.at(-1)!.stations[i]!
@@ -2430,7 +2448,7 @@ export function mount(
             ? visibleService(m)
             : layers.structure && (mode!=='junctions'||(activeHost.startsWith(floor.name+'/')&&active?.spec.frame.includes(m.id)))
         )
-          if (!plan || !$('#ceiling').checked || overhead(m, floor)) memberMesh(m)
+          if (!plan || ($('#ceiling').checked ? overhead(m, floor) : isService(m) || m.elevation < planHeight(floor))) memberMesh(m)
       if (plan && layers.services) pointMap(floor, base)
       if (layers.structure && layers.services)
         for (const clash of clashes) {
@@ -2556,6 +2574,7 @@ export function mount(
       return
     }
     reference = []
+    if (model?.building !== result.model.building) heights.clear()
     model = result.model
     insulationIds=new Set([...input.value.matchAll(/^\s*\/\/\s*@insulation\s+(\w+)\s*$/gm)].map(q=>q[1]!))
     materials = new Map(model.materials.map((m) => [m.id, m]))
@@ -2818,6 +2837,7 @@ export function mount(
       textures.forEach((texture) => texture.dispose())
       clearSections()
       group.clear()
+      if (heightField) heightField.onchange = null
       canvas.onclick = null
       canvas.onpointerdown = null
       for (const el of root.querySelectorAll<HTMLElement>('button,input,textarea,select')) {

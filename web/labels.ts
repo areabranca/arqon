@@ -1,3 +1,4 @@
+import type { System } from '../sdk/facade.js'
 import type { ServiceSystem } from '../sdk/model.js'
 import { t } from './locale.js'
 
@@ -34,3 +35,45 @@ export function translatedSystemLabel(s: ServiceSystem, t: (en: string, pt: stri
   }
   return labels[s]
 }
+
+const materials: Record<string, [string, string]> = {
+  Brick: ['Brick', 'Tijolo'],
+  Block: ['Block', 'Bloco'],
+  Render: ['Render', 'Reboco'],
+  Lime: ['Lime', 'Cal'],
+  Plaster: ['Plaster', 'Estuque'],
+  Cork: ['Cork', 'Cortiça'],
+  Insulation: ['Insulation', 'Isolamento'],
+  Concrete: ['Concrete', 'Betão'],
+  MineralWool: ['Mineral wool', 'Lã mineral'],
+  AirGap: ['Air cavity', 'Caixa de ar'],
+  RenderCoat: ['Exterior render', 'Reboco exterior'],
+  FacadeEPS: ['Expanded polystyrene (EPS)', 'Poliestireno expandido (EPS)'],
+  ClayBlock: ['Clay block', 'Bloco cerâmico'],
+  InteriorPlaster: ['Interior plaster', 'Estuque interior'],
+  CementBoard: ['Cement board', 'Placa cimentícia'],
+  SteelStudZone: ['Steel stud frame', 'Estrutura de perfis de aço'],
+  ServiceZone: ['Service cavity', 'Caixa técnica'],
+  GypsumBoard: ['Plasterboard', 'Placa de gesso cartonado'],
+  ReinforcedCore: ['Reinforced concrete core', 'Núcleo de betão armado'],
+  TimberStudZone: ['Timber frame', 'Estrutura de madeira'],
+  Sheathing: ['Sheathing board', 'Placa de revestimento'],
+  CrossLaminated: ['Cross-laminated timber (CLT)', 'Madeira lamelada cruzada (CLT)'],
+  CastCore: ['Cast concrete core', 'Núcleo de betão moldado'],
+  EPDM: ['EPDM membrane', 'Membrana de EPDM'],
+  CorkBoard: ['Cork board', 'Placa de cortiça'],
+}
+export function materialLabel(id: string, translate = t) {
+  const name = id.replace(/^ArqX*/, '')
+  if (Object.hasOwn(materials, name)) return translate(...materials[name]!)
+  return id.replace(/[_-]+/g, ' ').replace(/([a-z])([A-Z])/g, '$1 $2')
+}
+const systems: Record<System, [string, string]> = {
+  masonry: ['Masonry', 'Alvenaria'],
+  lsf: ['Light steel framing (LSF)', 'Estrutura leve de aço (LSF)'],
+  icf: ['Insulating concrete formwork (ICF)', 'Cofragem isolante (ICF)'],
+  concrete: ['Reinforced concrete', 'Betão armado'],
+  timber: ['Timber frame', 'Estrutura de madeira'],
+  clt: materials.CrossLaminated!,
+}
+export const systemName = (id: System) => t(...systems[id])

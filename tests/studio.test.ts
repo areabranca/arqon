@@ -3,6 +3,9 @@ import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { compile } from '../sdk/index.js'
 import { atOffset, indexProject, placement } from '../studio/navigation.js'
+import { displayNames, finishKey, nameEdits } from '../studio/element-names.js'
+import { materialLabel } from '../web/labels.js'
+import { palette } from '../studio/construction.js'
 
 function parse(text: string) {
   const r = compile(text)
@@ -368,4 +371,54 @@ test('Studio project links validate a single self-contained source and isolate n
     ),
     /256 KiB/,
   )
+})
+
+test('display names survive a .arq round trip without renaming hosts or project identifiers', () => {
+  const original = readFileSync('examples/components.arq', 'utf8').trimEnd()
+  const apply = (s: string, id: string, name: string) =>
+    nameEdits(s, id, name).reduceRight(
+      (source, e) => source.slice(0, e.start) + e.text + source.slice(e.end),
+      s,
+    )
+  const id = 'Ground.East_View'
+  let s = apply(original, id, 'Janela “sul” · 01')
+  s = apply(s, finishKey('Ground.East'), 'Carvalho natural')
+  s = apply(s, 'Upper.East_View', 'Outra janela')
+  assert.equal(displayNames(s).get(id), 'Janela “sul” · 01')
+  assert.deepEqual(parse(s), parse(original))
+  s = apply(s, id, 'Vidro "duplo"')
+  assert.equal(displayNames(s).get(id), 'Vidro "duplo"')
+  assert.equal(displayNames(s).size, 3)
+  s = apply(s, id, '  ')
+  assert.equal(displayNames(s).has(id), false)
+  assert.equal(displayNames(s).get('Upper.East_View'), 'Outra janela')
+  assert.equal(displayNames(s).get(finishKey('Ground.East')), 'Carvalho natural')
+  assert.equal(displayNames('// @displayName invalid').size, 0)
+  assert.throws(() => nameEdits(s, id, 'x\nroom'))
+})
+test('wall layer names translate the catalogue and generated variants without changing the source IDs', () => {
+  const en = (a: string) => a,
+    pt = (_: string, b: string) => b
+  assert.equal(materialLabel('ArqXClayBlock', pt), 'Bloco cerâmico')
+  assert.equal(materialLabel('SteelStudZone', en), 'Steel stud frame')
+  assert.equal(materialLabel('ArqXEPDM', pt), 'Membrana de EPDM')
+  for (const key of Object.keys(palette)) {
+    assert.equal(materialLabel(key, pt), materialLabel('Arq' + key, pt))
+    assert.notEqual(materialLabel(key, en), materialLabel(key, pt))
+  }
+})
+
+test('profile wall openings use the same identifiers in Explorer and the purchase bill', async () => {
+  const { billOfQuantities } = await import('../sdk/bill.js')
+  const s = readFileSync('examples/parametric.arq', 'utf8')
+  const m = parse(s)
+  const { entries } = indexProject(s, m)
+  const rows = billOfQuantities(m, {})
+  for (const [kind, name] of [['door', 'Entry'], ['window', 'Light']]) {
+    const key = 'Ground.Front.' + name
+    const e = entries.find((item) => item.key === key)
+    assert.equal(e?.kind, kind)
+    assert.equal(e?.highlightKey, 'Ground.Front')
+    assert.ok(rows.some((r) => r.item === kind && r.elements.includes(key)))
+  }
 })

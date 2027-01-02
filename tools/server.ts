@@ -11,6 +11,7 @@ const files = [
   'dist/sdk/installation.js',
   'dist/sdk/surfaces.js',
   'dist/sdk/bill.js',
+  'dist/sdk/tile-layout.js',
   'dist/sdk/circuits.js',
   'dist/sdk/studies.js',
   'dist/sdk/dimensions.js',

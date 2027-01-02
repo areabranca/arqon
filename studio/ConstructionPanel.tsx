@@ -1,3 +1,4 @@
+import { materialLabel, systemName } from '../web/labels.js'
 import {Terrain} from './Terrain'
 import {Perimeter} from './Perimeter'
 import {Foundations} from './Foundations'
@@ -14,7 +15,7 @@ import { Membranes } from './Membranes'
 import { useEffect, useState, type RefObject } from 'react'
 import { choices, type System } from '../sdk/facade'
 import type { Model, Result } from '../sdk/model'
-import { names, phases, assemblySystem } from '../sdk/physical'
+import { phases, assemblySystem } from '../sdk/physical'
 import { t } from '../web/locale'
 import { standardView, type BuildView, type BuildMode } from '../web/construction-view'
 import { configuration, palette, recipe, type Layer } from './construction'
@@ -96,7 +97,7 @@ export function ConstructionPanel({
     for (const w of f.walls) {
       if (scope === 'wall' ? w !== target : w.sides.length !== 1) continue
       const k = assemblySystem(model, w)
-      const title = k ? names[k] : (w.assembly ?? t('No assembly', 'Sem composição'))
+      const title = k ? systemName(k) : (w.assembly ?? t('No assembly', 'Sem composição'))
       assigned.set(title, (assigned.get(title) ?? 0) + 1)
     }
   }
@@ -385,17 +386,7 @@ export function ConstructionPanel({
             <optgroup label="Areabranca">
               {choices.map((k) => (
                 <option value={k} key={k}>
-                  {t(
-                    {
-                      masonry: 'Masonry',
-                      lsf: 'LSF',
-                      icf: 'ICF',
-                      concrete: 'Reinforced concrete',
-                      timber: 'Timber',
-                      clt: 'CLT',
-                    }[k],
-                    names[k],
-                  )}
+                  {systemName(k)}
                 </option>
               ))}
             </optgroup>
@@ -423,7 +414,7 @@ export function ConstructionPanel({
           {layers.map((l, i) => (
             <span
               key={i}
-              title={l.material + ' · ' + l.mm + ' mm'}
+              title={materialLabel(l.material) + ' · ' + l.mm + ' mm'}
               style={{
                 flex: Math.max(l.mm, 1),
                 background: l.project
@@ -454,12 +445,12 @@ export function ConstructionPanel({
               }}
             >
               {Object.keys(palette).map((k) => (
-                <option key={k}>{k}</option>
+                <option key={k} value={k}>{materialLabel(k)}</option>
               ))}
               <optgroup label={t('Project', 'Projeto')}>
                 {model.materials.map((m) => (
                   <option value={'project:' + m.id} key={m.id}>
-                    {m.id}
+                    {materialLabel(m.id)} · {m.id}
                   </option>
                 ))}
               </optgroup>

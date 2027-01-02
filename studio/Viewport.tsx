@@ -29,6 +29,21 @@ export const Viewport = memo(function Viewport({
         <canvas aria-label={t('Interactive building model', 'Modelo interativo do edifício')} />
         <div className="toptools">
           <button id="plan">{t('Floor plan', 'Planta')}</button>
+          <label className="plan-height" hidden>
+            {t('Cut', 'Corte')}
+            <input
+              id="plan-height"
+              type="number"
+              step="0.001"
+              min="0.001"
+              onKeyDown={(e) => {
+                if (e.key === 'Enter') e.currentTarget.blur()
+              }}
+              aria-label={t('Plan cut height (m)', 'Altura de corte da planta (m)')}
+              title={t('Height above this floor', 'Altura acima deste piso')}
+            />
+            m
+          </label>
           <button
             id="fit"
             title={t('Fit model', 'Enquadrar modelo')}

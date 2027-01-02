@@ -134,6 +134,12 @@ Codex uses the read-only MCP server or the Studio prompt. See [docs/codex.md](co
 
 A generated proposal is stale if the source changed after the assistant read it. Re-read, then propose again.
 
+## Plan cut and element names
+
+Choose **Floor plan**, select a floor and enter **Cut** in metres above that floor. Press Enter or leave the field to redraw. Clear the field to restore the default of 1.20 m or 70% of the floor height, whichever is lower. The setting is per floor for this session. A window with a 1.50 m sill and a 2.50 m head intersects a cut at 1.75 m. The 3D cutaway is independent.
+
+Use the pencil in **Explorer** to name a door, window, floor finish or wall finish. Press Enter to apply, Escape to cancel or submit an empty name to reset it. Search by label or original ID. Floor finishes have a separate name for each room. Studio keeps names in the draft as `// @displayName ["Ground.Entry","Porta de serviço"]` comments, so they travel with the saved source without changing host references. The built-in wall layers and construction systems follow the interface language.
+
 ## Quantity maps
 
 Quantity maps come from the compiled `.arq` model. They are never measured from a CAD drawing or an IFC file.
@@ -146,6 +152,16 @@ Quantity maps come from the compiled `.arq` model. They are never measured from 
 - IFC reference geometry stays out of the authored totals.
 
 Export Takeoff CSV or the quantity report from the approved source. If Archicad or ZWCAD later shows a different quantity, reconcile it against Arqon before issue.
+
+### Estimating an order
+
+In **Bill of quantities**, set **Margin (%)** between 0 and 100. The default is 5% for m, m² and m³. Unit counts stay unchanged. Select **Prefer specified material waste** to replace the global margin wherever a material declares `waste`. The two allowances never add up. These session settings and the net quantities are recorded in the bill CSV. The SDK equivalent is `billOfQuantities(model, {})`. Omitting the second argument retains the original material-based calculation.
+
+For wall and floor finishes, declare the tile width and height in installation order, for example `tile (1200 mm, 2800 mm)`. Open **Cut list by room and wall** to see how openings and edge cuts affect the order. The estimate starts with a whole tile at the bottom of the wall. A 3 m visible height leaves a 20 cm top strip above a 2.80 m tile. A full suspended ceiling at 2.90 m reduces that visible strip to 10 cm. Quantities still follow the specified tiling height. Review partial ceilings on site or in section.
+
+By default, each separate cut piece uses a new tile. Optional reuse pairs full-length strips on the same face when both fit and retain opposite factory edges at the internal joints. The estimate keeps cut edges at the perimeter and never rotates pieces. It excludes grout width, saw kerf and pack sizes. Studio flags oblique floors and overly complex layouts estimated by area only.
+
+The cut list shows stock before the margin. Studio applies the margin per bill line and floor, then rounds up to whole tiles. On a 2.80 m wide, 3 m high wall without openings, the format above needs three pieces across and three more for the top. With 5% reserve, order seven. The purchase area and cost use those seven whole tiles. The net area remains 8.40 m².
 
 ## Licensing packs
 

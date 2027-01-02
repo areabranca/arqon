@@ -1727,3 +1727,31 @@ dialog button {
 .licensing-check strong { background:#edf6f5;padding:8px;border-radius:4px }
 .licensing-check details label { display:flex;align-items:flex-start;gap:6px;padding-top:8px;line-height:1.45 }
 .ptPanel .licensing-check input[type=checkbox]{width:15px;min-width:15px;height:15px;margin-top:3px}
+
+.stage .plan-height:not([hidden]), .purchase-options, .purchase-options label, .tree .name-editor {
+  display:flex;
+  align-items:center;
+  gap:6px;
+}
+.stage .plan-height { padding:0 6px; white-space:nowrap; color:var(--muted); font-size:12px }
+.plan-height input, .tree .name-editor input { border:1px solid #bdd0ca; border-radius:5px; background:white; padding:4px; font:inherit; color:inherit }
+.plan-height input {width:68px}
+.tree .name-editor {padding:3px 4px 3px 20px}
+.tree .name-editor input {min-width:0; flex:1}
+.tree .rename {opacity:.65}
+.tree .rename:hover,.tree .rename:focus-visible {opacity:1;color:var(--green)}
+.tree .rename svg, .tree .name-editor svg {width:14px; height:14px}
+dialog.purchase-bill {width:min(1180px,96vw);max-width:96vw}
+.purchase-options { flex-wrap:wrap; gap:12px 24px; padding:12px 14px; margin-top:14px; background:#eff6f4;border-radius:8px; font-size:13px }
+.purchase-options input[type=number] { width:76px; font:inherit }
+.purchase-options input[type=checkbox] {width:auto;accent-color:var(--green)}
+.purchase-options input[aria-invalid=true] {border-color:#b75116}
+.bill-scroll {overflow:auto;max-height:46vh}
+.bill-scroll thead {position:sticky;top:0;background:#fff;z-index:1}
+.bill-names {display:block;max-width:235px;white-space:normal;overflow-wrap:anywhere;color:var(--green)}
+.cut-warnings { padding:11px 15px;max-height:150px;overflow:auto;background:#fff6e5;border-left:3px solid #d18a26;color:#764510;line-height:1.55 }
+.cut-warnings ul {margin:3px 0;padding-left:17px}
+.cut-list {margin:14px 0}
+.cut-list summary {cursor:pointer;font-weight:600;color:var(--green)}
+.cut-list .bill-scroll {max-height:28vh}
+.cut-list :is(td,th):nth-child(-n+2){text-align:left}

@@ -1,3 +1,4 @@
+import { materialLabel } from '../web/labels.js'
 import {nativeEntries} from './native-entries.js'
 import { wallIntersections } from '../sdk/envelope.js'
 import { listedSlabs, openingDetail } from '../sdk/details.js'
@@ -10,6 +11,8 @@ import { declarations, type Span } from '../sdk/source.js'
 export { declarations, type Span } from '../sdk/source.js'
 export interface Entry {
   key: string
+  /** Some nested elements share the mesh and source span of their host. */
+  highlightKey?: string
   kind: string
   name: string
   floor: string
@@ -36,6 +39,7 @@ export function indexProject(text: string, model: Model) {
     }
   const components = spans.filter((s) => s.kind === 'component')
   const entries: Entry[] = []
+  const assemblies = new Map(model.assemblies.map((a) => [a.id, a]))
   for (const floor of model.floors) {
     const local = spans.filter((s) => s.parent?.kind === 'floor' && s.parent.name === floor.name)
     const add = (name: string, kind: string, facts: Entry['facts'], fallback?: string) => {
@@ -58,7 +62,7 @@ export function indexProject(text: string, model: Model) {
           : facts,
       })
     }
-    for (const g of floor.forms ?? [])
+    for (const g of floor.forms ?? []) {
       add(g.id, g.role, {
         Plane: g.plane,
         Depth: number(g.depth),
@@ -71,12 +75,30 @@ export function indexProject(text: string, model: Model) {
               Assembly: g.detailing.assembly,
               Trim: g.detailing.trim ?? '—',
               Layers: g.detailing.layers
-                .map((l) => l.material + ' ' + number(l.volume, 'm³'))
+                .map((l) => materialLabel(l.material) + ' ' + number(l.volume, 'm³'))
                 .join(' · '),
             }
           : {}),
         ...(g.ifcId ? { GlobalId: g.ifcId } : {}),
       })
+      const host = entries.at(-1)!
+      for (const o of g.detailing?.openings ?? []) {
+        if (!o.hosted) continue
+        entries.push({
+          key: host.key + '.' + o.id,
+          highlightKey: host.key,
+          name: o.id,
+          floor: floor.name,
+          kind: o.hosted.kind,
+          source: host.source,
+          facts: {
+            Host: g.id,
+            Width: number(o.hosted.width),
+            Height: number(o.head - o.sill),
+          },
+        })
+      }
+    }
     for (const r of floor.rooms)
       add(r.name, r.kind, {
         Width: number(r.width),
@@ -87,6 +109,7 @@ export function indexProject(text: string, model: Model) {
         Ceiling: r.ceiling ?? '—',
       })
     for (const w of floor.walls) {
+      const layers = assemblies.get(w.assembly ?? '')?.layers
       const owners = w.sides.map((s) => s.split('.')[0]!)
       const owner = owners.find((n) => w.id.startsWith(n + '_')) ?? owners[0]
       add(
@@ -100,6 +123,11 @@ export function indexProject(text: string, model: Model) {
           Thickness: number(w.thickness * 1000, 'mm'),
           'Net area': number(w.netArea, 'm²'),
           Assembly: w.assembly ?? '—',
+          ...(layers ? {
+            Layers: layers
+              .map((l) => materialLabel(l.material) + ' ' + number(l.thickness * 1000, 'mm'))
+              .join(' · '),
+          } : {}),
         },
         owner,
       )

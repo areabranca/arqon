@@ -26,6 +26,15 @@ import { slabs } from './details.js'
 import { installationSchedule } from './installation.js'
 import { circuitSystem, isCable, runLength, systemDiscipline } from './services.js'
 import { roomSurfaces, tiledSurfaces } from './surfaces.js'
+import { floorLayout, wallLayout, type TileLayout } from './tile-layout.js'
+export type { TileLayout } from './tile-layout.js'
+
+/** Studio purchase estimate. Omit the options object for the legacy net bill. */
+export interface PurchaseOptions {
+  marginPercent?: number
+  useMaterialWaste?: boolean
+  reuseCompatibleCuts?: boolean
+}
 
 export const billChapters = [
   'electrical',
@@ -105,6 +114,10 @@ export interface BillRow {
   rateEUR: number | null
   costEUR: number | null
   elements: string[]
+  marginPercent?: number
+  layouts?: TileLayout[]
+  /** Whole-piece purchase area, distinct from net area plus the allowance. */
+  purchaseArea?: number
 }
 const chapters: Record<PointType, BillChapter> = {
   socket: 'electrical',
@@ -167,8 +180,23 @@ const mixers: PointType[] = ['basin', 'bidet', 'shower', 'bath', 'kitchen_sink',
 const round = (v: number, digits = 3) => Number(v.toFixed(digits))
 const volume = (m: Member) => m.width * m.depth * m.height
 
+function addLayout(row: BillRow, layout: TileLayout, area: number) {
+  // An oblique floor can share its bill row with a room measured piece by piece.
+  // Count both before adding the reserve, even when only one layout is available.
+  if (layout.areaOnly) {
+    const tileArea = layout.tileWidthMm * layout.tileHeightMm
+    layout.pieces = Math.ceil(round((area * 1e6) / tileArea, 6))
+  }
+  const layouts = (row.layouts ??= [])
+  layouts.push(layout)
+}
+
 /** Count and measure everything the project declares, by chapter and floor. */
-export function billOfQuantities(model: Model): BillRow[] {
+export function billOfQuantities(model: Model, purchase?: PurchaseOptions): BillRow[] {
+  const margin = purchase?.marginPercent ?? 5
+  if (!Number.isFinite(margin) || margin < 0 || margin > 100)
+    throw new RangeError('Margin must be between 0 and 100 percent')
+  const reuse = purchase?.reuseCompatibleCuts ?? false
   const materials = new Map(model.materials.map((m) => [m.id, m]))
   const rows = new Map<string, BillRow>()
   function add(
@@ -183,7 +211,7 @@ export function billOfQuantities(model: Model): BillRow[] {
     if (quantity <= 0) return
     const { material = null, detail = null, inferred = false } = options
     const key = JSON.stringify([chapter, item, floor, unit, material, detail, inferred])
-    const row = rows.get(key) ?? {
+    const row: BillRow = rows.get(key) ?? {
       chapter,
       item,
       floor,
@@ -201,6 +229,7 @@ export function billOfQuantities(model: Model): BillRow[] {
     row.quantity += quantity
     for (const id of [element].flat()) if (!row.elements.includes(id)) row.elements.push(id)
     rows.set(key, row)
+    return row
   }
   const circuits = new Map<string, { floor: string; points: Member[]; panel: string }>()
   const members = new Map<string, Member>()
@@ -255,7 +284,12 @@ export function billOfQuantities(model: Model): BillRow[] {
     for (const t of floor.tiling ?? []) {
       const faces = tiledSurfaces(floor, t)
       const area = faces.reduce((n, f) => n + f.area, 0)
-      add('tiles', 'wall_tiles', floor.name, 'm2', area, id(t.id), { material: t.material })
+      const row = add('tiles', 'wall_tiles', floor.name, 'm2', area, id(t.id), { material: t.material })
+      const tile = materials.get(t.material)?.tileSize
+      if (purchase && row && tile) {
+        for (const face of faces)
+          if (face.area > 0) addLayout(row, wallLayout(floor, t, face, tile, reuse), face.area)
+      }
       if (t.base === 0)
         for (const e of t.edges) tiled.set(t.room, (tiled.get(t.room) ?? new Set()).add(e))
     }
@@ -265,7 +299,10 @@ export function billOfQuantities(model: Model): BillRow[] {
       const key = id(room.name)
       const { area, edges } = roomSurfaces(floor, room)
       const well = floor.stair?.room === room.name ? floor.stair.width * floor.stair.depth : 0
-      add('floors', 'floor_finish', floor.name, 'm2', area - well, key, { material: room.finish })
+      const row = add('floors', 'floor_finish', floor.name, 'm2', area - well, key, { material: room.finish })
+      const tile = room.finish && materials.get(room.finish)?.tileSize
+      if (purchase && row && tile)
+        addLayout(row, floorLayout(floor, room.name, edges, tile, reuse), area - well)
       if (room.kind !== 'room') continue
       const skirting = edges.reduce(
         (n, e, i) =>
@@ -301,7 +338,10 @@ export function billOfQuantities(model: Model): BillRow[] {
       const f=o.hosted
       if(!f)continue
       const key=id(g.id)
-      add('openings',f.kind==='door'?'door':'window',floor.name,'un',1,key,{detail:[f.width,o.head-o.sill].map(v=>Math.round(v*1000)).join(' x ')+' mm'})
+      add('openings', f.kind === 'door' ? 'door' : 'window', floor.name, 'un', 1,
+        purchase ? key + '.' + o.id : key, {
+          detail: [f.width, o.head - o.sill].map(v => Math.round(v * 1000)).join(' x ') + ' mm',
+        })
       if(f.lintel)add('structure','lintel',floor.name,'un',1,key,{detail:[f.width+2*f.bearing,f.lintel].map(v=>Math.round(v*1000)).join(' x ')+' mm'})
     }
     for(const g of floor.forms??[])add(g.role==='wall'?'walls':'structure',g.role==='wall'?'profile_wall':g.role==='slab'?'slab':'roof',floor.name,'m3',g.volume,id(g.id))
@@ -512,9 +552,20 @@ export function billOfQuantities(model: Model): BillRow[] {
   return [...rows.values()]
     .map((row) => {
       const material = row.material === null ? undefined : materials.get(row.material)
-      const waste = 1 + (material?.waste ?? 0) / 100
+      let percent = material?.waste ?? 0
+      if (purchase) {
+        percent = purchase.useMaterialWaste ? (material?.waste ?? margin) : margin
+        if (row.unit === 'un') percent = 0
+        row.marginPercent = percent
+      }
+      const waste = 1 + percent / 100
       const withWaste = row.quantity * waste
       const tile = row.unit === 'm2' ? material?.tileSize : null
+      const stock = row.layouts?.reduce((n, l) => n + l.pieces - l.reused, 0)
+      const byArea = tile ? withWaste / (tile[0] * tile[1]) : 0
+      const pieces = tile ? Math.ceil(round(Math.max(byArea, (stock ?? 0) * waste), 6)) : null
+      if (purchase && tile && pieces !== null)
+        row.purchaseArea = round(pieces * tile[0] * tile[1], 6)
       // Layers priced by volume keep the price from the compiled takeoff.
       const layers =
         row.item === 'wall_layer' && row.unit==='m2' && material?.unit === 'm3'
@@ -533,12 +584,12 @@ export function billOfQuantities(model: Model): BillRow[] {
         ? layers.reduce((n, q) => n + (q.cost ?? 0), 0) * waste
         : rateEUR === null
           ? null
-          : rateEUR * withWaste
+          : rateEUR * (row.purchaseArea ?? withWaste)
       return {
         ...row,
         quantity: round(row.quantity),
         withWaste: round(withWaste),
-        pieces: tile ? Math.ceil(round(withWaste / (tile[0] * tile[1]), 6)) : null,
+        pieces,
         rateEUR,
         costEUR: rateEUR === null || cost === null ? null : round(cost, 2),
       }

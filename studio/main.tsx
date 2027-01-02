@@ -1,3 +1,6 @@
+import { displayNames, finishKey, nameEdits } from './element-names'
+import { NameEditor, Rename } from './ElementName'
+import { materialLabel } from '../web/labels.js'
 import {DesignAssistant} from './DesignAssistant'
 import designHouse from '../examples/design-house.arq?raw'
 import type { ImpactReference } from '../sdk/support-impact'
@@ -290,20 +293,40 @@ const icons: Record<string, typeof Box> = {
   roof: House,
   room: SquareDashed,
 }
+const elementKinds: Record<string, string> = {
+  door: t('Door', 'Porta'),
+  window: t('Window', 'Janela'),
+  wall: t('Wall', 'Parede'),
+  slab: t('Slab', 'Laje'),
+  ceiling: t('Ceiling', 'Teto'),
+  finish: t('Floor finish', 'Pavimento'),
+  tiling: t('Wall finish', 'Revestimento'),
+  room: t('Room', 'Compartimento'),
+  roof: t('Roof', 'Cobertura'),
+}
+const elementKind = (kind: string) => elementKinds[kind] ?? kind
 const covering = (e: Entry) => e.kind === 'slab' || e.kind === 'ceiling'
 function Explorer({
   entries,
+  labels,
+  rename,
+  disabled,
   choose,
   selected,
   hidden,
   hide,
 }: {
   entries: Entry[]
+  labels: Map<string,string>
+  rename: (key:string, name:string)=>void
+  disabled: boolean
   choose: (e: Entry) => void
   selected: string
   hidden: string[]
   hide: (keys: string[], off: boolean) => void
 }) {
+  const [editing, edit] = useState('')
+  const byKey = new Map(entries.map(e=>[e.key,e]))
   const [expanded, setExpanded] = useState<Record<string, boolean>>({})
   const [filter, setFilter] = useState('')
   useEffect(() => {
@@ -312,6 +335,7 @@ function Explorer({
   }, [selected])
   const groups = new Map<string, Entry[]>()
   const category = (e: Entry) =>
+    e.kind==='finish' ? t('Floor finishes','Pavimentos') :
     e.key.includes(".@terrain/")? t("Terrain","Terreno e redes"):
     e.key.includes(".@foundation/")? t("Foundations","Fundações"):
     e.key.includes(".@crawlspace/")? t("Crawl spaces","Desvãos sanitários"):
@@ -324,7 +348,7 @@ function Explorer({
       ? t('Structure', 'Estrutura')
       : e.kind === 'slab' ? t('Slabs', 'Lajes')
       : e.kind === 'ceiling' ? t('Suspended ceilings', 'Tetos falsos')
-      : e.kind === 'tiling' ? t('Wall tiles', 'Azulejos')
+      : e.kind === 'tiling' ? t('Wall finishes', 'Revestimentos')
       : ['duct', 'pipe', 'box', 'point', 'underfloor'].includes(e.kind)
         ? t('Services', 'Instalações')
         : e.kind === 'wall' || e.kind === 'slats'
@@ -334,9 +358,15 @@ function Explorer({
             : ['room', 'pool', 'terrace'].includes(e.kind)
               ? t('Spaces', 'Espaços')
               : t('Other', 'Outros')
-  for (const e of entries) {
+  const floorFinishes = entries.filter(e=>e.kind==='room'||e.kind==='terrace').map(e=>({
+    ...e,key:finishKey(e.key),kind:'finish',name:e.name+(e.facts.Finish && e.facts.Finish!=='—'?' · '+materialLabel(e.facts.Finish):'')
+  }))
+  for (const e of [...entries,...floorFinishes]) {
     if (
+      !labels.get(e.key)?.toLowerCase().includes(filter.toLowerCase()) &&
       !e.key.toLowerCase().includes(filter.toLowerCase()) &&
+      !e.name.toLowerCase().includes(filter.toLowerCase()) &&
+      !elementKind(e.kind).toLowerCase().includes(filter.toLowerCase()) &&
       !category(e).toLowerCase().includes(filter.toLowerCase()) && !e.kind.toLowerCase().includes(filter.toLowerCase())
     )
       continue
@@ -395,7 +425,10 @@ function Explorer({
               </div>
               {open &&
                 rows.map((e) => {
-                  const Icon = icons[e.kind] ?? Box
+                  const Icon = e.kind==='finish'?Layers3:icons[e.kind] ?? Box
+                  const linked = e.kind==='finish'?byKey.get(e.key.slice('finish:'.length))!:e
+                  if(!disabled && editing===e.key) return <NameEditor key={e.key} id={e.key}
+                    value={labels.get(e.key)??''} close={()=>edit('')} save={name=>rename(e.key,name)}/>
                   const off = hidden.includes(e.key)
                   return (
                     <div
@@ -405,13 +438,15 @@ function Explorer({
                     >
                       <button
                         className="pick"
-                        onClick={() => choose(e)}
-                        title={e.key}
+                        onClick={() => choose(linked)}
+                        title={[labels.get(e.key),e.key].filter(Boolean).join(' · ')}
                       >
                         <Icon />
-                        <span>{e.name}</span>
-                        <small>{e.facts.Area ?? e.facts['Net area'] ?? e.kind}</small>
+                        <span>{labels.get(e.key)??e.name}</span>
+                        <small>{e.facts.Area ?? e.facts['Net area'] ?? elementKind(e.kind)}</small>
                       </button>
+                      {!disabled && ['door','window','finish','tiling','slab','ceiling','wall','roof'].includes(e.kind) &&
+                        <Rename id={e.key} edit={()=>edit(e.key)}/>}
                       {covering(e) && (
                         <button
                           className="hide"
@@ -516,6 +551,7 @@ function Studio() {
   const [importFile, setImportFile] = useState<File | null>(null)
   const [sources, setSources] = useState(new Map<string, Imported>())
   const source = doc.current.good
+  const labels = useMemo(()=>displayNames(source),[source])
   const [engineering,openEngineering]=useState(false)
   const [overlayIFC,showEngineering]=useState<EngineeringOverlay|null>(null)
   const engineeringView=overlayIFC?.source===source&&!previewing&&!issue?overlayIFC:null
@@ -692,7 +728,7 @@ function Studio() {
     activeKey.current = id
     setKey(id)
     if (mode !== 'model')
-      viewer.current?.highlight(id || null, mode === 'tree' || mode === 'source')
+      viewer.current?.highlight((e?.highlightKey ?? id) || null, mode === 'tree' || mode === 'source')
     if (mode !== 'source') editor.current?.reveal(e?.source, mode !== 'restore')
     else editor.current?.reveal()
     if (mode === 'model' && e?.source) {
@@ -1263,8 +1299,17 @@ function Studio() {
                 <p>{t('Fix source errors to review a proposal.', 'Corrija os erros da fonte para rever uma proposta.')}</p>
               )
             ) : tab === 'Explorer' ? (
-              <Explorer
+              <Explorer key={docName}
                 entries={data.entries}
+                labels={labels}
+                disabled={!!issue||previewing}
+                rename={(id,name)=>{
+                  const edits=nameEdits(source,id,name)
+                  if(!edits.length)return
+                  const next=edits.reduceRight((s,e)=>s.slice(0,e.start)+e.text+s.slice(e.end),source)
+                  if(!result(next).success){setMessage(t('Could not apply name. Check the source size.','Não foi possível aplicar o nome. Verifique o tamanho da fonte.'));return}
+                  commit(source,edits)
+                }}
                 choose={(e) => select(e, 'tree')}
                 selected={key}
                 hidden={layers.hiddenKeys ?? []}
@@ -1317,8 +1362,8 @@ function Studio() {
               {selected ? (
                 <>
                   <div className="title">
-                    <strong>{selected.name}</strong>
-                    <small>{selected.kind}</small>
+                    <strong title={selected.key}>{labels.get(selected.key)??selected.name}</strong>
+                    <small>{elementKind(selected.kind)}</small>
                   </div>
                   <div className="floor">
                     <Layers3 />
@@ -1342,8 +1387,8 @@ function Studio() {
                       .filter(([k]) => !target || !['Width', 'Depth'].includes(k))
                       .map(([k, v]) => (
                         <div key={k}>
-                          <dt>{({Exits:t('Exits','Saídas'),From:t('From','Origem'),To:t('To','Destino'),Flow:t('Flow','Caudal'),Length:t('Length','Comprimento'),Status:t('Status','Estado'),Network:t('Network','Rede'),Access:t('Access','Acesso'),Size:t('Size','Dimensões'),Gates:t('Gates','Portões'),Area:t('Area','Área'),Position:t('Position','Posição'),Family:t('Family','Família'),'Rough area':t('Rough area','Área bruta do vão'),'Clear area':t('Clear area','Área livre'),Volume:t('Volume','Volume'),Voids:t('Voids','Aberturas'),Thickness:t('Thickness','Espessura'),'Net area':t('Net area','Área líquida'),System:t('System','Sistema'),Type:t('Type','Tipo'),Material:'Material',Diameter:t('Diameter','Diâmetro'),Insulation:t('Insulation','Isolamento'),Fall:t('Fall','Desnível'),Slope:t('Slope','Pendente'),Start:t('Start','Início'),End:t('End','Fim'),Circuit:t('Circuit','Circuito'),Panel:t('Panel','Quadro'),Controls:t('Controls','Comanda'),Room:t('Room','Compartimento'),Void:t('Void above','Vazio acima'),Manifold:t('Manifold','Coletor'),Spacing:t('Spacing','Espaçamento'),Mount:t('Mount','Montagem'),Host:t('Host','Vão ou parede'),Width:t('Width','Largura'),Depth:t('Depth','Profundidade'),Height:t('Height','Altura'),Top:t('Top','Cota superior'),Box:t('Box','Caixa'),Closed:t('Closed','Fechado'),Motor:'Motor'} as Record<string,string>)[k] ?? k}</dt>
-                          <dd>{v}</dd>
+                          <dt>{({Finish:t('Floor finish','Pavimento'),Ceiling:t('Ceiling','Teto'),Assembly:t('Assembly','Composição'),Layers:t('Layers','Camadas'),Exits:t('Exits','Saídas'),From:t('From','Origem'),To:t('To','Destino'),Flow:t('Flow','Caudal'),Length:t('Length','Comprimento'),Status:t('Status','Estado'),Network:t('Network','Rede'),Access:t('Access','Acesso'),Size:t('Size','Dimensões'),Gates:t('Gates','Portões'),Area:t('Area','Área'),Position:t('Position','Posição'),Family:t('Family','Família'),'Rough area':t('Rough area','Área bruta do vão'),'Clear area':t('Clear area','Área livre'),Volume:t('Volume','Volume'),Voids:t('Voids','Aberturas'),Thickness:t('Thickness','Espessura'),'Net area':t('Net area','Área líquida'),System:t('System','Sistema'),Type:t('Type','Tipo'),Material:'Material',Diameter:t('Diameter','Diâmetro'),Insulation:t('Insulation','Isolamento'),Fall:t('Fall','Desnível'),Slope:t('Slope','Pendente'),Start:t('Start','Início'),End:t('End','Fim'),Circuit:t('Circuit','Circuito'),Panel:t('Panel','Quadro'),Controls:t('Controls','Comanda'),Room:t('Room','Compartimento'),Void:t('Void above','Vazio acima'),Manifold:t('Manifold','Coletor'),Spacing:t('Spacing','Espaçamento'),Mount:t('Mount','Montagem'),Host:t('Host','Vão ou parede'),Width:t('Width','Largura'),Depth:t('Depth','Profundidade'),Height:t('Height','Altura'),Top:t('Top','Cota superior'),Box:t('Box','Caixa'),Closed:t('Closed','Fechado'),Motor:'Motor'} as Record<string,string>)[k] ?? k}</dt>
+                          <dd>{k==='Finish'?labels.get(finishKey(selected.key))??materialLabel(v):k==='Material'?materialLabel(v):v}</dd>
                         </div>
                       ))}
                   </dl>
@@ -1458,7 +1503,7 @@ function Studio() {
             commit={commit}
           />
         )}
-        <Bill model={data.model} disabled={!!issue || previewing} />
+        <Bill key={docName} labels={labels} model={data.model} disabled={!!issue || previewing} />
         {data.model.floors.some((f) => f.ceilings?.length || f.underfloor?.length) && (
           <Interiors model={data.model} disabled={!!issue || previewing} />
         )}
