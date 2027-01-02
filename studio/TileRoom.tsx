@@ -3,11 +3,12 @@ import { OrbitControls } from 'three/addons/controls/OrbitControls.js'
 import { Scan } from 'lucide-react'
 import * as T from 'three'
 import { t } from '../web/locale'
-import type { Floor, Room } from '../sdk/model'
+import type { Floor, Material, Room } from '../sdk/model'
 import type { TileLayout, TilePatterns } from '../sdk/tile-layout'
 import { buildTileRoom, disposeTileRoom } from './tile-scene'
 
 type Props = {
+  materials: Material[]
   floor: Floor
   room: Room
   layouts: TileLayout[]
@@ -66,7 +67,7 @@ function preview(canvas: HTMLCanvasElement) {
   function show(next: Props) {
     props = next
     const { floor, room, layouts, changes, active } = next
-    const model = buildTileRoom(floor, room, layouts, changes, active)
+    const model = buildTileRoom(floor, room, layouts, changes, active, next.materials)
     scene.remove(group)
     disposeTileRoom(group)
     group = model

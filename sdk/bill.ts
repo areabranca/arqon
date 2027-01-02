@@ -25,8 +25,8 @@ import type {
 import { slabs } from './details.js'
 import { installationSchedule } from './installation.js'
 import { circuitSystem, isCable, runLength, systemDiscipline } from './services.js'
-import { roomSurfaces, tiledSurfaces } from './surfaces.js'
-import { floorLayout, wallLayout, type TileLayout, type TilePatterns } from './tile-layout.js'
+import { roomSurfaces, reversedElevation, tiledSurfaces } from './surfaces.js'
+import { floorLayout, surfaceKey, wallLayout, type TileLayout, type TilePatterns } from './tile-layout.js'
 export { surfaceKey, type TileLayout, type TilePattern, type TilePatterns } from './tile-layout.js'
 
 /** Studio purchase estimate. Omit the options object for the legacy net bill. */
@@ -281,7 +281,7 @@ export function billOfQuantities(model: Model, purchase?: PurchaseOptions): Bill
       }
     }
     // Finished surfaces are measured between wall faces, not along wall axes.
-    const tiled = new Map<string, Set<number>>()
+    const tiled = new Map<string, Array<[number, number]>>()
     for (const t of floor.tiling ?? []) {
       const faces = tiledSurfaces(floor, t)
       const area = faces.reduce((n, f) => n + f.area, 0)
@@ -292,7 +292,13 @@ export function billOfQuantities(model: Model, purchase?: PurchaseOptions): Bill
           if (face.area > 0) addLayout(row, wallLayout(floor, t, face, tile, reuse, purchase.patterns), face.area)
       }
       if (t.base === 0)
-        for (const e of t.edges) tiled.set(t.room, (tiled.get(t.room) ?? new Set()).add(e))
+        for (const { index, edge } of faces) {
+          const key = surfaceKey(t.room, index)
+          const spans = tiled.get(key) ?? []
+          const start = t.offset ?? 0
+          spans.push([start, start + edge.length])
+          tiled.set(key, spans)
+        }
     }
     const upper = model.floors[level + 1]?.stair
     for (const room of floor.rooms) {
@@ -305,17 +311,20 @@ export function billOfQuantities(model: Model, purchase?: PurchaseOptions): Bill
       if (purchase && row && tile)
         addLayout(row, floorLayout(floor, room.name, edges, tile, reuse, purchase.patterns), area - well)
       if (room.kind !== 'room') continue
-      const skirting = edges.reduce(
-        (n, e, i) =>
-          tiled.get(room.name)?.has(i)
-            ? n
-            : n +
-              e.openings.reduce(
-                (rest, o) => (o.kind === 'door' ? rest - (o.end - o.start) : rest),
-                e.length,
-              ),
-        0,
-      )
+      // Subtract the union. A door crossing two finishes must only be deducted once.
+      const reverse = reversedElevation(room)
+      const skirting = edges.reduce((n, e, i) => {
+        const spans = tiled.get(surfaceKey(room.name, i)) ?? []
+        for (const o of e.openings)
+          if (o.kind === 'door')
+            spans.push(reverse ? [e.length - o.end, e.length - o.start] : [o.start, o.end])
+        let end = 0, rest = e.length
+        for (const [a, b] of spans.sort((u, v) => u[0] - v[0])) {
+          rest -= Math.max(0, b - Math.max(a, end))
+          end = Math.max(end, b)
+        }
+        return n + Math.max(0, rest)
+      }, 0)
       add('floors', 'skirting', floor.name, 'm', skirting, key, { inferred: true })
       const hung = (floor.ceilings ?? []).filter((c) => c.room === room.name)
       let covered = 0

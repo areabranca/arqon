@@ -207,6 +207,7 @@
       "renderBrief",
       "resolveIFC",
       "restorePhysical",
+      "reversedElevation",
       "reviewChanges",
       "reviewDesign",
       "revision",
@@ -360,15 +361,15 @@
   },
   "schemas": {
     "./changes.schema.json": "8ac3c5fb8badb927c026154fbdd9cf77dfa2207af790a7260ea219e4adbc2590",
-    "./model.schema.json": "2d05abae897771849716cafdd1feb9bafd7a6c27468e230962b337ddb83ad5bb",
-    "./result.schema.json": "5719675faf41fd5eff3aa3d16272c4658d0a1b0a4d42949a47db5ae8e6c3b0b3"
+    "./model.schema.json": "6e001d26244dd8450dad2091c9b8b302c22ab0b70f78b407fecf1eca566428b9",
+    "./result.schema.json": "f3bdcffe0e5b598515a9c5e9881d2c72f5c422bda951b7a663962e54af0372e2"
   },
   "declarations": {
     "dist/sdk/index.d.ts": "71f8678db3339baaffaa6097770424788c30426bf823ec090cd200e92cae8ad9",
     "dist/sdk/design.d.ts": "322a204b51b88d312493393590f771140f0f6c70fea6905ba4da248f2bcebcd0",
     "dist/sdk/briefing.d.ts": "0eb8c7dfd6f3c088ffa76ea94f41c4e21f3f42c550cd52d656a53864ca7c2d3b",
     "dist/sdk/quality.d.ts": "cb6e720e39ed0a142474267c4dbbca12a4481fe9a222e2536a29012a24c760a7",
-    "dist/sdk/model.d.ts": "d3357d95448d7c1b7d842da9a310a23975e6850e7407f06490da85e48d13da47",
+    "dist/sdk/model.d.ts": "c4f87116eeaae0bee20feb5cfd4ac72b649aa7b0d0d48ae17ece14e2b8ffa6a5",
     "dist/sdk/support-impact.d.ts": "c567d21b2fd760c176a6ec99034064e78ccfab6181d5c28d0e175607feaa1dc8",
     "dist/sdk/engineering.d.ts": "93d1df803df7ac6fc6d51f0666b7af23cd209e54054e302c4cc4f43d195dfcf0",
     "dist/sdk/reference.d.ts": "a7cae07c7ce9d72a2281c5494ef48f7e35cceb8ded4c65e2d6d15632a77fbaf9",
@@ -391,8 +392,8 @@
     "dist/sdk/licensing-dates.d.ts": "b7994da8866069d065fae2ce44281e2219f359081cc584275cf0e3ecfd48a944",
     "dist/sdk/licensing-list.d.ts": "754b9070ad4252210912eb1a827d91ec0187349b65b7a722e9f53daf2b6855f5",
     "dist/sdk/bill.d.ts": "8c05e05dd488d71b31839a65ec304a0bdf47af7866e9767e8fefe5e8ade1fc3e",
-    "dist/sdk/tile-layout.d.ts": "a54067199b5f04c091305f7fb11b93e33b7ffba6730eec2121d5edd8915f5eea",
-    "dist/sdk/surfaces.d.ts": "853151aaf95ed40428fc18115d98ef56d5845e1a3dc87e7d751c9959ffbc7657",
+    "dist/sdk/tile-layout.d.ts": "1a7b508ed7713a643aecbb391f62f4b46599398b7f2346374a6ac02f23afc2fb",
+    "dist/sdk/surfaces.d.ts": "46dc6ef782c80b43387d8c8e9a9fa3ec6aae75e28954c82d82f4ed23d15737f8",
     "dist/sdk/excavation.d.ts": "6d3f358b2c65c789d7fc6983e6cc5ca771fa899b2037a6266e17b2c6dec9a66b",
     "dist/sdk/grading.d.ts": "74949d36f1cd22eb8f7f0747b94b3d157fd2a6d8d3d0d3a5a186594c4c18b19f",
     "dist/sdk/terrain-grid.d.ts": "54aea1c4ee371616929f66344380dc428627a0cba89be0c8673071965e7f1210",
@@ -442,5 +443,5 @@
     "dist/sdk/vite.d.ts": "4bca8b411515b00255b389733a741a68a74edc71983aadba5820050cc8f9a127",
     "dist/sdk/arq.d.ts": "b8d0bb1f9ae3eb877095ab4b177232d5f23d9105b7a71e30de27d29180757051"
   },
-  "grammar": "a376d05841676f6b73b39fcda7db3ab64f1a4140948b17b2d9a734eaf3cd9d46"
+  "grammar": "9316e8928e8b3584d229a227fc5279e96a2eb85ec59323f7c0324c47bd60887e"
 }

@@ -1,5 +1,5 @@
 import type { Floor, Tiling } from './model.js'
-import type { RoomSurfaces, tiledSurfaces } from './surfaces.js'
+import { reversedElevation, type RoomSurfaces, type tiledSurfaces } from './surfaces.js'
 import clip, { type MultiPolygon, type Ring, type Polygon } from 'polygon-clipping'
 import { tileAngle, floorPattern } from './tile-angle.js'
 
@@ -39,6 +39,9 @@ export interface TileLayout {
   room: string
   /** Zero-based source edge. Null for flooring. */
   edge: number | null
+  /** Position on the finished interior elevation. Tile origins are local to this zone. */
+  offsetMm?: number
+  baseMm?: number
   widthMm: number
   heightMm: number
   /** Piece dimensions along the grid, swapped for orthogonal quarter turns. */
@@ -482,19 +485,13 @@ export function wallLayout(
   patterns?: TilePatterns,
 ) {
   const room = floor.rooms.find((r) => r.name === t.room)!
-  // Look at the wall from inside the room. When the boundary is traversed
-  // anticlockwise its directed edge runs right to left in that elevation.
-  const reverse =
-    room.boundary.reduce((sum, [x, y], i, ring) => {
-      const [u, v] = ring[(i + 1) % ring.length]!
-      return sum + x * v - y * u
-    }, 0) > 0
+  const reverse = reversedElevation(room)
   const ceilings = (floor.ceilings ?? []).filter((c) => c.room === t.room)
   const whole = ceilings.find((c) => Math.abs(c.area - room.area) < 1e-6)
   // Purchase to the authored extent. Check the joint visible below a full false ceiling separately.
   const visible = Math.max(0, Math.min(t.height, (whole?.height ?? floor.height) - t.base))
   const element = floor.name + '.' + t.id
-  return layout(
+  const result = layout(
     element,
     t.room,
     face.index,
@@ -512,6 +509,9 @@ export function wallLayout(
     mm(visible),
     !!ceilings.length && !whole,
   )
+  result.offsetMm = mm(t.offset ?? 0)
+  result.baseMm = mm(t.base)
+  return result
 }
 
 export function floorLayout(

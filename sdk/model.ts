@@ -358,7 +358,9 @@ export interface Tiling {
   height: number
   id: string
   material: string
+  offset?: number | null
   room: string
+  width?: number | null
 }
 export interface Underfloor {
   area: number

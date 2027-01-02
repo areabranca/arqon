@@ -106,6 +106,7 @@ import portugal from '../examples/portugal.arq?raw'
 import coordination from '../examples/coordination.arq?raw'
 import networks from '../examples/networks.arq?raw'
 import points from '../examples/points.arq?raw'
+import wallZones from '../examples/wall-zones.arq?raw'
 import systems from '../examples/systems.arq?raw'
 import interiors from '../examples/interiors.arq?raw'
 import circuitsExample from '../examples/circuits.arq?raw'
@@ -245,6 +246,7 @@ const examples: Record<string, string> = {
   'Coordination.arq': coordination,
   'Networks.arq': networks,
   'Points.arq': points,
+  'WallZones.arq': wallZones,
   'Systems.arq': systems,
   'Interiors.arq': interiors,
   'Circuits.arq': circuitsExample,
@@ -558,7 +560,7 @@ function Studio() {
   const patterns = useMemo(() => tilePatterns(source), [source])
   const [tileTarget, setTileTarget] = useState<string | null>(null)
   const [purchase, setPurchase] = useState({ margin: '5', reuse: false, preferMaterial: false })
-  const hasTiles = data.model.materials.some((m) => m.tileSize)
+  const hasTiles = data.model.materials.some((m) => m.tileSize || m.unit!=='m')
   const orderOptions = useMemo(() => {
     const n = Number(purchase.margin.replace(',', '.'))
     const valid = !!purchase.margin.trim() && Number.isFinite(n) && n >= 0 && n <= 100
@@ -1154,6 +1156,18 @@ function Studio() {
       }}/>}
       {tileTarget !== null && !issue && !previewing && (
         <TilePlanner key={'tile:'+docName} model={data.model} rows={layoutRows} target={tileTarget} labels={labels} reuse={purchase.reuse}
+          source={source}
+          commitZones={(edits)=>{
+            const next = edits.reduceRight((s,e)=>s.slice(0,e.start)+e.text+s.slice(e.end),source)
+            const checked = result(next)
+            if(!checked.success) {
+              const d = checked.diagnostics[0]!
+              return d.code==='C001' ? t('This ID is already in use on this floor.','Este ID já existe neste piso.') : d.code+' · '+d.message
+            }
+            if(editor.current?.model.getValue()!==source) return t('The draft changed. Reopen the wall.', 'O rascunho mudou. Reabra a parede.')
+            commit(source,edits)
+            return ''
+          }}
           close={() => setTileTarget(null)}
           apply={(changes) => {
             const edits = patternEdits(source, changes)

@@ -134,6 +134,7 @@
     "examples/engineering.ifc",
     "examples/networks.arq",
     "examples/points.arq",
+    "examples/wall-zones.arq",
     "examples/systems.arq",
     "examples/interiors.arq",
     "examples/circuits.arq",

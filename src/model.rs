@@ -243,6 +243,8 @@ record!(Tiling {
     id: String,
     room: String,
     edges: Vec<u32>,
+    #[serde(skip_serializing_if="Option::is_none")] offset: Option<f64>,
+    #[serde(skip_serializing_if="Option::is_none")] width: Option<f64>,
     base: f64,
     height: f64,
     material: String

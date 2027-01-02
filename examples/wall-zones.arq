@@ -1,0 +1,33 @@
+// @arqon 1
+// Exemplo ilustrativo de três revestimentos na parede da janela.
+// Paginação → Zonas da parede → Lado 3. Medidas a partir da esquerda no alçado.
+building Paginacao3D {
+  material Gres { color "#aab8ca" texture tile tile (600 mm, 1200 mm) }
+  material Pedra { color "#e8d4b8" tile (900 mm, 600 mm) }
+  material Pintura { color "#8daea7" }
+  floor Piso0 {
+    height 3 m thickness 200 mm
+    room Banho {
+      boundary [(0 m,0 m),(4.8 m,0 m),(4.8 m,2.4 m),(0 m,4 m)]
+      finish Gres
+    }
+    wall Jardim { side Banho edge3 }
+    wall Entrada { side Banho edge4 }
+    door Porta { host Entrada offset 1.1 m width 900 mm height 2.2 m swing left }
+    window Janela { host Jardim offset 1.2 m width 2.1 m height 1.2 m sill 1.1 m frame 55 mm }
+    tiling Paredes { room Banho side [edge1, edge2, edge4] material Pedra }
+    tiling RodapePedra { room Banho side edge3 height 900 mm material Pedra }
+    tiling PainelGres { room Banho side edge3 width 2100 mm base 900 mm material Gres }
+    tiling Fundo { room Banho side edge3 offset 2100 mm base 900 mm material Pintura }
+  }
+}
+// @displayName ["Piso0.Paredes","Pedra natural"]
+// @displayName ["Piso0.PainelGres","Painel de grés"]
+// @displayName ["Piso0.RodapePedra","Faixa inferior"]
+// @tileLayout ["Piso0.RodapePedra/3",{"xMm":0,"yMm":0,"rotation":90,"jointMm":3}]
+// @displayName ["finish:Piso0.Banho","Grés porcelânico"]
+// @tileLayout ["Piso0.Paredes/1",{"xMm":495,"yMm":0,"rotation":0,"jointMm":3}]
+// @tileLayout ["Piso0.Paredes/2",{"xMm":0,"yMm":0,"rotation":0,"jointMm":3}]
+// @tileLayout ["Piso0.PainelGres/3",{"xMm":600,"yMm":0,"rotation":45,"jointMm":3}]
+// @tileLayout ["Piso0.Paredes/4",{"xMm":0,"yMm":0,"rotation":0,"jointMm":3}]
+// @tileLayout ["Piso0.Banho/floor",{"xMm":1099,"yMm":400,"rotation":45,"jointMm":2}]

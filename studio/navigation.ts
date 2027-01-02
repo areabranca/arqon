@@ -222,6 +222,8 @@ export function indexProject(text: string, model: Model) {
     for (const t of floor.tiling ?? [])
       add(t.id, 'tiling', {
         Room: t.room,
+        ...(t.offset ? { Offset: number(t.offset) } : {}),
+        ...(t.width ? { Width: number(t.width) } : {}),
         Height: number(t.height),
         ...(t.base ? { Base: number(t.base) } : {}),
         Area: number(

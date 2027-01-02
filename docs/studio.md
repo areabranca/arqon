@@ -153,6 +153,23 @@ Quantity maps come from the compiled `.arq` model. They are never measured from 
 
 Export Takeoff CSV or the quantity report from the approved source. If Archicad or ZWCAD later shows a different quantity, reconcile it against Arqon before issue.
 
+### Several finishes on one wall
+
+Open **WallZones.arq** and choose **Tile layout → Wall finishes → Side 3**. The sloping wall in plan has a low stone band, a porcelain panel and a painted zone. The window crosses two materials. The three net areas total about 12.026 m².
+
+1. Select the room and side. Choose a zone on the elevation or in the list. The measurements start at the lower left of the finished wall as viewed from inside the room.
+2. Use **Split width** for two adjoining panels or **Split height** for stacked bands. **Add** places a rectangle in free space. You can leave areas uncovered. Drag the divider between two zones that share a complete edge, or use the arrow keys to move it by 1 mm and Shift for 10 mm. You can also edit each rectangle in millimetres.
+3. Give each new zone a unique ID on the floor and choose a declared material. If one declaration covers several walls, use a new ID to separate the selected side. The other walls keep their original declaration and layout. The editor flags overlaps and out-of-bounds zones. Edit dimensional expressions in the source.
+4. **Apply to draft** checks the source and groups the changes into one undo step. Reopen **Tile layout** to set an independent angle, origin and joint width for each zone with a tile size. Continuous materials such as paint appear on the wall and are measured by net area. Each opening is deducted only where it crosses a zone. The inferred skirting excludes the union of door widths and finishes reaching the floor.
+
+In the source, each `tiling` describes a rectangular part of the elevation. Omit `width` to extend to the right end, or `height` to extend to the storey height. The wall in the example uses the following three statements.
+
+```arq
+tiling RodapePedra { room Banho side edge3 height 900 mm material Pedra }
+tiling PainelGres { room Banho side edge3 width 2100 mm base 900 mm material Gres }
+tiling Fundo { room Banho side edge3 offset 2100 mm base 900 mm material Pintura }
+```
+
 ### Adjusting a tile layout
 
 Give the floor or wall finish a piece size, for example `tile (1200 mm, 2800 mm)` on its material. Choose **Tile layout** in the viewport or **Bill of quantities → Preview and edit layout**. You can also open a specific face from **Cut list by room and wall → Edit**.

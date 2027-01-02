@@ -3419,8 +3419,20 @@
         "material": {
           "type": "string"
         },
+        "offset": {
+          "type": [
+            "number",
+            "null"
+          ]
+        },
         "room": {
           "type": "string"
+        },
+        "width": {
+          "type": [
+            "number",
+            "null"
+          ]
         }
       },
       "required": [

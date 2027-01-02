@@ -213,8 +213,10 @@ export function diagnosticHintText(hint: string) {
       'Indique um compartimento interior e os lados, como side [north, east]. Em polígonos use edge1, edge2.',
     'Keep base plus height within the storey height.':
       'Mantenha base mais height dentro da altura do piso.',
-    'Give each stretch of wall one tiling statement. Change base or height.':
-      'Dê a cada zona de parede um só tiling. Altere base ou height.',
+    'Separate the finishes using offset and width or base and height.':
+      'Separe os revestimentos com offset e width ou com base e height.',
+    'Measure from the left of the finished interior elevation. Use a positive width or omit it to reach the right edge.':
+      'Meça a partir da esquerda no alçado interior acabado. Use uma largura positiva ou omita width para ir até ao limite direito.',
     'Price tubes and cables in EUR/m, or leave them without a price.':
       'Indique o preço de tubos e cabos em EUR/m, ou deixe-os sem preço.',
     'Use EUR/m2 or EUR/m3 for surfaces and layers. EUR/m is for tubes and cables.':

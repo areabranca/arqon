@@ -13,6 +13,7 @@ fn normalize(v: &mut Value) {
                 let keys = fields
                     .keys()
                     .filter(|k| {
+                        if fields.contains_key("edges") && fields.contains_key("room") && matches!(k.as_str(), "offset" | "width") { return false; }
                         if fields.contains_key("fabric") && fields.contains_key("gravel") && k.as_str()=="fall" {return true;}
                         if fields.contains_key("heights") && fields.contains_key("side") && matches!(k.as_str(),"heights"|"footing"|"membrane"|"drain") { return false; }
                         if fields.contains_key("cut") && k.as_str()=="edge" { return true; }

@@ -65,6 +65,7 @@ interior = "ceiling", id, "{", "room", id, [ polygon | zone ], "height", length,
            [ "along", ("x" | "y") ], "diameter", length, "spacing", length,
            [ "margin", length ], "elevation", length, "}"
          | "tiling", id, "{", "room", id, [ "side", (roomSide | "[", roomSide, { ",", roomSide }, "]") ],
+           [ "offset", length ], [ "width", length ],
            [ "base", length ], [ "height", length ], "material", id, "}"
          | "sill", id, "{", "host", id, [ "thickness", length ], [ "overhang", length ], [ "inside", length ],
            [ "ears", length ], [ "raise", length ], [ "material", id ], "}"

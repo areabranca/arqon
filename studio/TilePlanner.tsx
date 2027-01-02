@@ -20,6 +20,7 @@ import { finishKey } from './element-names'
 import { samePattern } from './tile-patterns'
 import { SideLocator, TileDrawing, lengthLabel } from './TileDrawing'
 import { TileRoom } from './TileRoom'
+import { WallZones, type ZoneEditor } from './WallZones'
 import type { Model } from '../sdk/model.js'
 import './tile-planner.css'
 
@@ -44,8 +45,10 @@ export function TilePlanner({
   target,
   reuse,
   apply,
+  source,
+  commitZones,
   close,
-}: {
+}: ZoneEditor & {
   model: Model
   rows: BillRow[]
   labels: Map<string, string>
@@ -84,10 +87,45 @@ export function TilePlanner({
   )
   const [pending, setPending] = useState(new Map<string, TilePattern>())
   const [threeD, show3D] = useState(false)
+  const [zones, showZones] = useState<string | null>(() =>
+    !surfaces.some((s) => s.l.element === target || s.id === target) &&
+    model.floors.some((f) => f.tiling?.some((q) => f.name + '.' + q.id === target))
+      ? target
+      : null,
+  )
   const [inputs, setInputs] = useState<Partial<Record<Field, string>>>({})
   const [error, setError] = useState(false)
   const active = surfaces.find((s) => s.id === selected)
   const title = t('Tile layout', 'Paginação')
+  const canEditZones =
+    model.materials.some((m) => m.unit !== 'm') &&
+    model.floors.some((f) => f.rooms.some((r) => r.kind === 'room'))
+  if (canEditZones && (zones || !active))
+    return (
+      <dialog
+        className="tile-planner"
+        ref={dialog}
+        onCancel={close}
+        aria-label={t('Wall finishes', 'Zonas da parede')}
+      >
+        <WallZones
+          model={model}
+          target={zones ?? target}
+          source={source}
+          commitZones={commitZones}
+          close={close}
+          back={
+            active
+              ? (key) => {
+                  if (surfaces.some((s) => s.id === key)) select(key)
+                  setInputs({})
+                  showZones(null)
+                }
+              : close
+          }
+        />
+      </dialog>
+    )
   const cancel = (
     <button className="tile-x" aria-label={t('Close layout', 'Fechar paginação')} onClick={close}>
       <X />
@@ -218,6 +256,20 @@ export function TilePlanner({
             </option>
           ))}
         </select>
+        {canEditZones && (
+          <button
+            className="zone-open"
+            disabled={!!pending.size || !ready}
+            title={
+              pending.size
+                ? t('Apply or cancel the layout first', 'Aplique ou cancele a paginação primeiro')
+                : undefined
+            }
+            onClick={() => showZones(id)}
+          >
+            {t('Wall finishes', 'Zonas da parede')}
+          </button>
+        )}
         {cancel}
       </div>
       {l.areaOnly ? (
@@ -257,6 +309,7 @@ export function TilePlanner({
             </div>
             {threeD ? (
               <TileRoom
+                materials={model.materials}
                 floor={floor}
                 room={room}
                 active={id}

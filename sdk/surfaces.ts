@@ -29,6 +29,10 @@ const minus = (a: XY, b: XY): XY => [a[0] - b[0], a[1] - b[1]]
 function signedArea(ring: XY[]) {
   return ring.reduce((n, p, i) => n + cross(p, ring[(i + 1) % ring.length]!), 0) / 2
 }
+/** On an anticlockwise ring the edge runs right to left when seen from inside. */
+export function reversedElevation(room: Room) {
+  return signedArea(room.boundary) > 0
+}
 /**
  * Wall faces inside a room. Derived rooms follow wall axes, so each side moves in by half of
  * its wall. Explicit rooms already follow the faces.
@@ -102,14 +106,40 @@ export function roomSurfaces(floor: Floor, room: Room): RoomSurfaces {
     edges,
   }
 }
+/** Keep the directed wall frame for the viewer. Offsets are measured from
+ * the left as seen inside the room, independent of boundary winding. */
+function finishEdge(edge: SurfaceEdge, t: Tiling, reverse: boolean): SurfaceEdge {
+  if (!t.offset && t.width == null) return edge
+  const left = t.offset ?? 0
+  const right =
+    t.width == null || Math.round((left + t.width) * 1000) === Math.round(edge.length * 1000)
+      ? edge.length
+      : Math.min(edge.length, left + t.width)
+  const start = reverse ? edge.length - right : left
+  const end = reverse ? edge.length - left : right
+  const at = (d: number): XY => [
+    edge.from[0] + ((edge.to[0] - edge.from[0]) * d) / edge.length,
+    edge.from[1] + ((edge.to[1] - edge.from[1]) * d) / edge.length,
+  ]
+  const openings = edge.openings
+    .map((o) => ({
+      ...o,
+      start: Math.max(o.start, start) - start,
+      end: Math.min(o.end, end) - start,
+    }))
+    .filter((o) => o.end - o.start > 1e-6)
+  return { from: at(start), to: at(end), length: end - start, openings }
+}
+
 /** Wall faces covered by one tiling statement. Door and window openings are left out. */
 export function tiledSurfaces(floor: Floor, tiling: Tiling) {
   const room = floor.rooms.find((r) => r.name === tiling.room)
   if (!room) return []
   const { edges } = roomSurfaces(floor, room)
+  const reverse = reversedElevation(room)
   const top = tiling.base + tiling.height
   return tiling.edges.map((index) => {
-    const edge = edges[index]!
+    const edge = finishEdge(edges[index]!, tiling, reverse)
     const holes = edge.openings
       .map((o) => ({
         ...o,

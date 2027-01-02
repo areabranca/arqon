@@ -24,6 +24,7 @@ struct Pending {
 pub(super) struct Interior {
     pub ceilings: Vec<model::Ceiling>,
     pub tiling: Vec<model::Tiling>,
+    finished_widths: std::collections::BTreeMap<String, Vec<i64>>,
     pub shutters: Vec<model::Shutter>,
     pub sills: Vec<model::Sill>,
     pub slats: Vec<model::Slats>,
@@ -43,6 +44,52 @@ fn mm(v: f64) -> i64 {
 }
 fn m(v: i64) -> f64 {
     v as f64 / 1000.
+}
+// Match roomSurfaces in sdk/surfaces.ts. Intersect the inward-shifted side
+// lines before rounding to millimetres, including at oblique corners.
+fn finished_widths(room: &Room, walls: &[model::Wall]) -> Vec<i64> {
+    type XY = [f64; 2];
+    let sub = |a: XY, b: XY| [a[0] - b[0], a[1] - b[1]];
+    let dot = |a: XY, b: XY| a[0] * b[0] + a[1] * b[1];
+    let cross = |a: XY, b: XY| a[0] * b[1] - a[1] * b[0];
+    let shift = |a: XY, v: XY, d: f64| [a[0] + d * v[0], a[1] + d * v[1]];
+    let turn = twice(&room.points).signum() as f64;
+    let lines: Vec<_> = super::geometry::edges(&room.points)
+        .map(|(p, q)| {
+            let a = [m(p.0), m(p.1)];
+            let v = sub([m(q.0), m(q.1)], a);
+            let len = v[0].hypot(v[1]);
+            let u = [v[0] / len, v[1] / len];
+            let normal = [-u[1] * turn, u[0] * turn];
+            let mut inset = 0.0_f64;
+            for wall in walls {
+                let run = sub(wall.to, wall.from);
+                let from = sub(wall.from, a);
+                if cross(u, run).abs() > 1e-6 * run[0].hypot(run[1])
+                    || dot(from, normal).abs() >= 0.002
+                {
+                    continue;
+                }
+                let x = dot(from, u);
+                let y = dot(sub(wall.to, a), u);
+                if x.max(y).min(len) - x.min(y).max(0.) >= 0.01 {
+                    inset = inset.max(wall.thickness / 2.);
+                }
+            }
+            (shift(a, normal, inset), u)
+        })
+        .collect();
+    let n = lines.len();
+    let corners: Vec<_> = (0..n)
+        .map(|i| {
+            let (a, u) = lines[(i + n - 1) % n];
+            let (b, v) = lines[i];
+            shift(a, u, cross(sub(b, a), v) / cross(u, v))
+        })
+        .collect();
+    (0..n)
+        .map(|i| mm(dot(sub(corners[(i + 1) % n], corners[i]), lines[i].1).max(0.)))
+        .collect()
 }
 fn rectangle([x, y, w, d]: [i64; 4]) -> Vec<Point> {
     vec![(x, y), (x + w, y), (x + w, y + d), (x, y + d)]
@@ -123,7 +170,7 @@ impl Parser {
         }
         self.take("}")
     }
-    /// Wall tiles between two heights, on every side of a room or on the named ones.
+    /// Rectangles in the interior elevation, measured from its lower left.
     fn tiled(&mut self, shell: &Shell, id: String, found: &mut Interior) -> Result<()> {
         let room = self.indoor(shell, "T004")?;
         let mut edges: Vec<u32> = vec![];
@@ -154,6 +201,37 @@ impl Parser {
         } else {
             edges = (0..room.points.len() as u32).collect();
         }
+        let offset = if self.peek() == "offset" {
+            self.take("offset")?;
+            Some(self.length()?)
+        } else {
+            None
+        };
+        let width = if self.peek() == "width" {
+            self.take("width")?;
+            Some(self.length()?)
+        } else {
+            None
+        };
+        let left = offset.unwrap_or(0);
+        let right = width.map_or(i64::MAX, |w| left + w);
+        if offset.is_some() || width.is_some() {
+            let lengths = found
+                .finished_widths
+                .entry(room.name.clone())
+                .or_insert_with(|| finished_widths(room, shell.walls));
+            if left < 0
+                || right <= left
+                || edges.iter().any(|&i| {
+                    let end = lengths[i as usize];
+                    left >= end || (width.is_some() && right > end)
+                })
+            {
+                return Err(
+                    self.error("T007", "Finish offset and width must fit the finished wall")
+                );
+            }
+        }
         let base = if self.peek() == "base" {
             self.take("base")?;
             self.length()?
@@ -170,8 +248,11 @@ impl Parser {
             return Err(self.error("T005", "Tiles must fit between the floor and the ceiling"));
         }
         let clash = found.tiling.iter().any(|t| {
+            let other_left = t.offset.map_or(0, mm);
             t.room == room.name
                 && t.edges.iter().any(|e| edges.contains(e))
+                && other_left < right
+                && left < t.width.map_or(i64::MAX, |w| other_left + mm(w))
                 && base < mm(t.base) + mm(t.height)
                 && mm(t.base) < base + height
         });
@@ -184,6 +265,8 @@ impl Parser {
             id,
             room: room.name.clone(),
             edges,
+            offset: offset.map(m),
+            width: width.map(m),
             base: m(base),
             height: m(height),
             material,

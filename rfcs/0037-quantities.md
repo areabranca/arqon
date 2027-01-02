@@ -46,9 +46,10 @@ building Tiles {
 }
 ```
 
-`tiling` goes with the members of a floor. Fields have a fixed order: `room`, `side`, `base`, `height`, `material`.
+`tiling` goes with the members of a floor. The field order is `room`, `side`, `offset`, `width`, `base`, `height`, `material`.
 
 - **Side.** `north`, `south`, `east` or `west`, or a list. Polygon rooms use `edge1`, `edge2` and so on. Without it, every side is tiled.
+- **Offset and width.** Measure from the left of the finished face looking at the wall from inside the room. The offset defaults to zero. An omitted width reaches the right corner. Each selected side must accommodate the rectangle. Adjacent zones can touch along an edge. A wall opening is clipped to each intersecting zone. See [several finishes on one wall](../docs/studio.md#several-finishes-on-one-wall).
 - **Base and height.** The default base is the floor. The default height reaches the storey height. Doors and windows are left out.
 - **Pieces.** A material can declare `tile (width, height)` and `waste`, a percentage. The bill then gives the area with waste and the whole tiles to buy. Both work for floors, walls, tubes and cables.
 
@@ -57,6 +58,7 @@ building Tiles {
 | T004 | The room or side is unknown, or a side repeats |
 | T005 | The tiles leave the storey height |
 | T006 | Two statements tile the same stretch of wall |
+| T007 | A finish has a negative offset, a non-positive width or extends beyond the finished face |
 | M014 | The tile size or waste is not valid |
 
 ## New points
@@ -66,6 +68,6 @@ building Tiles {
 ## Outside this release
 
 - Prices for each unit, such as a socket or a toilet, are not declared. Unit items are counted without cost.
-- Tile layout, cuts, grout, adhesive and corner trims are not calculated. Pieces come from area and waste.
+- The legacy bill counts pieces by area and waste. Studio and SDK purchase estimates include layout, cuts and joint width. Adhesive and corner trims remain separate.
 - Reveals of doors and windows are not added.
 - Tiles are drawn in Studio and stay out of IFC4.

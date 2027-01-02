@@ -516,3 +516,97 @@ test('linked flooring follows the current wall and flags a missing side', async 
   assert.equal(missing.pattern.rotation, original.rotation)
   assert.throws(() => run({ ...original, alignSide: 0 }), RangeError)
 })
+
+test('wall finish rectangles may touch but must fit the finished face in both directions', () => {
+  const part = (dims: string, id = 'A1') =>
+    `tiling ${id} { room A side south ${dims} material Tile }`
+  const left = part('width 2 m height 1 m')
+  model(house(left + part('offset 2 m width 1800 mm', 'B1') + part('width 2 m base 1 m', 'C1')))
+  assert.equal(code(left + part('offset 1999 mm base 999 mm', 'B1')), 'T006')
+  assert.equal(code(part('offset 2 m') + part('width 2001 mm', 'B1')), 'T006')
+  for (const dims of [
+    'offset -1 mm',
+    'width 0 mm',
+    'offset 3800 mm',
+    'offset 2 m width 1801 mm',
+    'width 3801 mm',
+  ])
+    assert.equal(code(part(dims)), 'T007')
+  assert.equal(
+    code('tiling Wrap { room A side [north, west] width 2801 mm material Tile }'),
+    'T007',
+  )
+  const old = model(house(part(''))).floors[0]!.tiling![0]!
+  assert.ok(!('offset' in old || 'width' in old))
+})
+
+test('one window shared by three finishes is deducted once, in zone-local coordinates', () => {
+  const m = model(
+    house(`
+    wall S { side A south }
+    window W { host S offset 1100 mm width 1600 mm height 1 m sill 1 m }
+    tiling Base { room A side south height 1500 mm material Oak }
+    tiling Left { room A side south width 2 m base 1500 mm material Tile }
+    tiling Right { room A side south offset 2 m base 1500 mm material Tile }
+  `),
+  )
+  const rows = billOfQuantities(m, {
+    marginPercent: 0,
+    patterns: new Map([
+      ['Ground.Left/1', { xMm: 0, yMm: 0, rotation: 45, jointMm: 2 }],
+      ['Ground.Right/1', { xMm: 0, yMm: 0, rotation: 90, jointMm: 1 }],
+    ]),
+  }).filter((r) => r.item === 'wall_tiles')
+  const tile = rows.find((r) => r.material === 'Tile')!
+  close(tile.quantity, 3.8 * 1.5 - 0.8)
+  close(
+    rows.reduce((n, r) => n + r.quantity, 0),
+    3.8 * 3 - 1.6,
+  )
+  const [a, b] = tile.layouts!
+  assert.deepEqual(
+    [a!.widthMm, b!.widthMm, a!.offsetMm, b!.offsetMm, b!.baseMm],
+    [2000, 1800, 0, 2000, 1500],
+  )
+  assert.deepEqual(a!.holes, [{ left: 1200, right: 2000, bottom: 0, top: 500 }])
+  assert.deepEqual(b!.holes, [{ left: 0, right: 800, bottom: 0, top: 500 }])
+  assert.deepEqual([a!.pattern.rotation, b!.pattern.rotation], [45, 90])
+  assert.equal(tile.pieces, a!.pieces + b!.pieces)
+  close(tile.costEUR!, Number((tile.pieces! * 0.04 * 10).toFixed(2)))
+})
+
+test('partial finishes and a door remove only the union of their lengths from skirting', () => {
+  // Door is between 1.9 and 2.9 m in the interior elevation.
+  const body = `wall S { side A south } door D { host S offset 1 m width 1 m height 2 m }
+    tiling Panel { room A side south offset 900 mm width 1400 mm material Tile }
+    tiling Above { room A side south offset 2300 mm base 1 m material Oak }`
+  close(row(house(body), 'skirting').quantity, 13.2 - 2)
+  close(row(house(body), 'wall_tiles').quantity, 1.4 * 3 - 0.4 * 2)
+})
+
+test('offsets on a sloping plan edge have the same physical endpoints in either winding', async () => {
+  const { tiledSurfaces } = await import('../sdk/surfaces.js')
+  const ring = ['(0 m,0 m)', '(4 m,0 m)', '(4 m,2 m)', '(0 m,4 m)']
+  const coordinates = []
+  for (const points of [ring, [...ring].reverse()]) {
+    const rooms = 'room A { boundary [' + points.join(',') + '] }'
+    const side = points === ring ? 'edge3' : 'edge1'
+    const panel = (width: number) =>
+      `tiling Panel { room A side ${side} offset 300 mm width ${width} mm material Tile }`
+    const f = model(house(panel(900), rooms)).floors[0]!
+    const wall = roomSurfaces(f, f.rooms[0]!).edges[points === ring ? 2 : 0]!
+    const width = Math.round(wall.length * 1000) - 300
+    model(house(panel(width), rooms))
+    assert.equal(code(panel(width + 1), rooms), 'T007')
+    const { edge, area } = tiledSurfaces(f, f.tiling![0]!)[0]!
+    close(edge.length, 0.9)
+    close(area, 2.7)
+    coordinates.push(
+      [edge.from, edge.to]
+        .sort((a, b) => a[0] - b[0])
+        .flat()
+        .map((x) => Math.round(x * 1e6)),
+    )
+  }
+  assert.deepEqual(coordinates[0], coordinates[1])
+})

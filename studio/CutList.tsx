@@ -99,6 +99,8 @@ export function CutList({
                   t('Room', 'Compartimento'),
                   t('Finish', 'Acabamento'),
                   t('Side', 'Lado'),
+                  t('Zone X / Y (mm)', 'Zona X / Y (mm)'),
+                  t('Zone W × H (mm)', 'Zona L × A (mm)'),
                   t('Tile (mm)', 'Peça (mm)'),
                   t('Angle', 'Ângulo'),
                   t('Joint (mm)', 'Junta (mm)'),
@@ -118,6 +120,8 @@ export function CutList({
                   <td>{l.room}</td>
                   <td title={l.element}>{title(l)}</td>
                   <td>{l.edge === null ? '—' : l.edge + 1}</td>
+                  <td>{l.edge === null ? '—' : `${l.offsetMm} / ${l.baseMm}`}</td>
+                  <td>{l.edge === null ? '—' : `${l.widthMm} × ${l.heightMm}`}</td>
                   <td>
                     {l.tileWidthMm} × {l.tileHeightMm}
                   </td>

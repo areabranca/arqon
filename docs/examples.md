@@ -25,6 +25,7 @@ Use the name in the first column in Studio. Select the link to inspect the sourc
 | [Studios.arq](../examples/components.arq) | Two instances of one room |
 | [Team.arq](../examples/team/Main.arq) | Architecture, structure, services and a reusable bay |
 | [Courtyard.arq](../examples/courtyard.arq) | Named rooms, walls and openings |
+| [WallZones.arq](../examples/wall-zones.arq) | [Split a wall into finish zones](studio.md#several-finishes-on-one-wall) and inspect cuts at a shared window |
 | [Quinta.arq](../examples/materials.arq) | Three storeys, materials and takeoff |
 | [Physical.arq](../examples/physical.arq) | Explicit walls, openings and slab |
 | [Envelope.arq](../examples/envelope.arq) | Multi-slab envelope and quantity schedule |

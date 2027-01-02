@@ -546,3 +546,139 @@ test('wall grid starts at the interior left edge above the tiling base and exclu
     assert.equal(uv.getZ(i), Math.abs(mesh.geometry.getAttribute('normal').getZ(i)))
   }
 })
+
+test('split one side of a shared finish without losing its neighbouring patterns or roof', async () => {
+  const { elevation, zoneEdits, zoneConflict } = await import('../studio/wall-zones.js')
+  const { tilePatterns } = await import('../studio/tile-patterns.js')
+  const src = `building Z {
+    material Slab { tile (500 mm, 1 m) }
+    material Paint { color "#89ACFF" }
+    floor Main {
+      height 3 m thickness 200 mm
+      room A { boundary [(0 m,0 m),(4 m,0 m),(4 m,2 m),(0 m,4 m)] }
+      tiling All { room A material Slab } // Keep other walls
+      roof flat thickness 100 mm
+    }
+  }
+  // @tileLayout ["Main.All/1",{"xMm":0,"yMm":0,"jointMm":3,"rotation":90}]
+  // @tileLayout ["Main.All/3",{"xMm":600,"yMm":0,"jointMm":2,"rotation":45}]
+  `.replaceAll('\n', '\r\n')
+  const first = parse(src).floors[0]!
+  const wall = elevation(first, first.rooms[0]!, 2)
+  const l = { ...wall.zones[0]!, id: 'Left', width: 1500 }
+  const r = {
+    id: 'Right',
+    left: 1500,
+    base: 0,
+    width: wall.width - 1500,
+    height: wall.height,
+    material: 'Paint',
+  }
+  assert.equal(zoneConflict(wall, [l, { ...r, left: 1499 }]), 'overlap')
+  assert.equal(zoneConflict(wall, [l, { ...r, base: 1 }]), 'bounds')
+  const rev = zoneEdits(src, wall, [l, r]).reduceRight(
+    (s, e) => s.slice(0, e.start) + e.text + s.slice(e.end),
+    src,
+  )
+  const next = parse(rev).floors[0]!
+  assert.equal(next.roofThickness, 0.1)
+  assert.ok(rev.includes('// Keep other walls'))
+  assert.ok(!rev.replaceAll('\r\n', '').includes('\n'))
+  assert.deepEqual(
+    next.tiling!.map((t) => [t.id, t.edges, t.material]),
+    [
+      ['All', [0, 1, 3], 'Slab'],
+      ['Left', [2], 'Slab'],
+      ['Right', [2], 'Paint'],
+    ],
+  )
+  const p = tilePatterns(rev)
+  assert.equal(p.get('Main.All/1')!.rotation, 90)
+  assert.equal(p.get('Main.Left/3')!.rotation, 45)
+  assert.equal(p.has('Main.All/3'), false)
+  const second = elevation(next, next.rooms[0]!, 2)
+  const remove = zoneEdits(rev, second, [second.zones[1]!]).reduceRight(
+    (s, e) => s.slice(0, e.start) + e.text + s.slice(e.end),
+    rev,
+  )
+  assert.equal(tilePatterns(remove).has('Main.Left/3'), false)
+  assert.equal(parse(remove).floors[0]!.tiling!.length, 2)
+})
+
+test('wall zone editor adds a first finish and keeps a parametric width on material edits', async () => {
+  const { elevation, zoneEdits } = await import('../studio/wall-zones.js')
+  const src = `building Z { let span = 2 m
+    material Stone { tile (500 mm, 1 m) }
+    material Paint { color "#eeeeee" }
+    floor Ground { height 3 m thickness 200 mm
+      room A { at (0 m,0 m) size (4 m,3 m) }
+    }
+  }`
+  const view = (source: string) => {
+    const f = parse(source).floors[0]!
+    return elevation(f, f.rooms[0]!, 1)
+  }
+  const added = zoneEdits(src, view(src), [
+    { id: 'Band', left: 0, base: 800, width: 2000, height: 700, material: 'Paint' },
+  ]).reduceRight((s, e) => s.slice(0, e.start) + e.text + s.slice(e.end), src)
+  assert.match(added, /side east width 2000 mm base 800 mm height 700 mm/)
+  const linked = added.replace('width 2000 mm', 'width span')
+  const wall = view(linked)
+  const updated = zoneEdits(linked, wall, [{ ...wall.zones[0]!, material: 'Stone' }]).reduceRight(
+    (s, e) => s.slice(0, e.start) + e.text + s.slice(e.end),
+    linked,
+  )
+  assert.ok(updated.includes('width span'))
+  assert.equal(view(updated).zones[0]!.material, 'Stone')
+  assert.throws(() => zoneEdits(linked, wall, [{ ...wall.zones[0]!, width: 1550 }]), /source/)
+})
+
+test('3D finish grids use the individual horizontal and vertical offsets', async () => {
+  const { buildTileRoom, disposeTileRoom } = await import('../studio/tile-scene.js')
+  const { billOfQuantities } = await import('../sdk/index.js')
+  const T = await import('three')
+  const m = parse(`building Z {
+    material Stone { tile (500 mm, 1 m) }
+    material Paint { color "#eeeeee" }
+    floor Ground { height 3 m thickness 200 mm
+      room A { at (0 m,0 m) size (4 m,3 m) }
+      tiling Band { room A side south height 800 mm material Paint }
+      tiling Left { room A side south width 2 m base 800 mm material Stone }
+      tiling Right { room A side south offset 2 m base 800 mm material Stone }
+    }
+  }`)
+  const f = m.floors[0]!
+  const list = billOfQuantities(m, {}).flatMap((r) => r.layouts ?? [])
+  const g = buildTileRoom(f, f.rooms[0]!, list, new Map(), 'Ground.Right/1', m.materials)
+  const meshes = new Map<string, import('three').Mesh>()
+  g.traverse((o) => {
+    if (o instanceof T.Mesh && o.userData.tileKey) meshes.set(o.userData.tileKey, o)
+  })
+  const a = meshes.get('Ground.Left/1')!,
+    b = meshes.get('Ground.Right/1')!
+  assert.equal(a.parent, b.parent)
+  assert.deepEqual(a.position.toArray(), [0, 0.8, 0.004])
+  assert.deepEqual(b.position.toArray(), [2, 0.8, 0.004])
+  assert.equal(a.parent!.children.filter((c) => c.position.z === 0.004).length, 3)
+  disposeTileRoom(g)
+})
+
+test('moving an elevation divider preserves the union of both finish zones', async () => {
+  const { elevation, zoneConflict, zoneDividers } = await import('../studio/wall-zones.js')
+  const m = parse(readFileSync('examples/wall-zones.arq', 'utf8'))
+  const floor = m.floors[0]!
+  const wall = elevation(floor, floor.rooms[0]!, 2)
+  const d = zoneDividers(wall.zones, 1)[0]!
+  assert.equal(d.position, 2100)
+  const zones = d.move(2754)
+  assert.equal(zones[1]!.width, 2754)
+  assert.equal(zones[2]!.left, 2754)
+  assert.equal(zones[1]!.width + zones[2]!.width, wall.width)
+  assert.equal(zoneConflict(wall, zones), undefined)
+  assert.equal(d.move(wall.width)[2]!.width, 1)
+  const bands = [zones[0]!, { ...zones[1]!, width: wall.width }]
+  const moved = zoneDividers(bands, 1)[0]!.move(630)
+  assert.equal(moved[0]!.height, 630)
+  assert.equal(moved[1]!.base, 630)
+  assert.equal(moved[1]!.height, wall.height - 630)
+})

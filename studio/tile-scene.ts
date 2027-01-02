@@ -2,8 +2,8 @@ import * as T from 'three'
 import clip, { type Polygon, type Ring } from 'polygon-clipping'
 import earcut from 'earcut'
 import { openingDetail } from '../sdk/details.js'
-import { roomSurfaces } from '../sdk/surfaces.js'
-import type { Floor, Room } from '../sdk/model.js'
+import { roomSurfaces, reversedElevation, tiledSurfaces } from '../sdk/surfaces.js'
+import type { Floor, Material, Room } from '../sdk/model.js'
 import {
   arrangeTiles,
   surfaceKey,
@@ -65,14 +65,11 @@ export function buildTileRoom(
   layouts: TileLayout[],
   changes: TilePatterns,
   active: string,
+  materials: Material[] = [],
 ) {
   const group = new T.Group()
   const { edges } = roomSurfaces(floor, room)
-  const reverse =
-    room.boundary.reduce((n, [x, y], i, ring) => {
-      const [a, b] = ring[(i + 1) % ring.length]!
-      return n + x * b - y * a
-    }, 0) > 0
+  const reverse = reversedElevation(room)
   const minX = Math.round(Math.min(...edges.map((e) => e.from[0])) * 1000) / 1000
   const minY = Math.round(Math.min(...edges.map((e) => e.from[1])) * 1000) / 1000
   const floorPlane = new T.Group()
@@ -90,17 +87,19 @@ export function buildTileRoom(
     return plane
   })
   // Front faces only: the wall nearest the camera opens up as the user orbits.
-  const background = (plane: T.Group, polys: Polygon[], z = 0) => {
+  const background = (
+    plane: T.Group,
+    polys: Polygon[],
+    z = 0,
+    color: T.ColorRepresentation = '#f0f3f2',
+  ) => {
     const shapes = polys.map(([outer, ...holes]) => {
       const shape = new T.Shape(offset(outer!))
       shape.holes = holes.map((h) => new T.Path(offset(h)))
       return shape
     })
     if (!shapes.length) return
-    const mesh = new T.Mesh(
-      new T.ShapeGeometry(shapes),
-      new T.MeshStandardMaterial({ color: '#f0f3f2' }),
-    )
+    const mesh = new T.Mesh(new T.ShapeGeometry(shapes), new T.MeshStandardMaterial({ color }))
     mesh.position.z = z
     plane.add(mesh)
   }
@@ -170,6 +169,35 @@ export function buildTileRoom(
     }
     background(plane, holes.length ? clip.difference(wall, ...holes) : [wall])
   }
+  // Continuous finishes (e.g. paint) have an area but no tile grid.
+  for (const t of floor.tiling ?? []) {
+    if (t.room !== room.name) continue
+    const material = materials.find((m) => m.id === t.material)
+    if (!material || material.tileSize) continue
+    for (const { index, edge, holes } of tiledSurfaces(floor, t)) {
+      const left = t.offset ?? 0
+      const face = rectangle({
+        left: left * 1000,
+        right: (left + edge.length) * 1000,
+        bottom: t.base * 1000,
+        top: (t.base + t.height) * 1000,
+      })
+      const voids = holes.map((o) =>
+        rectangle({
+          left: (left + (reverse ? edge.length - o.end : o.start)) * 1000,
+          right: (left + (reverse ? edge.length - o.start : o.end)) * 1000,
+          bottom: o.bottom * 1000,
+          top: o.top * 1000,
+        }),
+      )
+      background(
+        wallPlanes[index]!,
+        voids.length ? clip.difference(face, ...voids) : [face],
+        0.004,
+        material.color,
+      )
+    }
+  }
   for (const original of layouts) {
     const key = surfaceKey(original.element, original.edge)
     const regions: TileRegion[] = []
@@ -186,7 +214,7 @@ export function buildTileRoom(
       mesh.position.z = 0.002
     } else {
       const host = floor.tiling?.find((t) => floor.name + '.' + t.id === l.element)
-      mesh.position.set(0, host?.base ?? 0, 0.004)
+      mesh.position.set(host?.offset ?? 0, host?.base ?? 0, 0.004)
       wallPlanes[l.edge]!.add(mesh)
     }
   }
