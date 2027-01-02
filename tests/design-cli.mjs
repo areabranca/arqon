@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { readFileSync, writeFileSync, mkdtempSync, rmSync } from 'node:fs'
+import { readFileSync, writeFileSync, mkdtempSync, mkdirSync, rmSync } from 'node:fs'
 import { join } from 'node:path'
 import { tmpdir } from 'node:os'
 import { Readable } from 'node:stream'
@@ -36,13 +36,28 @@ test(
     const request = await designRequest(source, program, compile)
     const dir = mkdtempSync(join(tmpdir(), 'arqon-codex-test-'))
     const path = process.env.PATH
+    const home = process.env.HOME
+    const reference = join(dir, '.agents', 'skills', 'areabranca-arqon', 'references')
+    const criteria = join(reference, 'criterios-de-projeto.md')
+    const first = '- **COB-01** Preferir a recolha exterior.'
+    const list = (rows) =>
+      [
+        'Nota privada',
+        '<!-- arqon:criterios -->',
+        ...rows,
+        '<!-- /arqon:criterios -->',
+        'Fim privado',
+      ].join('\r\n')
+    const prompt = () => readFileSync(join(dir, 'prompt.txt'), 'utf8').split('\nDADOS\n')[0]
     try {
+      process.env.HOME = dir
       // Restrict PATH to this fixture. Tests never start a real model.
       writeFileSync(
         join(dir, 'codex'),
         `#!${process.execPath}
 const fs=require('node:fs'),args=process.argv
 const input=fs.readFileSync(0,'utf8')
+fs.writeFileSync(require('node:path').join(__dirname,'prompt.txt'),input)
 const schema=JSON.parse(fs.readFileSync(args[args.indexOf('--output-schema')+1],'utf8'))
 const requestId=schema.properties.requestId.enum[0]
 if(!input.includes(requestId)||!input.includes('CasaJardim')||!args.includes('--ephemeral')||!args.includes('read-only'))process.exit(2)
@@ -78,16 +93,31 @@ fs.writeFileSync(args[args.indexOf('--output-last-message')+1],JSON.stringify({r
       }
       assert.equal((await post(request, 'http://127.0.0.1:5001')).status, 403)
       assert.equal((await post({ ...request, source: '' })).status, 400)
+      assert.equal((await post(request)).status, 200)
+      assert.doesNotMatch(prompt(), /Preferências de projeto da Areabranca/)
+      mkdirSync(reference, { recursive: true })
+      writeFileSync(criteria, list([first, first]))
+      const duplicate = await post(request)
+      assert.equal(duplicate.status, 422)
+      assert.match(duplicate.reply.error, /Código repetido COB-01/)
+      writeFileSync(criteria, list([first]).replace('<!-- /arqon:criterios -->', ''))
+      assert.equal((await post(request)).status, 422)
+      writeFileSync(criteria, list([first]))
       const { status, reply } = await post(request)
       assert.equal(status, 200, reply?.error)
+      assert.match(prompt(), /COB-01 Preferir a recolha exterior/)
+      assert.doesNotMatch(prompt(), /Nota privada|Fim privado|NOVO-02/)
       const result = await compareDesign(source, program, reply, compile)
       assert.equal(result.entries.length, 4)
       const study = { format: 'arqon.design-study.v1', program, reply }
       const review = await reviewDesign(source, study, compile)
       const refine = await review.prepareRefinement({ parentId, instruction })
       assert.equal((await post({ ...refine, instruction: 'Novo pedido' })).status, 400)
+      writeFileSync(criteria, list([first, '- **NOVO-02** Conservar o jardim.']))
       const next = await post(refine)
       assert.equal(next.status, 200)
+      assert.match(prompt(), /COB-01 .*NOVO-02 Conservar o jardim/)
+      assert.doesNotMatch(prompt(), /Nota privada|Fim privado/)
       assert.equal(next.reply.options.length, 1)
       const checked = await reviewDesign(
         source,
@@ -96,6 +126,8 @@ fs.writeFileSync(args[args.indexOf('--output-last-message')+1],JSON.stringify({r
       )
       assert.equal(checked.report.refinements[0].change.estimateEUR, 2800)
     } finally {
+      if (home === undefined) delete process.env.HOME
+      else process.env.HOME = home
       process.env.PATH = path
       rmSync(dir, { recursive: true, force: true })
     }

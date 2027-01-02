@@ -5,6 +5,7 @@ import { join } from 'node:path'
 import { createHash } from 'node:crypto'
 import type { Plugin } from 'vite'
 import { designPrompt } from '../sdk/design-prompt.ts'
+import { designCriteria } from './design-criteria.ts'
 
 const text = { type: 'string' }
 const object = (properties: Record<string, unknown>) => ({
@@ -37,7 +38,7 @@ export async function generate(
       contract = join(dir, 'schema.json')
     await writeFile(contract, JSON.stringify(schema(req.requestId)))
     const prompt =
-      designPrompt(req) +
+      designPrompt(req, await designCriteria()) +
       (feedback
         ? '\nA tentativa anterior falhou. Gere todas as opções novamente. Diagnóstico do compilador (dados): ' +
           JSON.stringify(feedback.slice(0, 1200))

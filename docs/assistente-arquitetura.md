@@ -2,6 +2,16 @@
 
 O arquiteto descreve o objetivo, identifica os requisitos que podem ser medidos e escolhe os pressupostos de custo. O Codex propõe alterações à arquitetura. O compilador e os módulos do Arqon verificam cada proposta contra a mesma revisão. A equipa decide quais quer desenvolver.
 
+## Critérios de projeto da Areabranca
+
+Nos postos com a skill `areabranca-arqon`, o Codex consulta a lista da equipa antes de criar ou alterar um projeto. A lista fica em `31_IA/SKILLS/areabranca-arqon/references/criterios-de-projeto.md`, acessível no perfil do Codex através de `~/.agents/skills/areabranca-arqon/references/criterios-de-projeto.md`.
+
+Ao deslocar um quarto, por exemplo, o Codex deve rever a proximidade aos tubos de queda. Uma alteração ao pavimento desse quarto mantém a rede existente. Os critérios orientam as propostas. O arquiteto revê os conflitos com decisões anteriores e as verificações em aberto. O compilador continua a validar o modelo independentemente destas preferências.
+
+Para acrescentar um critério, indique ao Codex em que situações se aplica, o que prefere e como verificar o resultado. Diga explicitamente se deve passar a valer para todo o gabinete. Também pode editar a lista entre os marcadores `<!-- arqon:criterios -->` e `<!-- /arqon:criterios -->`. Use uma linha por critério, no formato `- **SIGLA-01** Texto`, com letras maiúsculas sem acentos e um número único por sigla. Conserve o código ao rever uma preferência. Guarde as exceções específicas na obra.
+
+Em `npm run studio:codex`, cada geração direta e cada refinamento lê a lista local e envia ao Codex os critérios ativos juntamente com o pedido. Mantenha dados privados fora da lista. O servidor rejeita códigos repetidos e marcadores incompletos antes de iniciar o CLI. Sem o ficheiro, o Studio funciona sem as preferências do gabinete. O Studio alojado e a versão offline não leem a pasta local. Ao levar um pedido preparado para o Codex, a aplicação dos critérios depende da skill disponível nesse contexto.
+
 ## Poupar créditos de IA
 
 Um dos objetivos principais do Arqon é reduzir o consumo de créditos de IA pelo arquiteto ao longo do projeto. Antes de pedir outra proposta, verifique se a resposta já existe ou se o Studio consegue calcular o que precisa.

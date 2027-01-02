@@ -38,6 +38,7 @@ try {
     for (const step of ['setup', 'check', 'build'])
       console.log(name, step, npm(cwd, 'run', step).trim().slice(-110))
     if (['team', 'codex'].includes(name)) {
+      assert.match(readFileSync(join(cwd, 'AGENTS.md'), 'utf8'), /areabranca-arqon/)
       const message = (id, method, params) => JSON.stringify({ jsonrpc: '2.0', id, method, params })
       const input =
         [

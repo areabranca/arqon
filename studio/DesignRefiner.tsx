@@ -170,8 +170,10 @@ export function DesignRefiner({ review, record, selected, demo, back, compare, r
           )}
           <p className="design-fine">
             O pedido inclui a fonte completa de {parentId}, o programa, os pedidos anteriores deste
-            percurso, as medições e os dados de coordenação. Confirme se pode partilhá-los com o
-            Codex.
+            percurso, as medições e os dados de coordenação.
+            {localCodex &&
+              ' A geração direta inclui os critérios de projeto ativos da Areabranca, se instalados.'}{' '}
+            Confirme se pode partilhá-los com o Codex.
           </p>
           <div className="design-bar">
             {localCodex && (

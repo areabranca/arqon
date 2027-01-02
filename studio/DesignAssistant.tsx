@@ -550,6 +550,8 @@ export function DesignAssistant({ source, compile, close, show, ifc }: Props) {
               <p className="design-fine">
                 O pedido inclui a fonte .arq completa, os requisitos e as medições
                 {ifc ? ', incluindo limites e identificadores de até 150 elementos IFC' : ''}.
+                {local &&
+                  ' A geração direta inclui os critérios de projeto ativos da Areabranca, se instalados.'}{' '}
                 Confirme a autorização para partilhar estes dados com o Codex. As decisões ficam com
                 a equipa.
               </p>
