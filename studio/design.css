@@ -1,0 +1,263 @@
+dialog[data-design] {
+  width: min(1190px, 96vw);
+  max-width: 96vw;
+  max-height: 94dvh;
+  padding: 20px 24px;
+  color: #213e40;
+  overscroll-behavior: contain;
+}
+dialog[data-design] .design-bar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin: 8px 0;
+}
+dialog[data-design] .design-bar:first-child {
+  margin-top: 0;
+}
+.design-bar h2,
+.design-bar h3,
+.design-bar span:first-child {
+  margin-right: auto;
+  font-size: 15px;
+}
+.design-bar h2#design-heading {
+  font-size: 20px;
+}
+.design-origin {
+  color: var(--green);
+  font-weight: 600;
+  letter-spacing: 0.04em;
+}
+dialog[data-design] p {
+  margin: 7px 0;
+  overflow-wrap: anywhere;
+}
+dialog[data-design] :is(button, input, select, textarea) {
+  font: inherit;
+}
+dialog[data-design] button {
+  font-weight: 600;
+}
+dialog[data-design] label {
+  display: grid;
+  gap: 5px;
+  font-weight: 600;
+  min-width: 0;
+  margin: 6px 0;
+}
+dialog[data-design] fieldset {
+  margin: 0;
+  padding: 0;
+  min-width: 0;
+  border: 0;
+}
+dialog[data-design] :is(select, input, textarea) {
+  display: block;
+  width: 100%;
+  min-width: 0;
+  padding: 7px 9px;
+  border: 1px solid #bacdc7;
+  border-radius: 6px;
+  color: #183636;
+  background: white;
+  font-weight: 400;
+}
+dialog[data-design] :is(select, input):disabled {
+  background: #f1f4f4;
+  color: #617575;
+}
+dialog[data-design] textarea {
+  min-height: 75px;
+  resize: vertical;
+  line-height: 1.45;
+}
+dialog[data-design] .design-bar input {
+  width: auto;
+  max-width: 100%;
+}
+.design-setup {
+  display: grid;
+  grid-template-columns: 2fr 1fr;
+  gap: 22px;
+  margin-top: 12px;
+}
+.design-prices {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 10px;
+}
+.design-context {
+  padding: 16px;
+  border-radius: 10px;
+  background: #f0f6f4;
+}
+.design-context h3 {
+  font-size: 15px;
+}
+.design-context label {
+  margin-top: 12px !important;
+}
+.design-rule {
+  display: grid;
+  grid-template-columns: 2fr 1.4fr 1.25fr 0.6fr 0.6fr 1fr 32px;
+  align-items: center;
+  gap: 7px;
+  margin: 6px 0;
+}
+dialog[data-design] hr {
+  border: 0;
+  border-top: 1px solid var(--line);
+  margin: 14px 0;
+}
+dialog[data-design] .design-primary,
+.design-dock button[aria-pressed='true'] {
+  background: var(--green) !important;
+  color: white !important;
+}
+.design-scroll {
+  overflow: auto;
+  padding: 2px;
+}
+.design-grid {
+  table-layout: fixed;
+  border-collapse: separate;
+  white-space: normal;
+  min-width: 790px;
+}
+.design-grid :is(th, td) {
+  text-align: center;
+  padding: 5px 8px;
+  white-space: normal;
+}
+.design-grid th:first-child {
+  text-align: left;
+  font-weight: 500;
+  color: #456260;
+  width: 172px;
+}
+.design-grid tbody td {
+  cursor: pointer;
+}
+.design-grid thead th {
+  padding: 3px;
+}
+.design-grid thead th small {
+  display: block;
+  color: #527071;
+  line-height: 1.7;
+  margin-top: 12px;
+}
+.studio dialog[data-design] .design-grid thead button {
+  display: block;
+  width: 100%;
+  height: auto;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  padding: 8px 6px 4px;
+  background: #f5f8f7 !important;
+  color: #285150 !important;
+  border: 2px solid transparent;
+  border-radius: 8px;
+}
+.studio dialog[data-design] .design-grid thead button[aria-pressed='true'] {
+  border-color: #087964;
+  background: #e8f4ef !important;
+}
+.design-grid thead span {
+  display: block;
+  min-height: 1.55em;
+}
+.design-grid .design-plan {
+  display: block;
+  width: 100%;
+  height: clamp(120px, 17vh, 195px);
+}
+.design-grid tbody td[data-chosen='true'] {
+  background: #e8f4ef;
+  font-weight: 600;
+}
+.design-grid tbody tr:last-child td {
+  font-weight: bold;
+}
+.design-bad,
+[data-check-state='outside'],
+[data-check-state='fail'] {
+  color: #a03922;
+}
+[data-check-state='within'],
+[data-check-state='pass'] {
+  color: #07745b;
+}
+.design-detail {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 18px;
+  background: #f3f7f6;
+  border-radius: 9px;
+  padding: 12px 16px;
+}
+.design-detail h4 {
+  margin: 2px 0 6px;
+  color: #375654;
+}
+.design-detail p {
+  font-size: 12px;
+  line-height: 1.45;
+  margin: 4px 0 !important;
+}
+.design-detail summary {
+  cursor: pointer;
+}
+.design-fine {
+  color: #516668;
+  font-size: 12px;
+}
+.design-warning {
+  background: #fff0dd;
+  padding: 8px 12px;
+  color: #884514;
+  border-left: 3px solid #d87e2d;
+}
+.design-dock {
+  position: fixed;
+  bottom: 40px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 99;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  background: white;
+  border-radius: 10px;
+  padding: 8px;
+  box-shadow: 0 6px 26px #173a3740;
+  max-width: 98vw;
+  flex-wrap: wrap;
+}
+.design-dock button {
+  background: #ecf5f2;
+  color: #1b544a;
+  white-space: nowrap;
+}
+@media (max-width: 820px) {
+  dialog[data-design] {
+    padding: 14px;
+  }
+  .design-detail,
+  .design-setup {
+    grid-template-columns: 1fr;
+  }
+  .design-rule,
+  .design-prices {
+    grid-template-columns: 1fr 1fr;
+  }
+  .design-rule {
+    padding-block: 7px;
+    border-top: 1px solid var(--line);
+  }
+  .design-dock {
+    width: max-content;
+  }
+}

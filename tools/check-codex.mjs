@@ -79,6 +79,20 @@ assert.equal(comparison.structuralImpact.baseRevision,comparison.options[0].revi
 assert.deepEqual(comparison.structuralImpact.options.map(o=>o.candidateRevision),comparison.options.slice(1).map(o=>o.revision))
 assert.equal(comparison.options[2].quality.routes[0].distanceM,13.07)
 console.log('Packaged briefing comparison passed')
+const studySource=readFileSync('examples/design-house.arq','utf8')
+const fixture=JSON.parse(readFileSync('examples/design-program.json','utf8'))
+const study={format:'arqon.design.v1',source:studySource,program:fixture.program}
+function designCase(payload) {
+ const input=JSON.stringify({jsonrpc:'2.0',id:1,...call('compare_alternatives',{caseJson:JSON.stringify(payload)})})+'\n'
+ const result=JSON.parse(execFileSync(process.execPath,server.args,{input,cwd,encoding:'utf8'})).result
+ assert.ok(!result.isError,result.content[0].text.slice(0,200))
+ return JSON.parse(result.content[0].text)
+}
+const {requestId}=designCase(study)
+const designs=designCase({...study,reply:{requestId,options:fixture.options}})
+assert.deepEqual(designs.options.map(o=>o.structure.status),['retained','retained','retained','interference'])
+assert(designs.options[3].budget.balanceEUR<0)
+console.log('Packaged Codex design alternatives passed')
 const [head, body] = source.split('floor Ground')
 assert.ok(body)
 const project = {

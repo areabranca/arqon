@@ -1,3 +1,5 @@
+import {DesignAssistant} from './DesignAssistant'
+import designHouse from '../examples/design-house.arq?raw'
 import type { ImpactReference } from '../sdk/support-impact'
 import supportImpactExample from '../examples/support-impact.arq?raw'
 import {Engineering, type EngineeringOverlay} from './Engineering'
@@ -176,6 +178,7 @@ const examples: Record<string, string> = {
   'Connections.arq': connections,
   'Cedar.arq': cedar,
   'Portico.arq': portico,
+  'DesignHouse.arq': designHouse,
   'SupportImpact.arq': supportImpactExample,
   'InsulatedBox.arq':insulatedExample,
   'SillDrainage.arq':sillExample,
@@ -456,7 +459,7 @@ function Studio() {
   const {layout,change}=useLayout()
   const [line, setLine] = useState(1),
     [tab, setTab] = useState(
-      /^[ \t]*\/\/[ \t]*@licensing\b/m.test(start.good) ? 'PT' : /^[ \t]*\/\/[ \t]*@parcel\b/m.test(start.good)
+      start.good===designHouse?'AI':/^[ \t]*\/\/[ \t]*@licensing\b/m.test(start.good) ? 'PT' : /^[ \t]*\/\/[ \t]*@parcel\b/m.test(start.good)
         ? 'Site'
         : ['Coordination.arq','Briefing.arq','SupportImpact.arq'].includes(start.name)
           ? 'AI'
@@ -816,6 +819,7 @@ function Studio() {
     showEngineering(null)
     openEngineering(false)
     showStructures(false)
+    openDesign(false)
     setSupportProposal('')
     const a = editor.current!
     changing.current = true
@@ -828,7 +832,7 @@ function Studio() {
     changeBuild(standardView)
     updateLayers(allLayers)
     setTab(
-      /^[ \t]*\/\/[ \t]*@licensing\b/m.test(next.good) ? 'PT' : /^[ \t]*\/\/[ \t]*@parcel\b/m.test(next.good)
+      next.good===designHouse?'AI':/^[ \t]*\/\/[ \t]*@licensing\b/m.test(next.good) ? 'PT' : /^[ \t]*\/\/[ \t]*@parcel\b/m.test(next.good)
         ? 'Site'
         : ['Coordination.arq','Briefing.arq','SupportImpact.arq'].includes(next.name)
           ? 'AI'
@@ -885,6 +889,7 @@ function Studio() {
     }
   }
   const [supportProposal,setSupportProposal]=useState('')
+  const [design,openDesign]=useState<boolean|ImpactReference>(false)
   const [structures,showStructures]=useState<boolean|ImpactReference>(false)
   const [cad,setCad]=useState(false)
   const [exporting, setExporting] = useState(false)
@@ -1025,6 +1030,7 @@ function Studio() {
               if(section){section.open=true;section.scrollIntoView({block:'center'})}
             })
           },'pdm ovar gaia porto feira índices urbanísticos zoning'],
+          ...(!issue&&!previewing?[[t('Codex · Design alternatives','Codex · Alternativas de arquitetura'),()=>openDesign(true),'assistente arquitetura IA briefing terreno orçamento PDM estrutura arquitetura design assistant'] as [string,()=>void,string]]:[]),
           ...(!issue&&!previewing?[[t('Structure · Change impact','Estruturas · Impacto das alterações'),()=>showStructures(true),'engenheiro vigas pilares apoios contactos sapatas estrutura structural contacts comparar revisões compare revisions alternatives alternativas impacto'] as [string,()=>void,string]]:[]),
           ...(!issue&&!previewing?[[t('IFC · Structural engineering coordination','IFC · Coordenação estrutural'),coordinate,'interferências engenheiro cálculo análise ligações colisões minuta structural clashes'] as [string,()=>void,string]]:[]),
           [t('Fit model','Enquadrar modelo'),()=>{setPane('View');host.current?.querySelector<HTMLButtonElement>('#fit')?.click()}],
@@ -1094,8 +1100,9 @@ function Studio() {
         showFiles(false)
         setTab('Studies');setPane('Inspect')
       }}/>}
-      <Engineering key={docName} compare={showStructures} source={source} model={data.model} compile={compile} linked={local} alignment={link?.alignment}
+      <Engineering key={docName} design={openDesign} compare={showStructures} source={source} model={data.model} compile={compile} linked={local} alignment={link?.alignment}
         open={engineering&&!issue&&!previewing} close={()=>openEngineering(false)} show={showEngineering}/>
+      {design&&!issue&&<DesignAssistant key={source} source={source} compile={compile} show={showPreview} close={()=>openDesign(false)} ifc={typeof design==='object'?design:undefined}/>}
       {structures&&!issue&&<StructuralReview key={source}
         preview={(request)=>{showStructures(false);setPane('Inspect');setTab('AI');setSupportProposal(request)}}
         demo={docName==='SupportImpact.arq'&&source===supportImpactExample} ifc={typeof structures==='object'?structures:undefined} source={source} compile={compile} close={()=>showStructures(false)}/>}
@@ -1226,6 +1233,7 @@ function Studio() {
             ) : tab === 'AI' || tab === 'PT' ? (
               !issue ? (
                 <>
+                {tab==='AI'&&!previewing&&<button data-design-open className="primary" onClick={()=>openDesign(true)}>{t('Codex · Design alternatives','Codex · Alternativas de arquitetura')}</button>}
                 {tab==='AI'&&!previewing&&<button data-engineering-open onClick={coordinate}>{t('IFC · Structural engineering coordination','IFC · Coordenação estrutural')}</button>}
                 {tab==='AI'&&!previewing&&<button data-compare-structure onClick={()=>showStructures(true)}>{t('Structure · Change impact','Estruturas · Impacto das alterações')}</button>}
                 <Review

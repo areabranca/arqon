@@ -1,5 +1,7 @@
 # Use Codex with Arqon
 
+[Design alternatives in Studio](assistente-arquitetura.md) covers structured Codex requests, editable briefs, budget assumptions and the two-step `arqon.design.v1` workflow in `compare_alternatives`.
+
 ## Codex plugin
 
 [Download the local marketplace](https://arqon.areabranca.pt/#extensions/codex) and follow the [installation guide](https://github.com/areabranca/arqon/blob/main/extensions/codex/README.md). The plugin adds an exact source string to read_project and propose_changes. The standalone file-bound server described below uses the original inputs. Use only one server named arqon per profile.

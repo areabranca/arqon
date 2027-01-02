@@ -1,0 +1,47 @@
+{
+  "program": {
+    "brief": "Estudar uma moradia térrea com espaço de trabalho e vista para o jardim. Alargar a janela da sala e comparar soluções mais compactas com uma sala maior. Manter os dois pilares e a viga. Confirmar a circulação e o mobiliário na revisão.",
+    "requirements": [
+      {"id":"R1","label":"Sala com pelo menos 32 m²","metric":"roomArea","target":"Piso0.Sala","min":32,"priority":"required"},
+      {"id":"R2","label":"Janela do jardim com 3,60 m ou mais","metric":"openingWidth","target":"Piso0.Vista","min":3.6,"priority":"required"},
+      {"id":"R3","label":"Quarto com pelo menos 14 m²","metric":"roomArea","target":"Piso0.Quarto","min":14,"priority":"required"},
+      {"id":"R4","label":"Espaço de trabalho com 9 m²","metric":"roomArea","target":"Piso0.Estudio","min":9,"priority":"preference"}
+    ],
+    "count":3,
+    "budgetEUR":125000,
+    "unitEUR":1400,
+    "fixedEUR":5000,
+    "costBasis":"Ensaio fictício de janeiro de 2027. Sem IVA, arranjos exteriores nem terraplenagens."
+  },
+  "options":[
+    {
+      "label":"Casa compacta",
+      "intent":"Reduzir a frente da sala em 50 cm e encurtar o espaço de trabalho. Aproximar a janela da extremidade poente para libertar o pilar. Rever a posição da secretária.",
+      "edits":[
+        {"before":"size (6 m,6 m)","after":"size (5.5 m,6 m)"},
+        {"before":"at east WC size (4 m,2 m)","after":"at east WC size (3.5 m,2 m)"},
+        {"before":"offset 1 m width 2.4 m","after":"offset 0.3 m width 3.6 m"}
+      ]
+    },
+    {
+      "label":"Escritório a norte",
+      "intent":"Aumentar a profundidade do espaço de trabalho em 50 cm e reduzir a área da cozinha. Manter a largura da sala e o novo vão entre os pilares. Rever o recuo no tardoz.",
+      "edits":[
+        {"before":"at east WC size (4 m,2 m)","after":"at east WC size (4 m,2.5 m)"},
+        {"before":"at east Sala size (4 m,4 m)","after":"at east Sala size (4 m,3.5 m)"},
+        {"before":"offset 1 m width 2.4 m","after":"offset 0.25 m width 3.6 m"}
+      ]
+    },
+    {
+      "label":"Sala ampliada",
+      "intent":"Alargar a zona de convívio e a ala do quarto. Estudar o impacto de manter a origem da janela. Verificar os limites do lote, o pilar e o custo desta hipótese.",
+      "edits":[
+        {"before":"size (6 m,6 m)","after":"size (7 m,7 m)"},
+        {"before":"at east WC size (4 m,2 m)","after":"at east WC size (5 m,2 m)"},
+        {"before":"at east Sala size (4 m,4 m)","after":"at east Sala size (5 m,5 m)"},
+        {"before":"at north Cozinha size (4 m,4 m)","after":"at north Cozinha size (5 m,5 m)"},
+        {"before":"offset 1 m width 2.4 m","after":"offset 1 m width 3.6 m"}
+      ]
+    }
+  ]
+}

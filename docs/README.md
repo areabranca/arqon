@@ -8,6 +8,7 @@
 
 | Task | Read in order |
 | --- | --- |
+| Compare designs in Studio | [Codex design assistant](assistente-arquitetura.md) → [Check supports](impacto-estrutural.md) |
 | Use an assistant | [Project intent](overview.md) → [Codex and MCP](codex.md) → [AI workflow](architectural-intelligence.md) |
 | Exchange a design | [CAD and BIM](cad.md) → [Studio tools](studio.md) |
 | Measure and check the brief | [Quantities and costs](users.md) → [Briefing and alternatives](briefing.md) |

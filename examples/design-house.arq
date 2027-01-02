@@ -1,0 +1,51 @@
+// @arqon 1
+// Simulação de estudo prévio. Sem levantamento, zonamento ou preços reais.
+// @footing Poente [2.5,2.5,-0.4,1,1,0.4]
+// @footing Nascente [6.65,2.5,-0.4,1,1,0.4]
+building CasaJardim {
+  floor Piso0 {
+    height 3 m slab 180 mm thickness 200 mm
+    room Sala { at (3 m,3 m) size (6 m,6 m) }
+    room WC { at north Sala size (2 m,2 m) }
+    room Estudio { at east WC size (4 m,2 m) }
+    room Cozinha { at east Sala size (4 m,4 m) }
+    room Quarto { at north Cozinha size (4 m,4 m) }
+    wall Jardim { side Sala south }
+    wall Poente { side Sala west }
+    wall Acesso { side Cozinha south }
+    wall Tardoz { side Quarto north }
+    wall Banho { side WC south }
+    wall Trabalho { side Estudio north }
+    wall Leste { side Cozinha east }
+    wall LesteQuarto { side Quarto east }
+    wall FundoWC { side WC north }
+    wall LadoWC { side WC west }
+    wall Entre { side Cozinha west }
+    wall Estante { side Estudio south }
+    wall Lateral { side WC east }
+    wall Nascente { side Quarto west at 1 m }
+    wall FundoEstudio { side Quarto west at 3 m }
+    wall Divisoria { side Quarto south }
+    window Vista { host Jardim offset 1 m width 2.4 m height 1.5 m sill 800 mm }
+    door Entrada { host Acesso offset 1 m width 1 m height 2.2 m }
+    door Passagem { host Entre offset 0.8 m width 1.6 m height 2.2 m }
+    door EstudioPorta { host Estante offset 0.8 m width 0.9 m height 2.1 m }
+    door PortaWC { host Banho offset 0.5 m width 0.9 m height 2.1 m }
+    window Norte { host Trabalho offset 0.6 m width 2 m height 1.4 m sill 0.8 m }
+    door Interior { host Divisoria offset 0.6 m width 0.9 m height 2.1 m }
+    window Luz { host Tardoz offset 1 m width 1.8 m height 1.4 m sill 0.8 m }
+    column P1 { at (2.85 m,2.85 m) size (300 mm,300 mm) height 2.6 m elevation 0 m }
+    column P2 { at (7 m,2.85 m) size (300 mm,300 mm) height 2.6 m elevation 0 m }
+    beam V1 { at (2.85 m,2.85 m) size (4.45 m,300 mm) height 400 mm elevation 2.6 m }
+  }
+  terrain Terreno {
+    floor Piso0 datum 125 m cover 200 mm separation 100 mm
+    x [0 m,8 m,16 m]
+    y [0 m,14 m]
+    existing [-800 mm,0 mm,800 mm,-800 mm,0 mm,800 mm]
+    proposed [-800 mm,0 mm,800 mm,-800 mm,0 mm,800 mm]
+  }
+}
+// @parcel {"reference":"Ensaio fictício","boundary":[[0,0],[16,0],[16,14],[0,14]],"setbacks":[2,2,2,2],"heightM":6,"storeys":1,"coveragePct":55,"far":0.65,"sealedPct":65,"surfaces":[]}
+// @pdm {"pack":"PT.OVR.2024","mode":"simulation","mapReference":"Hipótese fictícia, sem localização real","zone":"H2","context":"standard","datumZero":true,"excludedM2":0}
+// @pt {"country":"PT","municipality":"Ovar","scope":"new-dwelling"}

@@ -10,6 +10,7 @@ Use the name in the first column in Studio. Select the link to inspect the sourc
 | [PDM-Ovar.arq](../examples/pdm-ovar.arq) | Separate the project's own targets from municipal parameters |
 | [PDM-Gaia.arq](../examples/pdm-gaia.arq) | Review the area of a partial third floor |
 | [PDM-Porto.arq](../examples/pdm-porto.arq) | Compare a declared upper-storey setback with the reference |
+| [DesignHouse.arq](../examples/design-house.arq) and [brief](../examples/design-program.json) | [Compare Codex alternatives](assistente-arquitetura.md) against five design criteria |
 | [SupportImpact.arq](../examples/support-impact.arq) and [base](../examples/support-base.arq) | [Compare two window positions](impacto-estrutural.md) that preserve the modelled supports |
 | [Coordination.arq](../examples/coordination.arq) and [IFC](../examples/engineering.ifc) | [Check a duct and beam](coordination-ifc.md) with the matching [CSV](../examples/engineering.csv) |
 | [Portico.arq](../examples/portico.arq) | Trace a changed column to a beam seat |
@@ -27,6 +28,7 @@ Use the name in the first column in Studio. Select the link to inspect the sourc
 | [Quinta.arq](../examples/materials.arq) | Three storeys, materials and takeoff |
 | [Physical.arq](../examples/physical.arq) | Explicit walls, openings and slab |
 | [Envelope.arq](../examples/envelope.arq) | Multi-slab envelope and quantity schedule |
+| [DesignHouse.arq](../examples/design-house.arq) and [brief](../examples/design-program.json) | [Compare Codex alternatives](assistente-arquitetura.md) against five design criteria |
 | [SupportImpact.arq](../examples/support-impact.arq) and [base](../examples/support-base.arq) | [Compare two window positions](impacto-estrutural.md) that preserve the modelled supports |
 | [Coordination.arq](../examples/coordination.arq) | Beam and duct clash |
 | [Networks.arq](../examples/networks.arq) | Water, drainage, gas, electricity and air conditioning with connections |

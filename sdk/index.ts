@@ -1,3 +1,4 @@
+export {designRequest,designPrompt,compareDesign,type DesignProgram,type DesignRequest,type DesignReply,type DesignComparison} from "./design.js"
 export {structuralImpact,type SupportImpact,type SupportOption,type ImpactReference} from './support-impact.js'
 export {coordinateStructure,analysisTemplate,engineeringRequest,structuralTypes,type EngineeringReport,type EngineeringReference,type EngineeringOptions} from './engineering.js'
 export {compareStructure} from './structural-review.js'

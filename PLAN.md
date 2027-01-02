@@ -2,13 +2,17 @@
 
 The [roadmap](ROADMAP.md) covers the longer term. This plan tracks one working milestone and its successor. At each handoff, record what passed, move incomplete work forward explicitly and update both files.
 
-## v1.0.0-rc.18.84 · Structural change impact
+## v1.0.0-rc.18.85 · AI architectural design assistant
 
-The [support comparison](docs/impacto-estrutural.md) checks an enlarged window against the architect’s baseline and a fixed optional IFC. Compare two alternative positions, inspect the beam and footing, and test a post displacement that preserves gross contact area while losing part of its original seat. The README and [overview](docs/overview.md) explain the primary goals and supporting studies.
+[Compare the house studies](docs/assistente-arquitetura.md) using the same brief, price basis, parcel, terrain and supports. Verify that a change to the requested budget invalidates the reply. Try an offline reply before opting into local CLI integration.
 
 ### Next · Field validation
 
 Compare the four municipal profiles with anonymised files and dated maps. Test the IFC and analysis mapping with a structural engineer on an authorised example. Reconcile one real opening change against the engineer’s revised drawings and calculation results. Validate the ZWCAD kit on Windows with a disposable drawing.
+
+## v1.0.0-rc.18.84 · Structural change impact
+
+The [support comparison](docs/impacto-estrutural.md) checks an enlarged window against the architect’s baseline and a fixed optional IFC. Compare two alternative positions, inspect the beam and footing, and test a post displacement that preserves gross contact area while losing part of its original seat. The README and [overview](docs/overview.md) explain the primary goals and supporting studies.
 
 ## v1.0.0-rc.18.83 · Structural engineering coordination
 

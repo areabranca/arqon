@@ -49,6 +49,7 @@ type Props = {
   open: boolean
   close: () => void
   show: (o: EngineeringOverlay | null) => void
+  design: (reference: ImpactReference) => void
   compare: (reference: ImpactReference) => void
   linked: Imported | undefined
   alignment: Alignment | undefined
@@ -62,6 +63,7 @@ export function Engineering({
   show,
   linked,
   compare,
+  design,
   alignment,
 }: Props) {
   const dialog = useRef<HTMLDialogElement>(null)
@@ -447,6 +449,17 @@ export function Engineering({
                 <summary>Pré-visualizar pedido</summary>
                 <pre>{request}</pre>
               </details>
+              <button
+                data-eng-design
+                onClick={() => {
+                  if (verified.current) {
+                    close()
+                    design(verified.current)
+                  }
+                }}
+              >
+                Estudar alternativas com Codex e este IFC
+              </button>
               <button
                 data-eng-impact
                 onClick={() => {

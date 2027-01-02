@@ -87,7 +87,7 @@ export function terrainMesh(t: TerrainGrid, stage: Surface) {
 }
 // Integrate the positive part of a linear height field. With one positive
 // vertex the clipped triangle's side ratios are a/(a-b) and a/(a-c).
-function positive(a: number, b: number, c: number): number {
+export function positive(a: number, b: number, c: number): number {
   if (a <= 0) return 0
   if (c >= 0) return (a + b + c) / 3
   if (b > 0) return (a + b + c) / 3 + positive(-c, -b, -a)

@@ -78,7 +78,7 @@ export async function checksum(s: string) {
   const hash = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(s))
   return Array.from(new Uint8Array(hash), (n) => n.toString(16).padStart(2, '0')).join('')
 }
-function measure(m: Model, rules: Rule[]) {
+export function measureBrief(m: Model, rules: Rule[]) {
   const rooms = m.floors.flatMap((f) =>
     f.rooms
       .filter((r) => r.kind === 'room')
@@ -145,7 +145,11 @@ function validate(b: Briefing) {
       b.history.length <= 256,
     'Invalid project, options or briefing',
   )
-  for (const r of b.requirements) {
+  validateRequirements(b.requirements)
+}
+export function validateRequirements(requirements: Rule[]) {
+  check(unique(requirements, 1, 100), 'Invalid requirements')
+  for (const r of requirements) {
     const bounds = [r.min, r.max].filter((v): v is number => v !== undefined)
     check(
       label(r.label) &&
@@ -225,7 +229,7 @@ export async function assess(b: Briefing, compile: Compiler, bound?: string) {
       ...o,
       revision: await revision(row.source),
       subject: await digest({ brief, option: o }),
-      ...measure(r.model, b.requirements),
+      ...measureBrief(r.model, b.requirements),
       qualityRevision: await digest({ source: o.sha256, study: b.quality ?? {} }),
       quality: quality(r.model, b.quality),
     })
