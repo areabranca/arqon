@@ -1,8 +1,13 @@
-import type { DesignComparison, DesignReply } from '../sdk/design'
+import {
+  maxRefinements,
+  type DesignReview,
+  type DesignStudy,
+  type RefinementResult,
+} from '../sdk/refinement'
 import type { Model } from '../sdk/model'
 import { useState } from 'react'
 
-type Row = DesignComparison['report']['options'][number]
+type Row = DesignReview['report']['options'][number]
 export function saveDesign(name: string, data: unknown) {
   const a = document.createElement('a')
   a.download = name
@@ -225,20 +230,146 @@ function Detail({ row: r }: { row: Row }) {
     </div>
   )
 }
+// Keep up to four plans legible, with a direct route back to every previous comparison.
+export function visibleIndices(review: DesignReview, focus: string) {
+  const steps = review.report.refinements
+  const step = steps.find((s) => s.id === focus)
+  if (!step) return review.entries.slice(0, review.report.program.count + 1).map((_, i) => i)
+  let first = step.parentId
+  for (const s of [...steps].reverse()) if (s.id === first) first = s.parentId
+  return [...new Set(['base', first, step.parentId, step.id])].map((id) =>
+    review.entries.findIndex((e) => e.id === id),
+  )
+}
+function Impact({ step, child }: { step: RefinementResult; child: Row }) {
+  const c = step.change
+  const { summary, interferences } = c.structure
+  const signed = (n: number | null) => (n === null ? '—' : (n > 0 ? '+' : '') + number(n))
+  const labels: Record<string, string> = {
+    pass: 'cumpre',
+    fail: 'falha',
+    unknown: 'por medir',
+    within: 'dentro',
+    outside: 'excede',
+    review: 'rever',
+    missing: 'em falta',
+  }
+  const transition = (x: string | null, y: string | null) =>
+    x === y ? '' : ' · ' + (labels[x ?? ''] ?? '—') + ' → ' + (labels[y ?? ''] ?? '—')
+  const costs = c.estimateEUR
+  return (
+    <section className="design-impact" data-design-impact>
+      <div>
+        <strong>
+          {step.parentId} → {step.id}
+        </strong>{' '}
+        {step.instruction}
+      </div>
+      <div className="design-deltas">
+        <div>
+          <h4>Programa</h4>
+          <p>Área bruta · {signed(c.grossM2)} m²</p>
+          {c.rooms.map((room) => (
+            <p key={room.target}>
+              {room.target} · {number(room.before)} → {number(room.after)} m²
+            </p>
+          ))}
+          {c.brief.length ? (
+            c.brief.map((q) => (
+              <p key={q.id}>
+                {q.label} · {number(q.before)} → {number(q.after)}
+                {transition(q.from, q.to)}
+              </p>
+            ))
+          ) : (
+            <p>Sem alteração nos critérios medidos</p>
+          )}
+        </div>
+        <div>
+          <h4>Orçamento</h4>
+          <p>
+            Variação ·{' '}
+            <b>
+              {costs !== null && costs > 0 ? '+' : ''}
+              {eur(costs)}
+            </b>
+          </p>
+          <p className={(child.budget.balanceEUR ?? 0) < 0 ? 'design-bad' : ''}>
+            Margem · {eur(child.budget.balanceEUR)}
+          </p>
+        </div>
+        <div>
+          <h4>PDM</h4>
+          {!child.site?.municipal ? (
+            <p>Por verificar</p>
+          ) : c.pdm.length ? (
+            c.pdm.map((f) => (
+              <p key={f.key}>
+                {f.label} · {number(f.before, 3)} → {number(f.after, 3)} {f.unit}
+                {transition(f.from, f.to)}
+              </p>
+            ))
+          ) : (
+            <p>Sem alteração nas medições</p>
+          )}
+        </div>
+        <div>
+          <h4>Estrutura face a {step.parentId}</h4>
+          <p>
+            {status[c.structure.status]} · {summary.contactsLostOrReduced} contactos reduzidos
+          </p>
+          {interferences
+            .filter((h) => h.state !== 'existing')
+            .map((h, i) => (
+              <p key={i}>
+                {h.target} × {h.member} ·{' '}
+                {h.state === 'resolved' ? 'resolvida' : h.state === 'new' ? 'nova' : 'alterada'}
+              </p>
+            ))}
+          <p>{summary.remainingInterferences} interferências detetadas por resolver</p>
+        </div>
+      </div>
+      {!!c.added.length && <p className="design-bad">Novos conflitos · {c.added.join(' · ')}</p>}
+      {!!c.removed.length && <p>Deixaram de ser assinalados · {c.removed.join(' · ')}</p>}
+    </section>
+  )
+}
+
 type Props = {
-  data: DesignComparison
-  reply: DesignReply
+  data: DesignReview
+  record: DesignStudy
+  focus: string
+  switchTo: (id: string) => void
+  indices: number[]
   selected: number
   select: (i: number) => void
   preview: () => void
+  refine: () => void
 }
-export function DesignBoard({ data, reply, selected, select, preview }: Props) {
-  const { entries, report } = data
-  const rows = report.options,
-    r = rows[selected]!,
+export function DesignBoard({
+  data,
+  record,
+  selected: active,
+  select: choose,
+  preview,
+  refine,
+  focus,
+  switchTo,
+  indices,
+}: Props) {
+  const { report } = data
+  const entries = indices.map((i) => data.entries[i]!)
+  const rows = indices.map((i) => report.options[i]!)
+  const selected = indices.indexOf(active)
+  const select = (i: number) => choose(indices[i]!)
+  const r = rows[selected]!,
     p = report.program
+  const steps = report.refinements
+  const step = steps.find((x) => x.id === r.id)
+  const name = (steps.at(-1)?.requestId ?? report.requestId).slice(0, 10)
   const levels = [...new Set(entries.flatMap((e) => e.model.floors.map((f) => f.name)))]
-  const [level, setLevel] = useState(levels[0]!)
+  const [floor, setLevel] = useState(levels[0]!)
+  const level = levels.includes(floor) ? floor : levels[0]!
   const box = viewbox(
     entries.map((e) => e.model),
     level,
@@ -281,23 +412,28 @@ export function DesignBoard({ data, reply, selected, select, preview }: Props) {
           {report.building} · {report.baseRevision.slice(0, 10)} ·{' '}
           {p.budgetEUR === null ? 'Sem teto de custo' : 'Orçamento ' + eur(p.budgetEUR)}
         </span>
+        {steps.length > 0 && (
+          <label className="design-history">
+            Histórico
+            <select data-design-history value={focus} onChange={(e) => switchTo(e.target.value)}>
+              <option value="">Alternativas iniciais</option>
+              {steps.map((s) => (
+                <option key={s.id} value={s.id}>
+                  {s.parentId} → {s.id} · {data.entries.find((e) => e.id === s.id)?.label}
+                </option>
+              ))}
+            </select>
+          </label>
+        )}
         <button
           data-design-study
-          onClick={() =>
-            saveDesign('Estudo-' + report.requestId.slice(0, 10) + '.json', {
-              format: 'arqon.design-study.v1',
-              program: p,
-              reply,
-            })
-          }
+          onClick={() => saveDesign('Estudo-' + name + '.json', { ...record, selectedId: r.id })}
         >
           Descarregar estudo
         </button>
         <button
           data-design-report
-          onClick={() =>
-            saveDesign('Comparacao-' + report.requestId.slice(0, 10) + '.json', report)
-          }
+          onClick={() => saveDesign('Comparacao-' + name + '.json', report)}
         >
           Relatório JSON
         </button>
@@ -366,6 +502,18 @@ export function DesignBoard({ data, reply, selected, select, preview }: Props) {
       </div>
       <div className="design-bar">
         <h3>{title(r)}</h3>
+        {selected > 0 && (
+          <button
+            data-design-refine
+            className="design-primary"
+            disabled={steps.length >= maxRefinements}
+            onClick={refine}
+          >
+            {steps.length >= maxRefinements
+              ? 'Limite de refinamentos atingido'
+              : 'Refinar ' + r.id + ' com Codex'}
+          </button>
+        )}
         <button data-design-preview onClick={preview}>
           Ver no Studio
         </button>
@@ -380,6 +528,7 @@ export function DesignBoard({ data, reply, selected, select, preview }: Props) {
           </button>
         )}
       </div>
+      {step && <Impact step={step} child={r} />}
       <p>{r.intent}</p>
       {r.conflicts.length > 0 && <p className="design-warning">{r.conflicts.join(' · ')}</p>}
       <Detail row={r} />

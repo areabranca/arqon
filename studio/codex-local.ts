@@ -4,7 +4,6 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { createHash } from 'node:crypto'
 import type { Plugin } from 'vite'
-import type { DesignRequest } from '../sdk/design.js'
 import { designPrompt } from '../sdk/design-prompt.ts'
 
 const text = { type: 'string' }
@@ -27,7 +26,11 @@ function schema(requestId: string) {
     },
   })
 }
-export async function generate(req: DesignRequest, signal: AbortSignal, feedback: string) {
+export async function generate(
+  req: Parameters<typeof designPrompt>[0],
+  signal: AbortSignal,
+  feedback: string,
+) {
   const dir = await mkdtemp(join(tmpdir(), 'arqon-design-'))
   try {
     const result = join(dir, 'reply.json'),
@@ -129,7 +132,16 @@ export function codexLocal(): Plugin {
           const { request, feedback } = JSON.parse(Buffer.concat(parts).toString('utf8'))
           const { requestId, ...payload } = request
           if (
-            request.format !== 'arqon.design.v1' ||
+            !['arqon.design.v1', 'arqon.refine.v1'].includes(request.format) ||
+            (request.format === 'arqon.refine.v1' &&
+              (typeof request.instruction !== 'string' ||
+                !request.instruction.trim() ||
+                request.instruction.length > 2000 ||
+                typeof request.source !== 'string' ||
+                request.parentRevision !==
+                  createHash('sha256')
+                    .update(request.source.replace(/\r\n?/g, '\n'))
+                    .digest('hex'))) ||
             typeof feedback !== 'string' ||
             typeof request.source !== 'string' ||
             requestId !== createHash('sha256').update(JSON.stringify(payload)).digest('hex')

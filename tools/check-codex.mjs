@@ -93,6 +93,19 @@ const designs=designCase({...study,reply:{requestId,options:fixture.options}})
 assert.deepEqual(designs.options.map(o=>o.structure.status),['retained','retained','retained','interference'])
 assert(designs.options[3].budget.balanceEUR<0)
 console.log('Packaged Codex design alternatives passed')
+const [{parentId,instruction,option}]=JSON.parse(readFileSync('examples/design-refinements.json','utf8'))
+const refineCase={
+  format:'arqon.refine.v1',source:studySource,
+  study:{format:'arqon.design-study.v1',program:fixture.program,reply:{requestId,options:fixture.options}},
+  goal:{parentId,instruction},
+}
+const prepared=designCase(refineCase)
+assert.equal(prepared.parentRevision,designs.options[2].revision)
+assert(prepared.source.includes(option.edits[0].before))
+const refined=designCase({...refineCase,reply:{requestId:prepared.requestId,options:[option]}})
+assert.equal(refined.refinements[0].change.estimateEUR,2800)
+assert.equal(refined.options.at(-1).budget.balanceEUR,-36)
+console.log('Packaged Codex design refinement passed')
 const [head, body] = source.split('floor Ground')
 assert.ok(body)
 const project = {

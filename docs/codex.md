@@ -437,7 +437,7 @@ Point the server at the same complete `.arq` file that is open in Studio. After 
 | `query_elements` | Filter compiled elements by floor, kind and qualified id |
 | `get_quantities` | Filter bill rows by floor and chapter, with priced subtotal and missing price count |
 | `check_clashes` | Filter service and structure intersections by floor and qualified service |
-| `compare_alternatives` | Read a complete arqon.briefing.v1 case as caseJson. Compare requirements, quantities and approval history without changing the model. Add `structuralImpact: true` to [compare supports and interferences](impacto-estrutural.md) for all options against the same base. Read the omission counts and refer structural decisions to the engineer. |
+| `compare_alternatives` | For [iterative refinement](assistente-arquitetura.md#refinar-uma-alternativa), supply the original source, study and goal as arqon.refine.v1 in caseJson. Use the returned source for edits and repeat with a single-option reply. Also reads arqon.design.v1 and arqon.briefing.v1. Compare requirements, quantities and approval history without changing the model. Add `structuralImpact: true` to [compare supports and interferences](impacto-estrutural.md) for all options against the same base. Read the omission counts and refer structural decisions to the engineer. |
 | `compare_projects` | Compare an alternative against the base, including room areas, priced subtotals and added or removed clash IDs |
 
 ### Team project analysis

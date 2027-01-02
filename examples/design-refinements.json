@@ -1,0 +1,29 @@
+[
+  {
+    "parentId": "B",
+    "instruction": "Recupera 2 m² para a cozinha, mantendo o escritório com 10 m² e a janela da sala entre os pilares. Mostra o efeito no orçamento.",
+    "option": {
+      "label": "Cozinha de 16 m²",
+      "intent": "Aumentar a profundidade da cozinha em 50 cm. O quarto acompanha a parede a norte. Rever a margem disponível e o afastamento no tardoz.",
+      "edits": [{"before":"at east Sala size (4 m,3.5 m)","after":"at east Sala size (4 m,4 m)"}]
+    }
+  },
+  {
+    "parentId": "R1",
+    "instruction": "Volta a ficar abaixo de 125 000 €. Reduz o escritório para 9 m², sem perder a nova cozinha nem alterar a estrutura.",
+    "option": {
+      "label": "Escritório de 9 m²",
+      "intent": "Recuar 25 cm a fachada do escritório e manter os 16 m² da cozinha. Confirmar a circulação em torno da secretária.",
+      "edits": [{"before":"at east WC size (4 m,2.5 m)","after":"at east WC size (4 m,2.25 m)"}]
+    }
+  },
+  {
+    "parentId": "C",
+    "instruction": "Resolve a interferência com o pilar P2. Mantém a janela de 3,60 m, a área da sala e os apoios.",
+    "option": {
+      "label": "Janela entre pilares",
+      "intent": "Deslocar a janela 75 cm para poente. Rever as folgas do caixilho, os afastamentos da moradia e o custo desta implantação.",
+      "edits": [{"before":"offset 1 m width 3.6 m","after":"offset 0.25 m width 3.6 m"}]
+    }
+  }
+]

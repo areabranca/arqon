@@ -1,6 +1,6 @@
 # Arqon in the architecture studio
 
-Use **AI → Codex · Design alternatives** for a [side-by-side review of house designs](assistente-arquitetura.md).
+Use **AI → Codex · Design alternatives** for a [side-by-side review of house designs](assistente-arquitetura.md). Choose an option, open **Refinar** and describe the next change. The [refinement guide](assistente-arquitetura.md#refinar-uma-alternativa) explains how to branch from an earlier version and reopen the study.
 
 Use **AI → Structure · Change impact** to [compare window positions and existing supports](impacto-estrutural.md) against one baseline. Use **AI → IFC · Structural engineering coordination** to compare a structural reference with the current design. The [IFC exercise](coordination-ifc.md) covers alignment, analysis links, 3D review and draft requests.
 

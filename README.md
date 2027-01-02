@@ -37,7 +37,9 @@ Open **Studios.arq** in Studio. Select the room **East**, set its width to 6 m a
 
 ### Compare architectural alternatives with Codex
 
-Open **DesignHouse.arq** and select **AI → Codex · Design alternatives**. Compare three studies of a house in Ovar with the original on a common scale. Check the client’s brief, the indicative budget, cut and fill, municipal findings and a window that overlaps a column. Use **Editar programa** to prepare a request for Codex. The [design guide](https://github.com/areabranca/arqon/blob/main/docs/assistente-arquitetura.md) explains how to work offline or generate proposals with `npm run studio:codex`. Review the whole source before sharing it with an AI service.
+Open **DesignHouse.arq** and select **AI → Codex · Design alternatives**. Compare three studies of a house in Ovar with the original on a common scale. Check the client’s brief, the indicative budget, cut and fill, municipal findings and a window that overlaps a column. Select **B → Refinar B com Codex** and try the local example to enlarge the kitchen. Refine the result again to bring the estimate back under budget. Studio keeps the original, the selected design and each revision available for review.
+
+Use **Editar programa** to prepare a new brief. The [design guide](https://github.com/areabranca/arqon/blob/main/docs/assistente-arquitetura.md) explains how to work offline or generate proposals with `npm run studio:codex`. Review the whole source before sharing it with an AI service.
 
 ### Portuguese planning studies
 
@@ -107,7 +109,7 @@ For a project with imports, use `compileProject` or open the project files toget
 Once both packages are public, install the matching pair. The viewer consumes a compiled model from Vite or your server.
 
 ```sh
-npm install --save-exact @areabranca/arqon@1.0.0-rc.18.85 @areabranca/arqon-viewer@1.0.0-rc.18.85
+npm install --save-exact @areabranca/arqon@1.0.0-rc.18.86 @areabranca/arqon-viewer@1.0.0-rc.18.86
 ```
 
 ## Working with the repository
@@ -133,7 +135,7 @@ Install Node 22.12+ and run `npm run setup`. The checked-in WASM binary supports
 - `npm test` builds TypeScript and runs the regression suite.
 - `npm start` serves the classic playground.
 - `npm run standalone` writes `Arqon.html`.
-- `npm pack` builds the package. Then run `node dist/tools/check-package.js areabranca-arqon-1.0.0-rc.18.85.tgz`.
+- `npm pack` builds the package. Then run `node dist/tools/check-package.js areabranca-arqon-1.0.0-rc.18.86.tgz`.
 
 For public model changes, edit `src/model.rs`, run `npm run generate`, and commit the generated contracts with the rebuilt WASM. Rust changes need Rust 1.85.0 and the `wasm32-unknown-unknown` target.
 

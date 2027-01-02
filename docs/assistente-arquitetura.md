@@ -19,6 +19,38 @@ Para retomar a comparação, escolha **Descarregar estudo**. Este JSON contém o
 
 A e B conservam os contactos modelados. Em ambas faltam a altura da fachada e a impermeabilização usadas no cenário municipal. A decisão de avançar exige revisão profissional. Os valores de ensaio não são preços de mercado.
 
+## Refinar uma alternativa
+
+1. Selecione uma proposta na comparação. Em **Refinar B com Codex**, por exemplo, o ponto de partida é a fonte de B. Confira a revisão e os critérios no painel da direita.
+2. Escreva o que pretende mudar, o que deve manter e as prioridades a respeitar. A instrução orienta uma única proposta. Os limites do orçamento e os critérios de medição continuam a ser os do programa inicial. Para mudar esses pressupostos, descarregue o estudo e escolha **Editar programa**.
+3. Use **Gerar refinamento com Codex** no Studio local ou **Preparar pedido para o Codex** para rever o conteúdo e levar o pedido ao Codex. Na segunda via, importe o JSON recebido ou cole-o e escolha **Validar e comparar**. O pedido inclui o texto da alternativa, os pedidos anteriores do mesmo percurso e dados do projeto. Confirme se os pode partilhar.
+4. Selecione a nova planta para ler o impacto face à sua antecessora. A grelha compara as propostas com a mesma fonte original. Um contacto perdido numa etapa anterior pode continuar assinalado mesmo quando o último pedido manteve os apoios dessa etapa.
+5. Repita o processo a partir do resultado ou use **Histórico** para voltar atrás e seguir outro caminho. A comparação mostra a base, a alternativa inicial desse percurso, a antecessora e a proposta atual, omitindo colunas repetidas. **Ver no Studio** permite alternar entre as versões apresentadas.
+
+### Experimentar a sequência sem rede
+
+Abra **DesignHouse.arq → IA → Codex · Alternativas de arquitetura**. Selecione **B → Refinar B com Codex → Experimentar exemplo local**. O primeiro [pedido de exemplo](../examples/design-refinements.json) já está preenchido. Depois escolha **Refinar R1 com Codex** e experimente o segundo pedido.
+
+> Recupera 2 m² para a cozinha, mantendo o escritório com 10 m² e a janela da sala entre os pilares. Mostra o efeito no orçamento.
+
+> Volta a ficar abaixo de 125 000 €. Reduz o escritório para 9 m², sem perder a nova cozinha nem alterar a estrutura.
+
+| Versão | Cozinha | Escritório | Área bruta | Estimativa | Margem | Ocupação simulada |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| B | 14 m² | 10 m² | 83,74 m² | 122 236 € | 2 764 € | 37,38 % |
+| R1 | 16 m² | 10 m² | 85,74 m² | 125 036 € | −36 € | 38,28 % |
+| R2 | 16 m² | 9 m² | 84,69 m² | 123 566 € | 1 434 € | 37,81 % |
+
+O custo estimado de R2 desce 1 470 € face a R1. A preferência de 9 m² ainda é satisfeita. O ensaio usa 1 400 €/m² e 5 000 € fixos, sem IVA, exteriores ou terraplenagens. A margem é indicativa. Continuam por confirmar a impermeabilização, a altura da fachada e a implantação real.
+
+Em **Histórico → Alternativas iniciais**, escolha **C**. No exemplo de refinamento de C, a janela desloca-se 75 cm para poente. A interferência geométrica com o pilar P2 deixa de ser detetada. Os dois afastamentos, a ocupação e o excesso de custo mantêm-se. Reveja as folgas do caixilho e consulte o engenheiro. Os pedidos de exemplo usam respostas locais predefinidas. A alteração livre do texto requer uma resposta nova do Codex.
+
+### Guardar e conferir o percurso
+
+**Descarregar estudo** inclui os pedidos, as respostas e a seleção atual. Guarde este ficheiro com a fonte original. O relatório e os rascunhos servem para consulta e revisão. Trate o estudo como informação do cliente, pois as substituições podem conter excertos do projeto. Ao retomar um estudo, o Studio recompila cada proposta. Uma resposta de outro pedido, versão, programa ou contexto IFC é recusada. Os estudos da versão 18.85 podem ser retomados.
+
+O limite de um estudo é de 12 refinamentos no conjunto dos percursos e 4 MiB por ficheiro. Cada pedido admite 2 000 caracteres e a resposta contém uma proposta com até 64 substituições. Para continuar a partir de um rascunho num novo estudo, conserve o histórico anterior e confirme com a equipa qual a fonte de referência. Os pedidos em linguagem natural podem ser ambíguos. Verifique na planta as condições que não tenham uma medição explícita.
+
 ## Gerar novas propostas
 
 1. Abra um `.arq` completo com até 256 KiB. Reúna antes as partes de projetos de equipa. Confira a revisão, os nomes, os eixos e as cotas.
@@ -59,3 +91,27 @@ A contagem de conflitos ajuda a localizar problemas. Compare a natureza de cada 
 O SDK expõe `designRequest(source, program, compile, ifc?)`, `designPrompt(request)` e `compareDesign(source, program, reply, compile, ifc?)`. O último devolve `entries` com as fontes e modelos e `report` com as medições e revisões. O programa do exemplo está em [design-program.json](../examples/design-program.json).
 
 No [MCP](codex.md), envie a `compare_alternatives` o argumento `caseJson` com a serialização de `{format:"arqon.design.v1",source,program}`. Use o `requestId` obtido e acrescente `reply` com esse identificador e uma lista `options`. Cada opção contém `label`, `intent` e até 64 substituições `{before,after}` sobre a fonte original. O texto original tem de ocorrer uma só vez e os intervalos não se podem sobrepor. A segunda chamada devolve o relatório. A referência IFC local fica no Studio. O MCP não carrega ficheiros externos nem aprova alterações.
+
+Para refinar um estudo, o SDK aceita a fonte original e o objeto `arqon.design-study.v1` descarregado no Studio. O exemplo pressupõe que `source`, `study` e a função `compile` já estão disponíveis.
+
+```js
+import { reviewDesign, designPrompt } from '@areabranca/arqon'
+
+const review = await reviewDesign(source, study, compile)
+const goal = { parentId: 'B', instruction: 'Aumenta a cozinha para 16 m².' }
+const request = await review.prepareRefinement(goal)
+const prompt = designPrompt(request)
+
+// Após receber a resposta JSON ao pedido, validar sem substituir o estudo anterior.
+async function compareReply(reply) {
+  const updated = {
+    ...study,
+    selectedId: request.id,
+    refinements: [...(study.refinements ?? []), { ...goal, reply }],
+  }
+  const result = await reviewDesign(source, updated, compile)
+  return result.report.refinements.at(-1).change
+}
+```
+
+Passe o mesmo quarto argumento `ifc` nas duas chamadas quando existirem referências externas. No MCP sem IFC, envie `{format:"arqon.refine.v1",source,study,goal}` em `caseJson`. Prepare uma opção sobre a fonte devolvida e repita o pedido inicial com `reply` ao nível de `goal`. O campo `report.refinements` do SDK e `refinements` do relatório MCP contêm as diferenças de cada etapa. A lista `options` mantém a avaliação face ao original.

@@ -1,15 +1,10 @@
 import { useLayoutEffect, useMemo, useRef, useState } from 'react'
-import {
-  designRequest,
-  designPrompt,
-  compareDesign,
-  type DesignProgram,
-  type DesignComparison,
-  type DesignReply,
-} from '../sdk/design'
+import { designRequest, designPrompt, type DesignProgram, type DesignReply } from '../sdk/design'
 import type { ImpactReference } from '../sdk/support-impact'
 import type { Model, Result } from '../sdk/model'
-import { DesignBoard, saveDesign } from './DesignBoard'
+import { reviewDesign, type DesignReview, type DesignStudy } from '../sdk/refinement'
+import { DesignRefiner, localCodex as local, requestCodex } from './DesignRefiner'
+import { DesignBoard, saveDesign, visibleIndices } from './DesignBoard'
 import fixture from '../examples/design-program.json'
 import demoSource from '../examples/design-house.arq?raw'
 import { t } from '../web/locale'
@@ -23,7 +18,6 @@ type Props = {
   ifc: ImpactReference | undefined
 }
 type Rule = DesignProgram['requirements'][number]
-const local = import.meta.env.DEV && import.meta.env.MODE === 'codex'
 const metric = {
   roomArea: 'Área de divisão · m²',
   openingWidth: 'Largura do vão · m',
@@ -48,7 +42,9 @@ export function DesignAssistant({ source, compile, close, show, ifc }: Props) {
   const [program, change] = useState<DesignProgram>(() =>
     demo ? (fixture.program as DesignProgram) : blank,
   )
-  const [study, set] = useState<{ comparison: DesignComparison; reply: DesignReply }>()
+  const [study, set] = useState<{ comparison: DesignReview; record: DesignStudy }>()
+  const [refining, refine] = useState(false)
+  const [focus, focusOn] = useState('')
   const comparison = study?.comparison
   const [selected, select] = useState(1)
   const [board, view] = useState(false)
@@ -61,9 +57,18 @@ export function DesignAssistant({ source, compile, close, show, ifc }: Props) {
   const dialog = useRef<HTMLDialogElement>(null),
     task = useRef<AbortController | null>(null)
   const isExample = demo && JSON.stringify(fixture.program) === JSON.stringify(program)
+  const indices = comparison ? visibleIndices(comparison, focus) : []
+  function present(record: DesignStudy, next: DesignReview, origin: string) {
+    set({ comparison: next, record })
+    select(next.entries.findIndex((e) => e.id === next.selectedId))
+    focusOn(next.report.refinements.some((r) => r.id === next.selectedId) ? next.selectedId : '')
+    mark(origin)
+    refine(false)
+    view(true)
+    dialog.current?.scrollTo(0, 0)
+  }
   function patch(data: Partial<DesignProgram>) {
     change({ ...program, ...data })
-    set(undefined)
     write('')
     answer('')
     warn('')
@@ -71,11 +76,7 @@ export function DesignAssistant({ source, compile, close, show, ifc }: Props) {
   function edit(i: number, rule: Rule) {
     patch({ requirements: program.requirements.map((r, j) => (i === j ? rule : r)) })
   }
-  async function run(
-    mode: Mode,
-    raw = response,
-    restored?: { program: DesignProgram; reply: DesignReply },
-  ) {
+  async function run(mode: Mode, raw = response, restored?: DesignStudy) {
     task.current?.abort()
     const controller = (task.current = new AbortController())
     const ready = () => !controller.signal.aborted
@@ -98,28 +99,25 @@ export function DesignAssistant({ source, compile, close, show, ifc }: Props) {
         if (mode === 'example' && isExample)
           reply = { requestId: request.requestId, options: fixture.options }
         else if (mode === 'codex' && local) {
-          const res = await fetch('/__arqon/design', {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json', 'X-Arqon-Action': 'generate' },
-            body: JSON.stringify({ request, feedback: error }),
-            signal: controller.signal,
-          })
-          const data = await res.json()
-          if (!res.ok) throw Error(data.error ?? 'Erro do serviço local.')
-          reply = data
+          reply = await requestCodex(request, error, controller.signal)
           if (ready()) answer(JSON.stringify(reply, null, 2))
         } else throw Error('Gerador indisponível.')
       }
-      const next = await compareDesign(source, current, reply, compile, ifc)
+      const record: DesignStudy = restored ?? {
+        format: 'arqon.design-study.v1',
+        program: current,
+        reply,
+      }
+      const next = await reviewDesign(source, record, compile, ifc)
       if (ready()) {
         if (restored) {
           change(current)
           answer(JSON.stringify(reply, null, 2))
           write('')
         }
-        set({ comparison: next, reply })
-        select(1)
-        mark(
+        present(
+          record,
+          next,
           restored
             ? 'Estudo revalidado'
             : mode === 'example'
@@ -128,8 +126,6 @@ export function DesignAssistant({ source, compile, close, show, ifc }: Props) {
                 ? 'Codex CLI'
                 : 'Resposta importada',
         )
-        view(true)
-        dialog.current?.scrollTo(0, 0)
       }
     } catch (e) {
       if (ready())
@@ -206,16 +202,19 @@ export function DesignAssistant({ source, compile, close, show, ifc }: Props) {
     <>
       {previewing && comparison && (
         <div className="design-dock">
-          {comparison.entries.map((o, i) => (
-            <button
-              key={o.id}
-              aria-pressed={i === selected}
-              title={o.label}
-              onClick={() => inspect(i)}
-            >
-              {o.id === 'base' ? 'Base' : o.id}
-            </button>
-          ))}
+          {indices.map((i) => {
+            const o = comparison.entries[i]!
+            return (
+              <button
+                key={o.id}
+                aria-pressed={i === selected}
+                title={o.label}
+                onClick={() => inspect(i)}
+              >
+                {o.id === 'base' ? 'Base' : o.id}
+              </button>
+            )
+          })}
           <button data-design-back onClick={back}>
             Voltar à comparação
           </button>
@@ -226,10 +225,17 @@ export function DesignAssistant({ source, compile, close, show, ifc }: Props) {
           <h2 id="design-heading">
             {t('Architectural design assistant', 'Assistente de arquitetura')}
           </h2>
-          {comparison && (
+          {comparison && !refining && (
             <button
               data-design-toggle
+              disabled={busy}
               onClick={() => {
+                if (!board) {
+                  change(comparison.report.program)
+                  warn('')
+                  write('')
+                  answer('')
+                }
                 view(!board)
                 dialog.current?.scrollTo(0, 0)
               }}
@@ -247,14 +253,49 @@ export function DesignAssistant({ source, compile, close, show, ifc }: Props) {
             a todas as propostas.
           </p>
         )}
-        {board && comparison && study ? (
+        {refining && study && comparison ? (
+          <DesignRefiner
+            review={comparison}
+            record={study.record}
+            selected={selected}
+            demo={
+              isExample &&
+              JSON.stringify(study.record.reply.options) === JSON.stringify(fixture.options)
+            }
+            back={() => {
+              refine(false)
+              dialog.current?.scrollTo(0, 0)
+            }}
+            compare={async (record, origin, signal) => {
+              const next = await reviewDesign(source, record, compile, ifc)
+              if (!signal.aborted) present(record, next, origin)
+            }}
+          />
+        ) : board && comparison && study ? (
           <>
             <small className="design-origin">
-              {origin} · {comparison.entries.length - 1} alternativas para revisão
+              {origin} · {program.count} alternativas
+              {comparison.report.refinements.length > 0
+                ? ' · ' +
+                  comparison.report.refinements.length +
+                  (comparison.report.refinements.length === 1 ? ' refinamento' : ' refinamentos')
+                : ''}{' '}
+              para revisão
             </small>
             <DesignBoard
               data={comparison}
-              reply={study.reply}
+              record={study.record}
+              indices={indices}
+              focus={focus}
+              switchTo={(id) => {
+                focusOn(id)
+                select(id ? comparison.entries.findIndex((e) => e.id === id) : 1)
+                dialog.current?.scrollTo(0, 0)
+              }}
+              refine={() => {
+                refine(true)
+                dialog.current?.scrollTo(0, 0)
+              }}
               selected={selected}
               select={select}
               preview={() => inspect(selected)}
@@ -266,6 +307,13 @@ export function DesignAssistant({ source, compile, close, show, ifc }: Props) {
               Trabalhe a partir da revisão aberta. O Arqon recompila as alternativas e verifica o
               programa, a implantação, o custo e os apoios.
             </p>
+            {!!comparison?.report.refinements.length && (
+              <p className="design-warning">
+                Uma nova comparação substitui o estudo atual. Para manter o histórico, descarregue o
+                estudo antes de gerar outras alternativas. Pode voltar à comparação para descartar
+                as alterações ao programa.
+              </p>
+            )}
             <fieldset disabled={busy}>
               <div className="design-setup">
                 <div>

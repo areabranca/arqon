@@ -1,5 +1,6 @@
 #!/usr/bin/env node
 import { designRequest,compareDesign } from './design.js'
+import { reviewDesign } from './refinement.js'
 import {previewTerrainSurvey,type TerrainSurvey} from './index.js'
 import {terrainReview} from "./terrain.js"
 import {perimeterReview} from "./perimeter.js"
@@ -107,7 +108,7 @@ const tools = [
   ...reports,
   {
     name: 'compare_alternatives',
-    description: 'For arqon.design.v1 supply source and program as caseJson to get requestId, constraints and base measures. Compose alternatives as exact text edits and repeat with reply for design, budget, terrain, PDM and support comparison. Also read an explicit arqon.briefing.v1 JSON case, including LegUp versions. Report routes, furniture clearances, zone transitions, window ratios, measured requirements, missing evidence, net room area deltas, partial costs and client history. Set structuralImpact for geometric support and interference changes against the same base. No decisions or writes.',
+    description: 'For arqon.design.v1 supply source and program as caseJson to get requestId, constraints and base measures. Compose alternatives as exact text edits and repeat with reply for design, budget, terrain, PDM and support comparison. For arqon.refine.v1 supply source, study and goal (parentId, instruction), then add reply with one option editing the returned source. Also read an explicit arqon.briefing.v1 JSON case, including LegUp versions. Report routes, furniture clearances, zone transitions, window ratios, measured requirements, missing evidence, net room area deltas, partial costs and client history. Set structuralImpact for geometric support and interference changes against the same base. No decisions or writes.',
     inputSchema: object({caseJson:{type:'string',minLength:1,maxLength:4194304},structuralImpact:{type:'boolean'}},['caseJson']),
     annotations:{readOnlyHint:true},
   },
@@ -242,10 +243,17 @@ async function call(name: string, args: ChangeRequest) {
       Object.keys(args).some(k=>!['caseJson','structuralImpact'].includes(k)) ||
       (check!==undefined&&typeof check!=='boolean')) throw Error('Provide caseJson up to 4 MiB and optional structuralImpact boolean')
     const input=JSON.parse(raw)
-    if(input?.format==='arqon.design.v1'){
+    if(input?.format==='arqon.design.v1'||input?.format==='arqon.refine.v1'){
       const {source,program,reply}=input
       if(typeof source!=='string'||(!plugin && await revision(source)!==await revision(await readFile(file!,'utf8'))))
         throw Error('A revisão de base difere do projeto aberto.')
+      if(input.format==='arqon.refine.v1'){
+        const {study,goal}=input
+        if(!reply) return (await reviewDesign(source,study,compile)).prepareRefinement(goal)
+        const step={parentId:goal?.parentId,instruction:goal?.instruction,reply}
+        const refined={...study,refinements:[...(study?.refinements??[]),step]}
+        return (await reviewDesign(source,refined,compile)).report
+      }
       if(!reply){
         const {requestId,baseRevision,base}=await designRequest(source,program,compile)
         return {requestId,baseRevision,base}
@@ -432,7 +440,7 @@ for await (const line of createInterface({ input: process.stdin, crlfDelay: Infi
       result: {
         protocolVersion: versions.mcp,
         capabilities: { tools: {} },
-        serverInfo: { name: 'arqon', version: '1.0.0-rc.18.85' },
+        serverInfo: { name: 'arqon', version: '1.0.0-rc.18.86' },
       },
     })
   else if (method === 'ping') send(id, { result: {} })

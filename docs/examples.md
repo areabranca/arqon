@@ -28,7 +28,7 @@ Use the name in the first column in Studio. Select the link to inspect the sourc
 | [Quinta.arq](../examples/materials.arq) | Three storeys, materials and takeoff |
 | [Physical.arq](../examples/physical.arq) | Explicit walls, openings and slab |
 | [Envelope.arq](../examples/envelope.arq) | Multi-slab envelope and quantity schedule |
-| [DesignHouse.arq](../examples/design-house.arq) and [brief](../examples/design-program.json) | [Compare Codex alternatives](assistente-arquitetura.md) against five design criteria |
+| [DesignHouse.arq](../examples/design-house.arq) and [refinement requests](../examples/design-refinements.json) | [Refine a chosen design](assistente-arquitetura.md#refinar-uma-alternativa) twice, then try a separate branch |
 | [SupportImpact.arq](../examples/support-impact.arq) and [base](../examples/support-base.arq) | [Compare two window positions](impacto-estrutural.md) that preserve the modelled supports |
 | [Coordination.arq](../examples/coordination.arq) | Beam and duct clash |
 | [Networks.arq](../examples/networks.arq) | Water, drainage, gas, electricity and air conditioning with connections |

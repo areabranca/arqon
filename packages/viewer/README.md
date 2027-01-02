@@ -9,7 +9,7 @@ Display a compiled Arqon building in plan or 3D. The viewer runs in a browser wi
 Use matching versions of the viewer and [core](https://www.npmjs.com/package/@areabranca/arqon). Pin both packages because the two rc tags can move at different times.
 
 ```sh
-npm install --save-exact @areabranca/arqon@1.0.0-rc.18.85 @areabranca/arqon-viewer@1.0.0-rc.18.85
+npm install --save-exact @areabranca/arqon@1.0.0-rc.18.86 @areabranca/arqon-viewer@1.0.0-rc.18.86
 ```
 
 ## Load a model
@@ -58,7 +58,7 @@ With React, mount inside an effect and return a cleanup function. See the [React
 Install the two archives from the [release kit](https://github.com/areabranca/arqon/blob/main/docs/distribution.md) in a project next to them.
 
 ```sh
-npm install ../areabranca-arqon-1.0.0-rc.18.85.tgz ../areabranca-arqon-viewer-1.0.0-rc.18.85.tgz
+npm install ../areabranca-arqon-1.0.0-rc.18.86.tgz ../areabranca-arqon-viewer-1.0.0-rc.18.86.tgz
 ```
 
 Apache-2.0 · [Report an issue](https://github.com/areabranca/arqon/issues)

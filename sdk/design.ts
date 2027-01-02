@@ -205,6 +205,32 @@ export async function compareDesign(
   ifc?: ImpactReference,
 ) {
   const req = await designRequest(source, program, compile, ifc)
+  return evaluateDesign(req, reply, compile, ifc)
+}
+
+export function designCandidate(
+  source: string,
+  initial: Model,
+  baseline: string,
+  o: DesignReply['options'][number],
+  id: string,
+  compile: Compiler,
+) {
+  if (!o || !validText(o.label, 72) || !validText(o.intent, 700)) throw Error('Descrição inválida.')
+  const candidate = apply(source, o.edits)
+  const model = project(candidate, compile)
+  if (constraints(candidate, model) !== constraints(baseline, initial))
+    throw Error('Foram alterados dados fixos do projeto.')
+  return { id, label: o.label, intent: o.intent, source: candidate, model }
+}
+
+export async function evaluateDesign(
+  req: DesignRequest,
+  reply: DesignReply,
+  compile: Compiler,
+  ifc?: ImpactReference,
+) {
+  const { source, program } = req
   if (!reply || reply.requestId !== req.requestId)
     throw Error(
       'Pedido desatualizado. Confirme a revisão, o briefing, os custos e a referência IFC.',
@@ -215,101 +241,34 @@ export async function compareDesign(
     size(JSON.stringify(reply)) > 1048576
   )
     throw Error('Reveja o número ou tamanho das alternativas.')
-  const initial = project(source, compile),
-    fixed = constraints(source, initial)
+  const initial = project(source, compile)
   const entries = [
     { id: 'base', label: 'Base', intent: 'Revisão de referência', source, model: initial },
   ]
   const seen = new Set([JSON.stringify(initial.floors)])
   for (const [i, o] of reply.options.entries()) {
     try {
-      if (
-        !o ||
-        !validText(o.label, 72) ||
-        !validText(o.intent, 700) ||
-        entries.some((e) => e.label === o.label)
+      const entry = designCandidate(
+        source,
+        initial,
+        source,
+        o,
+        String.fromCharCode(65 + i),
+        compile,
       )
-        throw Error('Identificação repetida ou descrição inválida.')
-      const candidate = apply(source, o.edits)
-      const model = project(candidate, compile)
-      if (constraints(candidate, model) !== fixed)
-        throw Error('Foram alterados dados fixos do projeto.')
-      const shape = JSON.stringify(model.floors)
+      if (entries.some((e) => e.label === o.label)) throw Error('Identificação repetida.')
+      const shape = JSON.stringify(entry.model.floors)
       if (seen.has(shape)) throw Error('Geometria repetida.')
       seen.add(shape)
-      entries.push({
-        id: String.fromCharCode(65 + i),
-        label: o.label,
-        intent: o.intent,
-        source: candidate,
-        model,
-      })
+      entries.push(entry)
     } catch (e) {
       throw Error('Alternativa ' + (i + 1) + ' · ' + String(e))
     }
   }
   const support = await structuralImpact(source, entries, compile, ifc ? { ifc } : {})
-  const options = entries.map(({ model, source: s, label, intent, id }, i) => {
-    const data = i === 0 ? req.base : inspect(s, model, program)
-    const { brief, site, land, budget } = data
-    const impact = support.options[i]!
-    const conflicts = brief.checks
-      .filter((r) => r.status === 'fail' && r.priority === 'required')
-      .map((r) => 'Programa · ' + r.label)
-    const pending = [
-      ...data.notes,
-      ...brief.checks.filter((r) => r.status === 'unknown').map((r) => 'Confirmar · ' + r.label),
-    ]
-    if (!site) pending.push('Parcela e parâmetros por verificar')
-    if (site) {
-      for (const e of site.edges) if (!e.within) conflicts.push('Afastamento · lado ' + e.edge)
-      for (const [name, c] of Object.entries(site.checks)) {
-        if (c.within === false) conflicts.push('Parcela · ' + name)
-        if (c.within === null) pending.push('Parcela · ' + name)
-      }
-      pending.push(...site.warnings)
-    }
-    if (!site?.municipal) pending.push('PDM por verificar')
-    else {
-      for (const f of site.municipal.findings) {
-        if (f.status === 'outside') conflicts.push('PDM · ' + f.label)
-        else if (f.status !== 'within') pending.push('PDM · ' + f.label)
-      }
-      if (i > 0) pending.push('Revalidar as declarações do PDM para esta geometria')
-    }
-    if (!land?.complete) pending.push(land ? 'Levantamento parcial' : 'Terreno sem medição')
-    if (budget.balanceEUR === null) pending.push('Sem referência de orçamento')
-    else if (budget.balanceEUR < 0) conflicts.push('Acima do orçamento indicativo')
-    if (impact.status === 'changed') conflicts.push('Alteração dos apoios')
-    if (impact.summary.remainingInterferences) conflicts.push('Interferências com a estrutura')
-    const coverage = impact.coverage
-    if (
-      !coverage.baseMembers ||
-      !coverage.baseContacts ||
-      coverage.beforeGaps.length ||
-      coverage.afterGaps.length ||
-      coverage.beforeOmitted.length ||
-      coverage.afterOmitted.length
-    )
-      pending.push('Cobertura estrutural incompleta')
-    return {
-      id,
-      label,
-      intent,
-      revision: impact.candidateRevision,
-      ...data,
-      conflicts,
-      pending,
-      structure: {
-        status: impact.status,
-        summary: impact.summary,
-        affected: impact.affected,
-        interferences: impact.interferences,
-        contacts: impact.contacts,
-        coverage: impact.coverage,
-      },
-    }
-  })
+  const options = entries.map((entry, i) =>
+    measureDesign(entry, program, support.options[i]!, i === 0 ? req.base : undefined),
+  )
   return {
     entries,
     report: {
@@ -324,4 +283,75 @@ export async function compareDesign(
     },
   }
 }
+export function measureDesign(
+  {
+    id,
+    label,
+    intent,
+    model,
+    source,
+  }: { id: string; label: string; intent: string; model: Model; source: string },
+  program: DesignProgram,
+  impact: Awaited<ReturnType<typeof structuralImpact>>['options'][number],
+  data = inspect(source, model, program),
+) {
+  const { brief, site, land, budget } = data
+  const conflicts = brief.checks
+    .filter((r) => r.status === 'fail' && r.priority === 'required')
+    .map((r) => 'Programa · ' + r.label)
+  const pending = [
+    ...data.notes,
+    ...brief.checks.filter((r) => r.status === 'unknown').map((r) => 'Confirmar · ' + r.label),
+  ]
+  if (!site) pending.push('Parcela e parâmetros por verificar')
+  if (site) {
+    for (const e of site.edges) if (!e.within) conflicts.push('Afastamento · lado ' + e.edge)
+    for (const [name, c] of Object.entries(site.checks)) {
+      if (c.within === false) conflicts.push('Parcela · ' + name)
+      if (c.within === null) pending.push('Parcela · ' + name)
+    }
+    pending.push(...site.warnings)
+  }
+  if (!site?.municipal) pending.push('PDM por verificar')
+  else {
+    for (const f of site.municipal.findings) {
+      if (f.status === 'outside') conflicts.push('PDM · ' + f.label)
+      else if (f.status !== 'within') pending.push('PDM · ' + f.label)
+    }
+    if (id !== 'base') pending.push('Revalidar as declarações do PDM para esta geometria')
+  }
+  if (!land?.complete) pending.push(land ? 'Levantamento parcial' : 'Terreno sem medição')
+  if (budget.balanceEUR === null) pending.push('Sem referência de orçamento')
+  else if (budget.balanceEUR < 0) conflicts.push('Acima do orçamento indicativo')
+  if (impact.status === 'changed') conflicts.push('Alteração dos apoios')
+  if (impact.summary.remainingInterferences) conflicts.push('Interferências com a estrutura')
+  const coverage = impact.coverage
+  if (
+    !coverage.baseMembers ||
+    !coverage.baseContacts ||
+    coverage.beforeGaps.length ||
+    coverage.afterGaps.length ||
+    coverage.beforeOmitted.length ||
+    coverage.afterOmitted.length
+  )
+    pending.push('Cobertura estrutural incompleta')
+  return {
+    id,
+    label,
+    intent,
+    revision: impact.candidateRevision,
+    ...data,
+    conflicts,
+    pending,
+    structure: {
+      status: impact.status,
+      summary: impact.summary,
+      affected: impact.affected,
+      interferences: impact.interferences,
+      contacts: impact.contacts,
+      coverage: impact.coverage,
+    },
+  }
+}
+
 export type DesignComparison = Awaited<ReturnType<typeof compareDesign>>

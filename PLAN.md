@@ -2,13 +2,17 @@
 
 The [roadmap](ROADMAP.md) covers the longer term. This plan tracks one working milestone and its successor. At each handoff, record what passed, move incomplete work forward explicitly and update both files.
 
-## v1.0.0-rc.18.85 · AI architectural design assistant
+## v1.0.0-rc.18.86 · AI design refinement
 
-[Compare the house studies](docs/assistente-arquitetura.md) using the same brief, price basis, parcel, terrain and supports. Verify that a change to the requested budget invalidates the reply. Try an offline reply before opting into local CLI integration.
+[Refine a chosen alternative](docs/assistente-arquitetura.md#refinar-uma-alternativa) against its parent and the original source. Replay the two changes on B and the independent window change on C. Verify the budget reversal, the retained site declarations, the resolved clash and the study after reloading. The automated CLI test uses a local fixture. Validate live generation separately on an authorised project.
 
 ### Next · Field validation
 
 Compare the four municipal profiles with anonymised files and dated maps. Test the IFC and analysis mapping with a structural engineer on an authorised example. Reconcile one real opening change against the engineer’s revised drawings and calculation results. Validate the ZWCAD kit on Windows with a disposable drawing.
+
+## v1.0.0-rc.18.85 · AI architectural design assistant
+
+[Compare the house studies](docs/assistente-arquitetura.md) using the same brief, price basis, parcel, terrain and supports. Verify that a change to the requested budget invalidates the reply. Try an offline reply before opting into local CLI integration.
 
 ## v1.0.0-rc.18.84 · Structural change impact
 

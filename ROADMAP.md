@@ -2,7 +2,7 @@
 
 Arqon aims to let architects, engineers and AI tools work on the same reviewable building description. The browser should show how a proposed change affects geometry, quantities and other disciplines before anyone accepts it.
 
-See the [implementation plan](PLAN.md) for the next tasks and checks. Versions after v1.0.0-rc.18.85 are proposals. Sequence depends on the evidence at each milestone.
+See the [implementation plan](PLAN.md) for the next tasks and checks. Versions after v1.0.0-rc.18.86 are proposals. Sequence depends on the evidence at each milestone.
 
 ## Implemented in the source tree
 
@@ -136,6 +136,7 @@ See the [implementation plan](PLAN.md) for the next tasks and checks. Versions a
 | 1.0.0-rc.18.83 | [Structural engineering coordination](docs/coordination-ifc.md) with IFC references, analysis links, interference checks and draft review requests |
 | 1.0.0-rc.18.84 | [Structural change impact](docs/impacto-estrutural.md) with one baseline, retained contact areas, IFC conflicts and alternative opening positions |
 | 1.0.0-rc.18.85 | [AI architectural design assistant](docs/assistente-arquitetura.md) for comparing Codex alternatives against the brief, terrain, PDM, budget and existing structure |
+| 1.0.0-rc.18.86 | [AI design refinement](docs/assistente-arquitetura.md#refinar-uma-alternativa) in Studio with natural-language requests, branching history and measured changes to the brief, budget, PDM and existing supports |
 | 1.0.0-rc.18.80 | [Footing and trench excavation](docs/terrain.md), overlapping volumes, backfill, 3D and [Portuguese licensing dates](docs/licenciamento-pt.md) |
 | 1.0.0-rc.18.79 | [Retaining wall foundations and drainage](docs/terrain.md), strip footings, waterproofing, drains, takeoff and IFC4 |
 
