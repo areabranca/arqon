@@ -153,13 +153,27 @@ Quantity maps come from the compiled `.arq` model. They are never measured from 
 
 Export Takeoff CSV or the quantity report from the approved source. If Archicad or ZWCAD later shows a different quantity, reconcile it against Arqon before issue.
 
+### Adjusting a tile layout
+
+Give the floor or wall finish a piece size, for example `tile (1200 mm, 2800 mm)` on its material. Choose **Tile layout** in the viewport or **Bill of quantities → Preview and edit layout**. You can also open a specific face from **Cut list by room and wall → Edit**.
+
+1. Select the floor finish or wall. Floors appear in plan. For an interior elevation, the small room outline highlights the selected wall. Green marks whole pieces and amber marks cut pieces. Check the dimensions around openings and the dashed line of a full suspended ceiling.
+2. Click the drawing, drag the blue marker or enter **Origin X** and **Origin Y** in mm. This is the lower-left corner of a tile, measured from the lower left of the finished surface. The grid repeats on either side of the marker. For a wall, Y starts at the base of the tiling.
+3. Keep the specified orientation at **0°** or turn the grid by **90°**. Set **Joint** in tenths of a millimetre. The default is zero. The pitch includes one joint between adjacent pieces. Very thin joints have a minimum line weight on screen.
+4. Try **Centre X**, **Centre Y** or **Balance cuts**. Centring balances the outer strips within the bounding rectangle. Inspect the remaining cuts at corners, doors and windows separately. Compare the number of new pieces on this face with the order for the full bill line, including its margin.
+5. **Apply to draft** commits all changed faces as one undoable edit. **Reset face** restores the original orientation, zero joint and corner origin for the selected face. **Cancel** discards the preview. Save the reviewed draft to carry the settings to another session.
+
+For example, a 2.80 m high panel on a 3 m wall leaves a 200 mm strip. A 2 mm joint reduces it to 198 mm. **Centre Y** places the next tile at 1501 mm and leaves two 1499 mm courses with a 2 mm joint. The number of cuts can increase even if the order stays the same.
+
+Studio stores each applied pattern as a `// @tileLayout` JSON comment with a surface key and dimensions. Keys use the one-based side number of a wall finish (such as `Ground.BathTiles/2`) or the room's floor finish (`Ground.Bath/floor`). The Studio bill and its CSV use these settings. In the SDK pass a `patterns` map to `billOfQuantities` with these keys and values such as `{xMm: 0, yMm: 1501, rotation: 0, jointMm: 2}`. The annotations leave the compiled geometry and IFC unchanged.
+
 ### Estimating an order
 
 In **Bill of quantities**, set **Margin (%)** between 0 and 100. The default is 5% for m, m² and m³. Unit counts stay unchanged. Select **Prefer specified material waste** to replace the global margin wherever a material declares `waste`. The two allowances never add up. These session settings and the net quantities are recorded in the bill CSV. The SDK equivalent is `billOfQuantities(model, {})`. Omitting the second argument retains the original material-based calculation.
 
-For wall and floor finishes, declare the tile width and height in installation order, for example `tile (1200 mm, 2800 mm)`. Open **Cut list by room and wall** to see how openings and edge cuts affect the order. The estimate starts with a whole tile at the bottom of the wall. A 3 m visible height leaves a 20 cm top strip above a 2.80 m tile. A full suspended ceiling at 2.90 m reduces that visible strip to 10 cm. Quantities still follow the specified tiling height. Review partial ceilings on site or in section.
+With the default layout, a full suspended ceiling at 2.90 m reduces the 20 cm top strip in the example above to 10 cm. Quantities still follow the specified tiling height. Review partial ceilings on site or in section.
 
-By default, each separate cut piece uses a new tile. Optional reuse pairs full-length strips on the same face when both fit and retain opposite factory edges at the internal joints. The estimate keeps cut edges at the perimeter and never rotates pieces. It excludes grout width, saw kerf and pack sizes. Studio flags oblique floors and overly complex layouts estimated by area only.
+By default, each separate cut piece uses a new tile. Optional reuse pairs full-length strips on the same face when both fit and retain opposite factory edges at the internal joints. Offcuts keep their orientation. The estimate includes the specified joint width and excludes saw kerf and pack sizes. Studio flags oblique floors and overly complex layouts estimated by area only.
 
 The cut list shows stock before the margin. Studio applies the margin per bill line and floor, then rounds up to whole tiles. On a 2.80 m wide, 3 m high wall without openings, the format above needs three pieces across and three more for the top. With 5% reserve, order seven. The purchase area and cost use those seven whole tiles. The net area remains 8.40 m².
 

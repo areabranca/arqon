@@ -1,4 +1,7 @@
 import { displayNames, finishKey, nameEdits } from './element-names'
+import { patternEdits, tilePatterns } from './tile-patterns'
+import { TilePlanner } from './TilePlanner'
+import { billOfQuantities } from '../sdk/bill'
 import { NameEditor, Rename } from './ElementName'
 import { materialLabel } from '../web/labels.js'
 import {DesignAssistant} from './DesignAssistant'
@@ -552,6 +555,17 @@ function Studio() {
   const [sources, setSources] = useState(new Map<string, Imported>())
   const source = doc.current.good
   const labels = useMemo(()=>displayNames(source),[source])
+  const patterns = useMemo(() => tilePatterns(source), [source])
+  const [tileTarget, setTileTarget] = useState<string | null>(null)
+  const [purchase, setPurchase] = useState({ margin: '5', reuse: false, preferMaterial: false })
+  const hasTiles = data.model.materials.some((m) => m.tileSize)
+  const orderOptions = useMemo(() => {
+    const n = Number(purchase.margin.replace(',', '.'))
+    const valid = !!purchase.margin.trim() && Number.isFinite(n) && n >= 0 && n <= 100
+    return { patterns, valid, reuseCompatibleCuts:purchase.reuse, useMaterialWaste:purchase.preferMaterial, marginPercent:valid?n:5 }
+  }, [patterns, purchase])
+  const layoutRows = useMemo(() => tileTarget === null ? [] :
+    billOfQuantities(data.model, orderOptions), [data.model, tileTarget, orderOptions])
   const [engineering,openEngineering]=useState(false)
   const [overlayIFC,showEngineering]=useState<EngineeringOverlay|null>(null)
   const engineeringView=overlayIFC?.source===source&&!previewing&&!issue?overlayIFC:null
@@ -1050,6 +1064,7 @@ function Studio() {
         </div>
         <div className="spacer" />
         <Workspace layout={layout} change={change} actions={[
+          ...(!issue&&!previewing?[[t('Tile layout · Walls and floors','Paginação · Revestimentos e pavimentos'),()=>setTileTarget(key),'juntas recortes remates grelha cerâmica tiles grout pattern'] as [string,()=>void,string]]:[]),
           ...(!issue&&!previewing?[['CAD 2D · DXF · Drawings',()=>setCad(true)] as [string,()=>void]]:[]),
           [t('Terrain · Import survey DXF / XYZ / CSV','Terreno · Importar levantamento DXF / XYZ / CSV'),()=>openMode('terrain','survey')],
           ...(activeModel.routingMm?.terrain?[[t('Terrain · Building pads, slopes and retaining walls','Terreno · Plataformas, taludes e muros de suporte'),()=>openMode('terrain','grading'),'cut fill grading pad TIN cota escavação aterro implantação desenhar polígono poligonal inclinada pendente polygon draw slope cotas por vértice multi-slope muro reentrante retaining wall perfil altura variável sapata impermeabilização dreno drenagem brita geotêxtil footing waterproofing drain'] as [string,()=>void,string]]:[]),
@@ -1136,6 +1151,17 @@ function Studio() {
         showFiles(false)
         setTab('Studies');setPane('Inspect')
       }}/>}
+      {tileTarget !== null && !issue && !previewing && (
+        <TilePlanner key={'tile:'+docName} model={data.model} rows={layoutRows} target={tileTarget} labels={labels} reuse={purchase.reuse}
+          close={() => setTileTarget(null)}
+          apply={(changes) => {
+            const edits = patternEdits(source, changes)
+            const next = edits.reduceRight((s,e) => s.slice(0,e.start) + e.text + s.slice(e.end), source)
+            if (!result(next).success || editor.current?.model.getValue() !== source) return false
+            commit(source, edits)
+            return true
+          }}/>
+      )}
       <Engineering key={docName} design={openDesign} compare={showStructures} source={source} model={data.model} compile={compile} linked={local} alignment={link?.alignment}
         open={engineering&&!issue&&!previewing} close={()=>openEngineering(false)} show={showEngineering}/>
       {design&&!issue&&<DesignAssistant key={source} source={source} compile={compile} show={showPreview} close={()=>openDesign(false)} ifc={typeof design==='object'?design:undefined}/>}
@@ -1195,6 +1221,7 @@ function Studio() {
         <div className="viewer">
           <Viewport host={host}><Visibility drawing={()=>viewer.current?.sectionDrawing()} layers={layers} update={updateLayers} disciplines={disciplines} /></Viewport>
           <div className="view-actions">
+            {hasTiles&&!issue&&!previewing&&<button className="study-open" onClick={()=>setTileTarget(key)}>{t('Tile layout','Paginação')}</button>}
             {!issue&&data.model.floors.some(f=>f.forms?.some(g=>g.detailing||g.pitch))&&<Authoring viewer={viewer} host={host} source={source} model={data.model} selected={key} hit={pickedSurface} compile={result} preview={showPreview} commit={commit}/>}
             <button className="study-open" aria-pressed={tab==='Studies'} onClick={()=>{setTab(tab==='Studies'?'Explorer':'Studies');setPane('Inspect')}}>{t('Studies','Estudos')}</button>
             {hasExcavation&&<button className="study-open" data-open-excavation onClick={()=>openMode('terrain','excavation')}>{t('Excavation','Escavação')}</button>}
@@ -1503,7 +1530,8 @@ function Studio() {
             commit={commit}
           />
         )}
-        <Bill key={docName} labels={labels} model={data.model} disabled={!!issue || previewing} />
+        <Bill key={docName} labels={labels} model={data.model} disabled={!!issue || previewing}
+          options={orderOptions} editLayout={setTileTarget} purchase={purchase} setPurchase={setPurchase}/>
         {data.model.floors.some((f) => f.ceilings?.length || f.underfloor?.length) && (
           <Interiors model={data.model} disabled={!!issue || previewing} />
         )}

@@ -1,4 +1,4 @@
-import type { TileLayout } from '../sdk/bill.js'
+import { surfaceKey, type TileLayout } from '../sdk/bill.js'
 import { t, locale } from '../web/locale'
 import { finishKey } from './element-names'
 
@@ -6,19 +6,22 @@ const cm = (mm: number) => (mm / 10).toLocaleString(locale() === 'pt' ? 'pt-PT' 
 export function CutList({
   layouts,
   labels,
+  editLayout,
 }: {
   layouts: TileLayout[]
   labels: Map<string, string>
+  editLayout: (key: string) => void
 }) {
   if (!layouts.length) return null
   const warnings = new Map<string, string>()
   const title = (l: TileLayout) =>
     labels.get(l.edge === null ? finishKey(l.element) : l.element) ?? l.element
   for (const l of layouts) {
-    const place = l.room + ' · ' + title(l)
+    const place =
+      l.room + ' · ' + title(l) + (l.edge === null ? '' : t(' · Side ', ' · Lado ') + (l.edge + 1))
     if (l.topTrimMm)
       warnings.set(
-        l.element,
+        surfaceKey(l.element, l.edge),
         place +
           ' — ' +
           t('top strip of ', 'remate superior de ') +
@@ -62,14 +65,20 @@ export function CutList({
           </ul>
         </div>
       )}
+      <button
+        style={{ marginTop: 10 }}
+        onClick={() => editLayout(surfaceKey(layouts[0]!.element, layouts[0]!.edge))}
+      >
+        {t('Preview and edit layout', 'Ver e ajustar paginação')}
+      </button>
       <details className="cut-list">
         <summary>
           {t('Cut list by room and wall', 'Cortes por compartimento e parede')} · {layouts.length}
         </summary>
         <p>
           {t(
-            'Start with a whole tile at the bottom, in the declared orientation. Keep factory edges at joints and cut edges at the perimeter. No joint width, saw kerf or rotation. Counts exclude the margin.',
-            'Comece em baixo com uma peça inteira na orientação declarada. Mantenha os bordos de fábrica nas juntas e os cortes nos remates. Sem espessura de junta, perda de serra ou rotação. Contagem antes da margem.',
+            'The grid follows the selected origin, orientation and joint width. Keep factory edges at joints and cut edges at the perimeter. Counts exclude the margin and saw kerf.',
+            'A grelha segue a origem, a orientação e a espessura de junta escolhidas. Mantenha os bordos de fábrica nas juntas e os cortes nos remates. Contagem antes da margem, sem perda de serra.',
           )}
         </p>
         <div className="bill-scroll">
@@ -81,10 +90,12 @@ export function CutList({
                   t('Finish', 'Acabamento'),
                   t('Side', 'Lado'),
                   t('Tile (mm)', 'Peça (mm)'),
+                  t('Joint (mm)', 'Junta (mm)'),
                   t('Cuts', 'Recortes'),
                   t('Reused', 'Aproveitados'),
                   t('Stock', 'Peças novas'),
                   t('Top strip', 'Remate superior'),
+                  t('Layout', 'Paginação'),
                 ].map((h) => (
                   <th key={h}>{h}</th>
                 ))}
@@ -99,10 +110,18 @@ export function CutList({
                   <td>
                     {l.tileWidthMm} × {l.tileHeightMm}
                   </td>
+                  <td>{l.areaOnly ? '—' : l.pattern.jointMm}</td>
                   <td>{l.areaOnly ? '—' : l.cuts}</td>
                   <td>{l.areaOnly ? '—' : l.reused}</td>
                   <td>{l.areaOnly ? '—' : l.pieces - l.reused}</td>
                   <td>{l.topTrimMm ? cm(l.topTrimMm) : '—'}</td>
+                  <td>
+                    {!l.areaOnly && (
+                      <button onClick={() => editLayout(surfaceKey(l.element, l.edge))}>
+                        {t('Edit', 'Ajustar')}
+                      </button>
+                    )}
+                  </td>
                 </tr>
               ))}
             </tbody>

@@ -422,3 +422,40 @@ test('profile wall openings use the same identifiers in Explorer and the purchas
     assert.ok(rows.some((r) => r.item === kind && r.elements.includes(key)))
   }
 })
+
+test('tile patterns survive reopening, preserve independent faces and reset without changing geometry', async () => {
+  const { patternEdits, tilePatterns } = await import('../studio/tile-patterns.js')
+  const { defaultPattern } = await import('../sdk/tile-layout.js')
+  const original = readFileSync('examples/points.arq', 'utf8').trimEnd().replaceAll('\n', '\r\n')
+  const apply = (s: string, changes: Parameters<typeof patternEdits>[1]) =>
+    patternEdits(s, changes).reduceRight(
+      (source, e) => source.slice(0, e.start) + e.text + source.slice(e.end),
+      s,
+    )
+  const first = { ...defaultPattern, xMm: 140.5, jointMm: 1.5 },
+    second = { ...defaultPattern, rotation: 90 as const }
+  const entries = new Map([
+    ['Ground.BathTiles/1', first],
+    ['Ground.BathTiles/2', second],
+    ['Ground.Bath/floor', second],
+  ])
+  const next = apply(original, entries)
+  assert.deepEqual(tilePatterns(next), entries)
+  assert.deepEqual(parse(next), parse(original))
+  const reset = apply(
+    next,
+    new Map([
+      ['Ground.BathTiles/1', defaultPattern],
+      ['Ground.Bath/floor', first],
+    ]),
+  )
+  const after = tilePatterns(reset)
+  assert.equal(after.size, 2)
+  assert.equal(after.get('Ground.BathTiles/2')?.rotation, 90)
+  assert.equal(after.get('Ground.Bath/floor')?.xMm, 140.5)
+  assert.equal(
+    tilePatterns('// @tileLayout ["foo",{"rotation":45}]\n// @tileLayout invalid').size,
+    0,
+  )
+  assert.equal(reset.replaceAll('\r\n', '').includes('\n'), false)
+})

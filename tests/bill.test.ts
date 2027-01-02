@@ -242,3 +242,89 @@ test('a shared finish includes stock for both orthogonal and oblique rooms', () 
   assert.equal(b!.pieces, Math.ceil(floor.quantity - 2.1 * 2.1))
   assert.equal(floor.pieces, 9 + b!.pieces)
 })
+
+test('joint dimensions, centring and rotation affect the selected surface and the order', async () => {
+  const { centredOrigin, tileEnds, arrangeTiles, defaultPattern } = await import(
+    '../sdk/tile-layout.js'
+  )
+  const m = finishStudy(facing)
+  const pattern = { ...defaultPattern, jointMm: 2 }
+  const patterns = new Map([['Ground.Face/1', pattern]])
+  const bill = billOfQuantities(m, { patterns, marginPercent: 0 })
+  const wall = bill.find((r) => r.item === 'wall_tiles')!.layouts![0]!
+  assert.equal(wall.topTrimMm, 198)
+  assert.equal(bill.find((r) => r.item === 'floor_finish')!.layouts![0]!.pattern.jointMm, 0)
+  const yMm = centredOrigin(3000, 2800, 2)
+  assert.equal(yMm, 1501)
+  assert.deepEqual(tileEnds(3000, 2800, yMm, 2), { first: 1499, last: 1499 })
+  const shifted = arrangeTiles(wall, { ...pattern, yMm }, true)
+  assert.equal(shifted.topTrimMm, 1499)
+  assert.equal(shifted.reused, 0)
+  const rotated = arrangeTiles(wall, { ...pattern, rotation: 90 }, false)
+  assert.equal(rotated.tileHeightMm, 1200)
+  assert.equal(rotated.tileWidthMm, 2800)
+  assert.equal(rotated.topTrimMm, 596)
+  assert.equal(rotated.pieces, 3)
+  assert.deepEqual(arrangeTiles(rotated, pattern, false), wall)
+  assert.equal(centredOrigin(2402, 1200, 2), 0)
+  assert.equal(centredOrigin(800, 1200, 1.5), 0)
+  assert.deepEqual(tileEnds(3000, 2800, 0, 1.5), { first: 2800, last: 198.5 })
+})
+
+test('grout between complete tiles is not charged as an extra piece', () => {
+  const m = model(house('', 'room A { at (0 m,0 m) size (602 mm,602 mm) finish Tile }'))
+  const patterns = new Map([
+    ['Ground.A/floor', { rotation: 0 as const, xMm: 0, yMm: 0, jointMm: 2 }],
+  ])
+  const order = billOfQuantities(m, { patterns, marginPercent: 0 }).find(
+    (r) => r.item === 'floor_finish',
+  )!
+  assert.equal(order.pieces, 4)
+  assert.equal(order.layouts![0]!.cuts, 0)
+  assert.equal(order.purchaseArea, 0.16)
+  assert.equal(order.costEUR, 1.6)
+  assert.equal(billOfQuantities(m, { patterns }).find((r) => r.item === 'floor_finish')!.pieces, 5)
+})
+
+test('offset grids keep opposite factory edges, and openings face the room', async () => {
+  const { arrangeTiles, defaultPattern } = await import('../sdk/tile-layout.js')
+  const m = finishStudy(
+    'window Side { host Front offset 300 mm width 500 mm height 1 m sill 1 m } ' + facing,
+  )
+  const wall = billOfQuantities(m, {}).find((r) => r.item === 'wall_tiles')!.layouts![0]!
+  assert.deepEqual(wall.holes, [{ left: 1700, right: 2200, bottom: 1000, top: 2000 }])
+  const face = { ...wall, widthMm: 1600, heightMm: 2800, visibleHeightMm: 2800, holes: [] }
+  const p = { ...defaultPattern, xMm: 200 }
+  const fresh = arrangeTiles(face, p, false)
+  assert.equal(fresh.pieces, 3)
+  assert.equal(fresh.cuts, 2)
+  assert.equal(arrangeTiles(face, p, true).reused, 1)
+  assert.equal(arrangeTiles(face, { ...p, xMm: 1400 }, true).reused, 1)
+  assert.throws(() => arrangeTiles(face, { ...p, jointMm: -1 }, true), RangeError)
+  assert.throws(() => arrangeTiles(face, { ...p, xMm: NaN }, true), RangeError)
+})
+
+test('compressed bands match enumerating an offset grid with fractional joints', async () => {
+  const { arrangeTiles } = await import('../sdk/tile-layout.js')
+  const wall = billOfQuantities(finishStudy(facing), {}).find((r) => r.item === 'wall_tiles')!
+    .layouts![0]!
+  const source = { ...wall, tileWidthMm: 200, tileHeightMm: 150 }
+  for (const rotation of [0, 90] as const)
+    for (const jointMm of [0, 1.5, 2])
+      for (const xMm of [0, 1, 92.4, 400, 700.2]) {
+        const yMm = 202.5
+        const l = arrangeTiles(source, { xMm, yMm, jointMm, rotation }, false)
+        let pieces = 0,
+          cuts = 0
+        const w = l.tileWidthMm * 10,
+          h = l.tileHeightMm * 10,
+          g = jointMm * 10
+        for (let x = xMm * 10 - 10 * (w + g); x < 24000; x += w + g)
+          for (let y = yMm * 10 - 10 * (h + g); y < 30000; y += h + g) {
+            if (x + w <= 0 || y + h <= 0) continue
+            pieces++
+            if (x < 0 || y < 0 || x + w > 24000 || y + h > 30000) cuts++
+          }
+        assert.deepEqual([l.pieces, l.cuts], [pieces, cuts])
+      }
+})

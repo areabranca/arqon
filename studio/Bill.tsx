@@ -2,7 +2,13 @@ import { CutList } from './CutList'
 import { finishKey } from './element-names'
 import { useMemo, useRef, useState } from 'react'
 import type { BoxType, Model, PointType, ServiceSystem, ShutterType } from '../sdk/model.js'
-import { billOfQuantities, type BillChapter, type BillItem, type BillRow } from '../sdk/bill.js'
+import {
+  billOfQuantities,
+  type BillChapter,
+  type BillItem,
+  type BillRow,
+  type PurchaseOptions,
+} from '../sdk/bill.js'
 import { locale, t } from '../web/locale'
 import { boxLabel, pointLabel, shutterLabel } from './services'
 import { materialLabel, systemLabel, translatedSystemLabel } from '../web/labels'
@@ -102,28 +108,26 @@ export function Bill({
   model,
   disabled,
   labels,
+  options,
+  editLayout,
+  purchase,
+  setPurchase,
 }: {
   model: Model
   disabled: boolean
   labels: Map<string, string>
+  options: PurchaseOptions & { valid: boolean }
+  editLayout: (key: string) => void
+  purchase: { margin: string; reuse: boolean; preferMaterial: boolean }
+  setPurchase: (v: typeof purchase) => void
 }) {
   const dialog = useRef<HTMLDialogElement>(null)
   const [open, setOpen] = useState(false)
-  const [margin, setMargin] = useState('5')
-  const [reuse, setReuse] = useState(false)
-  const [preferMaterial, setPreferMaterial] = useState(false)
-  const percent = Number(margin.replace(',', '.'))
-  const valid = !!margin.trim() && Number.isFinite(percent) && percent >= 0 && percent <= 100
+  const { margin, reuse, preferMaterial } = purchase
+  const { valid } = options
   const all = useMemo(
-    () =>
-      open
-        ? billOfQuantities(model, {
-            marginPercent: valid ? percent : 5,
-            useMaterialWaste: preferMaterial,
-            reuseCompatibleCuts: reuse,
-          })
-        : undefined,
-    [model, open, percent, valid, reuse, preferMaterial],
+    () => (open ? billOfQuantities(model, options) : undefined),
+    [model, open, options],
   )
   const display = (r: BillRow) =>
     [
@@ -266,14 +270,14 @@ export function Bill({
                   max="100"
                   value={margin}
                   aria-invalid={!valid}
-                  onChange={(e) => setMargin(e.target.value)}
+                  onChange={(e) => setPurchase({ ...purchase, margin: e.target.value })}
                 />
               </label>
               <label>
                 <input
                   type="checkbox"
                   checked={preferMaterial}
-                  onChange={(e) => setPreferMaterial(e.target.checked)}
+                  onChange={(e) => setPurchase({ ...purchase, preferMaterial: e.target.checked })}
                 />
                 {t('Prefer specified material waste', 'Usar a margem do material quando definida')}
               </label>
@@ -281,7 +285,7 @@ export function Bill({
                 <input
                   type="checkbox"
                   checked={reuse}
-                  onChange={(e) => setReuse(e.target.checked)}
+                  onChange={(e) => setPurchase({ ...purchase, reuse: e.target.checked })}
                 />
                 {t('Reuse only matching factory edges', 'Reaproveitar só com bordos compatíveis')}
               </label>
@@ -299,7 +303,11 @@ export function Bill({
                     'A margem aplica-se às medições em m, m² e m³. O custo dos revestimentos com formato definido considera peças inteiras.',
                   )}
                 </p>
-                <CutList layouts={chosen.flatMap((r) => r.layouts ?? [])} labels={labels} />
+                <CutList
+                  layouts={chosen.flatMap((r) => r.layouts ?? [])}
+                  labels={labels}
+                  editLayout={editLayout}
+                />
                 <div className="bill-scroll">
                   <table>
                     <thead>

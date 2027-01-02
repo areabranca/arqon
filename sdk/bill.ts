@@ -26,14 +26,15 @@ import { slabs } from './details.js'
 import { installationSchedule } from './installation.js'
 import { circuitSystem, isCable, runLength, systemDiscipline } from './services.js'
 import { roomSurfaces, tiledSurfaces } from './surfaces.js'
-import { floorLayout, wallLayout, type TileLayout } from './tile-layout.js'
-export type { TileLayout } from './tile-layout.js'
+import { floorLayout, wallLayout, type TileLayout, type TilePatterns } from './tile-layout.js'
+export { surfaceKey, type TileLayout, type TilePattern, type TilePatterns } from './tile-layout.js'
 
 /** Studio purchase estimate. Omit the options object for the legacy net bill. */
 export interface PurchaseOptions {
   marginPercent?: number
   useMaterialWaste?: boolean
   reuseCompatibleCuts?: boolean
+  patterns?: TilePatterns
 }
 
 export const billChapters = [
@@ -288,7 +289,7 @@ export function billOfQuantities(model: Model, purchase?: PurchaseOptions): Bill
       const tile = materials.get(t.material)?.tileSize
       if (purchase && row && tile) {
         for (const face of faces)
-          if (face.area > 0) addLayout(row, wallLayout(floor, t, face, tile, reuse), face.area)
+          if (face.area > 0) addLayout(row, wallLayout(floor, t, face, tile, reuse, purchase.patterns), face.area)
       }
       if (t.base === 0)
         for (const e of t.edges) tiled.set(t.room, (tiled.get(t.room) ?? new Set()).add(e))
@@ -302,7 +303,7 @@ export function billOfQuantities(model: Model, purchase?: PurchaseOptions): Bill
       const row = add('floors', 'floor_finish', floor.name, 'm2', area - well, key, { material: room.finish })
       const tile = room.finish && materials.get(room.finish)?.tileSize
       if (purchase && row && tile)
-        addLayout(row, floorLayout(floor, room.name, edges, tile, reuse), area - well)
+        addLayout(row, floorLayout(floor, room.name, edges, tile, reuse, purchase.patterns), area - well)
       if (room.kind !== 'room') continue
       const skirting = edges.reduce(
         (n, e, i) =>
@@ -563,7 +564,9 @@ export function billOfQuantities(model: Model, purchase?: PurchaseOptions): Bill
       const tile = row.unit === 'm2' ? material?.tileSize : null
       const stock = row.layouts?.reduce((n, l) => n + l.pieces - l.reused, 0)
       const byArea = tile ? withWaste / (tile[0] * tile[1]) : 0
-      const pieces = tile ? Math.ceil(round(Math.max(byArea, (stock ?? 0) * waste), 6)) : null
+      // Joints occupy part of the net surface. The cut count already accounts
+      // for them, so dividing the entire area by tile area can over-order.
+      const pieces = tile ? Math.ceil(round(stock === undefined ? byArea : stock * waste, 6)) : null
       if (purchase && tile && pieces !== null)
         row.purchaseArea = round(pieces * tile[0] * tile[1], 6)
       // Layers priced by volume keep the price from the compiled takeoff.

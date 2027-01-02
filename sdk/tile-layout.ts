@@ -1,6 +1,33 @@
 import type { Floor, Tiling } from './model.js'
 import type { RoomSurfaces, tiledSurfaces } from './surfaces.js'
 
+/** Tile origins are lower-left tile corners, local to the finished face, in mm. */
+export interface TilePattern {
+  xMm: number
+  yMm: number
+  rotation: 0 | 90
+  jointMm: number
+}
+export const defaultPattern: TilePattern = { xMm: 0, yMm: 0, rotation: 0, jointMm: 0 }
+export type TilePatterns = ReadonlyMap<string, TilePattern>
+export const surfaceKey = (element: string, edge: number | null) =>
+  element + '/' + (edge === null ? 'floor' : edge + 1)
+
+export function validPattern(p: unknown): p is TilePattern {
+  if (!p || typeof p !== 'object') return false
+  const { xMm: x, yMm: y, rotation, jointMm: g } = p as TilePattern
+  return (
+    (rotation === 0 || rotation === 90) &&
+    [x, y, g].every(
+      (v) => typeof v === 'number' && Number.isSafeInteger(v * 10) && v >= 0 && v <= 1e8,
+    ) &&
+    g <= 50
+  )
+}
+
+export type TileRect = { left: number; right: number; bottom: number; top: number }
+/** Adjacent tiles with the same treatment form a single region on the drawing. */
+export type TileRegion = TileRect & { cut: boolean }
 export interface TileLayout {
   element: string
   room: string
@@ -8,8 +35,11 @@ export interface TileLayout {
   edge: number | null
   widthMm: number
   heightMm: number
+  /** Piece dimensions after applying the selected rotation. */
   tileWidthMm: number
   tileHeightMm: number
+  pattern: TilePattern
+  holes: TileRect[]
   /** Full tiles plus pieces to cut, before reuse and reserve. */
   pieces: number
   cuts: number
@@ -21,26 +51,60 @@ export interface TileLayout {
   areaOnly: boolean
 }
 
-type Rect = { left: number; right: number; bottom: number; top: number }
+type Rect = TileRect
 type Stock = [size: number, count: number][]
 const mm = (v: number) => Math.round(v * 1000)
 const order = (a: number, b: number) => a - b
 
-// Break only at tile boundaries adjacent to an opening or a terminal cut.
-// A large uninterrupted grid therefore needs just one representative cell.
-function bands(length: number, pitch: number, limits: number[]) {
-  const end = Math.ceil(length / pitch)
-  const indices = new Set([0, end, Math.floor(length / pitch)])
-  for (const x of limits) {
-    indices.add(Math.floor(x / pitch))
-    indices.add(Math.ceil(x / pitch))
+/** Centres the fewest courses that cover the span, avoiding two small end cuts. */
+export function centredOrigin(span: number, piece: number, joint: number) {
+  const pitch = Math.round((piece + joint) * 10)
+  const n = Math.ceil(Math.round((span + joint) * 10) / pitch)
+  if (n <= 1 || n * pitch === Math.round((span + joint) * 10)) return 0
+  return Math.round((Math.round((span + joint) * 10) - (n - 2) * pitch) / 2) / 10
+}
+
+// Work in tenths of a millimetre so a 1.5 mm joint never creates phantom pieces.
+// Keep the original bounds for factory edges on the first, clipped tile. Split
+// repetitions only at openings and perimeter cuts, even for mosaic-sized tiles.
+function bands(length: number, size: number, origin: number, gap: number, limits: number[]) {
+  const pitch = size + gap
+  const first = Math.floor((-origin - size) / pitch) + 1
+  const end = Math.ceil((length - origin) / pitch)
+  const indices = new Set([first, end])
+  for (const x of [0, length, ...limits]) {
+    const i = Math.floor((x - origin) / pitch)
+    indices.add(i)
+    indices.add(i + 1)
   }
-  const a = [...indices].filter((i) => i >= 0 && i <= end).sort(order)
-  return a.slice(1).map((next, i) => ({
-    start: a[i]! * pitch,
-    end: Math.min(length, (a[i]! + 1) * pitch),
-    count: next - a[i]!,
-  }))
+  const a = [...indices].filter((i) => i >= first && i <= end).sort(order)
+  return a.slice(1).map((next, i) => {
+    const start = origin + a[i]! * pitch
+    return {
+      start,
+      end: start + size,
+      count: next - a[i]!,
+      last: origin + (next - 1) * pitch + size,
+    }
+  })
+}
+
+/** Boundary piece lengths in the bounding rectangle. Zero means the edge hits grout. */
+export function tileEnds(span: number, piece: number, origin: number, gap: number) {
+  const length = Math.round(span * 10)
+  const runs = bands(
+    length,
+    Math.round(piece * 10),
+    Math.round(origin * 10),
+    Math.round(gap * 10),
+    [],
+  )
+  const a = runs[0],
+    b = runs.at(-1)
+  return {
+    first: a && a.start <= 0 ? Math.min(length, a.end) / 10 : 0,
+    last: b && b.last >= length ? (length - Math.max(0, b.last - Math.round(piece * 10))) / 10 : 0,
+  }
 }
 
 // Subtract openings, keeping a continuous notched piece together. A through
@@ -115,49 +179,101 @@ function layout(
   heightMm: number,
   holes: Rect[],
   reuse: boolean,
+  patterns?: TilePatterns,
   visibleHeightMm = heightMm,
   partialCeiling = false,
   areaOnly = false,
 ): TileLayout {
-  const [w, h] = size.map(mm) as [number, number]
+  const pattern = patterns?.get(surfaceKey(element, edge)) ?? defaultPattern
+  return arrangeTiles(
+    {
+      element,
+      room,
+      edge,
+      widthMm,
+      heightMm,
+      holes,
+      tileWidthMm: mm(size[0]),
+      tileHeightMm: mm(size[1]),
+      pattern: defaultPattern,
+      pieces: 0,
+      cuts: 0,
+      reused: 0,
+      topTrimMm: 0,
+      visibleHeightMm,
+      partialCeiling,
+      areaOnly,
+    },
+    pattern,
+    reuse,
+  )
+}
+
+/** The drawing and the order use the same clipping, offsets and factory edges. */
+export function arrangeTiles(
+  source: TileLayout,
+  pattern: TilePattern,
+  reuse: boolean,
+  regions?: TileRegion[],
+): TileLayout {
+  if (!validPattern(pattern)) throw new RangeError('Invalid tile layout')
+  const flip = source.pattern.rotation !== pattern.rotation
   const out: TileLayout = {
-    element,
-    room,
-    edge,
-    widthMm,
-    heightMm,
-    tileWidthMm: w,
-    tileHeightMm: h,
+    ...source,
+    pattern,
+    tileWidthMm: flip ? source.tileHeightMm : source.tileWidthMm,
+    tileHeightMm: flip ? source.tileWidthMm : source.tileHeightMm,
     pieces: 0,
     cuts: 0,
     reused: 0,
     topTrimMm: 0,
-    visibleHeightMm,
-    partialCeiling,
-    areaOnly,
   }
+  if (out.areaOnly) return { ...out, pieces: source.pieces }
+  const width = out.widthMm * 10,
+    height = out.heightMm * 10,
+    visible = out.visibleHeightMm * 10
+  const w = out.tileWidthMm * 10,
+    h = out.tileHeightMm * 10,
+    g = pattern.jointMm * 10
   const left: Stock = [],
     right: Stock = [],
     bottom: Stock = [],
     top: Stock = []
-  if (areaOnly || !w || !h) return { ...out, areaOnly: true }
+  if (!w || !h || g >= Math.min(w, h)) return { ...out, areaOnly: true }
+  const holes = out.holes.map((r) => ({
+    left: r.left * 10,
+    right: r.right * 10,
+    bottom: r.bottom * 10,
+    top: r.top * 10,
+  }))
   const xs = bands(
-    widthMm,
+    width,
     w,
+    pattern.xMm * 10,
+    g,
     holes.flatMap((r) => [r.left, r.right]),
   )
   const ys = bands(
-    heightMm,
+    height,
     h,
+    pattern.yMm * 10,
+    g,
     holes.flatMap((r) => [r.top, r.bottom]),
   )
-  // Never expand a pathological plan into an unbounded cut list.
   if (xs.length * ys.length * Math.max(1, holes.length) > 500000) return { ...out, areaOnly: true }
   for (const x of xs)
     for (const y of ys) {
-      const cell = { left: x.start, right: x.end, bottom: y.start, top: y.end }
+      const cell = {
+        left: Math.max(0, x.start),
+        right: Math.min(width, x.end),
+        bottom: Math.max(0, y.start),
+        top: Math.min(height, y.end),
+      }
       const count = x.count * y.count
-      for (const p of fragments(cell, holes)) {
+      const parts = fragments(cell, holes)
+      if (!parts.length) continue
+      const before = out.cuts
+      for (const p of parts) {
         out.pieces += count
         if (!p) {
           out.cuts += count
@@ -169,24 +285,34 @@ function layout(
         out.cuts += count
         if (!reuse) continue
         if (v === h) {
-          if (p.left === cell.left) left.push([u, count])
-          else if (p.right === cell.left + w) right.push([u, count])
+          if (p.left === x.start) left.push([u, count])
+          else if (p.right === x.end) right.push([u, count])
         } else if (u === w) {
-          if (p.bottom === cell.bottom) bottom.push([v, count])
-          else if (p.top === cell.bottom + h) top.push([v, count])
+          if (p.bottom === y.start) bottom.push([v, count])
+          else if (p.top === y.end) top.push([v, count])
         }
       }
+      regions?.push({
+        left: cell.left / 10,
+        right: Math.min(width, x.last) / 10,
+        bottom: cell.bottom / 10,
+        top: Math.min(height, y.last) / 10,
+        cut: out.cuts > before,
+      })
     }
   out.reused = pairs(left, right, w) + pairs(bottom, top, h)
-  if (edge !== null && visibleHeightMm > h && visibleHeightMm % h) {
-    const joint = visibleHeightMm - (visibleHeightMm % h)
-    // A continuous opening across the whole face can remove the joint.
-    const breaks = holes
-      .filter((o) => o.bottom <= joint && o.top >= joint)
-      .sort((a, b) => a.left - b.left)
-    let covered = 0
-    for (const o of breaks) if (o.left <= covered) covered = Math.max(covered, o.right)
-    if (covered < widthMm) out.topTrimMm = visibleHeightMm % h
+  if (out.edge !== null && visible > 0) {
+    const row = tileEnds(out.visibleHeightMm, out.tileHeightMm, pattern.yMm, pattern.jointMm).last
+    const joint = visible - row * 10
+    if (row > 0 && row < out.tileHeightMm && joint > g) {
+      // A continuous opening across the whole face can remove the joint.
+      const breaks = holes
+        .filter((o) => o.bottom <= joint && o.top >= joint)
+        .sort((a, b) => a.left - b.left)
+      let covered = 0
+      for (const o of breaks) if (o.left <= covered) covered = Math.max(covered, o.right)
+      if (covered < width) out.topTrimMm = row
+    }
   }
   return out
 }
@@ -197,8 +323,16 @@ export function wallLayout(
   face: ReturnType<typeof tiledSurfaces>[number],
   size: [number, number],
   reuse: boolean,
+  patterns?: TilePatterns,
 ) {
   const room = floor.rooms.find((r) => r.name === t.room)!
+  // Look at the wall from inside the room. When the boundary is traversed
+  // anticlockwise its directed edge runs right to left in that elevation.
+  const reverse =
+    room.boundary.reduce((sum, [x, y], i, ring) => {
+      const [u, v] = ring[(i + 1) % ring.length]!
+      return sum + x * v - y * u
+    }, 0) > 0
   const ceilings = (floor.ceilings ?? []).filter((c) => c.room === t.room)
   const whole = ceilings.find((c) => Math.abs(c.area - room.area) < 1e-6)
   // Purchase to the authored extent. Check the joint visible below a full false ceiling separately.
@@ -211,12 +345,13 @@ export function wallLayout(
     mm(face.edge.length),
     mm(t.height),
     face.holes.map((o) => ({
-      left: mm(o.start),
-      right: mm(o.end),
+      left: mm(reverse ? face.edge.length - o.end : o.start),
+      right: mm(reverse ? face.edge.length - o.start : o.end),
       bottom: mm(o.bottom - t.base),
       top: mm(o.top - t.base),
     })),
     reuse,
+    patterns,
     mm(visible),
     !!ceilings.length && !whole,
   )
@@ -228,6 +363,7 @@ export function floorLayout(
   edges: RoomSurfaces['edges'],
   size: [number, number],
   reuse: boolean,
+  patterns?: TilePatterns,
 ) {
   const xs = edges.map((e) => mm(e.from[0])),
     ys = edges.map((e) => mm(e.from[1]))
@@ -265,5 +401,18 @@ export function floorLayout(
       bottom: mm(s.y) - y,
       top: mm(s.y + s.depth) - y,
     })
-  return layout(floor.name + '.' + name, name, null, size, w, h, holes, reuse, h, false, !simple)
+  return layout(
+    floor.name + '.' + name,
+    name,
+    null,
+    size,
+    w,
+    h,
+    holes,
+    reuse,
+    patterns,
+    h,
+    false,
+    !simple,
+  )
 }
