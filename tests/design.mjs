@@ -49,8 +49,11 @@ test('Codex design compares three independent, compiled alternatives with the sa
   assert(a.land.cutM3 < base.land.cutM3)
   assert.equal(a.land.coveredM2, a.land.areaM2)
   assert.equal(r.options[0].budget.pricedEUR, null)
-  assert(designPrompt(req).includes(req.requestId))
-  assert(designPrompt(req).includes('Piso0.Sala'))
+  const [instructions, data] = designPrompt(req).split('\nDADOS\n')
+  assert.equal(data, JSON.stringify(req))
+  assert(!instructions.includes(req.requestId))
+  assert(instructions.includes('Gera ' + program.count))
+  assert(data.includes('Piso0.Sala'))
 })
 test('binds the answer to the source, budget and brief and rejects malformed programs', async () => {
   for (const patch of [

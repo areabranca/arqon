@@ -8,7 +8,11 @@
 
 Arqon by Areabranca is a language oriented toward AI. Its grammar, names, units and diagnostics are designed for assistants such as Codex, and stay readable for architects. Today it is hard for an assistant to work on Archicad, Revit, SketchUp, ZWCAD and other architecture software, and hard to bridge those tools. Codex helps a studio by working on `.arq`, the shared project language. It can draft a building, read the compiled model, ask Arqon to validate a change, and prepare quantities or licensing findings. A person reviews the result in Studio, saves the `.arq` file, and only then exports IFC for Archicad, SketchUp or other BIM and 3D tools. See [what Arqon is for](overview.md).
 
-Studio itself makes no AI network calls. Codex may send project text, comments and prices to its provider. Share only projects you are allowed to disclose.
+## Reduce AI credit use
+
+Start with the current revision. For a known change such as a room width, edit the dimension in Studio and inspect the resulting plan, areas and quantities locally. Reopen a saved study to review a prior decision. For an open design question, ask Codex for a specific change to a named element and state what must stay fixed. A refinement returns one set of edits. Arqon recompiles it and measures the differences.
+
+The offline and hosted Studio can prepare a prompt, import a response and replay a study locally. Running `npm run studio:codex` also enables explicit generation through the Codex CLI. Generation and retries can consume credits. The request includes the full selected source, including comments and prices. Share only projects you are allowed to disclose.
 
 ## Render a single .arq file
 

@@ -3,11 +3,11 @@
 [![CI](https://github.com/areabranca/arqon/actions/workflows/test.yml/badge.svg)](https://github.com/areabranca/arqon/actions/workflows/test.yml)
 [![npm rc](https://img.shields.io/npm/v/@areabranca/arqon/rc)](https://www.npmjs.com/package/@areabranca/arqon)
 
-**Arqon is an AI-oriented language for architecture.** Architects work with Codex in a shared `.arq` file, the source of truth for the building across CAD and BIM tools. From that same revision, the architect can produce a bill of quantities, check planning rules and see how well the design meets the client’s brief.
+**Arqon is an AI-oriented language for architecture.** Architects work with Codex in a shared `.arq` file, the source of truth for the building across CAD and BIM tools. From that same revision, the architect can produce a bill of quantities, check planning rules and see how well the design meets the client’s brief. Arqon aims to reduce AI credit use by running these checks locally and reusing earlier proposals.
 
 [Arqon website](https://arqon.areabranca.pt/) · [Open Studio](https://arqon-studio.areabranca.pt/) · [Documentation](https://github.com/areabranca/arqon/blob/main/docs/README.md) · [Examples](https://github.com/areabranca/arqon/tree/main/examples) · [Downloads](https://arqon.areabranca.pt/#extensions) · [Release history](https://github.com/areabranca/arqon/releases)
 
-## Three primary goals
+## Four primary goals
 
 ### 1. Design with Codex
 
@@ -26,6 +26,10 @@ A wall has a name, dimensions and materials in `.arq`. When the team needs a dra
 | What do we need to measure and price? | Generate a [bill of quantities](https://github.com/areabranca/arqon/blob/main/docs/users.md), export CSV and identify items still missing a price. |
 | Which rules apply to this design? | Review declared evidence against supported [Portuguese licensing checks](https://github.com/areabranca/arqon/blob/main/docs/licenciamento-pt.md) and [municipal planning rules](https://github.com/areabranca/arqon/blob/main/docs/pdm.md). Confirm applicability and exceptions with the responsible professional. |
 | Does the design meet the client’s needs? | Compare [alternatives against the brief](https://github.com/areabranca/arqon/blob/main/docs/briefing.md), including room areas, circulation and furniture clearances. Keep unmet needs and missing evidence visible. |
+
+### 4. Reduce the AI credits architects use throughout a project
+
+Use Codex to explore design options. Arqon compiles each proposal, measures rooms, updates quantities and checks the brief and budget locally. For example, an architect can reopen a kitchen layout, check its cost and compare it in 3D without another model request. When the design needs a new idea, [refine the chosen alternative](https://github.com/areabranca/arqon/blob/main/docs/assistente-arquitetura.md#poupar-créditos-de-ia) with a focused edit.
 
 ## Supporting studies and visualisation
 

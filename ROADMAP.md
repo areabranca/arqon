@@ -2,6 +2,8 @@
 
 Arqon aims to let architects, engineers and AI tools work on the same reviewable building description. The browser should show how a proposed change affects geometry, quantities and other disciplines before anyone accepts it.
 
+Reducing the architect’s AI credit use is a primary goal across milestones. For a repeatable [design study](docs/assistente-arquitetura.md#poupar-créditos-de-ia), track generation requests and retries separately from local checks. Compare reported credits for equivalent tasks when usage data is available. Preserve the same project evidence and verification coverage.
+
 See the [implementation plan](PLAN.md) for the next tasks and checks. Versions after v1.0.0-rc.18.86 are proposals. Sequence depends on the evidence at each milestone.
 
 ## Implemented in the source tree

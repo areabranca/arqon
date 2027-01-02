@@ -27,11 +27,12 @@ type Props = {
   record: DesignStudy
   selected: number
   demo: boolean
+  reuse: (id: string) => void
   back: () => void
   compare: (study: DesignStudy, origin: string, signal: AbortSignal) => Promise<void>
 }
 
-export function DesignRefiner({ review, record, selected, demo, back, compare }: Props) {
+export function DesignRefiner({ review, record, selected, demo, back, compare, reuse }: Props) {
   const row = review.report.options[selected]!
   const parentId = row.id
   const step = review.report.refinements.find((r) => r.id === parentId)
@@ -49,6 +50,10 @@ export function DesignRefiner({ review, record, selected, demo, back, compare }:
       )
     : undefined
   const [instruction, edit] = useState(sample?.instruction ?? '')
+  const previous = review.report.refinements.filter(
+    (r) => r.parentId === parentId && r.parentRevision === row.revision,
+  )
+  const matches = previous.filter((r) => r.instruction.trim() === instruction.trim())
   const [prompt, write] = useState('')
   const [response, answer] = useState('')
   const [error, warn] = useState('')
@@ -139,6 +144,30 @@ export function DesignRefiner({ review, record, selected, demo, back, compare }:
               }}
             />
           </label>
+          {previous.length > 0 && (!ready || matches.length > 0) && (
+            <div className="design-reuse">
+              <strong>
+                {ready
+                  ? 'Já fez este pedido nesta versão.'
+                  : 'Já existem propostas para esta versão.'}
+              </strong>{' '}
+              Abra uma proposta do histórico sem gastar créditos de IA.
+              <div className="design-bar">
+                {(ready ? matches : previous).map((r) => (
+                  <button
+                    type="button"
+                    key={r.id}
+                    title={r.instruction}
+                    className="design-primary"
+                    data-design-reuse={r.id}
+                    onClick={() => reuse(r.id)}
+                  >
+                    Abrir {r.id} · {review.entries.find((e) => e.id === r.id)?.label}
+                  </button>
+                ))}
+              </div>
+            </div>
+          )}
           <p className="design-fine">
             O pedido inclui a fonte completa de {parentId}, o programa, os pedidos anteriores deste
             percurso, as medições e os dados de coordenação. Confirme se pode partilhá-los com o
@@ -149,10 +178,14 @@ export function DesignRefiner({ review, record, selected, demo, back, compare }:
               <button
                 data-design-refine-generate
                 disabled={!ready}
-                className="design-primary"
+                className={matches.length ? '' : 'design-primary'}
                 onClick={() => run('codex')}
               >
-                {error ? 'Tentar de novo com Codex' : 'Gerar refinamento com Codex'}
+                {error
+                  ? 'Tentar de novo com Codex'
+                  : matches.length
+                    ? 'Pedir outra solução ao Codex'
+                    : 'Gerar refinamento com Codex'}
               </button>
             )}
             <button data-design-refine-prompt disabled={!ready} onClick={() => run('request')}>

@@ -10,6 +10,7 @@
 | --- | --- |
 | Compare designs in Studio | [Codex design assistant](assistente-arquitetura.md) → [Refine and compare](assistente-arquitetura.md#refinar-uma-alternativa) → [Check supports](impacto-estrutural.md) |
 | Use an assistant | [Project intent](overview.md) → [Codex and MCP](codex.md) → [AI workflow](architectural-intelligence.md) |
+| Reduce AI credit use | [Reuse a study](assistente-arquitetura.md#poupar-créditos-de-ia) → [Ask for a focused edit](codex.md#reduce-ai-credit-use) |
 | Exchange a design | [CAD and BIM](cad.md) → [Studio tools](studio.md) |
 | Measure and check the brief | [Quantities and costs](users.md) → [Briefing and alternatives](briefing.md) |
 | Start a house | [Project team guide](users.md) → [Studio tools](studio.md) → [Measurements](dimensions.md) |

@@ -9,6 +9,7 @@ Arqon by Areabranca is a language for architecture projects, oriented toward AI,
 1. **Design with AI.** Use [Codex](codex.md) to draft architecture, run the compiler and present changes for the architect to review.
 2. **Maintain one source of truth across applications.** Keep the editable design in `.arq` and exchange reviewed models and drawings through the [CAD and BIM workflow](cad.md).
 3. **Support everyday decisions.** Generate a [bill of quantities](users.md), check the [client’s brief](briefing.md) and review [licensing requirements](licenciamento-pt.md) and [municipal rules](pdm.md) from the same revision.
+4. **Reduce AI credit use across the project.** Let the compiler perform routine calculations and checks. Reopen an existing study locally and [ask for a focused change](assistente-arquitetura.md#poupar-créditos-de-ia) when a new design decision is needed.
 
 ## Supporting goals
 
@@ -42,6 +43,7 @@ Because every tool exchange starts from that approved source, Arqon is also the 
 | Problem | Why it appears | What Arqon does |
 | --- | --- | --- |
 | Assistants cannot author a building safely | Drawings, meshes and native BIM files are difficult for AI to edit | Named elements, units, diagnostics and revision-bound proposals |
+| Repeated AI requests consume the architect’s credits | The same plans, measurements and comparisons are requested again as a design evolves | Studio reuses verified proposals, computes changes locally and asks for edits to a selected version |
 | A person must stay responsible | An assistant can draft, and issue stays with a named professional | Studio preview of Original and Proposed. MCP tools are read-only |
 | Work across architecture software through AI is unreliable | Each tool has its own files, APIs and object model | One `.arq` language that assistants can read, then snapshots for each tool |
 | Bridging CAD and BIM tools is fragile | Exports lose names, units and later edits | IFC4, drawings, DXF, Bridge review and native pilots, with `.arq` as the source |

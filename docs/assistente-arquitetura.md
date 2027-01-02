@@ -2,6 +2,21 @@
 
 O arquiteto descreve o objetivo, identifica os requisitos que podem ser medidos e escolhe os pressupostos de custo. O Codex propõe alterações à arquitetura. O compilador e os módulos do Arqon verificam cada proposta contra a mesma revisão. A equipa decide quais quer desenvolver.
 
+## Poupar créditos de IA
+
+Um dos objetivos principais do Arqon é reduzir o consumo de créditos de IA pelo arquiteto ao longo do projeto. Antes de pedir outra proposta, verifique se a resposta já existe ou se o Studio consegue calcular o que precisa.
+
+| O que pretende saber | Como proceder |
+| --- | --- |
+| Quanto custa a cozinha que já estudámos? | Retome o estudo e consulte a estimativa global e a variação entre versões. Confirme se outras divisões também mudaram. |
+| O que acontece se reduzir o escritório em 25 cm? | Se conhece a dimensão pretendida, altere uma cópia de trabalho no Studio e confira as áreas e quantidades localmente. |
+| Já experimentei este pedido sobre B? | Selecione **B → Refinar B com Codex**. Com o campo vazio, veja os resultados existentes para B. Ao repetir o texto do pedido, pode abrir a resposta correspondente sem nova geração. |
+| Como posso reorganizar a casa para recuperar espaço? | Escolha uma alternativa e peça ao Codex uma alteração concreta. Identifique as divisões, os limites e os elementos a preservar. |
+
+O Studio consulta apenas o histórico do estudo aberto e verificado. Um pedido com texto diferente ou sobre outra versão é tratado separadamente. Se quiser explorar outra resposta ao mesmo pedido, **Pedir outra solução ao Codex** inicia uma nova geração no modo local.
+
+Abrir, comparar, medir ou voltar a compilar um estudo no Studio não requer uma chamada ao modelo. Gerar uma proposta ou repetir uma tentativa pode consumir créditos. Para avaliar a poupança, registe os pedidos e as repetições necessários para concluir a mesma tarefa e consulte o consumo indicado pela conta quando estiver disponível. O tamanho do texto, por si só, não permite calcular os créditos gastos.
+
 ## Experimentar sem enviar dados
 
 Abra **DesignHouse.arq** no Studio e escolha **IA → Codex · Alternativas de arquitetura**. A demonstração inclui a [moradia de ensaio](../examples/design-house.arq), um [programa fictício com três propostas](../examples/design-program.json), uma parcela em Ovar com zonamento simulado, um terreno inclinado, dois pilares e uma viga. As propostas de demonstração são locais e reproduzíveis.

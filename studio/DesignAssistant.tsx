@@ -58,6 +58,13 @@ export function DesignAssistant({ source, compile, close, show, ifc }: Props) {
     task = useRef<AbortController | null>(null)
   const isExample = demo && JSON.stringify(fixture.program) === JSON.stringify(program)
   const indices = comparison ? visibleIndices(comparison, focus) : []
+  function showVersion(id: string) {
+    if (!comparison) return
+    focusOn(id)
+    select(id ? comparison.entries.findIndex((e) => e.id === id) : 1)
+    refine(false)
+    dialog.current?.scrollTo(0, 0)
+  }
   function present(record: DesignStudy, next: DesignReview, origin: string) {
     set({ comparison: next, record })
     select(next.entries.findIndex((e) => e.id === next.selectedId))
@@ -257,6 +264,7 @@ export function DesignAssistant({ source, compile, close, show, ifc }: Props) {
           <DesignRefiner
             review={comparison}
             record={study.record}
+            reuse={showVersion}
             selected={selected}
             demo={
               isExample &&
@@ -287,11 +295,7 @@ export function DesignAssistant({ source, compile, close, show, ifc }: Props) {
               record={study.record}
               indices={indices}
               focus={focus}
-              switchTo={(id) => {
-                focusOn(id)
-                select(id ? comparison.entries.findIndex((e) => e.id === id) : 1)
-                dialog.current?.scrollTo(0, 0)
-              }}
+              switchTo={showVersion}
               refine={() => {
                 refine(true)
                 dialog.current?.scrollTo(0, 0)

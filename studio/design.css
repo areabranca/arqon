@@ -306,6 +306,18 @@ dialog[data-design] label.design-history {
   font-size: 13px;
   line-height: 1.45;
 }
+.design-reuse {
+  margin: 12px 0;
+  padding: 12px 14px 4px;
+  background: #edf6f1;
+  border-left: 3px solid var(--green);
+  color: #234840;
+  font-size: 13px;
+}
+.design-reuse button {
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
 .design-refiner .design-setup {
   grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
 }
