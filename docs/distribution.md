@@ -23,6 +23,21 @@ npm view @areabranca/arqon@1.0.0-rc.18.84 readme
 
 The kit builder copies the npm file list into temporary directories and sets readme and readmeFilename in each distribution manifest. Use these tested archives for staging. The website can render differently from the registry metadata. Check the version page separately.
 
+### Diagnose ENEEDAUTH on a GitHub runner
+
+The staging jobs use GitHub Actions OIDC. A local `npm login` only updates the developer's machine. Leave interactive login and long-lived npm tokens out of these workflows.
+
+1. Check the failed job's package, version and timestamp. Look for an existing submission in **Staged Packages** and check the exact public version with `npm view <package>@<version> version`. Skip retries for a pending or published version.
+2. In that package's [Trusted Publisher settings](https://docs.npmjs.com/trusted-publishers/), check the GitHub owner `areabranca`, repository `arqon`, environment `npm` and the filename below. Each package needs its own configuration. Allow staged publishing only.
+
+| npm package | Workflow filename | Read-only check from a maintainer's terminal |
+| --- | --- | --- |
+| `@areabranca/arqon` | `publish.yml` | `npm trust list @areabranca/arqon` |
+| `@areabranca/arqon-viewer` | `viewer.yml` | `npm trust list @areabranca/arqon-viewer` |
+| `@areabranca/arqon-bridge` | `bridge.yml` | `npm trust list @areabranca/arqon-bridge` |
+
+The [npm trust commands](https://docs.npmjs.com/cli/v11/commands/npm-trust/) may prompt for 2FA. If the settings match, check that the staging job has `id-token: write`, runs on a GitHub-hosted runner and uses a version of npm that supports `npm stage publish`. Confirm the verified archive is still available before retrying only the failed job. For a new viewer submission use the matching core workflow run ID.
+
 ## Check the kit locally
 
 Extract the complete kit. In its directory run `shasum -a 256 -c SHA256SUMS` on macOS or `sha256sum --check SHA256SUMS` on Linux. Use Node 24 and npm 11.15+ for the following commands.
@@ -113,11 +128,23 @@ The authorized owner can run `node tools/publish-rc.mjs --bridge --stage` with a
 
 Run `npm run build:starters`. In dist/create or the extracted owner kit verify SHA256SUMS, run `node publish-rc.mjs --create --dry-run` and use `node publish-rc.mjs --create --stage` for the authorized submission. Approve on npm before using the public command. The Bridge workflow does not publish this package.
 
-### Bridge owner setup
+### Recover from E401 during manual staging
 
-After merging bridge.yml and before publishing the next GitHub prerelease, use a logged-in owner account with npm 11.21.3 or another version supporting npm trust. Review the proposed permissions and complete 2FA locally.
+A dry run checks the archive and command without authenticating a submission. If npm reports `E401` or `ENEEDAUTH`, sign in from your own terminal and confirm the account has publishing access to the `@areabranca` scope.
 
 ```sh
+npm login --auth-type=web --registry=https://registry.npmjs.org/
+npm whoami --registry=https://registry.npmjs.org/
+npm stage list @areabranca/create-arqon --registry=https://registry.npmjs.org/
+```
+
+Check **Staged Packages** in your npm account for the exact version before retrying. If it is already pending, review that submission. If it is absent and the version is still unpublished, run `node tools/publish-rc.mjs --create --stage` from the repository root. Keep credentials and verification codes private. GitHub Actions uses its own trusted publisher configuration.
+
+## Viewer and Bridge owner setup
+
+Before the next release, run the [read-only checks](#diagnose-eneedauth-on-a-github-runner) as a package owner. If a package has no trusted publisher, run only its corresponding command below. Review the proposed staging permission and complete 2FA locally. If a publisher already exists, compare its settings with the table before making any changes.
+
+```sh
+npm trust github @areabranca/arqon-viewer --file=viewer.yml --repo=areabranca/arqon --env=npm --allow-stage-publish --no-allow-publish
 npm trust github @areabranca/arqon-bridge --file=bridge.yml --repo=areabranca/arqon --env=npm --allow-stage-publish --no-allow-publish
-npm trust list @areabranca/arqon-bridge
 ```

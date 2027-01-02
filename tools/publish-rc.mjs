@@ -1,6 +1,6 @@
 // Run from a checkout or from a verified candidate bundle.
 import { readFileSync, existsSync } from 'node:fs'
-import { execFileSync } from 'node:child_process'
+import { execFileSync, spawnSync } from 'node:child_process'
 import { createHash } from 'node:crypto'
 import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -37,12 +37,26 @@ if (!existsSync(join(cwd, filename)))
         : 'Missing archive. Run npm run release:bundle or extract the complete kit.',
   )
 const registry = '--registry=https://registry.npmjs.org/'
-const npm = (...args) =>
-  execFileSync('npm', [...args, registry], {
+function npm(...args) {
+  const result = spawnSync('npm', [...args, registry], {
     cwd,
     encoding: 'utf8',
-    stdio: ['inherit', 'pipe', 'inherit'],
+    stdio: ['inherit', args[0] === 'view' ? 'pipe' : 'inherit', 'pipe'],
   })
+  if (result.stderr) process.stderr.write(result.stderr)
+  if (result.error) throw result.error
+  if (result.status !== 0) {
+    if (/\b(?:E401|ENEEDAUTH)\b/.test(result.stderr)) {
+      console.error(`Sign in to npm with an account that can publish under @areabranca.
+  npm login --auth-type=web ${registry}
+  npm whoami ${registry}
+Check for an existing submission before retrying.
+  npm stage list ${name} ${registry}`)
+    }
+    process.exit(result.status ?? 1)
+  }
+  return result.stdout
+}
 const bytes = readFileSync(join(cwd, filename))
 const hash = createHash('sha256').update(bytes).digest('hex')
 if (
@@ -75,19 +89,15 @@ if (
   npm('view', pkg.name + '@' + pkg.version, 'version', '--prefer-online').trim() !== pkg.version
 )
   throw Error('The matching core must be public first')
-execFileSync(
-  'npm',
-  [
-    'stage',
-    'publish',
-    './' + filename,
-    '--ignore-scripts',
-    '--tag',
-    'rc',
-    '--access',
-    'public',
-    registry,
-    ...(stage ? [] : ['--dry-run']),
-  ],
-  { cwd, stdio: 'inherit' },
+npm(
+  'stage',
+  'publish',
+  './' + filename,
+  '--ignore-scripts',
+  '--tag',
+  'rc',
+  '--access',
+  'public',
+  ...(stage ? [] : ['--dry-run']),
 )
+if (!stage) console.log('Dry run complete. No package was submitted to npm.')
