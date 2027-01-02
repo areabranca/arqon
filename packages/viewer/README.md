@@ -1,6 +1,6 @@
 # @areabranca/arqon-viewer
 
-[Playground](https://arqon.areabranca.pt/#play) · [Integration guide](https://arqon.areabranca.pt/#integrations)
+[Arqon website](https://arqon.areabranca.pt/) · [Playground](https://arqon.areabranca.pt/#play) · [Integration guide](https://arqon.areabranca.pt/#integrations)
 
 Display a compiled Arqon building in plan or 3D. The viewer runs in a browser with WebGL 2 and works with plain JavaScript, TypeScript or React. It uses a shadow root so the controls stay inside your application’s layout.
 

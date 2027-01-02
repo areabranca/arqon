@@ -23,6 +23,9 @@ export function packRelease(dir, cwd = '.') {
   const manifest = JSON.parse(readFileSync(file, 'utf8'))
   manifest.readmeFilename = 'README.md'
   manifest.readme = readFileSync(join(staging, manifest.readmeFilename), 'utf8')
+  const homepage = 'https://arqon.areabranca.pt/'
+  if (manifest.homepage !== homepage || !manifest.readme.includes('](' + homepage + ')'))
+    throw Error(manifest.name + ' must link to ' + homepage + ' in package.json and README.md')
   writeFileSync(file, JSON.stringify(manifest, null, 2) + '\n')
   const packed = pack(staging, '--pack-destination', dir)
   const paths = (pkg) =>

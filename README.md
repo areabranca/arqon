@@ -5,7 +5,7 @@
 
 **Arqon is an AI-oriented language for architecture.** Architects work with Codex in a shared `.arq` file, the source of truth for the building across CAD and BIM tools. From that same revision, the architect can produce a bill of quantities, check planning rules and see how well the design meets the client’s brief.
 
-[Open Studio](https://arqon-studio.areabranca.pt/) · [Documentation](https://github.com/areabranca/arqon/blob/main/docs/README.md) · [Examples](https://github.com/areabranca/arqon/tree/main/examples) · [Downloads](https://arqon.areabranca.pt/#extensions) · [Release history](https://github.com/areabranca/arqon/releases)
+[Arqon website](https://arqon.areabranca.pt/) · [Open Studio](https://arqon-studio.areabranca.pt/) · [Documentation](https://github.com/areabranca/arqon/blob/main/docs/README.md) · [Examples](https://github.com/areabranca/arqon/tree/main/examples) · [Downloads](https://arqon.areabranca.pt/#extensions) · [Release history](https://github.com/areabranca/arqon/releases)
 
 ## Three primary goals
 
