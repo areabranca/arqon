@@ -324,6 +324,7 @@ body {
   opacity: 0;
   width: 1px;
 }
+.options .joint-switch[hidden] {display:none}
 .options label:has(:checked),
 .options button[aria-pressed='true'] {
   background: #dcf4ed;

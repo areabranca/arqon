@@ -1,5 +1,5 @@
 import { memo, type RefObject } from 'react'
-import { Scan, Box, Layers3, Scissors, House, TableProperties, Sun } from 'lucide-react'
+import { Scan, Box, Layers3, Scissors, House, TableProperties, Sun, Grid2X2 } from 'lucide-react'
 import shell from '../web/index.html?raw'
 import { t } from '../web/locale'
 
@@ -53,6 +53,11 @@ export const Viewport = memo(function Viewport({
           </button>
         </div>
         <div className="options">
+          <label className="joint-switch" title={t('Show tile joints in 3D','Mostrar juntas da paginação em 3D')}>
+            <input type="checkbox" id="tile-joints" defaultChecked />
+            <Grid2X2/>
+            {t('Joints','Juntas')}
+          </label>
           <label title={t('Cutaway', 'Corte')}>
             <input type="checkbox" id="cut" />
             <Scissors />

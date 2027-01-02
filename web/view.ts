@@ -44,7 +44,10 @@ import {
   type InstallationSchedule,
 } from '../sdk/installation.js'
 import { materialLabel, systemLabel } from './labels.js'
-import { tiledSurfaces } from '../sdk/surfaces.js'
+import { roomSurfaces, tiledSurfaces } from '../sdk/surfaces.js'
+import { floorPattern } from '../sdk/tile-angle.js'
+import { tileGrid } from './tile-material.js'
+import type { TilePatterns } from '../sdk/tile-layout.js'
 import { CURTAIN, curtainOffset, slabs, detailSchedule, openingDetail } from '../sdk/details.js'
 import {authored} from '../sdk/return-data.js'
 import {renderFrame} from '../sdk/junctions.js'
@@ -257,6 +260,7 @@ export function mount(
     quinta?: string
     root?: HTMLElement
     clipRooms?: (a: XY[][], b: XY[][]) => XY[][][]
+    tilePatterns?: (source: string) => TilePatterns
     onReferencePick?: (guid: string) => void
     onSurface?:(key:string|null,xy:[number,number])=>void
     onPick?: (id: string | null) => void
@@ -371,6 +375,10 @@ export function mount(
     plan = false
   const heightField = root.querySelector<HTMLInputElement>('#plan-height')
   const heights = new Map<string, number>()
+  const joints = root.querySelector<HTMLInputElement>('#tile-joints')
+  let patterns:TilePatterns = new Map()
+  const showTiles = () => !plan && !$('#ceiling').checked && !!joints?.checked
+  if(joints)joints.onchange=()=>draw()
   const planHeight = (f: Floor) => Math.min(f.height, heights.get(f.name) ?? Math.min(1.2, f.height * 0.7))
   if (heightField) heightField.onchange = () => {
     const floor = model.floors.find((f) => f.name === $('#level').value)
@@ -515,14 +523,14 @@ export function mount(
   })
   resize.observe(canvas)
   const textures = new Map<string, T.CanvasTexture>()
-  function paint(mesh: Mesh, id: string | null) {
+  function paint(mesh: Mesh, id: string | null, formatted = false) {
     if (!mesh || !id) return
     const spec = materials.get(id)!
     const mat = mesh.material
     mat.color.set(spec.color)
     mat.roughness = spec.roughness
     mat.metalness = spec.metalness
-    if (spec.texture === 'plain') return
+    if (spec.texture === 'plain' || (formatted && (spec.texture === 'tile' || spec.texture === 'wood'))) return
     if (!textures.has(spec.texture)) {
       const tile = document.createElement('canvas')
       tile.width = tile.height = 256
@@ -1649,7 +1657,7 @@ export function mount(
     const cut = plan ? planHeight(floor) : $('#cut').checked ? floor.height * 0.4 : floor.height
     const top = Math.min(tiling.base + tiling.height, cut)
     if (top <= tiling.base) return
-    for (const { edge, holes } of tiledSurfaces(floor, tiling)) {
+    for (const { edge, holes, index } of tiledSurfaces(floor, tiling)) {
       if (edge.length < 1e-6) continue
       // Build the face from strips between openings. Openings may touch its border.
       const marks = [0, edge.length, ...holes.flatMap((h) => [h.start, h.end])].sort((a, b) => a - b)
@@ -1681,7 +1689,8 @@ export function mount(
         new T.ExtrudeGeometry(shapes, { depth: 0.008, bevelEnabled: false }),
         new T.MeshStandardMaterial({ color: 0xe8eef0, roughness: 0.4 }),
       )
-      paint(mesh, tiling.material)
+      const tile = materials.get(tiling.material)?.tileSize
+      paint(mesh, tiling.material, !!tile && !!joints)
       const [dx, dy] = [edge.to[0] - edge.from[0], edge.to[1] - edge.from[1]]
       // Local x follows the wall and local z points out of it, into the room.
       mesh.rotation.y = Math.atan2(dy, dx)
@@ -1699,6 +1708,11 @@ export function mount(
         0,
         -(edge.from[1] + inward[1] * offset),
       )
+      if (tile && showTiles()) {
+        const key = floor.name + '.' + tiling.id + '/' + (index + 1)
+        tileGrid(mesh, [tile[0]*1000,tile[1]*1000], patterns.get(key),
+          {kind:'wall',base:tiling.base,width:edge.length,reverse:turn>0})
+      }
       register(mesh, tiling)
     }
   }
@@ -1921,6 +1935,7 @@ export function mount(
       0,
       model.floors.findIndex((f) => f.name === $('#level').value),
     )
+    if (joints) joints.parentElement!.hidden = plan || $('#ceiling').checked || !model.materials.some(m=>m.tileSize)
     if (heightField) {
       heightField.parentElement!.hidden = !plan
       const floor = model.floors[focus]!
@@ -2356,13 +2371,22 @@ export function mount(
           const begin = meshes.length
           slab(room, floor, color, $('#ceiling').checked, model.floors[index + 1])
           const finish = $('#ceiling').checked ? room.ceiling : room.finish
+          const tile = finish && materials.get(finish)?.tileSize
+          const edges = tile && showTiles() ? roomSurfaces(floor,room).edges : null
           const storey = plates.get(floor.name + '.@slab')
           const hideCover = listed.length
             ? listed.every(({ id }) => hidden.has(floor.name + '.' + id))
             : hidden.has(floor.name + '.@slab')
           for (const mesh of meshes.slice(begin)) {
-            if (finish) paint(mesh, finish)
+            if (finish) paint(mesh, finish, !!tile && !!joints)
             else if ($('#ceiling').checked) mesh.material.color.set('#ccd1d0')
+            if (edges && tile) {
+              const x=Math.min(...edges.map(e=>e.from[0])), y=Math.min(...edges.map(e=>e.from[1]))
+              const size: [number,number] = [Math.round(tile[0]*1000),Math.round(tile[1]*1000)]
+              const p = patterns.get(floor.name+'.'+room.name+'/floor')
+              tileGrid(mesh, size, floorPattern(edges,size,p),
+                {kind:'floor',x:Math.round(x*1000)/1000,y:Math.round(y*1000)/1000})
+            }
             if (storey && !listed.length) slabOf.set(mesh, storey)
             if (hideCover) mesh.visible = false
           }
@@ -2576,6 +2600,7 @@ export function mount(
     reference = []
     if (model?.building !== result.model.building) heights.clear()
     model = result.model
+    patterns = options.tilePatterns?.(input.value) ?? new Map()
     insulationIds=new Set([...input.value.matchAll(/^\s*\/\/\s*@insulation\s+(\w+)\s*$/gm)].map(q=>q[1]!))
     materials = new Map(model.materials.map((m) => [m.id, m]))
     assemblies = new Map(model.assemblies.map((a) => [a.id, a]))
@@ -2838,6 +2863,7 @@ export function mount(
       clearSections()
       group.clear()
       if (heightField) heightField.onchange = null
+      if (joints) joints.onchange=null
       canvas.onclick = null
       canvas.onpointerdown = null
       for (const el of root.querySelectorAll<HTMLElement>('button,input,textarea,select')) {

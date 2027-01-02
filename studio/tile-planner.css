@@ -56,7 +56,7 @@ dialog.tile-planner {
 }
 .tile-body {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) 336px;
+  grid-template-columns: minmax(0, 1fr) 354px;
 }
 .tile-preview {
   background: #f5f9fa;
@@ -145,20 +145,37 @@ dialog.tile-planner {
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 12px;
 }
-.tile-number,
-.tile-rotate {
+.tile-number {
   font-size: 12px;
   font-weight: 600;
   display: grid;
   gap: 6px;
 }
 .tile-number > div,
-.tile-rotate > div {
+.tile-rotate,
+.tile-wall {
   display: flex;
   align-items: center;
   border: 1px solid #b7cacc;
   border-radius: 6px;
   min-height: 36px;
+}
+.tile-rotate,
+.tile-wall,
+.tile-angle-hint {
+  margin-top: -6px;
+  min-width: 0;
+  color: #405969;
+  font-size: 12px;
+}
+.tile-wall {
+  width: 100%;
+  background: white;
+  padding: 0 4px;
+  cursor: pointer;
+}
+.tile-angle-hint {
+  align-self: center;
 }
 .tile-number input {
   border: none;
@@ -177,6 +194,7 @@ dialog.tile-planner {
 }
 .tile-rotate button {
   flex: 1;
+  padding: 5px 0 !important;
   background: transparent !important;
 }
 .tile-rotate button[aria-pressed='true'],
@@ -280,4 +298,47 @@ dialog.tile-planner {
 .tile-side {
   width: 48px;
   height: 34px;
+}
+.tile-mode {
+  display: flex;
+  gap: 3px;
+  border: 1px solid #d6e0e0;
+  padding: 2px;
+  border-radius: 8px;
+}
+.tile-mode button {
+  background: white !important;
+}
+.tile-mode button[aria-pressed='true'] {
+  background: var(--green) !important;
+  color: white !important;
+}
+.tile-room {
+  position: relative;
+  width: 100%;
+  height: clamp(300px, 52vh, 520px);
+  background: radial-gradient(ellipse at 50% 70%, #dfebee, transparent 70%);
+}
+.tile-room canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+  cursor: grab;
+}
+.tile-room canvas:active {
+  cursor: grabbing;
+}
+.tile-room button {
+  position: absolute;
+  bottom: 2px;
+  right: 2px;
+  background: white !important;
+  border: 1px solid var(--line) !important;
+}
+.tile-room p {
+  position: absolute;
+  inset: 30% auto auto 15%;
+}
+.tile-room + .tile-key span:last-child::before {
+  display: none;
 }

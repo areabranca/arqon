@@ -1,11 +1,16 @@
 import type { Floor, Tiling } from './model.js'
 import type { RoomSurfaces, tiledSurfaces } from './surfaces.js'
+import clip, { type MultiPolygon, type Ring, type Polygon } from 'polygon-clipping'
+import { tileAngle, floorPattern } from './tile-angle.js'
 
 /** Tile origins are lower-left tile corners, local to the finished face, in mm. */
 export interface TilePattern {
   xMm: number
   yMm: number
-  rotation: 0 | 90
+  /** Degrees counterclockwise in plan or on the interior elevation. */
+  rotation: number
+  /** Keep flooring attached to this one-based finished side of the room. */
+  alignSide?: number
   jointMm: number
 }
 export const defaultPattern: TilePattern = { xMm: 0, yMm: 0, rotation: 0, jointMm: 0 }
@@ -15,9 +20,10 @@ export const surfaceKey = (element: string, edge: number | null) =>
 
 export function validPattern(p: unknown): p is TilePattern {
   if (!p || typeof p !== 'object') return false
-  const { xMm: x, yMm: y, rotation, jointMm: g } = p as TilePattern
+  const { xMm: x, yMm: y, rotation, jointMm: g, alignSide } = p as TilePattern
   return (
-    (rotation === 0 || rotation === 90) &&
+    Number.isFinite(rotation) &&
+    (alignSide === undefined || (Number.isSafeInteger(alignSide) && alignSide > 0)) &&
     [x, y, g].every(
       (v) => typeof v === 'number' && Number.isSafeInteger(v * 10) && v >= 0 && v <= 1e8,
     ) &&
@@ -27,7 +33,7 @@ export function validPattern(p: unknown): p is TilePattern {
 
 export type TileRect = { left: number; right: number; bottom: number; top: number }
 /** Adjacent tiles with the same treatment form a single region on the drawing. */
-export type TileRegion = TileRect & { cut: boolean }
+export type TileRegion = TileRect & { cut: boolean; polygon?: Polygon }
 export interface TileLayout {
   element: string
   room: string
@@ -35,11 +41,13 @@ export interface TileLayout {
   edge: number | null
   widthMm: number
   heightMm: number
-  /** Piece dimensions after applying the selected rotation. */
+  /** Piece dimensions along the grid, swapped for orthogonal quarter turns. */
   tileWidthMm: number
   tileHeightMm: number
   pattern: TilePattern
   holes: TileRect[]
+  /** Finished oblique perimeter in local mm, relative to the minimum X and Y. */
+  boundary?: Ring
   /** Full tiles plus pieces to cut, before reuse and reserve. */
   pieces: number
   cuts: number
@@ -48,6 +56,8 @@ export interface TileLayout {
   topTrimMm: number
   visibleHeightMm: number
   partialCeiling: boolean
+  /** The numbered wall was removed. The saved position is used until review. */
+  alignmentMissing?: boolean
   areaOnly: boolean
 }
 
@@ -170,6 +180,149 @@ function pairs(a: Stock, b: Stock, span: number) {
   return saved
 }
 
+// Split the grid into blocks, descending to individual cells only along the
+// perimeter. Coordinates here are in 0.1 mm units, as in the orthogonal path.
+function polygonLayout(layout: TileLayout, reuse: boolean, regions?: TileRegion[]): TileLayout {
+  const { pattern: p } = layout
+  const w = layout.tileWidthMm * 10,
+    h = layout.tileHeightMm * 10
+  const dx = w + p.jointMm * 10,
+    dy = h + p.jointMm * 10
+  const { angle, cos, sin } = tileAngle(p.rotation)
+  const rect = (a: number, b: number, c: number, d: number): Polygon => [
+    [
+      [a, b],
+      [c, b],
+      [c, d],
+      [a, d],
+      [a, b],
+    ],
+  ]
+  // Subtract openings in surface coordinates first, so that a door touching
+  // the floor stays exactly flush. Clip in the grid's local coordinate frame.
+  const perimeter: Polygon = layout.boundary
+    ? [layout.boundary]
+    : rect(0, 0, layout.widthMm, layout.heightMm)
+  // Snap trig roundoff at grid lines without rounding the angle itself.
+  const snap = (n: number) => (Math.abs(n - Math.round(n)) < 1e-6 ? Math.round(n) : n)
+  const grid = (ring: Ring): Ring =>
+    ring.map(([u, v]) => {
+      const x = (u - p.xMm) * 10,
+        y = (v - p.yMm) * 10
+      return [snap(cos * x + sin * y), snap(cos * y - sin * x)]
+    })
+  const surface = (ring: Ring): Ring =>
+    ring.map(([u, v]) => [p.xMm + (cos * u - sin * v) / 10, p.yMm + (sin * u + cos * v) / 10])
+  const outline = grid(perimeter[0]!)
+  const xs = outline.map(([x]) => x),
+    ys = outline.map(([, y]) => y)
+  const x = (Math.floor((Math.min(...xs) - w) / dx) + 1) * dx,
+    y = (Math.floor((Math.min(...ys) - h) / dy) + 1) * dy
+  const nx = Math.ceil((Math.max(...xs) - x) / dx),
+    ny = Math.ceil((Math.max(...ys) - y) / dy)
+  const left: Stock = [],
+    right: Stock = [],
+    top: Stock = [],
+    bottom: Stock = []
+  let pieces = 0,
+    cuts = 0,
+    budget = 16000
+  const drawing: TileRegion[] = []
+  function draw(shape: Polygon, cut: boolean) {
+    const polygon = shape.map(surface)
+    const xs = polygon[0]!.map(([x]) => x),
+      ys = polygon[0]!.map(([, y]) => y)
+    drawing.push({
+      left: Math.min(...xs),
+      bottom: Math.min(...ys),
+      right: Math.max(...xs),
+      top: Math.max(...ys),
+      cut,
+      ...(cut || angle ? { polygon } : {}),
+    })
+  }
+  function visit(shape: MultiPolygon, a: number, b: number, cols: number, rows: number) {
+    if (--budget < 0 || cols < 1 || rows < 1) return
+    const c = a + (cols - 1) * dx + w,
+      d = b + (rows - 1) * dy + h
+    let parts = clip.intersection(shape, rect(a, b, c, d))
+    if (angle) {
+      // Repeated intersections can leave near-duplicate vertices at a
+      // tangent corner. Collapse them before testing for a full block.
+      parts = parts.flatMap((poly) => {
+        const rings = poly.map((ring) => {
+          const clean: Ring = []
+          for (const [u, v] of ring) {
+            const x = snap(u),
+              y = snap(v)
+            const prev = clean.at(-1)
+            if (!prev || prev[0] !== x || prev[1] !== y) clean.push([x, y])
+          }
+          return clean
+        })
+        return rings[0]!.length < 4 ? [] : [rings.filter((ring) => ring.length >= 4)]
+      })
+    }
+    if (!parts.length) return
+    // A solid axis-aligned rectangle can be checked and reused exactly.
+    const corners = parts.length === 1 && parts[0]!.length === 1 ? parts[0]![0]! : []
+    if (
+      corners.length === 5 &&
+      corners.every(([u, v], i) => !i || u === corners[i - 1]![0] || v === corners[i - 1]![1])
+    ) {
+      const minX = Math.min(...corners.map((q) => q[0])),
+        maxX = Math.max(...corners.map((q) => q[0]))
+      const minY = Math.min(...corners.map((q) => q[1])),
+        maxY = Math.max(...corners.map((q) => q[1]))
+      if (minX === a && maxX === c && minY === b && maxY === d) {
+        pieces += cols * rows
+        if (regions) draw(parts[0]!, false)
+        return
+      }
+      if (reuse && cols === 1 && rows === 1) {
+        if (minY === b && maxY === d) {
+          if (minX === a) left.push([maxX - minX, 1])
+          else if (maxX === c) right.push([maxX - minX, 1])
+        } else if (minX === a && maxX === c) {
+          if (minY === b) bottom.push([maxY - minY, 1])
+          else if (maxY === d) top.push([maxY - minY, 1])
+        }
+      }
+    }
+    if (cols === 1 && rows === 1) {
+      // A concave notch or a stair can split a cell into disconnected pieces.
+      pieces += parts.length
+      cuts += parts.length
+      if (regions) for (const poly of parts) draw(poly, true)
+    } else if (cols >= rows) {
+      const k = Math.floor(cols / 2)
+      visit(parts, a, b, k, rows)
+      visit(parts, a + k * dx, b, cols - k, rows)
+    } else {
+      const k = Math.floor(rows / 2)
+      visit(parts, a, b, cols, k)
+      visit(parts, a, b + k * dy, cols, rows - k)
+    }
+  }
+  try {
+    const holes = layout.holes.map((r) => rect(r.left, r.bottom, r.right, r.top))
+    const shape = holes.length ? clip.difference(perimeter, ...holes) : [perimeter]
+    visit(
+      shape.map((poly) => poly.map(grid)),
+      x,
+      y,
+      nx,
+      ny,
+    )
+  } catch {
+    // Do not report a partial count when a polygon cannot be resolved.
+    return { ...layout, areaOnly: true }
+  }
+  if (budget < 0) return { ...layout, areaOnly: true }
+  regions?.push(...drawing)
+  return { ...layout, pieces, cuts, reused: pairs(left, right, w) + pairs(bottom, top, h) }
+}
+
 function layout(
   element: string,
   room: string,
@@ -179,12 +332,12 @@ function layout(
   heightMm: number,
   holes: Rect[],
   reuse: boolean,
-  patterns?: TilePatterns,
+  pattern: TilePattern = defaultPattern,
   visibleHeightMm = heightMm,
   partialCeiling = false,
   areaOnly = false,
+  boundary?: Ring,
 ): TileLayout {
-  const pattern = patterns?.get(surfaceKey(element, edge)) ?? defaultPattern
   return arrangeTiles(
     {
       element,
@@ -193,6 +346,7 @@ function layout(
       widthMm,
       heightMm,
       holes,
+      ...(boundary ? { boundary } : {}),
       tileWidthMm: mm(size[0]),
       tileHeightMm: mm(size[1]),
       pattern: defaultPattern,
@@ -217,7 +371,8 @@ export function arrangeTiles(
   regions?: TileRegion[],
 ): TileLayout {
   if (!validPattern(pattern)) throw new RangeError('Invalid tile layout')
-  const flip = source.pattern.rotation !== pattern.rotation
+  const { swap, angle } = tileAngle(pattern.rotation)
+  const flip = tileAngle(source.pattern.rotation).swap !== swap
   const out: TileLayout = {
     ...source,
     pattern,
@@ -240,6 +395,7 @@ export function arrangeTiles(
     bottom: Stock = [],
     top: Stock = []
   if (!w || !h || g >= Math.min(w, h)) return { ...out, areaOnly: true }
+  if (out.boundary || angle) return polygonLayout(out, reuse, regions)
   const holes = out.holes.map((r) => ({
     left: r.left * 10,
     right: r.right * 10,
@@ -337,8 +493,9 @@ export function wallLayout(
   const whole = ceilings.find((c) => Math.abs(c.area - room.area) < 1e-6)
   // Purchase to the authored extent. Check the joint visible below a full false ceiling separately.
   const visible = Math.max(0, Math.min(t.height, (whole?.height ?? floor.height) - t.base))
+  const element = floor.name + '.' + t.id
   return layout(
-    floor.name + '.' + t.id,
+    element,
     t.room,
     face.index,
     size,
@@ -351,7 +508,7 @@ export function wallLayout(
       top: mm(o.top - t.base),
     })),
     reuse,
-    patterns,
+    patterns?.get(surfaceKey(element, face.index)),
     mm(visible),
     !!ceilings.length && !whole,
   )
@@ -401,8 +558,11 @@ export function floorLayout(
       bottom: mm(s.y) - y,
       top: mm(s.y + s.depth) - y,
     })
-  return layout(
-    floor.name + '.' + name,
+  const element = floor.name + '.' + name
+  const requested = patterns?.get(surfaceKey(element, null))
+  if (requested && !validPattern(requested)) throw new RangeError('Invalid tile layout')
+  const result = layout(
+    element,
     name,
     null,
     size,
@@ -410,9 +570,12 @@ export function floorLayout(
     h,
     holes,
     reuse,
-    patterns,
+    floorPattern(edges, [mm(size[0]), mm(size[1])], requested),
     h,
     false,
-    !simple,
+    edges.length > 256,
+    simple ? undefined : xs.map((u, i) => [u - x, ys[i]! - y]),
   )
+  if (requested?.alignSide && requested.alignSide > edges.length) result.alignmentMissing = true
+  return result
 }

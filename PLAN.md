@@ -2,6 +2,10 @@
 
 The [roadmap](ROADMAP.md) covers the longer term. This plan tracks one working milestone and its successor. At each handoff, record what passed, move incomplete work forward explicitly and update both files.
 
+## v1.0.0-rc.18.87 · Tile layouts at any angle
+
+[Tile layouts](docs/studio.md#adjusting-a-tile-layout) in Studio support signed angles and floor alignment to a finished wall. Review joints and cut pieces in plan, elevation and 3D. Applying a layout updates the draft, the cut list and the order with its purchase margin.
+
 ## v1.0.0-rc.18.86 · AI design refinement
 
 [Refine a chosen alternative](docs/assistente-arquitetura.md#refinar-uma-alternativa) against its parent and the original source. Replay the two changes on B and the independent window change on C. Verify the budget reversal, the retained site declarations, the resolved clash and the study after reloading. The automated CLI test uses a local fixture. Validate live generation separately on an authorised project.

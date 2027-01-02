@@ -29,10 +29,16 @@ const imports = {
   ),
   '#locale': moduleURL(read('dist/web/locale.js')),
   '#study-view': moduleURL(read('dist/web/study-view.js')),
+  '#tile-angle': moduleURL(read('dist/sdk/tile-angle.js')),
+  '#tile-material': moduleURL(
+    read('dist/web/tile-material.js').replace('../sdk/tile-angle.js', '#tile-angle'),
+  ),
   '#viewer': moduleURL(
     read('dist/web/view.js')
       .replace('../sdk/forms.js','#forms').replace('./section.js','#section')
       .replace('./study-view.js', '#study-view')
+      .replace('./tile-material.js', '#tile-material')
+      .replace('../sdk/tile-angle.js', '#tile-angle')
       .replace('../sdk/coordination.js', '#coordination')
       .replace('../sdk/services.js', '#services')
       .replace('../sdk/installation.js', '#installation')

@@ -1,4 +1,5 @@
 import { surfaceKey, type TileLayout } from '../sdk/bill.js'
+import { tileAngle } from '../sdk/tile-angle.js'
 import { t, locale } from '../web/locale'
 import { finishKey } from './element-names'
 
@@ -19,6 +20,15 @@ export function CutList({
   for (const l of layouts) {
     const place =
       l.room + ' · ' + title(l) + (l.edge === null ? '' : t(' · Side ', ' · Lado ') + (l.edge + 1))
+    if (l.edge === null && l.pattern.alignSide && l.alignmentMissing)
+      warnings.set(
+        l.element + '/wall',
+        place +
+          t(
+            ' — The linked wall is missing. Check the stored angle and origin.',
+            ' — A parede associada já não existe. Confirme o ângulo e a origem guardados.',
+          ),
+      )
     if (l.topTrimMm)
       warnings.set(
         surfaceKey(l.element, l.edge),
@@ -90,6 +100,7 @@ export function CutList({
                   t('Finish', 'Acabamento'),
                   t('Side', 'Lado'),
                   t('Tile (mm)', 'Peça (mm)'),
+                  t('Angle', 'Ângulo'),
                   t('Joint (mm)', 'Junta (mm)'),
                   t('Cuts', 'Recortes'),
                   t('Reused', 'Aproveitados'),
@@ -110,11 +121,23 @@ export function CutList({
                   <td>
                     {l.tileWidthMm} × {l.tileHeightMm}
                   </td>
+                  <td>
+                    {l.areaOnly
+                      ? '—'
+                      : l.pattern.rotation.toLocaleString(locale() === 'pt' ? 'pt-PT' : 'en-GB') +
+                        '°'}
+                  </td>
                   <td>{l.areaOnly ? '—' : l.pattern.jointMm}</td>
                   <td>{l.areaOnly ? '—' : l.cuts}</td>
                   <td>{l.areaOnly ? '—' : l.reused}</td>
                   <td>{l.areaOnly ? '—' : l.pieces - l.reused}</td>
-                  <td>{l.topTrimMm ? cm(l.topTrimMm) : '—'}</td>
+                  <td>
+                    {l.topTrimMm
+                      ? cm(l.topTrimMm)
+                      : !l.areaOnly && l.edge !== null && tileAngle(l.pattern.rotation).angle !== 0
+                        ? t('Variable', 'Variável')
+                        : '—'}
+                  </td>
                   <td>
                     {!l.areaOnly && (
                       <button onClick={() => editLayout(surfaceKey(l.element, l.edge))}>

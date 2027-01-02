@@ -39,6 +39,10 @@ Use Codex to explore design options. Arqon compiles each proposal, measures room
 
 Open **Studios.arq** in Studio. Select the room **East**, set its width to 6 m and press Enter. Check the combined area changes from 31.5 to 35 m², then use Undo. Switch between **EN** and **PT** or press **Alt+K** to find a tool.
 
+### Compare tile layouts
+
+For a material with a piece size such as `tile (600 mm, 1200 mm)`, open [Tile layout](https://github.com/areabranca/arqon/blob/main/docs/studio.md#adjusting-a-tile-layout) in Studio. Try 45° on the floor, then align it to an angled wall. Inspect the cuts in 3D and compare the order including the purchase margin. Wall finishes have independent angles on each interior elevation.
+
 ### Compare architectural alternatives with Codex
 
 Open **DesignHouse.arq** and select **AI → Codex · Design alternatives**. Compare three studies of a house in Ovar with the original on a common scale. Check the client’s brief, the indicative budget, cut and fill, municipal findings and a window that overlaps a column. Select **B → Refinar B com Codex** and try the local example to enlarge the kitchen. Refine the result again to bring the estimate back under budget. Studio keeps the original, the selected design and each revision available for review.
@@ -113,7 +117,7 @@ For a project with imports, use `compileProject` or open the project files toget
 Once both packages are public, install the matching pair. The viewer consumes a compiled model from Vite or your server.
 
 ```sh
-npm install --save-exact @areabranca/arqon@1.0.0-rc.18.86 @areabranca/arqon-viewer@1.0.0-rc.18.86
+npm install --save-exact @areabranca/arqon@1.0.0-rc.18.87 @areabranca/arqon-viewer@1.0.0-rc.18.87
 ```
 
 ## Working with the repository
@@ -139,7 +143,7 @@ Install Node 22.12+ and run `npm run setup`. The checked-in WASM binary supports
 - `npm test` builds TypeScript and runs the regression suite.
 - `npm start` serves the classic playground.
 - `npm run standalone` writes `Arqon.html`.
-- `npm pack` builds the package. Then run `node dist/tools/check-package.js areabranca-arqon-1.0.0-rc.18.86.tgz`.
+- `npm pack` builds the package. Then run `node dist/tools/check-package.js areabranca-arqon-1.0.0-rc.18.87.tgz`.
 
 For public model changes, edit `src/model.rs`, run `npm run generate`, and commit the generated contracts with the rebuilt WASM. Rust changes need Rust 1.85.0 and the `wasm32-unknown-unknown` target.
 

@@ -16,10 +16,16 @@ function* annotations(source: string) {
       if (!Array.isArray(pair) || pair.length !== 2) continue
       const [key, p] = pair
       if (typeof key !== 'string' || !validPattern(p)) continue
-      const { xMm, yMm, jointMm, rotation } = p
+      const { xMm, yMm, jointMm, rotation, alignSide } = p
       yield {
         key,
-        pattern: { xMm, yMm, jointMm, rotation },
+        pattern: {
+          xMm,
+          yMm,
+          jointMm,
+          rotation,
+          ...(alignSide && key.endsWith('/floor') ? { alignSide } : {}),
+        },
         start: match.index!,
         end: match.index! + match[0].length,
       }
@@ -34,7 +40,13 @@ export function tilePatterns(source: string) {
 }
 
 export function samePattern(a: TilePattern, b: TilePattern) {
-  return a.xMm === b.xMm && a.yMm === b.yMm && a.rotation === b.rotation && a.jointMm === b.jointMm
+  return (
+    a.xMm === b.xMm &&
+    a.yMm === b.yMm &&
+    a.rotation === b.rotation &&
+    a.jointMm === b.jointMm &&
+    a.alignSide === b.alignSide
+  )
 }
 
 export function patternEdits(source: string, changes: TilePatterns) {

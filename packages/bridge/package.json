@@ -1,6 +1,6 @@
 {
   "name": "@areabranca/arqon-bridge",
-  "version": "1.0.0-rc.18.86",
+  "version": "1.0.0-rc.18.87",
   "type": "module",
   "description": "Normalize BIM object identities, compare revisions and generate Arqon source from classified elements.",
   "license": "Apache-2.0",

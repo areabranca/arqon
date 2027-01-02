@@ -437,7 +437,7 @@ test('tile patterns survive reopening, preserve independent faces and reset with
   const entries = new Map([
     ['Ground.BathTiles/1', first],
     ['Ground.BathTiles/2', second],
-    ['Ground.Bath/floor', second],
+    ['Ground.Bath/floor', { ...first, rotation: -17.875, alignSide: 3 }],
   ])
   const next = apply(original, entries)
   assert.deepEqual(tilePatterns(next), entries)
@@ -458,4 +458,91 @@ test('tile patterns survive reopening, preserve independent faces and reset with
     0,
   )
   assert.equal(reset.replaceAll('\r\n', '').includes('\n'), false)
+})
+
+test('3D finish fragments match the oblique plan, the openings and the active revision', async () => {
+  const T = await import('three')
+  const { billOfQuantities, roomSurfaces } = await import('../sdk/index.js')
+  const { buildTileRoom, disposeTileRoom } = await import('../studio/tile-scene.js')
+  const m = parse(`building Tiles {
+    material Gres { tile (600 mm, 1200 mm) }
+    floor Main {
+      height 3 m thickness 200 mm
+      room A { boundary [(0 m,0 m),(4.8 m,0 m),(4.8 m,2.4 m),(0 m,4 m)] finish Gres }
+      wall Back { side A edge3 }
+      wall Entry { side A edge4 }
+      door D { host Entry offset 1.1 m width 900 mm height 2.2 m }
+      window W { host Back offset 1.2 m width 2.1 m height 1.2 m sill 1.1 m }
+      tiling Facing { room A material Gres }
+    }
+  }`)
+  const floor = m.floors[0]!,
+    room = floor.rooms[0]!
+  const list = billOfQuantities(m, {}).flatMap((r) => r.layouts ?? [])
+  for (const rotation of [0, 45, -23.75]) {
+    const changes = new Map(
+      list.map((l) => [
+        l.element + '/' + (l.edge === null ? 'floor' : l.edge + 1),
+        { ...l.pattern, rotation, xMm: 102.5, yMm: 300 },
+      ]),
+    )
+    const group = buildTileRoom(floor, room, list, changes, 'Main.A/floor')
+    group.updateMatrixWorld()
+    const triangle = new T.Triangle()
+    let faces = 0,
+      holes = 0
+    group.traverse((mesh) => {
+      if (!(mesh instanceof T.Mesh) || !mesh.userData.tileKey) return
+      faces++
+      const l = list.find(
+        (q) => q.element + '/' + (q.edge === null ? 'floor' : q.edge + 1) === mesh.userData.tileKey,
+      )!
+      const pos = mesh.geometry.getAttribute('position')
+      const uv = mesh.geometry.getAttribute('tileCoord')
+      let area = 0
+      for (let i = 0; i < pos.count; i += 3) {
+        triangle.a.fromBufferAttribute(pos, i)
+        triangle.b.fromBufferAttribute(pos, i + 1)
+        triangle.c.fromBufferAttribute(pos, i + 2)
+        area += triangle.getArea()
+        assert.equal(uv.getX(i), pos.getX(i))
+        assert.equal(uv.getY(i), pos.getY(i))
+      }
+      const empty = l.holes.reduce((n, h) => n + (h.right - h.left) * (h.top - h.bottom), 0)
+      const expected =
+        l.edge === null ? roomSurfaces(floor, room).area : (l.widthMm * l.heightMm - empty) / 1e6
+      assert.ok(Math.abs(area - expected) < 0.004)
+      for (const h of l.holes) {
+        holes++
+        const ray: import('three').Raycaster = new T.Raycaster(
+          new T.Vector3((h.left + h.right) / 2000, (h.bottom + h.top) / 2000, 1).applyMatrix4(
+            mesh.matrixWorld,
+          ),
+          mesh.getWorldDirection(new T.Vector3()).negate(),
+        )
+        assert.equal(ray.intersectObject(mesh).length, 0)
+      }
+    })
+    assert.equal(faces, 5)
+    assert.equal(holes, 2)
+    disposeTileRoom(group)
+    assert.equal(group.children.length, 0)
+  }
+})
+
+test('wall grid starts at the interior left edge above the tiling base and excludes returns', async () => {
+  const T = await import('three')
+  const { tileGrid } = await import('../web/tile-material.js')
+  const mesh = new T.Mesh(
+    new T.BoxGeometry(4, 2, 0.008).translate(2, 1.3, 0),
+    new T.MeshStandardMaterial(),
+  )
+  tileGrid(mesh, [900, 600], undefined, { kind: 'wall', base: 0.3, width: 4, reverse: true })
+  const uv = mesh.geometry.getAttribute('tileCoord'),
+    pos = mesh.geometry.getAttribute('position')
+  for (let i = 0; i < uv.count; i++) {
+    assert.ok(Math.abs(uv.getX(i) - (4 - pos.getX(i))) < 0.00001)
+    assert.ok(Math.abs(uv.getY(i) - (pos.getY(i) - 0.3)) < 0.00001)
+    assert.equal(uv.getZ(i), Math.abs(mesh.geometry.getAttribute('normal').getZ(i)))
+  }
 })

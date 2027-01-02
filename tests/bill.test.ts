@@ -238,8 +238,9 @@ test('a shared finish includes stock for both orthogonal and oblique rooms', () 
   const floor = billOfQuantities(m, { marginPercent: 0 }).find((r) => r.item === 'floor_finish')!
   const [a, b] = floor.layouts!
   assert.equal(a!.pieces, 9)
-  assert.equal(b!.areaOnly, true)
-  assert.equal(b!.pieces, Math.ceil(floor.quantity - 2.1 * 2.1))
+  assert.equal(b!.areaOnly, false)
+  assert.deepEqual([b!.pieces, b!.cuts], [12, 6])
+  assert.ok(b!.pieces > Math.ceil(floor.quantity - 2.1 * 2.1))
   assert.equal(floor.pieces, 9 + b!.pieces)
 })
 
@@ -327,4 +328,191 @@ test('compressed bands match enumerating an offset grid with fractional joints',
           }
         assert.deepEqual([l.pieces, l.cuts], [pieces, cuts])
       }
+})
+
+test('triangular floor excludes cells touching only at a corner and never pairs angled cuts', async () => {
+  const { arrangeTiles, defaultPattern } = await import('../sdk/tile-layout.js')
+  const template = billOfQuantities(finishStudy(facing), {}).find((r) => r.item === 'floor_finish')!
+    .layouts![0]!
+  const source = {
+    ...template,
+    widthMm: 3000,
+    heightMm: 3000,
+    tileWidthMm: 1000,
+    tileHeightMm: 1000,
+  }
+  const boundary: [number, number][] = [
+    [0, 0],
+    [3000, 0],
+    [0, 3000],
+  ]
+  for (const ring of [boundary, [...boundary].reverse()]) {
+    const drawing: import('../sdk/tile-layout.js').TileRegion[] = []
+    const l = arrangeTiles({ ...source, boundary: ring }, defaultPattern, true, drawing)
+    assert.equal(l.areaOnly, false)
+    assert.equal(l.pieces, 6)
+    assert.equal(l.cuts, 3)
+    assert.equal(l.reused, 0)
+    assert.equal(drawing.filter((r) => r.polygon).length, 3)
+    for (const r of drawing) for (const [x, y] of r.polygon?.flat() ?? []) assert.ok(x + y <= 3000)
+  }
+})
+test('oblique concave rooms preserve disconnected fragments of one tile and stair voids', async () => {
+  const { arrangeTiles, defaultPattern } = await import('../sdk/tile-layout.js')
+  const template = billOfQuantities(finishStudy(facing), {}).find((r) => r.item === 'floor_finish')!
+    .layouts![0]!
+  const boundary: [number, number][] = [
+    [0, 0],
+    [3000, 0],
+    [2800, 2000],
+    [2000, 2000],
+    [2000, 800],
+    [1000, 800],
+    [1000, 2000],
+    [0, 2000],
+  ]
+  const face = {
+    ...template,
+    widthMm: 3000,
+    heightMm: 2000,
+    tileWidthMm: 3000,
+    tileHeightMm: 1000,
+    boundary,
+  }
+  // The upper row is split into two separate arms. The lower piece is notched.
+  const l = arrangeTiles(face, defaultPattern, true)
+  assert.deepEqual([l.pieces, l.cuts, l.reused], [3, 3, 0])
+  const well = arrangeTiles(
+    { ...face, holes: [{ left: 0, right: 1000, bottom: 1000, top: 2000 }] },
+    defaultPattern,
+    true,
+  )
+  assert.deepEqual([well.pieces, well.cuts], [2, 2])
+})
+test('oblique cuts align with a rotated tile grid and fractional joints', async () => {
+  const { arrangeTiles, defaultPattern } = await import('../sdk/tile-layout.js')
+  const template = billOfQuantities(finishStudy(facing), {}).find((r) => r.item === 'floor_finish')!
+    .layouts![0]!
+  const boundary: [number, number][] = [
+    [0, 0],
+    [2002, 0],
+    [1000, 1000],
+    [0, 1000],
+  ]
+  const l = arrangeTiles(
+    { ...template, widthMm: 2002, heightMm: 1000, tileWidthMm: 1000, tileHeightMm: 500, boundary },
+    { ...defaultPattern, rotation: 90, jointMm: 1.5, xMm: 200 },
+    false,
+  )
+  assert.equal(l.areaOnly, false)
+  assert.equal(l.pieces, 5)
+  assert.equal(l.cuts, 4)
+  assert.equal(l.tileWidthMm, 500)
+})
+
+test('45° tangencies neither split whole pieces nor buy zero-area corners', async () => {
+  const { defaultPattern } = await import('../sdk/tile-layout.js')
+  const m = model(house('', 'room A { at (0 m,0 m) size (1.2 m,1.2 m) finish Tile }'))
+  const floor = (rotation: number, jointMm = 0) =>
+    billOfQuantities(m, {
+      patterns: new Map([['Ground.A/floor', { ...defaultPattern, rotation, jointMm }]]),
+      reuseCompatibleCuts: true,
+    }).find((r) => r.item === 'floor_finish')!
+  assert.equal(floor(0).pieces, 27)
+  for (const degrees of [45, -45, 405]) {
+    const row = floor(degrees)
+    const l = row.layouts![0]!
+    // One finished square metre with 200 mm tiles. Eighteen whole diamonds
+    // and 22 boundary pieces. Four tips sit exactly on the lower edge.
+    assert.deepEqual([l.pieces, l.cuts, l.reused], [40, 22, 0])
+    assert.deepEqual([row.quantity, row.pieces, row.purchaseArea, row.costEUR], [1, 42, 1.68, 16.8])
+  }
+  assert.equal(floor(45, 1.5).layouts![0]!.cuts, 22)
+})
+
+test('wall alignment starts at the same finished corner in either winding', async () => {
+  const { floorAlignments } = await import('../sdk/tile-angle.js')
+  const { arrangeTiles, defaultPattern, floorLayout } = await import('../sdk/tile-layout.js')
+  const floor = model(house('')).floors[0]!
+  // Exactly 2 m by 1 m at atan(3/4), translated away from the plan origin.
+  const ring: [number, number][] = [
+    [3.6, -2],
+    [5.2, -0.8],
+    [4.6, 0],
+    [3, -1.2],
+  ]
+  for (const points of [ring, [...ring].reverse()]) {
+    const edges = points.map((from, i) => {
+      const to = points[(i + 1) % points.length]!
+      return { from, to, length: Math.hypot(to[0] - from[0], to[1] - from[1]), openings: [] }
+    })
+    const l = floorLayout(floor, 'A', edges, [1, 0.5], false)
+    const quarter = arrangeTiles(l, { ...defaultPattern, rotation: -90 }, false)
+    assert.equal(quarter.tileWidthMm, 500)
+    const p = floorAlignments(edges, [1000, 500], 0)[points === ring ? 0 : 2]!
+    assert.deepEqual([p.xMm, p.yMm], [600, 0])
+    close(p.rotation, (Math.atan2(3, 4) * 180) / Math.PI)
+    const aligned = arrangeTiles(quarter, p, false)
+    assert.deepEqual(
+      [aligned.tileWidthMm, aligned.tileHeightMm, aligned.pieces, aligned.cuts],
+      [1000, 500, 4, 0],
+    )
+    assert.deepEqual(arrangeTiles(aligned, defaultPattern, false), l)
+    for (const rotation of [NaN, Infinity, -Infinity]) {
+      assert.throws(() => arrangeTiles(l, { ...p, rotation }, false), RangeError)
+    }
+  }
+})
+
+test('diagonal wall cuts exclude openings and update the order only on that face', async () => {
+  const { defaultPattern } = await import('../sdk/tile-layout.js')
+  const m = model(
+    house(
+      'wall S { side A south } door D { host S offset 1 m width 1 m height 2 m } tiling T { room A material Tile }',
+    ),
+  )
+  const get = (patterns: Map<string, typeof defaultPattern>) =>
+    billOfQuantities(m, { patterns, marginPercent: 7 }).find((r) => r.item === 'wall_tiles')!
+  const original = get(new Map())
+  const tilted = get(
+    new Map([['Ground.T/1', { ...defaultPattern, rotation: -27.5, jointMm: 1.5 }]]),
+  )
+  const first = tilted.layouts![0]!
+  assert.equal(first.areaOnly, false)
+  assert.equal(first.topTrimMm, 0)
+  assert.equal(first.holes.length, 1)
+  assert.ok(first.cuts > original.layouts![0]!.cuts)
+  assert.equal(tilted.quantity, original.quantity)
+  assert.deepEqual(tilted.layouts!.slice(1), original.layouts!.slice(1))
+  assert.equal(tilted.pieces, Math.ceil(tilted.layouts!.reduce((n, l) => n + l.pieces, 0) * 1.07))
+  assert.notEqual(tilted.pieces, original.pieces)
+})
+
+test('linked flooring follows the current wall and flags a missing side', async () => {
+  const { floorAlignments } = await import('../sdk/tile-angle.js')
+  const template = (y: number) =>
+    model(house('', `room A { boundary [(0 m,0 m),(4 m,0 m),(4 m,${y} m),(0 m,4 m)] finish Tile }`))
+  const floor = template(2).floors[0]!
+  const original = floorAlignments(roomSurfaces(floor, floor.rooms[0]!).edges, [200, 200], 2)[2]!
+  const m = template(3)
+  const run = (p: typeof original) =>
+    billOfQuantities(m, { patterns: new Map([['Ground.A/floor', p]]) }).find(
+      (r) => r.item === 'floor_finish',
+    )!.layouts![0]!
+  const updated = run(original)
+  assert.equal(updated.pattern.alignSide, 3)
+  assert.equal(updated.pattern.jointMm, 2)
+  assert.notEqual(updated.pattern.rotation, original.rotation)
+  assert.notEqual(updated.pattern.yMm, original.yMm)
+  const [a, b] = [updated.boundary![2]!, updated.boundary![3]!]
+  close(updated.pattern.rotation, (Math.atan2(b[1] - a[1], b[0] - a[0]) * 180) / Math.PI)
+  const manual = { ...updated.pattern }
+  delete manual.alignSide
+  const free = run(manual)
+  assert.equal(updated.pieces, free.pieces)
+  assert.equal(updated.cuts, free.cuts)
+  const missing = run({ ...original, alignSide: 5 })
+  assert.equal(missing.alignmentMissing, true)
+  assert.equal(missing.pattern.rotation, original.rotation)
+  assert.throws(() => run({ ...original, alignSide: 0 }), RangeError)
 })

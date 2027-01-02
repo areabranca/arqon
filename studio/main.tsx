@@ -813,6 +813,7 @@ function Studio() {
       root: host.current!,
       preserveView: true,
       clipRooms: clip.intersection,
+      tilePatterns,
       onSurface:(key,xy)=>setSurface({key,xy}),
       onReferencePick:(id)=>{if(!invalid.current)setPicked(id)},
       onPick: (id) =>

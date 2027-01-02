@@ -4,7 +4,7 @@ Arqon aims to let architects, engineers and AI tools work on the same reviewable
 
 Reducing the architect’s AI credit use is a primary goal across milestones. For a repeatable [design study](docs/assistente-arquitetura.md#poupar-créditos-de-ia), track generation requests and retries separately from local checks. Compare reported credits for equivalent tasks when usage data is available. Preserve the same project evidence and verification coverage.
 
-See the [implementation plan](PLAN.md) for the next tasks and checks. Versions after v1.0.0-rc.18.86 are proposals. Sequence depends on the evidence at each milestone.
+See the [implementation plan](PLAN.md) for the next tasks and checks. Versions after v1.0.0-rc.18.87 are proposals. Sequence depends on the evidence at each milestone.
 
 ## Implemented in the source tree
 
@@ -139,6 +139,7 @@ See the [implementation plan](PLAN.md) for the next tasks and checks. Versions a
 | 1.0.0-rc.18.84 | [Structural change impact](docs/impacto-estrutural.md) with one baseline, retained contact areas, IFC conflicts and alternative opening positions |
 | 1.0.0-rc.18.85 | [AI architectural design assistant](docs/assistente-arquitetura.md) for comparing Codex alternatives against the brief, terrain, PDM, budget and existing structure |
 | 1.0.0-rc.18.86 | [AI design refinement](docs/assistente-arquitetura.md#refinar-uma-alternativa) in Studio with natural-language requests, branching history and measured changes to the brief, budget, PDM and existing supports |
+| 1.0.0-rc.18.87 | [Tile layouts at any angle](docs/studio.md#adjusting-a-tile-layout) with wall alignment, 3D previews and automatic cut lists and quantities |
 | 1.0.0-rc.18.80 | [Footing and trench excavation](docs/terrain.md), overlapping volumes, backfill, 3D and [Portuguese licensing dates](docs/licenciamento-pt.md) |
 | 1.0.0-rc.18.79 | [Retaining wall foundations and drainage](docs/terrain.md), strip footings, waterproofing, drains, takeoff and IFC4 |
 

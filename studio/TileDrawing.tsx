@@ -1,5 +1,6 @@
 import { useId, useRef, type PointerEvent } from 'react'
 import { t, locale } from '../web/locale'
+import { tileAngle } from '../sdk/tile-angle.js'
 import { tileEnds, type TileLayout, type TileRegion, type TileRect } from '../sdk/tile-layout.js'
 import type { Room } from '../sdk/model.js'
 
@@ -53,6 +54,8 @@ export function TileDrawing({
   move: (x: number, y: number) => void
 }) {
   const grid = useId()
+  const mask = useId()
+  const outline = l.boundary?.map((point) => point.join(',')).join(' ')
   const ref = useRef<SVGGElement>(null)
   const { widthMm: w, heightMm: h, tileWidthMm: a, tileHeightMm: b, pattern: p } = l
   const s = Math.min((W - 158) / w, (H - 92) / h)
@@ -61,6 +64,7 @@ export function TileDrawing({
   const X = (n: number) => x + n * s,
     Y = (n: number) => y - n * s
   const gap = p.jointMm
+  const { angle } = tileAngle(p.rotation)
   const tx = tileEnds(w, a, p.xMm, gap),
     ty = tileEnds(l.visibleHeightMm, b, p.yMm, gap)
   const pitchX = a + gap,
@@ -124,12 +128,18 @@ export function TileDrawing({
       fontWeight={600}
     >
       <defs>
+        {outline && (
+          <clipPath id={mask}>
+            <polygon points={outline} />
+          </clipPath>
+        )}
         <pattern
           id={grid}
           width={pitchX}
           height={pitchY}
           x={p.xMm}
           y={p.yMm}
+          patternTransform={`rotate(${angle} ${p.xMm} ${p.yMm})`}
           patternUnits="userSpaceOnUse"
         >
           <path
@@ -145,35 +155,51 @@ export function TileDrawing({
         </pattern>
       </defs>
       <g transform={`translate(${x} ${y}) scale(${s} ${-s})`} ref={ref}>
-        <rect width={w} height={h} fill="#516c71" />
-        {regions.map((r, i) => (
-          <rect key={i} {...sizes(r)} fill={r.cut ? '#f7d8aa' : '#bde3d8'} />
-        ))}
-        {!dense && <rect width={w} height={h} fill={`url(#${grid})`} />}
-        <rect width={w} height={h} stroke={border} strokeWidth={1.6 / s} fill="none" />
-        {l.holes.map((o, i) => (
-          <g key={i}>
-            <rect {...sizes(o)} fill="#f7fafb" stroke={border} strokeWidth={1 / s} />
-            {l.edge !== null && (
+        <g clipPath={outline ? `url(#${mask})` : undefined}>
+          <rect width={w} height={h} fill="#516c71" />
+          {regions.map((r, i) => {
+            const fill = r.cut ? '#f7d8aa' : '#bde3d8'
+            return r.polygon ? (
               <path
-                d={`M${o.left} ${o.bottom} L${o.right} ${o.top} M${o.left} ${o.top} L${o.right} ${o.bottom}`}
-                fill="none"
-                stroke="#adc2c8"
-                strokeWidth={1 / s}
+                key={i}
+                d={r.polygon.map((ring) => 'M' + ring.join('L') + 'Z').join('')}
+                fillRule="evenodd"
+                fill={fill}
               />
-            )}
-          </g>
-        ))}
-        {visible < h && (
-          <g>
-            <rect y={visible} width={w} height={h - visible} opacity=".68" fill="white" />
-            <path
-              d={`M0 ${visible}h${w}`}
-              stroke="#2b4856"
-              strokeWidth={1.5 / s}
-              strokeDasharray={`${6 / s} ${4 / s}`}
-            />
-          </g>
+            ) : (
+              <rect key={i} {...sizes(r)} fill={fill} />
+            )
+          })}
+          {!dense && <rect width={w} height={h} fill={`url(#${grid})`} />}
+          {l.holes.map((o, i) => (
+            <g key={i}>
+              <rect {...sizes(o)} fill="#f7fafb" stroke={border} strokeWidth={1 / s} />
+              {l.edge !== null && (
+                <path
+                  d={`M${o.left} ${o.bottom} L${o.right} ${o.top} M${o.left} ${o.top} L${o.right} ${o.bottom}`}
+                  fill="none"
+                  stroke="#adc2c8"
+                  strokeWidth={1 / s}
+                />
+              )}
+            </g>
+          ))}
+          {visible < h && (
+            <g>
+              <rect y={visible} width={w} height={h - visible} opacity=".68" fill="white" />
+              <path
+                d={`M0 ${visible}h${w}`}
+                stroke="#2b4856"
+                strokeWidth={1.5 / s}
+                strokeDasharray={`${6 / s} ${4 / s}`}
+              />
+            </g>
+          )}
+        </g>
+        {outline ? (
+          <polygon points={outline} stroke={border} strokeWidth={1.6 / s} fill="none" />
+        ) : (
+          <rect width={w} height={h} stroke={border} strokeWidth={1.6 / s} fill="none" />
         )}
       </g>
       {l.edge !== null &&
@@ -201,17 +227,28 @@ export function TileDrawing({
         {lengthLabel(w)} mm
       </text>
       <text transform={`translate(${x - 25} ${H / 2}) rotate(-90)`}>{lengthLabel(h)} mm</text>
-      {tx.first > 0 && tx.first < a && tx.first < w && top(tx.first / 2, lengthLabel(tx.first))}
-      {tx.last > 0 &&
+      {!angle &&
+        !outline &&
+        tx.first > 0 &&
+        tx.first < a &&
+        tx.first < w &&
+        top(tx.first / 2, lengthLabel(tx.first))}
+      {!angle &&
+        !outline &&
+        tx.last > 0 &&
         tx.last < a &&
         tx.last < w &&
         (w - (tx.last + tx.first) / 2) * s > 50 &&
         top(w - tx.last / 2, lengthLabel(tx.last))}
-      {ty.first > 0 &&
+      {!angle &&
+        !outline &&
+        ty.first > 0 &&
         ty.first < b &&
         ty.first < visible &&
         side(ty.first / 2, lengthLabel(ty.first))}
-      {ty.last > 0 &&
+      {!angle &&
+        !outline &&
+        ty.last > 0 &&
         ty.last < b &&
         ty.last < visible &&
         (visible - (ty.last + ty.first) / 2) * s > 18 &&

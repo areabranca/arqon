@@ -1,12 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
-import {
-  Grid2X2,
-  RotateCw,
-  AlignCenterHorizontal,
-  AlignCenterVertical,
-  Undo2,
-  X,
-} from 'lucide-react'
+import { Grid2X2, AlignCenterHorizontal, AlignCenterVertical, Undo2, X } from 'lucide-react'
 import { t } from '../web/locale'
 import { materialLabel } from '../web/labels'
 import type { BillRow } from '../sdk/bill'
@@ -21,23 +14,28 @@ import {
   type TilePatterns,
   type TileRegion,
 } from '../sdk/tile-layout'
+import { roomSurfaces } from '../sdk/surfaces'
+import { tileAngle, floorAlignments } from '../sdk/tile-angle'
 import { finishKey } from './element-names'
 import { samePattern } from './tile-patterns'
 import { SideLocator, TileDrawing, lengthLabel } from './TileDrawing'
+import { TileRoom } from './TileRoom'
 import type { Model } from '../sdk/model.js'
 import './tile-planner.css'
 
-type Field = 'xMm' | 'yMm' | 'jointMm'
-const fields: Field[] = ['xMm', 'yMm', 'jointMm']
+type Field = Exclude<keyof TilePattern, 'alignSide'>
+const fields: Field[] = ['xMm', 'yMm', 'jointMm', 'rotation']
 const caption = (k: Field) =>
-  k === 'jointMm'
-    ? t('Joint', 'Junta')
-    : k === 'xMm'
-      ? t('Origin X', 'Origem X')
-      : t('Origin Y', 'Origem Y')
+  k === 'rotation'
+    ? t('Angle', 'Ângulo')
+    : k === 'jointMm'
+      ? t('Joint', 'Junta')
+      : k === 'xMm'
+        ? t('Origin X', 'Origem X')
+        : t('Origin Y', 'Origem Y')
 const sideName = (n: number | null) =>
   n === null ? t('Floor', 'Pavimento') : t('Wall · Side ', 'Parede · Lado ') + (n + 1)
-const number = (s: string) => (s.trim() ? Number(s) : NaN)
+const number = (s: string) => (s.trim() ? Number(s.replace(',', '.')) : NaN)
 
 export function TilePlanner({
   model,
@@ -85,6 +83,7 @@ export function TilePlanner({
     () => surfaces.find((s) => s.id === target || s.l.element === target)?.id ?? surfaces[0]?.id,
   )
   const [pending, setPending] = useState(new Map<string, TilePattern>())
+  const [threeD, show3D] = useState(false)
   const [inputs, setInputs] = useState<Partial<Record<Field, string>>>({})
   const [error, setError] = useState(false)
   const active = surfaces.find((s) => s.id === selected)
@@ -111,22 +110,27 @@ export function TilePlanner({
       </dialog>
     )
   const { id, l: base, row } = active
-  const room = model.floors
-    .find((floor) => floor.name === row.floor)
-    ?.rooms.find((r) => r.name === base.room)
+  const floor = model.floors.find((floor) => floor.name === row.floor)!
+  const room = floor.rooms.find((r) => r.name === base.room)!
   const p = pending.get(id) ?? base.pattern
   const regions: TileRegion[] = []
   const l = arrangeTiles(base, p, reuse, regions)
   const { widthMm: w, heightMm: h, tileWidthMm: a, tileHeightMm: b, visibleHeightMm: v } = l
   const gap = p.jointMm
+  const { angle, swap } = tileAngle(p.rotation)
+  const diagonal = angle !== 0
+  const edges = l.edge === null ? roomSurfaces(floor, room).edges : []
+  const size: [number, number] = swap ? [b, a] : [a, b]
+  const walls = floorAlignments(edges, size, gap)
+  const aligned = walls.findIndex((q) => q.alignSide === p.alignSide)
   const tx = tileEnds(w, a, p.xMm, gap),
     ty = tileEnds(v, b, p.yMm, gap)
   const valid = (q: TilePattern) =>
     validPattern(q) && q.xMm <= w && q.yMm <= h && q.jointMm < Math.min(a, b)
-  const limits = { xMm: w, yMm: h, jointMm: Math.min(50, a - 0.1, b - 0.1) }
+  const limits = { rotation: Infinity, xMm: w, yMm: h, jointMm: Math.min(50, a - 0.1, b - 0.1) }
   const draft = { ...p }
   for (const key of fields) if (inputs[key] !== undefined) draft[key] = number(inputs[key]!)
-  const ready = valid(draft)
+  const ready = valid(draft) && !(l.areaOnly && !base.areaOnly)
   const update = (next: TilePattern) => {
     if (!valid(next)) return
     const map = new Map(pending)
@@ -137,6 +141,7 @@ export function TilePlanner({
   }
   const change = (patch: Partial<TilePattern>) => {
     const next = { ...p, ...patch }
+    if (!patch.alignSide) delete next.alignSide
     setInputs({})
     update(next)
   }
@@ -145,22 +150,29 @@ export function TilePlanner({
       {caption(key)}
       <div>
         <input
-          type="number"
-          aria-label={caption(key) + ' (mm)'}
-          min={0}
-          step={0.1}
-          max={limits[key]}
-          value={inputs[key] ?? p[key]}
+          type={key === 'rotation' ? 'text' : 'number'}
+          inputMode="decimal"
+          aria-label={caption(key) + (key === 'rotation' ? ' (°)' : ' (mm)')}
+          min={key === 'rotation' ? undefined : 0}
+          step={key === 'rotation' ? undefined : 0.1}
+          max={key === 'rotation' ? undefined : limits[key]}
+          value={inputs[key] ?? (key === 'rotation' ? Number(p.rotation.toFixed(5)) : p[key])}
           aria-invalid={
             !validPattern({ ...defaultPattern, [key]: draft[key] }) || draft[key] > limits[key]
           }
           onChange={(e) => {
             const value = e.target.value
             setInputs({ ...inputs, [key]: value })
-            update({ ...draft, [key]: number(value) })
+            const next = { ...draft, [key]: number(value) }
+            if (key !== 'jointMm') delete next.alignSide
+            else if (aligned >= 0) {
+              update(floorAlignments(edges, size, next.jointMm)[aligned]!)
+              return
+            }
+            update(next)
           }}
         />
-        <span>mm</span>
+        <span>{key === 'rotation' ? '°' : 'mm'}</span>
       </div>
     </label>
   )
@@ -181,6 +193,14 @@ export function TilePlanner({
       <div className="tile-header">
         <Grid2X2 />
         <h2>{title}</h2>
+        <div className="tile-mode">
+          <button aria-pressed={!threeD} onClick={() => show3D(false)}>
+            2D
+          </button>
+          <button aria-pressed={threeD} onClick={() => show3D(true)}>
+            3D
+          </button>
+        </div>
         <select
           aria-label={t('Surface', 'Superfície')}
           value={id}
@@ -200,31 +220,70 @@ export function TilePlanner({
         </select>
         {cancel}
       </div>
-      {base.areaOnly ? (
+      {l.areaOnly ? (
         <p>
-          {t(
-            'This surface only has an area estimate. Check cuts on the drawing.',
-            'Esta superfície tem apenas uma estimativa por área. Reveja os recortes no desenho.',
-          )}
+          {base.areaOnly
+            ? t(
+                'This surface only has an area estimate. Check cuts on the drawing.',
+                'Esta superfície tem apenas uma estimativa por área. Reveja os recortes no desenho.',
+              )
+            : t(
+                'This grid is too complex to count reliably. Reset this face to continue.',
+                'Esta grelha é demasiado complexa para contar as peças. Reponha a face para continuar.',
+              )}
         </p>
       ) : (
         <div className="tile-body">
           <div className="tile-preview">
             <div className="tile-meta">
               <strong>
-                {room && l.edge !== null && <SideLocator room={room} edge={l.edge} />}
-                {l.edge === null
-                  ? t('Floor plan', 'Planta')
-                  : t('Interior elevation', 'Alçado interior')}
+                {(l.edge !== null || aligned >= 0) && (
+                  <SideLocator room={room} edge={l.edge ?? aligned} />
+                )}
+                {threeD
+                  ? room.name
+                  : l.edge === null
+                    ? t('Floor plan', 'Planta')
+                    : t('Interior elevation', 'Alçado interior')}
               </strong>
-              <span>{t('Click or drag the blue origin', 'Clique ou arraste a origem azul')}</span>
+              <span>
+                {threeD
+                  ? t(
+                      'Drag to orbit · Scroll to zoom · Click a finish',
+                      'Arraste para rodar · Roda para ampliar · Clique numa face',
+                    )
+                  : t('Click or drag the blue origin', 'Clique ou arraste a origem azul')}
+              </span>
             </div>
-            <TileDrawing layout={l} regions={regions} move={(xMm, yMm) => change({ xMm, yMm })} />
+            {threeD ? (
+              <TileRoom
+                floor={floor}
+                room={room}
+                active={id}
+                changes={pending}
+                layouts={surfaces
+                  .filter((s) => s.row.floor === row.floor && s.l.room === base.room)
+                  .map((s) => s.l)}
+                select={(id) => {
+                  if (ready) {
+                    select(id)
+                    setInputs({})
+                    setError(false)
+                  }
+                }}
+              />
+            ) : (
+              <TileDrawing layout={l} regions={regions} move={(xMm, yMm) => change({ xMm, yMm })} />
+            )}
             <div className="tile-key">
               <span>{t('Whole piece', 'Peça inteira')}</span>
               <span>{t('Cut piece', 'Peça cortada')}</span>
-              <span>{t('Origin', 'Origem')}</span>
-              <span>{t('Dimensions in mm', 'Cotas em mm')}</span>
+              {!threeD && <span>{t('Origin', 'Origem')}</span>}
+              <span>
+                {threeD
+                  ? t('Selected face in colour', 'Face selecionada a cores')
+                  : t('Dimensions in mm', 'Cotas em mm')}
+              </span>
             </div>
           </div>
           <div className="tile-settings">
@@ -237,83 +296,151 @@ export function TilePlanner({
               </span>
             </div>
             <div className="tile-fields">
-              <div className="tile-rotate">
-                {t('Orientation', 'Orientação')}
-                <div>
-                  {([0, 90] as const).map((angle) => (
-                    <button
-                      key={angle}
-                      aria-pressed={p.rotation === angle}
-                      onClick={() => change({ rotation: angle })}
-                    >
-                      {angle === 90 && <RotateCw />}
-                      {angle}°
-                    </button>
-                  ))}
-                </div>
-              </div>
+              {field('rotation')}
               {field('jointMm')}
+              <div className="tile-rotate">
+                {[0, 45, 90].map((angle) => (
+                  <button
+                    key={angle}
+                    aria-pressed={p.rotation === angle}
+                    onClick={() => change({ rotation: angle })}
+                  >
+                    {angle}°
+                  </button>
+                ))}
+              </div>
+              {walls.length > 0 ? (
+                <select
+                  className="tile-wall"
+                  aria-label={t('Align to wall', 'Alinhar com parede')}
+                  value={aligned}
+                  onChange={(e) => change(walls[Number(e.target.value)] ?? {})}
+                >
+                  <option value={-1}>
+                    {aligned >= 0
+                      ? t('Free angle', 'Ângulo livre')
+                      : t('Align to wall', 'Alinhar com parede')}
+                  </option>
+                  {walls.map((q, i) => (
+                    <option value={i} key={i}>
+                      {t('Side ', 'Lado ')}
+                      {i + 1} · {lengthLabel(q.rotation)}°
+                    </option>
+                  ))}
+                </select>
+              ) : (
+                <span className="tile-angle-hint">{t('In elevation', 'No alçado interior')}</span>
+              )}
               {field('xMm')}
               {field('yMm')}
             </div>
             <p>
-              {t(
-                'Measure from the lower left. The grid repeats in both directions.',
-                'Meça a partir do canto inferior esquerdo. A grelha repete-se nos dois sentidos.',
-              )}
+              {aligned >= 0
+                ? t(
+                    'The grid follows this wall. Changing the angle or origin unlinks it.',
+                    'A grelha acompanha esta parede. Alterar o ângulo ou a origem desliga o alinhamento.',
+                  )
+                : l.edge === null
+                  ? t(
+                      'Pick a wall to set the angle and origin. Move the origin to adjust cuts.',
+                      'Escolha uma parede para definir o ângulo e a origem. Mova a origem para ajustar os recortes.',
+                    )
+                  : t(
+                      'Positive angles turn counterclockwise about the blue origin.',
+                      'Os ângulos positivos rodam no sentido anti-horário em torno da origem azul.',
+                    )}
             </p>
+            {p.alignSide && aligned < 0 && (
+              <p role="alert">
+                {t(
+                  'The linked side no longer exists. Check the stored angle and origin.',
+                  'O lado associado já não existe. Confirme o ângulo e a origem guardados.',
+                )}
+              </p>
+            )}
             <div className="tile-align">
-              <button onClick={() => change({ xMm: centreX })}>
-                <AlignCenterHorizontal />
-                {t('Centre X', 'Centrar X')}
-              </button>
-              <button onClick={() => change({ yMm: centreY })}>
-                <AlignCenterVertical />
-                {t('Centre Y', 'Centrar Y')}
-              </button>
-              <button onClick={() => change({ xMm: centreX, yMm: centreY })}>
-                {t('Balance cuts', 'Equilibrar remates')}
-              </button>
+              {diagonal ? (
+                <button onClick={() => change({ xMm: w / 2, yMm: v / 2 })}>
+                  {t('Centre origin', 'Centrar origem')}
+                </button>
+              ) : (
+                <>
+                  <button onClick={() => change({ xMm: centreX })}>
+                    <AlignCenterHorizontal />
+                    {t('Centre X', 'Centrar X')}
+                  </button>
+                  <button onClick={() => change({ yMm: centreY })}>
+                    <AlignCenterVertical />
+                    {t('Centre Y', 'Centrar Y')}
+                  </button>
+                  <button onClick={() => change({ xMm: centreX, yMm: centreY })}>
+                    {t('Balance cuts', 'Equilibrar remates')}
+                  </button>
+                </>
+              )}
               <button onClick={() => change({ xMm: 0, yMm: 0 })}>
                 {t('Start at corner', 'Começar no canto')}
               </button>
             </div>
             {!ready && (
               <p role="alert">
-                {t(
-                  'Use tenths of a mm, an origin inside the face and a joint up to ',
-                  'Use décimas de mm, uma origem dentro da face e uma junta até ',
+                {!Number.isFinite(draft.rotation) ? (
+                  t('Enter an angle in degrees.', 'Indique um ângulo em graus.')
+                ) : (
+                  <>
+                    {t(
+                      'Use tenths of a mm, an origin inside the face and a joint up to ',
+                      'Use décimas de mm, uma origem dentro da face e uma junta até ',
+                    )}
+                    {lengthLabel(limits.jointMm)} mm.
+                  </>
                 )}
-                {lengthLabel(limits.jointMm)} mm.
               </p>
             )}
             <div className="tile-review" aria-live="polite">
-              <strong>{t('Edge pieces', 'Peças nos extremos')}</strong>
-              <div>
-                <span>{t('Left / right', 'Esquerda / direita')}</span>
-                <b>
-                  {lengthLabel(tx.first)} / {lengthLabel(tx.last)} mm
-                </b>
-              </div>
-              <div>
-                <span>{t('Bottom / top', 'Em baixo / em cima')}</span>
-                <b>
-                  {lengthLabel(ty.first)} / {lengthLabel(ty.last)} mm
-                </b>
-              </div>
-              {l.topTrimMm > 0 && (
-                <p className="tile-trim">
-                  {t('Top strip of ', 'Remate superior de ')}
-                  <b>{lengthLabel(l.topTrimMm / 10)} cm</b>
-                </p>
-              )}
-              {jointAtEdge && (
-                <p className="tile-trim">
-                  {t(
-                    'A perimeter lands in a joint. Check the origin.',
-                    'Uma junta coincide com o limite. Reveja a origem.',
+              {diagonal ? (
+                <div>
+                  <span>
+                    {l.edge === null
+                      ? t('Perimeter cuts', 'Remates no perímetro')
+                      : t('Top cuts', 'Remates superiores')}
+                  </span>
+                  <b>{t('Variable', 'Variáveis')}</b>
+                </div>
+              ) : (
+                <>
+                  <strong>
+                    {l.boundary
+                      ? t('Grid at bounding edges', 'Grelha no retângulo envolvente')
+                      : t('Edge pieces', 'Peças nos extremos')}
+                  </strong>
+                  <div>
+                    <span>{t('Left / right', 'Esquerda / direita')}</span>
+                    <b>
+                      {lengthLabel(tx.first)} / {lengthLabel(tx.last)} mm
+                    </b>
+                  </div>
+                  <div>
+                    <span>{t('Bottom / top', 'Em baixo / em cima')}</span>
+                    <b>
+                      {lengthLabel(ty.first)} / {lengthLabel(ty.last)} mm
+                    </b>
+                  </div>
+                  {l.topTrimMm > 0 && (
+                    <p className="tile-trim">
+                      {t('Top strip of ', 'Remate superior de ')}
+                      <b>{lengthLabel(l.topTrimMm / 10)} cm</b>
+                    </p>
                   )}
-                </p>
+                  {jointAtEdge && (
+                    <p className="tile-trim">
+                      {t(
+                        'A perimeter lands in a joint. Check the origin.',
+                        'Uma junta coincide com o limite. Reveja a origem.',
+                      )}
+                    </p>
+                  )}
+                </>
               )}
               {l.partialCeiling && (
                 <p>{t('Check the partial ceiling.', 'Confirme o teto falso parcial.')}</p>
@@ -322,18 +449,28 @@ export function TilePlanner({
                 <p>
                   {t('Visible up to ', 'Visível até ')}
                   {lengthLabel(v)} mm.{' '}
-                  {t(
-                    'Stock includes the shaded area above.',
-                    'A compra inclui a zona acima do tracejado.',
-                  )}
+                  {threeD
+                    ? t(
+                        'The 3D view shows the full tiling height.',
+                        'A vista 3D mostra toda a altura revestida.',
+                      )
+                    : t(
+                        'Stock includes the shaded area above.',
+                        'A compra inclui a zona acima do tracejado.',
+                      )}
                 </p>
               )}
-              {l.edge === null && l.holes.length > 0 && (
+              {!diagonal && l.edge === null && (l.boundary || l.holes.length > 0) && (
                 <p>
-                  {t(
-                    'Dimensions refer to the enclosing rectangle.',
-                    'Cotas relativas ao retângulo envolvente.',
-                  )}
+                  {l.boundary
+                    ? t(
+                        'Cut pieces follow the angled boundary. Dimensions above refer to the grid.',
+                        'Os recortes seguem o contorno oblíquo. As cotas acima referem-se à grelha.',
+                      )
+                    : t(
+                        'Dimensions refer to the enclosing rectangle.',
+                        'Cotas relativas ao retângulo envolvente.',
+                      )}
                 </p>
               )}
             </div>
