@@ -40,9 +40,19 @@ export function Impact({
       )}
       {data.openings.map((o) => (
         <div key={o.target} className="difference">
-          <strong>
-            {o.target} · {o.before.width} → {o.after.width} m
-          </strong>
+          <strong>{o.target}</strong>
+          {([
+            ['offset', t('Offset', 'Início na parede')],
+            ['width', t('Width', 'Largura')],
+            ['height', t('Height', 'Altura')],
+            ['sill', t('Sill', 'Peitoril')],
+          ] as const).map(([field, label]) =>
+            o.before[field] !== o.after[field] ? (
+              <p key={field}>
+                {label} · {o.before[field]} → {o.after[field]} m
+              </p>
+            ) : null,
+          )}
           <p>
             {t('Opening', 'Vão')} {o.openingDeltaM2 > 0 ? '+' : ''}
             {o.openingDeltaM2} m² · {o.after.host} {o.hostDeltaM2 ?? '—'} m²

@@ -2,16 +2,20 @@
 
 [Open Studio](https://arqon-studio.areabranca.pt/) · [Project examples](examples.md) · [Repository home](../README.md) · [Release notes](../ROADMAP.md)
 
+[Arqon](overview.md) is a language for designing buildings with AI. The architect and Codex work on one source file across CAD and BIM workflows. That file also drives quantity schedules, checks against planning rules and comparisons with the client’s brief.
+
 ## Choose a workflow
 
 | Task | Read in order |
 | --- | --- |
+| Use an assistant | [Project intent](overview.md) → [Codex and MCP](codex.md) → [AI workflow](architectural-intelligence.md) |
+| Exchange a design | [CAD and BIM](cad.md) → [Studio tools](studio.md) |
+| Measure and check the brief | [Quantities and costs](users.md) → [Briefing and alternatives](briefing.md) |
 | Start a house | [Project team guide](users.md) → [Studio tools](studio.md) → [Measurements](dimensions.md) |
 | Prepare a municipal submission | [Verificar o PDM](pdm.md) → [Preparar o processo](licenciamento-pt.md) |
 | Coordinate site work | [Survey and controls](topography.md) → [Terrain and grading](terrain.md) → [Foundations](foundations.md) |
-| Revise the design | [Structural changes](estruturas.md) → [IFC and analysis links](coordination-ifc.md) → [Contacts](supports.md) → [Bearing areas](bearings.md) |
+| Revise the design | [Compare support locations](impacto-estrutural.md) → [Structural changes](estruturas.md) → [IFC and analysis links](coordination-ifc.md) → [Contacts](supports.md) → [Bearing areas](bearings.md) |
 | Work with others | [Briefing](briefing.md) → [Team studies](studies.md) → [Review](team-review.md) → [Decision impact](decision-impact.md) |
-| Use an assistant | [Project intent](overview.md) → [Codex and MCP](codex.md) → [AI workflow](architectural-intelligence.md) |
 | Integrate Studio | [Launch parameters](studio-links.md) → [Development](developers.md) → [Deployment](studio-deploy.md) |
 
 ## Building systems

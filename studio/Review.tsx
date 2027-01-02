@@ -30,6 +30,8 @@ function describe(change: Preview['changed'][number]) {
   return parts.join(' · ') || t('Geometry or host changed', 'Geometria ou anfitrião alterados')
 }
 export function Review({
+  supportProposal,
+  clearSupportProposal,
   pt,
   clashes,
   layers,
@@ -42,6 +44,8 @@ export function Review({
   commit,
   show,
 }: {
+  supportProposal: string
+  clearSupportProposal: () => void
   pt: Model | undefined
   clashes: Clash[]
   layers: Layers
@@ -82,6 +86,17 @@ export function Review({
       show(null)
     }
   }, [source])
+  useLayoutEffect(() => {
+    if (!supportProposal) return
+    clearSupportProposal()
+    if (pending || busy) {
+      setError(t('Finish the current proposal first.', 'Conclua primeiro a proposta em curso.'))
+      return
+    }
+    setComparing(false)
+    // Keep the original revision so the normal proposal flow rejects stale suggestions.
+    void run(false, supportProposal)
+  }, [supportProposal])
   async function run(copy = false, command = input, operation?: EditOperation | 'demo') {
     const ticket = ++generation.current
     setError('')
@@ -291,8 +306,8 @@ export function Review({
               {!clashes.length && (
                 <p>
                   {t(
-                    'No structural clashes detected.',
-                    'Não foram detetados conflitos estruturais.',
+                    'No clashes detected between services and structure.',
+                    'Sem conflitos detetados entre instalações e estrutura.',
                   )}
                 </p>
               )}

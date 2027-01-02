@@ -44,3 +44,7 @@ Pode deixar os campos de uma linha por preencher depois de `ifcType`. Uma tabela
 ## SDK
 
 `analysisTemplate(reference)`, `coordinateStructure(source, compile, reference, { alignment, csv })` e `engineeringRequest(report)` estão disponíveis em `@areabranca/arqon`. A referência é a estrutura de dados produzida pelo leitor local do Studio. O SDK usa a malha já lida. Consulte os [ensaios com IFC físico e analítico](../tests/engineering.mjs).
+
+## Rever alternativas com a mesma referência
+
+Depois de calcular a coordenação, escolha **Comparar alternativas com este IFC**. Selecione a arquitetura de base e as variantes no [estudo de impacto estrutural](impacto-estrutural.md). O Studio reutiliza o IFC, o alinhamento confirmado e a eventual tabela de cálculo durante esta comparação. Se receber outra revisão do engenheiro, volte a carregar e confirmar os ficheiros.

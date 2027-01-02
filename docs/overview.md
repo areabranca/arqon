@@ -4,7 +4,15 @@
 
 Arqon by Areabranca is a language for architecture projects, oriented toward AI, and a bridge between the software a studio already uses. Architects, specialty consultants, engineers and assistants such as Codex work from the same named `.arq` source. Studio is the review desk. After a person approves the source, snapshots go to Archicad, SketchUp, ZWCAD and other BIM or 3D tools.
 
-Read this page for the problem, the reason for the language, the secondary problems and the features that serve them. Day-to-day use lives in the [studio specification](studio.md), the [project team guide](users.md), [Codex and AI](codex.md) and [CAD and BIM exchange](cad.md).
+## Primary goals
+
+1. **Design with AI.** Use [Codex](codex.md) to draft architecture, run the compiler and present changes for the architect to review.
+2. **Maintain one source of truth across applications.** Keep the editable design in `.arq` and exchange reviewed models and drawings through the [CAD and BIM workflow](cad.md).
+3. **Support everyday decisions.** Generate a [bill of quantities](users.md), check the [client’s brief](briefing.md) and review [licensing requirements](licenciamento-pt.md) and [municipal rules](pdm.md) from the same revision.
+
+## Supporting goals
+
+Use [images](generative.md), [sun and shadow studies](studies.md), [waterproofing](waterproofing.md) and [drainage](drainage.md) to investigate design choices. Detailed lighting calculations and sound insulation assessments remain specialist work. The architect decides how each study informs the design.
 
 ## Main problem
 
@@ -29,7 +37,7 @@ The language stays readable for architects. The same names, units and diagnostic
 
 Because every tool exchange starts from that approved source, Arqon is also the bridge. IFC4, drawings, DXF and native pilots carry a checked snapshot out. Incoming IFC or DXF stays a reference until a person converts selected hosts. The `.arq` file remains the editable project.
 
-## Secondary problems
+## How the primary goals guide design decisions
 
 | Problem | Why it appears | What Arqon does |
 | --- | --- | --- |

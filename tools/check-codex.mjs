@@ -69,11 +69,14 @@ for (const t of results[1].tools.slice(2, -1))
   assert.ok(t.inputSchema.required.includes(t.name==='compare_alternatives'?'caseJson':'project'))
 const caseJson=readFileSync('examples/briefing.json','utf8')
 const response=JSON.parse(execFileSync(process.execPath, server.args, {
-  input:JSON.stringify({jsonrpc:'2.0',id:1,...call('compare_alternatives',{caseJson})})+'\n',cwd,encoding:'utf8'
+  input:JSON.stringify({jsonrpc:'2.0',id:1,...call('compare_alternatives',{caseJson,structuralImpact:true})})+'\n',cwd,encoding:'utf8'
 }))
 const comparison=JSON.parse(response.result.content[0].text)
 assert.deepEqual(comparison.candidates,['C'])
 assert.equal(comparison.approved,'A')
+assert.equal(comparison.structuralImpact.professionalReviewRequired,true)
+assert.equal(comparison.structuralImpact.baseRevision,comparison.options[0].revision)
+assert.deepEqual(comparison.structuralImpact.options.map(o=>o.candidateRevision),comparison.options.slice(1).map(o=>o.revision))
 assert.equal(comparison.options[2].quality.routes[0].distanceM,13.07)
 console.log('Packaged briefing comparison passed')
 const [head, body] = source.split('floor Ground')

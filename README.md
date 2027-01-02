@@ -3,28 +3,47 @@
 [![CI](https://github.com/areabranca/arqon/actions/workflows/test.yml/badge.svg)](https://github.com/areabranca/arqon/actions/workflows/test.yml)
 [![npm rc](https://img.shields.io/npm/v/@areabranca/arqon/rc)](https://www.npmjs.com/package/@areabranca/arqon)
 
-**Describe a building in a text file.** Arqon compiles `.arq` into a model you can inspect in plan and 3D, measure, compare across revisions and export to IFC4. Architects and AI assistants can propose changes to the same source. A person reviews the result in Studio before it goes to the project team.
+**Arqon is an AI-oriented language for architecture.** Architects work with Codex in a shared `.arq` file, the source of truth for the building across CAD and BIM tools. From that same revision, the architect can produce a bill of quantities, check planning rules and see how well the design meets the client’s brief.
 
 [Open Studio](https://arqon-studio.areabranca.pt/) · [Documentation](https://github.com/areabranca/arqon/blob/main/docs/README.md) · [Examples](https://github.com/areabranca/arqon/tree/main/examples) · [Downloads](https://arqon.areabranca.pt/#extensions) · [Release history](https://github.com/areabranca/arqon/releases)
+
+## Three primary goals
+
+### 1. Design with Codex
+
+Describe the client’s needs in plain language. [Codex](https://github.com/areabranca/arqon/blob/main/docs/codex.md) can read the current project, draft named rooms, walls and openings, compile the result and correct errors at the reported lines. In Studio, the architect compares the plans, 3D views and quantities before deciding which changes to keep.
+
+> Widen the living room window to 3.60 m. Keep the existing columns in place. Show me which drawings, quantities and client requirements would change.
+
+### 2. Keep one source of truth across CAD and BIM
+
+A wall has a name, dimensions and materials in `.arq`. When the team needs a drawing or a model, [CAD and BIM exchange](https://github.com/areabranca/arqon/blob/main/docs/cad.md) carries a snapshot of the reviewed revision to the appropriate tool. Use IFC4 for coordination with Archicad and compatible BIM or 3D tools, and DXF for drawings in ZWCAD. Review incoming changes and bring accepted decisions back to the source. Editing an exported drawing does not update the project automatically.
+
+### 3. Make everyday project checks easier for architects
+
+| Question | What the architect can do in Studio |
+| --- | --- |
+| What do we need to measure and price? | Generate a [bill of quantities](https://github.com/areabranca/arqon/blob/main/docs/users.md), export CSV and identify items still missing a price. |
+| Which rules apply to this design? | Review declared evidence against supported [Portuguese licensing checks](https://github.com/areabranca/arqon/blob/main/docs/licenciamento-pt.md) and [municipal planning rules](https://github.com/areabranca/arqon/blob/main/docs/pdm.md). Confirm applicability and exceptions with the responsible professional. |
+| Does the design meet the client’s needs? | Compare [alternatives against the brief](https://github.com/areabranca/arqon/blob/main/docs/briefing.md), including room areas, circulation and furniture clearances. Keep unmet needs and missing evidence visible. |
+
+## Supporting studies and visualisation
+
+[Rendering](https://github.com/areabranca/arqon/blob/main/docs/generative.md), [sun and shadow studies](https://github.com/areabranca/arqon/blob/main/docs/studies.md), [waterproofing](https://github.com/areabranca/arqon/blob/main/docs/waterproofing.md), [drainage](https://github.com/areabranca/arqon/blob/main/docs/drainage.md) and [terrain modelling](https://github.com/areabranca/arqon/blob/main/docs/terrain.md) help the team examine specific design decisions. Lighting and sound insulation are also areas of interest. Detailed photometric and acoustic performance assessments currently require specialist tools.
 
 ## Try a project
 
 Open **Studios.arq** in Studio. Select the room **East**, set its width to 6 m and press Enter. Check the combined area changes from 31.5 to 35 m², then use Undo. Switch between **EN** and **PT** or press **Alt+K** to find a tool.
-
-| I want to | Start here | What to check |
-| --- | --- | --- |
-| Draw a house | [First project](https://github.com/areabranca/arqon/blob/main/docs/users.md) | Rooms, wall thicknesses, openings and storeys |
-| Test a building pad | [DXF survey](https://github.com/areabranca/arqon/blob/main/docs/topography.md) and [terrain](https://github.com/areabranca/arqon/blob/main/docs/terrain.md) | Survey control, breaklines, retaining walls, cut and fill |
-| Prepare a Portuguese application | [PDM checks](https://github.com/areabranca/arqon/blob/main/docs/pdm.md) and [licensing](https://github.com/areabranca/arqon/blob/main/docs/licenciamento-pt.md) | Dated evidence, measured areas and four editable drafts |
-| Review a design change with an engineer | [Structural review](https://github.com/areabranca/arqon/blob/main/docs/estruturas.md) | Changed elements, openings and support contacts |
-| Connect an assistant | [Codex and MCP](https://github.com/areabranca/arqon/blob/main/docs/codex.md) | Revision, proposed changes and human approval |
-| Exchange a model | [CAD and BIM guide](https://github.com/areabranca/arqon/blob/main/docs/cad.md) | IFC4 for BIM, DXF for linework and reference files |
 
 ### Portuguese planning studies
 
 Try **PDM-Ovar.arq**. Under **Site** compare the project's floor area ratio target of 0.80 with the selected PDM limit of 0.70. This simulated house measures 240 m² on 324 m² of land. Its ratio of 0.741 meets the design target and exceeds that PDM reference. Open **PT → Prepare licensing documents** to see the same finding in the draft statement and area schedule.
 
 The profiles cover selected residential categories in Santa Maria da Feira, Ovar, Vila Nova de Gaia and Porto. The reviewer supplies the mapped zone, measurement assumptions and applicable exceptions. The tool does not determine legal entitlement or structural safety.
+
+### Widen a window while keeping its supports
+
+Open **SupportImpact.arq** and select **AI → Structure · Change impact**. The wider window intersects the existing east column. Compare two positions for the same 3.60 m opening, inspect the beam and footing linked to the column, and download a proposal for review. The [structural change guide](https://github.com/areabranca/arqon/blob/main/docs/impacto-estrutural.md) explains how to repeat the comparison against the revision supplied to the engineer.
 
 ### Coordinate a structural reference
 
@@ -84,7 +103,7 @@ For a project with imports, use `compileProject` or open the project files toget
 Once both packages are public, install the matching pair. The viewer consumes a compiled model from Vite or your server.
 
 ```sh
-npm install --save-exact @areabranca/arqon@1.0.0-rc.18.83 @areabranca/arqon-viewer@1.0.0-rc.18.83
+npm install --save-exact @areabranca/arqon@1.0.0-rc.18.84 @areabranca/arqon-viewer@1.0.0-rc.18.84
 ```
 
 ## Working with the repository
@@ -110,7 +129,7 @@ Install Node 22.12+ and run `npm run setup`. The checked-in WASM binary supports
 - `npm test` builds TypeScript and runs the regression suite.
 - `npm start` serves the classic playground.
 - `npm run standalone` writes `Arqon.html`.
-- `npm pack` builds the package. Then run `node dist/tools/check-package.js areabranca-arqon-1.0.0-rc.18.83.tgz`.
+- `npm pack` builds the package. Then run `node dist/tools/check-package.js areabranca-arqon-1.0.0-rc.18.84.tgz`.
 
 For public model changes, edit `src/model.rs`, run `npm run generate`, and commit the generated contracts with the rebuilt WASM. Rust changes need Rust 1.85.0 and the `wasm32-unknown-unknown` target.
 

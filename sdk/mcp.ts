@@ -7,7 +7,8 @@ import {crawlspaces} from "./crawlspace.js"
 import {ventilation} from "./ventilation.js"
 import { stormwater } from './stormwater.js'
 import { quality } from './quality.js'
-import { assess } from './briefing.js'
+import { assess, archive, type Briefing } from './briefing.js'
+import { structuralImpact } from './support-impact.js'
 import { impact } from './impact.js'
 import { thermal, insulation } from './thermal.js'
 import { connections, footings } from './supports.js'
@@ -105,8 +106,8 @@ const tools = [
   ...reports,
   {
     name: 'compare_alternatives',
-    description: 'Read an explicit arqon.briefing.v1 JSON case, including LegUp versions. Report routes, furniture clearances, zone transitions, window ratios, measured requirements, missing evidence, net room area deltas, partial costs and client history. No decisions or writes.',
-    inputSchema: object({caseJson:{type:'string',minLength:1,maxLength:4194304}}),
+    description: 'Read an explicit arqon.briefing.v1 JSON case, including LegUp versions. Report routes, furniture clearances, zone transitions, window ratios, measured requirements, missing evidence, net room area deltas, partial costs and client history. Set structuralImpact for geometric support and interference changes against the same base. No decisions or writes.',
+    inputSchema: object({caseJson:{type:'string',minLength:1,maxLength:4194304},structuralImpact:{type:'boolean'}},['caseJson']),
     annotations:{readOnlyHint:true},
   },
   {
@@ -235,8 +236,24 @@ async function call(name: string, args: ChangeRequest) {
   if (!tools.some((t) => t.name === name)) throw Error('Unknown tool')
   if (name==='compare_alternatives') {
     const raw=Reflect.get(args,'caseJson')
-    if(typeof raw!=='string'||Object.keys(args).length!==1||Buffer.byteLength(raw)>4194304)throw Error('Provide only caseJson up to 4 MiB')
-    return (await assess(JSON.parse(raw),compile,plugin?undefined:await readFile(file!,'utf8'))).report
+    const check = Reflect.get(args, 'structuralImpact')
+    if (typeof raw !== 'string' || Buffer.byteLength(raw)>4194304 ||
+      Object.keys(args).some(k=>!['caseJson','structuralImpact'].includes(k)) ||
+      (check!==undefined&&typeof check!=='boolean')) throw Error('Provide caseJson up to 4 MiB and optional structuralImpact boolean')
+    const brief:Briefing=JSON.parse(raw)
+    const {report}=await assess(brief,compile,plugin?undefined:await readFile(file!,'utf8'))
+    if(!check)return report
+    const {rows}=archive(brief)
+    const options=brief.options.map(o=>({id:o.id,label:o.label,source:rows.find(r=>r.id===o.version)!.source}))
+    const base=options.find(o=>o.id===brief.base)!
+    const study=await structuralImpact(base.source,options.filter(o=>o!==base),compile)
+    return {...report,structuralImpact:{...study, options:study.options.map(o=>({
+      id:o.id, label:o.label, candidateRevision:o.candidateRevision, status:o.status, summary:o.summary,
+      coverage:o.coverage, affected:o.affected.slice(0,40), contacts:o.contacts.slice(0,40),
+      interferences:o.interferences.slice(0,40),
+      omitted:{affected:Math.max(0,o.affected.length-40),contacts:Math.max(0,o.contacts.length-40),
+        interferences:Math.max(0,o.interferences.length-40)}
+    }))}}
   }
   if (reports.some((t) => t.name === name)) return analyze(name, args, plugin ? undefined : file)
   const { source: text, ...requestArgs } = args as ChangeRequest & { source?: unknown }
@@ -403,7 +420,7 @@ for await (const line of createInterface({ input: process.stdin, crlfDelay: Infi
       result: {
         protocolVersion: versions.mcp,
         capabilities: { tools: {} },
-        serverInfo: { name: 'arqon', version: '1.0.0-rc.18.83' },
+        serverInfo: { name: 'arqon', version: '1.0.0-rc.18.84' },
       },
     })
   else if (method === 'ping') send(id, { result: {} })

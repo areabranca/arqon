@@ -1,3 +1,4 @@
+export {structuralImpact,type SupportImpact,type SupportOption,type ImpactReference} from './support-impact.js'
 export {coordinateStructure,analysisTemplate,engineeringRequest,structuralTypes,type EngineeringReport,type EngineeringReference,type EngineeringOptions} from './engineering.js'
 export {compareStructure} from './structural-review.js'
 export {municipalPacks,readMunicipal,municipalEdit,packFor,type MunicipalEvidence} from './municipal.js'

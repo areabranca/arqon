@@ -2,13 +2,17 @@
 
 The [roadmap](ROADMAP.md) covers the longer term. This plan tracks one working milestone and its successor. At each handoff, record what passed, move incomplete work forward explicitly and update both files.
 
-## v1.0.0-rc.18.83 · Structural engineering coordination
+## v1.0.0-rc.18.84 · Structural change impact
 
-[Structural IFC review](docs/coordination-ifc.md) covers the Workshop reference, explicit analytical relationships, a revision-bound CSV and local review requests. The example detects the supply duct at B1. Test the offline ZWCAD kit in CI to catch omissions before portal assembly.
+The [support comparison](docs/impacto-estrutural.md) checks an enlarged window against the architect’s baseline and a fixed optional IFC. Compare two alternative positions, inspect the beam and footing, and test a post displacement that preserves gross contact area while losing part of its original seat. The README and [overview](docs/overview.md) explain the primary goals and supporting studies.
 
 ### Next · Field validation
 
 Compare the four municipal profiles with anonymised files and dated maps. Test the IFC and analysis mapping with a structural engineer on an authorised example. Reconcile one real opening change against the engineer’s revised drawings and calculation results. Validate the ZWCAD kit on Windows with a disposable drawing.
+
+## v1.0.0-rc.18.83 · Structural engineering coordination
+
+[Structural IFC review](docs/coordination-ifc.md) covers the Workshop reference, explicit analytical relationships, a revision-bound CSV and local review requests. The example detects the supply duct at B1. Test the offline ZWCAD kit in CI to catch omissions before portal assembly.
 
 ## v1.0.0-rc.18.82 · Municipal planning rules
 

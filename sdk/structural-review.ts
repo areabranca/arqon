@@ -3,7 +3,9 @@ import { revision } from './review.js'
 import type { Result } from './model.js'
 
 type RecordRow = { id: string; kind: string; value: unknown }
-function snapshot(source: string, compile: (s: string) => Result) {
+export function structuralSnapshot(source: string, compile: (s: string) => Result) {
+  if (new TextEncoder().encode(source).length > 262144 || /^\s*import\b/m.test(source))
+    throw Error('Use um .arq completo e reunido até 256 KiB.')
   const r = compile(source)
   if (!r.success) throw Error(r.diagnostics[0]?.message ?? 'Projeto inválido.')
   const model = r.model
@@ -42,16 +44,20 @@ function snapshot(source: string, compile: (s: string) => Result) {
         })
     }
     for (const m of floor.members ?? [])
-      if (m.kind === 'column' || m.kind === 'beam') {
-        add(prefix + m.id, m.kind === 'column' ? 'Pilar' : 'Viga', {
-          x: m.x,
-          y: m.y,
-          z: elevation + m.elevation,
-          width: m.width,
-          height: m.height,
-          depth: m.depth,
-          material: m.materialId,
-        })
+      if (m.kind === 'column' || m.kind === 'beam' || m.kind === 'deck') {
+        add(
+          prefix + m.id,
+          m.kind === 'column' ? 'Pilar' : m.kind === 'deck' ? 'Plataforma' : 'Viga',
+          {
+            x: m.x,
+            y: m.y,
+            z: elevation + m.elevation,
+            width: m.width,
+            height: m.height,
+            depth: m.depth,
+            material: m.materialId,
+          },
+        )
       }
   }
   for (const pad of support.members)
@@ -72,7 +78,18 @@ function snapshot(source: string, compile: (s: string) => Result) {
     })
   }
   for (const p of support.points) add(p.id.replace('/', '.'), 'Sondagem · ' + p.end, p)
-  return { building: model.building, rows, skipped: support.skipped }
+  const links = Array.from(source.matchAll(/^[ \t]*\/\/[ \t]*@legup\b([^\r\n]*)/gm))
+  const project = links.length ? JSON.parse(links[0]![1]!).project : null
+  if (links.length && (links.length !== 1 || typeof project !== 'string' || !project.trim()))
+    throw Error('Rever identificação @legup.')
+  return {
+    building: model.building,
+    rows,
+    skipped: support.skipped,
+    model,
+    support,
+    project: project as string | null,
+  }
 }
 
 export async function compareStructure(
@@ -80,8 +97,22 @@ export async function compareStructure(
   after: string,
   compile: (s: string) => Result,
 ) {
-  const base = snapshot(before, compile),
-    next = snapshot(after, compile)
+  return compareSnapshots(
+    structuralSnapshot(before, compile),
+    structuralSnapshot(after, compile),
+    await revision(before),
+    await revision(after),
+  )
+}
+export type StructuralSnapshot = ReturnType<typeof structuralSnapshot>
+export function compareSnapshots(
+  base: StructuralSnapshot,
+  next: StructuralSnapshot,
+  baseRevision: string,
+  candidateRevision: string,
+) {
+  if (base.project !== next.project)
+    throw Error('Confirmar a identidade @legup em todas as alternativas.')
   if (base.building !== next.building)
     throw Error('Os nomes dos edifícios não coincidem. Confirme a revisão de referência.')
   const differences = []
@@ -100,8 +131,8 @@ export async function compareStructure(
   }
   return {
     building: base.building,
-    baseRevision: await revision(before),
-    candidateRevision: await revision(after),
+    baseRevision,
+    candidateRevision,
     units: 'm, m², offsetMm em mm',
     differences,
     skipped: { before: base.skipped, after: next.skipped },

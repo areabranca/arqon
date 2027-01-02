@@ -24,9 +24,11 @@ Como referência de organização de entregas, ver a [Portaria 255/2023, anexo I
 
 ## Comparar duas revisões no Studio
 
+O [exercício da janela da sala](impacto-estrutural.md) mostra como comparar várias posições do vão com os mesmos apoios e com a mesma referência IFC opcional.
+
 1. Confirme qual foi a revisão de arquitetura que serviu de base ao engenheiro. Conserve o respetivo ficheiro completo. Se só recebeu o IFC, use [o fluxo de referência](cad.md) e peça a correspondência ao autor. A comparação requer dois modelos Arqon.
-2. Abra a proposta no Studio e escolha **IA → Estruturas · Comparar revisões** ou procure **estruturas** com **Alt+K**. Selecione o ficheiro `.arq` anterior. Confirme o edifício, o referencial e os nomes estáveis. Coincidência do nome não prova identidade.
-3. Expanda cada diferença e compare **Base** e **Proposta**. O JSON local inclui as duas revisões, os valores geométricos, os apoios detetados, as áreas de contacto direto e projetado, desvios dos centroides e omissões. Os comprimentos estão em metros, as áreas em m² e os desvios identificados em mm.
+2. Abra a proposta no Studio e escolha **IA → Estruturas · Impacto das alterações** ou procure **estruturas** com **Alt+K**. Selecione o ficheiro `.arq` anterior. Confirme o edifício, o referencial e os nomes estáveis. Coincidência do nome não prova identidade.
+3. Selecione a alternativa e abra **Diferenças geométricas**. Expanda cada diferença e compare **Base** e **Alternativa**. O JSON local inclui as duas revisões, os valores geométricos, os apoios detetados, as áreas de contacto direto e projetado, desvios dos centroides e omissões. Os comprimentos estão em metros, as áreas em m² e os desvios identificados em mm.
 4. Num pedido ao engenheiro, associe a cada diferença o elemento, desenho, motivo, alternativa de arquitetura e decisão solicitada. Compare a resposta do engenheiro com a mesma revisão antes de atualizar o modelo. Uma mudança posterior reabre a revisão.
 
 ### Exemplo de decisão

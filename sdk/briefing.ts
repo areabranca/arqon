@@ -167,7 +167,7 @@ function validate(b: Briefing) {
     )
   }
 }
-function archive(b: Briefing) {
+export function archive(b: Briefing) {
   const a = b.legup,
     normal = 'format' in a && a.format === 'arqon.legup.v1'
   if ('revisions' in a) {

@@ -1,3 +1,5 @@
+import type { ImpactReference } from '../sdk/support-impact'
+import supportImpactExample from '../examples/support-impact.arq?raw'
 import {Engineering, type EngineeringOverlay} from './Engineering'
 import {StructuralReview} from './StructuralReview'
 import {launchProject} from './launch'
@@ -174,6 +176,7 @@ const examples: Record<string, string> = {
   'Connections.arq': connections,
   'Cedar.arq': cedar,
   'Portico.arq': portico,
+  'SupportImpact.arq': supportImpactExample,
   'InsulatedBox.arq':insulatedExample,
   'SillDrainage.arq':sillExample,
   'Placement.arq':placementExample,
@@ -455,7 +458,7 @@ function Studio() {
     [tab, setTab] = useState(
       /^[ \t]*\/\/[ \t]*@licensing\b/m.test(start.good) ? 'PT' : /^[ \t]*\/\/[ \t]*@parcel\b/m.test(start.good)
         ? 'Site'
-        : ['Coordination.arq','Briefing.arq'].includes(start.name)
+        : ['Coordination.arq','Briefing.arq','SupportImpact.arq'].includes(start.name)
           ? 'AI'
           : ['Portugal.arq', 'Accessibility.arq'].includes(start.name)
             ? 'PT'
@@ -812,6 +815,8 @@ function Studio() {
   function load(next: DocumentState) {
     showEngineering(null)
     openEngineering(false)
+    showStructures(false)
+    setSupportProposal('')
     const a = editor.current!
     changing.current = true
     doc.current = next
@@ -825,7 +830,7 @@ function Studio() {
     setTab(
       /^[ \t]*\/\/[ \t]*@licensing\b/m.test(next.good) ? 'PT' : /^[ \t]*\/\/[ \t]*@parcel\b/m.test(next.good)
         ? 'Site'
-        : ['Coordination.arq','Briefing.arq'].includes(next.name)
+        : ['Coordination.arq','Briefing.arq','SupportImpact.arq'].includes(next.name)
           ? 'AI'
           : ['Portugal.arq', 'Accessibility.arq'].includes(next.name)
             ? 'PT'
@@ -879,7 +884,8 @@ function Studio() {
       setMessage(t('Could not read the file.', 'Não foi possível ler o ficheiro.'))
     }
   }
-  const [structures,showStructures]=useState(false)
+  const [supportProposal,setSupportProposal]=useState('')
+  const [structures,showStructures]=useState<boolean|ImpactReference>(false)
   const [cad,setCad]=useState(false)
   const [exporting, setExporting] = useState(false)
   async function exchange() {
@@ -1019,7 +1025,7 @@ function Studio() {
               if(section){section.open=true;section.scrollIntoView({block:'center'})}
             })
           },'pdm ovar gaia porto feira índices urbanísticos zoning'],
-          ...(!issue&&!previewing?[[t('Structure · Compare revisions','Estruturas · Comparar revisões'),()=>showStructures(true),'engenheiro vigas pilares apoios contactos sapatas estrutura structural contacts'] as [string,()=>void,string]]:[]),
+          ...(!issue&&!previewing?[[t('Structure · Change impact','Estruturas · Impacto das alterações'),()=>showStructures(true),'engenheiro vigas pilares apoios contactos sapatas estrutura structural contacts comparar revisões compare revisions alternatives alternativas impacto'] as [string,()=>void,string]]:[]),
           ...(!issue&&!previewing?[[t('IFC · Structural engineering coordination','IFC · Coordenação estrutural'),coordinate,'interferências engenheiro cálculo análise ligações colisões minuta structural clashes'] as [string,()=>void,string]]:[]),
           [t('Fit model','Enquadrar modelo'),()=>{setPane('View');host.current?.querySelector<HTMLButtonElement>('#fit')?.click()}],
           [t('Toggle floor plan / 3D','Alternar planta / 3D'),()=>{setPane('View');host.current?.querySelector<HTMLButtonElement>('#plan')?.click()}],
@@ -1088,9 +1094,11 @@ function Studio() {
         showFiles(false)
         setTab('Studies');setPane('Inspect')
       }}/>}
-      <Engineering key={docName} source={source} model={data.model} compile={compile} linked={local} alignment={link?.alignment}
+      <Engineering key={docName} compare={showStructures} source={source} model={data.model} compile={compile} linked={local} alignment={link?.alignment}
         open={engineering&&!issue&&!previewing} close={()=>openEngineering(false)} show={showEngineering}/>
-      {structures&&!issue&&<StructuralReview key={source} source={source} compile={compile} close={()=>showStructures(false)}/>}
+      {structures&&!issue&&<StructuralReview key={source}
+        preview={(request)=>{showStructures(false);setPane('Inspect');setTab('AI');setSupportProposal(request)}}
+        demo={docName==='SupportImpact.arq'&&source===supportImpactExample} ifc={typeof structures==='object'?structures:undefined} source={source} compile={compile} close={()=>showStructures(false)}/>}
       {importFile&&<ImportIFC source={source} compile={compile} file={importFile} model={data.model} link={link} baseline={local} apply={applyReference} close={()=>setImportFile(null)}/>}
       <nav className="mobile">
         {(
@@ -1158,7 +1166,7 @@ function Studio() {
                 }}
               >
                 {clashes.length === 0
-                  ? t('No geometric clashes detected', 'Sem colisões geométricas detetadas')
+                  ? t('Services · 0 clashes', 'Instalações · 0 conflitos')
                   : clashes.length +
                     ' ' +
                     t(clashes.length === 1 ? 'clash' : 'clashes', clashes.length === 1 ? 'conflito' : 'conflitos')}
@@ -1219,9 +1227,11 @@ function Studio() {
               !issue ? (
                 <>
                 {tab==='AI'&&!previewing&&<button data-engineering-open onClick={coordinate}>{t('IFC · Structural engineering coordination','IFC · Coordenação estrutural')}</button>}
-                {tab==='AI'&&!previewing&&<button data-compare-structure onClick={()=>showStructures(true)}>{t('Structure · Compare revisions','Estruturas · Comparar revisões')}</button>}
+                {tab==='AI'&&!previewing&&<button data-compare-structure onClick={()=>showStructures(true)}>{t('Structure · Change impact','Estruturas · Impacto das alterações')}</button>}
                 <Review
                   key={tab + docName + ':' + doc.current.good}
+                  supportProposal={supportProposal}
+                  clearSupportProposal={()=>setSupportProposal('')}
                   pt={tab === 'PT' ? data.model : undefined}
                   layers={layers}
                   updateLayers={updateLayers}

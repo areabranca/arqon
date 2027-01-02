@@ -1,3 +1,4 @@
+import type { ImpactReference } from '../sdk/support-impact'
 import { useEffect, useRef, useState } from 'react'
 import {
   analysisTemplate,
@@ -48,6 +49,7 @@ type Props = {
   open: boolean
   close: () => void
   show: (o: EngineeringOverlay | null) => void
+  compare: (reference: ImpactReference) => void
   linked: Imported | undefined
   alignment: Alignment | undefined
 }
@@ -59,6 +61,7 @@ export function Engineering({
   close,
   show,
   linked,
+  compare,
   alignment,
 }: Props) {
   const dialog = useRef<HTMLDialogElement>(null)
@@ -69,6 +72,7 @@ export function Engineering({
   const [confirmed, confirm] = useState(false)
   const [busy, working] = useState(false)
   const [error, warn] = useState('')
+  const verified = useRef<ImpactReference | null>(null)
   const [report, setReport] = useState<EngineeringReport>()
   const generation = useRef(0)
   useEffect(() => {
@@ -90,6 +94,7 @@ export function Engineering({
   }, [file])
   function invalidate() {
     generation.current++
+    verified.current = null
     setReport(undefined)
     warn('')
     show(null)
@@ -132,7 +137,10 @@ export function Engineering({
         alignment: position,
         csv: text,
       })
-      if (token === generation.current) setReport(result)
+      if (token === generation.current) {
+        verified.current = { reference: ref, options: { alignment: position, csv: text } }
+        setReport(result)
+      }
     } catch (e) {
       if (token === generation.current) warn(String(e))
     } finally {
@@ -439,6 +447,17 @@ export function Engineering({
                 <summary>Pré-visualizar pedido</summary>
                 <pre>{request}</pre>
               </details>
+              <button
+                data-eng-impact
+                onClick={() => {
+                  if (verified.current) {
+                    close()
+                    compare(verified.current)
+                  }
+                }}
+              >
+                Comparar alternativas com este IFC
+              </button>
               <div className="eng-files">
                 <button
                   data-eng-request
